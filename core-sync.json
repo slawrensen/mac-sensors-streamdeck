@@ -5904,13 +5904,14 @@
     {
       "source": "scripts/e2e-strip.mjs",
       "upstreamSha256": "94df5342bb12aa30bb0296c8ee7fb3c09751db070ef793f3b1a9831858193700",
-      "reviewedThroughSha256": null,
-      "disposition": "pending",
-      "reason": "New in 1.8; the Mac port is open.",
+      "reviewedThroughSha256": "94df5342bb12aa30bb0296c8ee7fb3c09751db070ef793f3b1a9831858193700",
+      "disposition": "implemented",
+      "reason": "Mac port on the mock host and the built test plugin: a + XL and a + (and two more for the owner's page), every sibling leg with the same slice, seam, rate, Control, Screens, Background and exact-write checks. The fixture temperature advances like the sibling's but folds between 50 and 80 °C, under the provider's 150 °C limit; RAM total stands for the constant reading in another unit. The fake reader cannot grow, so Group runs on the Battery folder (one °C reading drawn, one counted), and the second screen filters *network*. 139 checks, three runs in a row.",
       "destinations": [
         "scripts/e2e-strip.mjs"
       ],
       "evidence": [
+        "npm run build:test",
         "npm run e2e:strip"
       ]
     },
