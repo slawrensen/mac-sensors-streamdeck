@@ -5897,6 +5897,111 @@
       ]
     },
     {
+      "source": "scripts/e2e-strip.mjs",
+      "upstreamSha256": "94df5342bb12aa30bb0296c8ee7fb3c09751db070ef793f3b1a9831858193700",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8; the Mac port is open.",
+      "destinations": [
+        "scripts/e2e-strip.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:strip"
+      ]
+    },
+    {
+      "source": "scripts/e2e-key-alerts.mjs",
+      "upstreamSha256": "cc6b7196ea193505e1a80ea5fd00e7a84d2c3d7e000dc7f3a3342c53980c152c",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8; the Mac port is open.",
+      "destinations": [
+        "scripts/e2e-key-alerts.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:key-alerts"
+      ]
+    },
+    {
+      "source": "scripts/e2e-trend-window.mjs",
+      "upstreamSha256": "64292eb418ffec089b386ac75a9c9dbb103ab546cfe9d6f0ff7ab0f2f0f55deb",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8; the Mac port is open.",
+      "destinations": [
+        "scripts/e2e-trend-window.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:trend-window"
+      ]
+    },
+    {
+      "source": "scripts/e2e-calculated.mjs",
+      "upstreamSha256": "b09d29d398f0aefaf71d5a7ace8a4158a00cd3370ec1c860ec63ff4315b7ecf2",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8; the Mac port is open.",
+      "destinations": [
+        "scripts/e2e-calculated.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:calculated"
+      ]
+    },
+    {
+      "source": "scripts/e2e-pi-strip.mjs",
+      "upstreamSha256": "cd8ffdb5b13c77fd6bd298301dd89694dd2dc58ffc5b00809925d642030e2a08",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8; the Mac port is open.",
+      "destinations": [
+        "scripts/e2e-pi-strip.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:pi-strip"
+      ]
+    },
+    {
+      "source": "scripts/e2e-pi-l10n.mjs",
+      "upstreamSha256": "5ee975fa55b65b596450338617c656bd858b00af9b066b7aeffda60cf9687569",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8; the Mac port is open.",
+      "destinations": [
+        "scripts/e2e-pi-l10n.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:pi-l10n"
+      ]
+    },
+    {
+      "source": "scripts/e2e-pi-help.mjs",
+      "upstreamSha256": "fdc41a8c93acec6925aa8694e06e6a61d19c8e384918b8659fb11ad2acc61a2c",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8; the Mac port is open.",
+      "destinations": [
+        "scripts/e2e-pi-help.mjs",
+        "scripts/fixtures/pi-help-baseline.json"
+      ],
+      "evidence": [
+        "npm run e2e:pi-help"
+      ]
+    },
+    {
+      "source": "scripts/fixtures/pi-help-baseline.json",
+      "upstreamSha256": "217fe3d14abefce3fe502dcdebe577a2715060b056667020cdc98c1dbe5070d6",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "New in 1.8: the help budget's baseline. The Mac's is measured on its own 1.0.2 panels, as the sibling's is on 1.7.1's.",
+      "destinations": [
+        "scripts/fixtures/pi-help-baseline.json"
+      ],
+      "evidence": [
+        "npm run e2e:pi-help"
+      ]
+    },
+    {
       "source": "test/suite-coverage.test.mjs",
       "upstreamSha256": "758bb15708a3f97654bf011ed8110e24fc0eaa941d43208dc1a7715a08b2647c",
       "reviewedThroughSha256": "758bb15708a3f97654bf011ed8110e24fc0eaa941d43208dc1a7715a08b2647c",
@@ -6321,6 +6426,21 @@
       "reason": "Windows only: Copies the Windows hwsm.node native module, which the Mac never builds."
     },
     {
+      "source": "src/probe.ts",
+      "sha256": null,
+      "reason": "Windows only: the Shared Memory and Gadget registry probe; the Mac's probe is scripts/probe.ts (npm run probe)."
+    },
+    {
+      "source": "scripts/fake-hwinfo-catalog.mjs",
+      "sha256": null,
+      "reason": "Windows only: a synthetic Shared Memory producer (a named file mapping and mutex through koffi) for the Windows perf harness; the Mac reads its sensors through its own addon, faked in tests by the isolated fake addon."
+    },
+    {
+      "source": "scripts/gen-l10n.mjs",
+      "sha256": null,
+      "reason": "Not needed: it writes en.json, which the Mac does not ship (see that record), and ui/pi-strings.js, which the Mac copies from the sibling's generated file; the copied test/i18n.test.ts holds that copy to piStringsJs(PANEL)."
+    },
+    {
       "source": "scripts/authenticode-strip.mjs",
       "sha256": "8095383854170fea6e7ec6c28d23d1e93b42211f273ed67fe34996569587828f",
       "reason": "Windows only: an Authenticode-neutral PE hash. The Mac readers are ad-hoc signed at build; build-record.json keeps the unsigned and signed hashes and native:repro compares both."
@@ -6380,6 +6500,11 @@
       "sha256": "8fa1b3b8238141ae0de9084ae8034232336f80d76470f16fdf431d0cec0d2b4a",
       "reason": "Windows only: it writes the Shared Memory layout for the fake producer. A Mac perf subject reads this Mac through its own addon, and its inventory comes from the plugin's sensor tree."
     }
+  ],
+  "coveredRoots": [
+    "src",
+    "scripts",
+    "test"
   ],
   "runtimePins": {
     "@elgato/streamdeck": "2.1.2",
