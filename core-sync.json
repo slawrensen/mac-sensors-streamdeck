@@ -5946,7 +5946,7 @@
       "upstreamSha256": "b09d29d398f0aefaf71d5a7ace8a4158a00cd3370ec1c860ec63ff4315b7ecf2",
       "reviewedThroughSha256": null,
       "disposition": "pending",
-      "reason": "New in 1.8; the Mac port is open.",
+      "reason": "New in 1.8; the Mac port is open. Plan: the suite needs two distinct inputs of one unit (calculated.ts refuses duplicate inputs and mismatched units), and the fake reader of the test build reports one row per source (RAM total in B, Battery in °C, Battery cycles), so no valid two-input definition exists. Add test-build rows under HWMAC_TEST_BUILD in native/hwmac/addon.c (a second temperature and a second power reading), then port the legs onto the Mac mock host as scripts/e2e-key-alerts.mjs does.",
       "destinations": [
         "scripts/e2e-calculated.mjs"
       ],
@@ -6027,12 +6027,12 @@
       "upstreamSha256": "f3847df5833e1fc026ad9a3c65859d403fece815358375875d6f4395759e1f85",
       "reviewedThroughSha256": null,
       "disposition": "pending",
-      "reason": "The sibling's generated-site regression test (Playwright, run against its docs site); the Mac's own is test/mac/docs-browser.test.mjs. Review what it checks against the Mac's.",
+      "reason": "Reviewed test by test against test/mac/docs-browser.test.mjs: covered or now extended (fragments below the header, no-JS navigation, viewer focus, search, phone menu, page contents, type size and contrast, route sweep, which now also fails on a failed same-origin request); added through scripts/lib/cdp.mjs as 22 test definitions (build identity, text roles at 360 and 1280 px, home first viewport, wide workspace, branding at 9 widths, narrow navigation labels, no-JS logo and home link, viewer geometry, labels and Close, background-click guard, the Mac search, early-input replay, keyboard choice, phone navigation with search, navigation collapsed before docs.js, page contents at 1440 and 1600 px, assets and search index under the base path, current pages indexable). Not applicable: the legacy edition, the preview host, a theme sample gallery, deep-linked disclosures and boards wider than prose, which the Mac docs do not have. Left: one run with DOCS_TEST_URL against a served build.",
       "destinations": [
         "test/mac/docs-browser.test.mjs"
       ],
       "evidence": [
-        "node --test test/mac/docs-browser.test.mjs"
+        "DOCS_TEST_URL=<served build>/mac-streamdeck/ node --test test/mac/docs-browser.test.mjs"
       ]
     },
     {
