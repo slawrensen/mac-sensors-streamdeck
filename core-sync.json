@@ -4773,33 +4773,28 @@
     {
       "source": "scripts/capture-pi-reading-colors.mjs",
       "upstreamSha256": "69eb0058ad9787cbb174c5e116c107a81649053065f1102901469f8ffb1c05ef",
-      "reviewedThroughSha256": "a4eaa48b9801d542bf8a413029af9cc5c0e9a98c33a20a7c4aea2d14eaf9e6f9",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only. Reviewed through v1.7.1: the upstream change ties its build assertion to the manifest Version; the Mac capture records the panel token, which the build derives from the version, so nothing changes here.",
+      "reviewedThroughSha256": "69eb0058ad9787cbb174c5e116c107a81649053065f1102901469f8ffb1c05ef",
+      "disposition": "not-applicable",
+      "reason": "The change swaps No new data for Not updating in a live-dial face check; the Mac capture draws settings-reading-colors from the simulated host and reads no live face, and the Mac stale words are already Not updating (src/mac/state-screens.ts).",
       "destinations": [
         "scripts/capture-mac-panels.mjs",
-        "scripts/docs-assets.mjs",
-        "test/mac/docs-assets.test.ts"
+        "scripts/docs-assets.mjs"
       ],
       "evidence": [
-        "npm run capture:panels",
-        "npm run docs:assets",
-        "npm run test:mac"
+        "npm run capture:panels"
       ]
     },
     {
       "source": "scripts/capture-pi.mjs",
       "upstreamSha256": "0cafb3c5fa6b69dcb98d31e40d7b3bbd09e0f800b09656b38e77fa5360b38e1b",
-      "reviewedThroughSha256": "2a61efdac80d6ea04039cbca4bcf6fe57dffde4696609a54b6fe74ff39d898bb",
-      "disposition": "pending",
-      "reason": "Mac counterparts use public process APIs, continuous-time acquisition evidence, precise task ownership and staged-panel checks. Physical owner-corpus census evidence remains private as required; public font and lens regressions are reproducible.",
+      "reviewedThroughSha256": "0cafb3c5fa6b69dcb98d31e40d7b3bbd09e0f800b09656b38e77fa5360b38e1b",
+      "disposition": "not-applicable",
+      "reason": "Its changes touch Windows docs shots the Mac does not take: the Mac capture set is scripts/capture-mac-panels.mjs, and scripts/pi-lab.mjs has no pointerdown-only chip press.",
       "destinations": [
         "scripts/pi-lab.mjs"
       ],
       "evidence": [
-        "npm run test:soak",
-        "npm run test:mac",
-        "npm run suite:full"
+        "npm run capture:panels"
       ]
     },
     {
@@ -4913,9 +4908,9 @@
     {
       "source": "scripts/e2e-drilldown.mjs",
       "upstreamSha256": "6877a8567956a3df01a78581ca8eba871953465a541367457293b128ba1590db",
-      "reviewedThroughSha256": "db9bbb8d566da247b22dbc7d52332241642aaec69c43613cc8459cc3030c6bcd",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "6877a8567956a3df01a78581ca8eba871953465a541367457293b128ba1590db",
+      "disposition": "implemented",
+      "reason": "Ported the three new legs on their own decks over the real archive cells: a | filter keeps the source's order; Page layout's kept-empty cells draw blank, do nothing when pressed and page correctly; a key scoped to a missing source draws blank and does nothing while one scoped to a live source cycles. The panel's scope and preview answers write nothing.",
       "destinations": [
         "scripts/e2e.mjs"
       ],
@@ -4926,9 +4921,9 @@
     {
       "source": "scripts/e2e-harness.mjs",
       "upstreamSha256": "fceb9f159e31f29341705a83c1b4aaaff1ca5ab14b38cc6fcd8add0279ff3645",
-      "reviewedThroughSha256": "e66bb03322c28922a5f37bd204786a6f689d587ee6a09bde2ce8dd1fa6dea13c",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "fceb9f159e31f29341705a83c1b4aaaff1ca5ab14b38cc6fcd8add0279ff3645",
+      "disposition": "implemented",
+      "reason": "Core mode proves a key with no look of its own repaints on a shared Glass Background pushed through global settings, and returns byte for byte to its Theme face when it goes, with no settings writes.",
       "destinations": [
         "scripts/e2e.mjs"
       ],
@@ -4939,15 +4934,16 @@
     {
       "source": "scripts/e2e-load.mjs",
       "upstreamSha256": "b29d8390e147005c2ccef01777cb34c6dfb700cd3f9b3233c1e5cc6ee3a3b99f",
-      "reviewedThroughSha256": "47c147d8e3be567bbb1f35f1f992e92c023a0292cae22997de4b7bb87985cf66",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
+      "reviewedThroughSha256": "b29d8390e147005c2ccef01777cb34c6dfb700cd3f9b3233c1e5cc6ee3a3b99f",
+      "disposition": "implemented",
+      "reason": "Load mode logs the plugin directory and manifest version, and over the memory window records bytes per frame and per-context call rates (scripts/lib/perf-metrics.mjs trafficStats), with no new gate. Core mode checks the traffic record matches every frame.",
       "destinations": [
         "scripts/e2e.mjs",
         "scripts/lib/load-metrics.mjs"
       ],
       "evidence": [
-        "npm run e2e:load"
+        "npm run e2e",
+        "npm run test:mac"
       ]
     },
     {
@@ -4981,9 +4977,9 @@
     {
       "source": "scripts/e2e-pi-persistence.mjs",
       "upstreamSha256": "e972f3d180b422c367f7a819ee758827816305ccc1b4b4c12c7ce035fb6bb4e8",
-      "reviewedThroughSha256": "b09b9da95de8d8c4e788b5ca0fa0ad43ab41aa6a0e948e6a512996b50ef81abd",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests. Reviewed through v1.7.1: the expectations for version 2 detail plans (issue 50) are applied here unchanged.",
+      "reviewedThroughSha256": "e972f3d180b422c367f7a819ee758827816305ccc1b4b4c12c7ce035fb6bb4e8",
+      "disposition": "implemented",
+      "reason": "The 1.8 hunks are applied: comments name ui/pi-client.js, and a Background Outline then Words in the accent color leg proves keyBackground and keyAccentWords are kept.",
       "destinations": [
         "scripts/e2e-pi-persistence.mjs"
       ],
@@ -5126,14 +5122,16 @@
     {
       "source": "scripts/hygiene.mjs",
       "upstreamSha256": "f89e72e966e8af8d7137df02b6cf73eec47a798c62b33824c242538a17c976f3",
-      "reviewedThroughSha256": "2af0945bb60cdd7e9a8dd6b9dc865f5fb2c98540827aefe9b98e17984add34b5",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
+      "reviewedThroughSha256": "f89e72e966e8af8d7137df02b6cf73eec47a798c62b33824c242538a17c976f3",
+      "disposition": "implemented",
+      "reason": "The new suites run from the one job list (scripts/lib/suite-jobs.mjs) as each is ported, and test/mac/suite-coverage.test.mjs fails on an e2e npm script that suite:full does not run. The stale-native check was already there: build evidence ties every suite to its inputs by content hash, the native sources included (scripts/lib/build-evidence.mjs), before and after every suite.",
       "destinations": [
         "scripts/suite.mjs",
+        "scripts/lib/suite-jobs.mjs",
         "scripts/lib/build-evidence.mjs"
       ],
       "evidence": [
+        "node --test test/mac/suite-coverage.test.mjs",
         "npm run suite:full"
       ]
     },
@@ -5167,14 +5165,15 @@
     {
       "source": "scripts/lib/e2e-common.mjs",
       "upstreamSha256": "aab9fbd2d3304bbab62147c5f36601351dcd20e83690621fd6e281a58a0b5280",
-      "reviewedThroughSha256": "821d1859369b4f169d2b691b5c704ccb71ff6823bb44b328d282f5f720423ffa",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "aab9fbd2d3304bbab62147c5f36601351dcd20e83690621fd6e281a58a0b5280",
+      "disposition": "implemented",
+      "reason": "resolvePluginDir is in the Mac mock host and reads MACSENSORS_E2E_PLUGIN_DIR, so every mock-host mode can drive another checkout's test build; the host also records each frame's traffic.",
       "destinations": [
         "scripts/lib/mock-host.mjs"
       ],
       "evidence": [
-        "npm run suite:full"
+        "npm run e2e",
+        "npm run test:mac"
       ]
     },
     {
@@ -5368,47 +5367,43 @@
     {
       "source": "scripts/perf-detail.mjs",
       "upstreamSha256": "bd9cc40e9d722860776c43b63d37e27170380a4a6bc8560b2ea399ff6346ad9a",
-      "reviewedThroughSha256": "923a79ba0fdafd8da00dec7aaa679b5dd0363c81586aa374a77f60d37434c709",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
+      "reviewedThroughSha256": "bd9cc40e9d722860776c43b63d37e27170380a4a6bc8560b2ea399ff6346ad9a",
+      "disposition": "implemented",
+      "reason": "The Mac perf-detail.mjs is a composition bench with no plugin directory to redirect; another build's plugin process is measured by e2e load (through resolvePluginDir) and by scripts/perf-plugin.mjs, which takes a pack or a plugin directory as a subject.",
       "destinations": [
         "scripts/perf-detail.mjs",
-        "scripts/e2e.mjs"
+        "scripts/e2e.mjs",
+        "scripts/perf-plugin.mjs"
       ],
       "evidence": [
-        "tsx --tsconfig tsconfig.mac.json scripts/perf-detail.mjs",
-        "npm run e2e:load",
-        "npm run e2e:drilldown"
+        "npm run e2e",
+        "node scripts/perf-plugin.mjs --list"
       ]
     },
     {
       "source": "scripts/perf-report.mjs",
       "upstreamSha256": "d0f04a33f3c6775f2c1fd80e4e45245716339e4019e7c2e838063bf71645d0a0",
-      "reviewedThroughSha256": "47b769fdd8402b09720953aa0aa07e158b4ab7703c06faf216d337cdc562c9f7",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
+      "reviewedThroughSha256": "d0f04a33f3c6775f2c1fd80e4e45245716339e4019e7c2e838063bf71645d0a0",
+      "disposition": "implemented",
+      "reason": "--pack reads a pack's SHA-256 and bytes from the file, and --plugin-dir adds a size table (bundle raw and gzip, both readers, ui, imgs, profiles, layouts) from scripts/lib/plugin-sizes.mjs, so a baseline is sized by the same code as the candidate; with neither option the report is unchanged. The bin/node_modules row never existed on a Mac.",
       "destinations": [
-        "scripts/perf-report.mjs",
-        "test/mac/docs-tools.test.mjs"
+        "scripts/perf-report.mjs"
       ],
       "evidence": [
-        "node scripts/perf-report.mjs <completed soak> <package hash> <bytes>",
-        "node --test test/mac/docs-tools.test.mjs"
+        "npm run test:mac"
       ]
     },
     {
       "source": "scripts/pi-harness.mjs",
       "upstreamSha256": "18c215b15452bd3257bba16eb97e7ca02f182eece825548c6b7ff3c1491a2e85",
-      "reviewedThroughSha256": "8532e910cb743eb78c9745183df6ff0222a154e30c7a305787143ad6a4b66530",
-      "disposition": "pending",
-      "reason": "Mac counterparts use public process APIs, continuous-time acquisition evidence, precise task ownership and staged-panel checks. Physical owner-corpus census evidence remains private as required; public font and lens regressions are reproducible.",
+      "reviewedThroughSha256": "18c215b15452bd3257bba16eb97e7ca02f182eece825548c6b7ff3c1491a2e85",
+      "disposition": "implemented",
+      "reason": "The Mac panel host (scripts/lib/pi-sim.mjs) already has no getSettings case. It keeps the Stream Deck + it registers: the sibling left a 15-key deck so the dial panel has dials, a Stream Deck + has dials and a strip, the Mac supports it (manifest profiles, docs/hardware.md), and the sibling's own pi-sim.mjs at 1.8 registers the same deck.",
       "destinations": [
         "scripts/lib/pi-sim.mjs"
       ],
       "evidence": [
-        "npm run test:soak",
-        "npm run test:mac",
-        "npm run suite:full"
+        "npm run e2e:pi-panels"
       ]
     },
     {
@@ -5610,16 +5605,15 @@
     {
       "source": "test/diagnostics.test.ts",
       "upstreamSha256": "2cbf28a7283ada7bf454d92efafc24b507e6c4201674c2e46c3880bc600d39b4",
-      "reviewedThroughSha256": "ac3715878f23fa5c0591dfc728147d42b9cd950e529eb27eed4550fb6512ced4",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
+      "reviewedThroughSha256": "2cbf28a7283ada7bf454d92efafc24b507e6c4201674c2e46c3880bc600d39b4",
+      "disposition": "implemented",
+      "reason": "Mac version of the dial support-report check: after a real Sensor Dial turn, no report string is a plain hash of any catalog row on twelve model identifiers, no raw key appears, and the step's selection equals the dial section's, with a negative control.",
       "destinations": [
         "test/mac/diagnostics.test.ts",
         "scripts/e2e.mjs"
       ],
       "evidence": [
-        "npm run test:mac",
-        "npm run e2e"
+        "npm run test:mac"
       ]
     },
     {
@@ -6038,6 +6032,136 @@
       "evidence": [
         "node scripts/qualify.mjs --stages bundle --out <scratch>"
       ]
+    },
+    {
+      "source": "scripts/perf-plugin.mjs",
+      "upstreamSha256": "47031f9a2a015a44b98a68527730a470aa8bb01e996e921ee7ebb226f585fc4d",
+      "reviewedThroughSha256": "47031f9a2a015a44b98a68527730a470aa8bb01e996e921ee7ebb226f585fc4d",
+      "disposition": "implemented",
+      "reason": "Mac harness: subjects are packs or plugin directories, the inventory is the first subject's own sensor tree, memory and CPU come from the process observer every 2 s, runs are ABBA with a preloaded probe. It reads this Mac's live sensors; there is no synthetic catalog.",
+      "destinations": [
+        "scripts/perf-plugin.mjs"
+      ],
+      "evidence": [
+        "node scripts/perf-plugin.mjs --list"
+      ]
+    },
+    {
+      "source": "scripts/lib/perf-metrics.mjs",
+      "upstreamSha256": "02e9a8a3746903e763aa0f3c9d14227e0735068111357b667e7b67962ec5a5b0",
+      "reviewedThroughSha256": "02e9a8a3746903e763aa0f3c9d14227e0735068111357b667e7b67962ec5a5b0",
+      "disposition": "implemented",
+      "reason": "The pure statistics are ported; osWindowStats reads the process observer's rows (footprint, RSS, descriptors, threads, CPU) in place of the Windows cycle and PowerShell parsers.",
+      "destinations": [
+        "scripts/lib/perf-metrics.mjs"
+      ],
+      "evidence": [
+        "npm run test:mac"
+      ]
+    },
+    {
+      "source": "scripts/lib/perf-probe-preload.mjs",
+      "upstreamSha256": "56a735ebbd5413c369d740355c5009fbbdd720046c82aa30d7fe1fe96487410b",
+      "reviewedThroughSha256": "56a735ebbd5413c369d740355c5009fbbdd720046c82aa30d7fe1fe96487410b",
+      "disposition": "implemented",
+      "reason": "Unchanged apart from the MACSENSORS_ environment names.",
+      "destinations": [
+        "scripts/lib/perf-probe-preload.mjs"
+      ],
+      "evidence": [
+        "node scripts/perf-plugin.mjs --list"
+      ]
+    },
+    {
+      "source": "scripts/lib/perf-subject.mjs",
+      "upstreamSha256": "7520dcafacc82906c775cf98e72112c4cba0f4078ffcd018d5938adaea651ec6",
+      "reviewedThroughSha256": "7520dcafacc82906c775cf98e72112c4cba0f4078ffcd018d5938adaea651ec6",
+      "disposition": "implemented",
+      "reason": "Hashes both hwmac readers in place of hwsm.node and uses the Mac zip reader.",
+      "destinations": [
+        "scripts/lib/perf-subject.mjs"
+      ],
+      "evidence": [
+        "npm run test:mac"
+      ]
+    },
+    {
+      "source": "scripts/lib/perf-workloads.mjs",
+      "upstreamSha256": "a1dbdac89f97561eabafb76ae13ed4df5e545f5863fe6b7376a7ea0c79c895e4",
+      "reviewedThroughSha256": "a1dbdac89f97561eabafb76ae13ed4df5e545f5863fe6b7376a7ea0c79c895e4",
+      "disposition": "implemented",
+      "reason": "Mac action identifiers; every workload document parses with the plugin's own readers, and the deck document holds a theme so no run writes one.",
+      "destinations": [
+        "scripts/lib/perf-workloads.mjs"
+      ],
+      "evidence": [
+        "npm run test:mac"
+      ]
+    },
+    {
+      "source": "scripts/bench-format.ts",
+      "upstreamSha256": "a59f403c82a3e053ebec51372ca673e3f30948910ea88e044aa9592ea473be4f",
+      "reviewedThroughSha256": "a59f403c82a3e053ebec51372ca673e3f30948910ea88e044aa9592ea473be4f",
+      "disposition": "implemented",
+      "reason": "The sibling's bench with the Mac source name.",
+      "destinations": [
+        "scripts/bench-format.ts"
+      ],
+      "evidence": [
+        "TSX_TSCONFIG_PATH=tsconfig.mac.json node --expose-gc --import tsx scripts/bench-format.ts"
+      ]
+    },
+    {
+      "source": "scripts/bench-history.ts",
+      "upstreamSha256": "b9f3ae95bc84ec8b41b751e2aff46cdbae2a2ca2c4436fa642f078bbf44c6226",
+      "reviewedThroughSha256": "b9f3ae95bc84ec8b41b751e2aff46cdbae2a2ca2c4436fa642f078bbf44c6226",
+      "disposition": "implemented",
+      "reason": "The sibling's bench with the Mac source name.",
+      "destinations": [
+        "scripts/bench-history.ts"
+      ],
+      "evidence": [
+        "TSX_TSCONFIG_PATH=tsconfig.mac.json node --expose-gc --import tsx scripts/bench-history.ts"
+      ]
+    },
+    {
+      "source": "scripts/key-background-bench.ts",
+      "upstreamSha256": "a1aa631a03ff058e5f18ebd12397beec33c32af1720bc1a623c895739b263a67",
+      "reviewedThroughSha256": "a1aa631a03ff058e5f18ebd12397beec33c32af1720bc1a623c895739b263a67",
+      "disposition": "implemented",
+      "reason": "Unchanged apart from its header and run command; scripts/lib/key-gallery.ts is the sibling's bytes.",
+      "destinations": [
+        "scripts/key-background-bench.ts"
+      ],
+      "evidence": [
+        "npm run bench:key-backgrounds"
+      ]
+    },
+    {
+      "source": "scripts/perf-calculated.ts",
+      "upstreamSha256": "77d77a168af462947b35be89c25a6fa22eeaaff6bb68e4e24093cda2c47625a1",
+      "reviewedThroughSha256": "77d77a168af462947b35be89c25a6fa22eeaaff6bb68e4e24093cda2c47625a1",
+      "disposition": "implemented",
+      "reason": "Times the Mac derive step (withCalculatedReadings in src/mac/poller.ts accept) with Mac power readings; the link and pairing rows are left out because the Mac poller never runs them.",
+      "destinations": [
+        "scripts/perf-calculated.ts"
+      ],
+      "evidence": [
+        "TSX_TSCONFIG_PATH=tsconfig.mac.json node --import tsx scripts/perf-calculated.ts 200"
+      ]
+    },
+    {
+      "source": "test/perf-harness.test.mjs",
+      "upstreamSha256": "df12cd0934078b906950eb93313ca32c7a279f00a04de974dfee0c0ab0ac3dd3",
+      "reviewedThroughSha256": "df12cd0934078b906950eb93313ca32c7a279f00a04de974dfee0c0ab0ac3dd3",
+      "disposition": "implemented",
+      "reason": "Partly ported as test/mac/perf-tools.test.mjs: the statistics, the traffic record, the subject hashing and the workload documents. The QueryProcessCycleTime parts are Windows only; the Mac reads CPU from its process observer.",
+      "destinations": [
+        "test/mac/perf-tools.test.mjs"
+      ],
+      "evidence": [
+        "npm run test:mac"
+      ]
     }
   ],
   "notTaken": [
@@ -6197,11 +6321,6 @@
       "reason": "Windows only: Copies the Windows hwsm.node native module, which the Mac never builds."
     },
     {
-      "source": "test/perf-harness.test.mjs",
-      "sha256": null,
-      "reason": "Windows only: The Windows A/B perf harness measures with QueryProcessCycleTime; the Mac benchmark uses its own process observer."
-    },
-    {
       "source": "scripts/authenticode-strip.mjs",
       "sha256": "8095383854170fea6e7ec6c28d23d1e93b42211f273ed67fe34996569587828f",
       "reason": "Windows only: an Authenticode-neutral PE hash. The Mac readers are ad-hoc signed at build; build-record.json keeps the unsigned and signed hashes and native:repro compares both."
@@ -6250,6 +6369,16 @@
       "source": "scripts/docs-legacy-build.mjs",
       "sha256": "24420791dbfda1567ee08e995401a13ada9e3e4c435bf7caf9634c0d6ba6ea05",
       "reason": "Windows only: it rebuilds the sibling's own pre-redesign docs for a legacy edition. The Mac redesign kept every route in place (docs/_data/navigation.yml, scripts/docs-route-contract.json), so there is no legacy edition to archive."
+    },
+    {
+      "source": "scripts/lib/perf-cycles.mjs",
+      "sha256": "65825d20398cf3915d9b60c7dbcb19a3a56401cac3d065710d4e77f5cc397c6b",
+      "reason": "Windows only: QueryProcessCycleTime through koffi and kernel32.dll. On a Mac the process observer's CPU times do this job (scripts/lib/perf-metrics.mjs osWindowStats)."
+    },
+    {
+      "source": "scripts/lib/perf-catalog.mjs",
+      "sha256": "8fa1b3b8238141ae0de9084ae8034232336f80d76470f16fdf431d0cec0d2b4a",
+      "reason": "Windows only: it writes the Shared Memory layout for the fake producer. A Mac perf subject reads this Mac through its own addon, and its inventory comes from the plugin's sensor tree."
     }
   ],
   "runtimePins": {

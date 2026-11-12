@@ -2,8 +2,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {summarizeSoak} from './lib/soak-analysis.mjs';
-const [directory,packHash,packBytes,...options]=process.argv.slice(2);
-if(!directory||!/^[a-f0-9]{64}$/.test(packHash??'')||!Number.isSafeInteger(Number(packBytes))||Number(packBytes)<=0||!(options.length===0||(options.length===2&&options[0]==='--csv')))throw new Error('Usage: perf-report <completed soak directory> <package SHA256> <package bytes> [--csv <new output file>]');
+import {packFacts,pluginSizes,renderSizes} from './lib/plugin-sizes.mjs';
+// --pack reads the package SHA-256 and bytes from the file, and --plugin-dir sizes a built plugin directory (an extracted release
+// pack or another checkout's build/plugin), so a baseline is measured by the same code as the candidate. Neither path is printed.
+const USAGE='Usage: perf-report <completed soak directory> (<package SHA256> <package bytes> | --pack <package file>) [--plugin-dir <plugin directory>] [--csv <new output file>]';
+const positional=[],flags=new Map(),argv=process.argv.slice(2);
+for(let i=0;i<argv.length;i++){const arg=argv[i];if(!arg.startsWith('--')){positional.push(arg);continue;}if(!['--csv','--pack','--plugin-dir'].includes(arg)||flags.has(arg)||argv[i+1]===undefined||argv[i+1].startsWith('--'))throw new Error(USAGE);flags.set(arg,argv[++i]);}
+const pack=flags.has('--pack')?packFacts(flags.get('--pack')):null,plugin=flags.has('--plugin-dir')?pluginSizes(flags.get('--plugin-dir')):null;
+const [directory]=positional,packHash=pack?pack.sha256:positional[1],packBytes=pack?String(pack.bytes):positional[2];
+if(!directory||positional.length!==(pack?1:3)||!/^[a-f0-9]{64}$/.test(packHash??'')||!Number.isSafeInteger(Number(packBytes))||Number(packBytes)<=0)throw new Error(USAGE);
 const summary=JSON.parse(fs.readFileSync(path.join(directory,'summary.json'))),state=JSON.parse(fs.readFileSync(path.join(directory,'state.json')));
 const rows=fs.readFileSync(path.join(directory,'observations.jsonl'),'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line)).filter(row=>row.type==='sample');
 const recomputed=summarizeSoak(rows);
@@ -15,11 +22,11 @@ const flagCount=kind=>summary.flags.filter(flag=>flag.kind===kind).length;
 const warn=rows.reduce((n,row)=>n+(row.logs?.warn??0),0),error=rows.reduce((n,row)=>n+(row.logs?.error??0),0);
 const pass=recomputed.passed&&!summary.stoppedEarly&&summary.passed===true&&summary.newDiagnosticReports.length===0&&(summary.crashScanErrors?.length??0)===0;
 const segmentNumber=new Map(summary.segments.map((segment,index)=>[segment.identity,index+1]));
-if(options.length){
+if(flags.has('--csv')){
  const headings=['timestamp_utc','elapsed_minutes','process_segment','rss_bytes','footprint_bytes','file_descriptors','threads','cpu_user_ns','cpu_system_ns','idle_wakeups','interrupt_wakeups','fresh_sources','warn','error','flags','unexplained_flags'];
  const cells=value=>'"'+String(value??'').replaceAll('"','""')+'"';
  const lines=rows.map(row=>{const m=row.metrics;return [row.at,(row.continuousMs-rows[0].continuousMs)/60000,segmentNumber.get(row.identity),m?.rssBytes,m?.footprintBytes,m?.fileDescriptors,m?.threads,m?.cpuUserNs,m?.cpuSystemNs,m?.idleWakeups,m?.interruptWakeups,row.freshness?.valid??false,row.logs?.warn??0,row.logs?.error??0,(row.flags??[]).length,(row.flags??[]).filter(flag=>!flag.explained).length].map(cells).join(',');});
- fs.writeFileSync(options[1],[headings.join(','),...lines].join('\n')+'\n',{flag:'wx'});
+ fs.writeFileSync(flags.get('--csv'),[headings.join(','),...lines].join('\n')+'\n',{flag:'wx'});
 }
 const mib=value=>(value/1048576).toFixed(2)+' MiB';
 const command='npm run soak -- --plugin <frozen dev directory> --out <evidence directory> --hours '+state.hours+' --interval-ms '+state.intervalMs;
@@ -50,4 +57,8 @@ Each observed process segment is kept, including warm-up. A segment shorter than
 ${summary.segments.map((s,i)=>`| ${i+1} | ${s.samples} | ${s.durationHours.toFixed(3)} | ${mib(s.rssStart)} / ${mib(s.rssEnd)} | ${s.slopeMiBPer30Minutes===null?'not measurable':s.slopeMiBPer30Minutes.toFixed(3)} |`).join('\n')}
 
 Scope: actual app development identity. Physical gestures, Intel hardware and owner-only events require separate evidence. Event records: ${(summary.events??[]).length}; their presence alone does not verify recovery. New diagnostic reports: ${summary.newDiagnosticReports.length}; scan errors: ${summary.crashScanErrors?.length??0}; review: ${summary.crashReview}. ${summary.stoppedEarly?'The observation was stopped early.':'The observer completed its requested window.'}
-`);
+${pack||plugin?`
+Sizes${plugin?.version?` (plugin directory manifest ${plugin.version})`:''}, measured by scripts/lib/plugin-sizes.mjs:
+
+${renderSizes({pack,plugin})}
+`:''}`);
