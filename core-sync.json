@@ -4531,11 +4531,15 @@
     {
       "source": "scripts/lib/pi-strip-sim.mjs",
       "destination": "scripts/lib/pi-strip-sim.mjs",
-      "sourceSha256": null,
-      "rewriteCounts": null,
-      "rewrittenSha256": null,
+      "sourceSha256": "4996d8814506b7a5fd619bd416c782b8590ba8daa13b5030622441b20d2a4cd1",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "4996d8814506b7a5fd619bd416c782b8590ba8daa13b5030622441b20d2a4cd1",
       "patch": null,
-      "postPatchSha256": null
+      "postPatchSha256": "4996d8814506b7a5fd619bd416c782b8590ba8daa13b5030622441b20d2a4cd1"
     }
   ],
   "copiedTests": [
