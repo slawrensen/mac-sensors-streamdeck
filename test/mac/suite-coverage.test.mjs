@@ -1,0 +1,42 @@
+// Mac counterpart of the sibling's test/suite-coverage.test.mjs: every e2e npm script is a suite:full step running the
+// same file (and, for scripts/e2e.mjs, the same mode), so a new suite cannot ship outside the release gate; and every test
+// file is run by npm test, an npm script or the release gate, so a new test cannot sit in test/ without ever running.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+import { SUITE_JOBS } from '../../scripts/lib/suite-jobs.mjs';
+
+const read = (name) => fs.readFileSync(new URL(`../../${name}`, import.meta.url), 'utf8');
+const pkg = JSON.parse(read('package.json'));
+const copiedTests = JSON.parse(read('core-sync.json')).copiedTests;
+
+/** The script file a command runs and, for the e2e harness, its mode, because one file serves several suites. */
+function target(args) {
+	const file = args.find((part) => part.endsWith('.mjs'));
+	return { file, mode: file === 'scripts/e2e.mjs' ? args[args.indexOf(file) + 1] : undefined };
+}
+
+test('every e2e npm script is a suite:full step running the same file and mode', () => {
+	const suites = Object.entries(pkg.scripts).filter(([name]) => name === 'e2e' || name.startsWith('e2e:'));
+	assert.ok(suites.length >= 10, `only ${suites.length} e2e scripts`);
+	const steps = SUITE_JOBS.map((job) => target(job.args));
+	for (const [name, command] of suites) {
+		const wanted = target(command.split(/\s+/));
+		assert.ok(wanted.file !== undefined, `${name}: no script file in ${JSON.stringify(command)}`);
+		assert.ok(steps.some((step) => step.file === wanted.file && step.mode === wanted.mode), `${name} (${wanted.file}${wanted.mode ? ` ${wanted.mode}` : ''}) is not a step in scripts/lib/suite-jobs.mjs`);
+	}
+});
+
+test('every suite:full step runs a file that exists', () => {
+	for (const job of SUITE_JOBS) assert.ok(fs.existsSync(new URL(`../../${target(job.args).file}`, import.meta.url)), `${job.mode}: ${target(job.args).file} is missing`);
+});
+
+test('every test file is run by npm test, an npm script or the release gate', () => {
+	const runners = `${Object.values(pkg.scripts).join(' ')}\n${read('scripts/qualify.mjs')}`;
+	const copied = fs.readdirSync(new URL('../', import.meta.url)).filter((name) => /\.test\.(ts|mjs)$/.test(name));
+	assert.deepEqual(copied.filter((name) => !copiedTests.includes(`test/${name}`)), [], 'a test in test/ that core-sync.json does not list never runs (npm test runs copiedTests)');
+	const own = fs.readdirSync(new URL('.', import.meta.url)).filter((name) => /\.test\.(ts|mjs)$/.test(name));
+	assert.ok(own.length > 20, `only ${own.length} Mac tests`);
+	const covered = (name) => (name.endsWith('.ts') && runners.includes('test/mac/*.test.ts')) || runners.includes(`test/mac/${name}`);
+	assert.deepEqual(own.filter((name) => !covered(name)), []);
+});

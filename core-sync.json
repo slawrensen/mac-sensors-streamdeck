@@ -4399,19 +4399,6 @@
       "postPatchSha256": "e8f1a9fa61f770c78553bc153fcb8ad2ff9f05c2e5e2186d6accb59e62933b69"
     },
     {
-      "source": "test/suite-coverage.test.mjs",
-      "destination": "test/suite-coverage.test.mjs",
-      "sourceSha256": "758bb15708a3f97654bf011ed8110e24fc0eaa941d43208dc1a7715a08b2647c",
-      "rewriteCounts": [
-        0,
-        0,
-        0
-      ],
-      "rewrittenSha256": "758bb15708a3f97654bf011ed8110e24fc0eaa941d43208dc1a7715a08b2647c",
-      "patch": null,
-      "postPatchSha256": "758bb15708a3f97654bf011ed8110e24fc0eaa941d43208dc1a7715a08b2647c"
-    },
-    {
       "source": "test/themes-alert-distance.test.ts",
       "destination": "test/themes-alert-distance.test.ts",
       "sourceSha256": "3374f61134904e90504b23ff0f0b2da177e35802593aa2958ac1c8fa7025225e",
@@ -4687,7 +4674,6 @@
     "test/strip-tiles.test.ts",
     "test/strip-values-only.test.ts",
     "test/strip-word-tabs.test.ts",
-    "test/suite-coverage.test.mjs",
     "test/text-colors.test.ts",
     "test/themes-alert-distance.test.ts",
     "test/themes.test.ts"
@@ -5862,6 +5848,20 @@
       ],
       "evidence": [
         "npm run e2e:pi-dial-alerts"
+      ]
+    },
+    {
+      "source": "test/suite-coverage.test.mjs",
+      "upstreamSha256": "758bb15708a3f97654bf011ed8110e24fc0eaa941d43208dc1a7715a08b2647c",
+      "reviewedThroughSha256": "758bb15708a3f97654bf011ed8110e24fc0eaa941d43208dc1a7715a08b2647c",
+      "disposition": "implemented",
+      "reason": "Mac counterpart: suite:full runs one job list (scripts/lib/suite-jobs.mjs), and the test holds every e2e npm script to a step running the same file and e2e.mjs mode, and every test file to npm test (copiedTests), an npm script or scripts/qualify.mjs. The sibling's AGENTS.md command table check has no Mac counterpart: the Mac AGENTS.md lists no commands.",
+      "destinations": [
+        "test/mac/suite-coverage.test.mjs",
+        "scripts/lib/suite-jobs.mjs"
+      ],
+      "evidence": [
+        "node --test test/mac/suite-coverage.test.mjs"
       ]
     },
     {
