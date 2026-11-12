@@ -4917,9 +4917,9 @@
     {
       "source": "scripts/e2e-pi-panels.mjs",
       "upstreamSha256": "4e8ba81965384b993cf5a7f2e0d4ae6070128d05e8bcb95b8274d46273256daf",
-      "reviewedThroughSha256": "f82604d6a1e65f04d8519668a49800352fcc9549c70f1c5d79638433c2e418f4",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
+      "reviewedThroughSha256": "4e8ba81965384b993cf5a7f2e0d4ae6070128d05e8bcb95b8274d46273256daf",
+      "disposition": "implemented",
+      "reason": "Mac port of the 1.8 suite: every 1.8 check runs on the staged Mac panels and the Mac simulator, with the Mac adaptations kept. A Mac has one sensor source and one font, so the Windows data source checks are left out and the font and source selects become absence checks; the live line reads Live · Mac sensors, the default read is 1 second, and shortcut tooltips name the Option key. Mac-specific runtime, staged-panel, package and process-identity counterparts preserve the rest; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "scripts/e2e-pi-panels.mjs",
         "scripts/test-catalog-panel.mjs"
