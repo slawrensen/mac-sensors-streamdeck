@@ -4786,24 +4786,23 @@
     {
       "source": "scripts/docs-crawl.mjs",
       "upstreamSha256": "5593ca710bd332a445898f75f08a7b51906844190012bfe2aa9b8706c3c60b0f",
-      "reviewedThroughSha256": "dea53fb7750ff637cf05d010afc69430c8a4226d48a10b673e4781cc526dc08c",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
+      "reviewedThroughSha256": "5593ca710bd332a445898f75f08a7b51906844190012bfe2aa9b8706c3c60b0f",
+      "disposition": "implemented",
+      "reason": "The Mac crawler is the sibling's at 022cb3f, which has the same bytes as 1.8: route contract, build identity, search index, srcset and icons, and stream draining. The legacy and preview edition modes do not apply: the Mac has no legacy edition, and its docs ship as one production static export (D58).",
       "destinations": [
         "scripts/docs-crawl.mjs",
         "test/mac/docs-crawl.test.mjs"
       ],
       "evidence": [
-        "node --test test/mac/docs-crawl.test.mjs",
-        "npm run docs:crawl -- <published docs URL>"
+        "node --test test/mac/docs-crawl.test.mjs"
       ]
     },
     {
       "source": "scripts/docs-preview-publish.mjs",
       "upstreamSha256": "2dd0130b74dee20afb85b8234b9663568b0ad1ad9dc8cba1efaee2d6a45d0b35",
-      "reviewedThroughSha256": "4faeff0469a8b5a2fdc38456b9789a8d4d781da1c7713b246f988af9e43e3af5",
-      "disposition": "pending",
-      "reason": "The Mac preview uses a committed normal branch of the existing repository and restores main after merge. It creates no orphan history or disposable publishing repository. Clean-tree, remote, private-path and pushed-head checks precede the Pages API mutation.",
+      "reviewedThroughSha256": "2dd0130b74dee20afb85b8234b9663568b0ad1ad9dc8cba1efaee2d6a45d0b35",
+      "disposition": "implemented",
+      "reason": "The parts that apply are carried over: every refusal runs before the one Pages change, a failed read stops it, the Pages source must be main or the same branch unless --expected-source names the one inspected, the result says UNVERIFIED with the exact crawl command, and docs/.nojekyll or a non-regular docs entry is refused. The separate preview repository, YAML overlay, noindex marker and lease push are the sibling's preview design, which the Mac does not use (D49).",
       "destinations": [
         "scripts/docs-preview-publish.mjs",
         "test/mac/docs-tools.test.mjs"
@@ -4815,17 +4814,16 @@
     {
       "source": "scripts/docs-site-shots.mjs",
       "upstreamSha256": "4f3a41f872820a9096c8eb589ea81cc9e37f4a36305769a0a46de054715237a0",
-      "reviewedThroughSha256": "99535fe8a8fe0c20d4ce6230211f8dd426e2587649f838a3cca489d6a1bae224",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
+      "reviewedThroughSha256": "4f3a41f872820a9096c8eb589ea81cc9e37f4a36305769a0a46de054715237a0",
+      "disposition": "implemented",
+      "reason": "Viewports, document status, the 404 page, uncut full-page captures, the payload limit and owned-process stop were already there (scripts/lib/cdp.mjs). Added: a watchdog, SIGINT and SIGTERM stopping only this run's browser even during launch, a page-ready check at its own URL, and limits on fonts and images settling; the default pages add strip-display and thresholds-alerts. The Windows Chrome paths are not taken.",
       "destinations": [
         "scripts/docs-site-shots.mjs",
-        "scripts/lib/cdp.mjs",
         "test/mac/docs-tools.test.mjs"
       ],
       "evidence": [
-        "npm run docs:shots -- <output> <published docs URL> <commit>",
-        "node --test test/mac/docs-tools.test.mjs"
+        "node --test test/mac/docs-tools.test.mjs",
+        "DOCS_SHOTS_BROWSER_TESTS=1 node --test test/mac/docs-tools.test.mjs"
       ]
     },
     {
@@ -5016,15 +5014,14 @@
     {
       "source": "scripts/gen-changelog-page.mjs",
       "upstreamSha256": "7c73cf6e7c6856af18d03a8d3ddf241e324288227c2062e2cff57ed1138024c0",
-      "reviewedThroughSha256": "2c9e6c9f27adfa937af01f1c4bc03dedef4cfd6f77715038aad07554ee7a684b",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
+      "reviewedThroughSha256": "7c73cf6e7c6856af18d03a8d3ddf241e324288227c2062e2cff57ed1138024c0",
+      "disposition": "implemented",
+      "reason": "The Mac generator already strips the heading (scripts/gen-changelog-page.mjs), the layout renders page.title as the h1 (docs/_layouts/default.html), and docs:validate rejects a body h1.",
       "destinations": [
         "scripts/gen-changelog-page.mjs",
         "scripts/validate-docs.mjs"
       ],
       "evidence": [
-        "npm run changelog:page",
         "npm run docs:validate"
       ]
     },
@@ -5572,16 +5569,14 @@
     {
       "source": "test/docs-crawl.test.mjs",
       "upstreamSha256": "3c387d33735cb7ad1ff5eaf286ea652b7b3efc3d104fbfaa374746a43d0d313e",
-      "reviewedThroughSha256": "6b4623ccb00e2e1355c41c14f294678236a3570147af49b5183171943d2b79f8",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
+      "reviewedThroughSha256": "3c387d33735cb7ad1ff5eaf286ea652b7b3efc3d104fbfaa374746a43d0d313e",
+      "disposition": "implemented",
+      "reason": "test/mac/docs-crawl.test.mjs ports every non-legacy, non-preview case, and now also a wrong source behind a matching short build marker, which only --source-sha catches.",
       "destinations": [
-        "scripts/docs-crawl.mjs",
         "test/mac/docs-crawl.test.mjs"
       ],
       "evidence": [
-        "node --test test/mac/docs-crawl.test.mjs",
-        "npm run docs:crawl -- <published docs URL>"
+        "node --test test/mac/docs-crawl.test.mjs"
       ]
     },
     {
@@ -5606,11 +5601,10 @@
     {
       "source": "test/docs-preview-stage.test.mjs",
       "upstreamSha256": "5770ecf8c3974bbd0e6fe05058181601fd069cc33895d9190a1643b755f27270",
-      "reviewedThroughSha256": "03ec3dd77503043c475ff4f361b946634d4ad0c9b412c18bcc333840d8cc5490",
-      "disposition": "pending",
-      "reason": "The Mac preview uses a committed normal branch of the existing repository and restores main after merge. It creates no orphan history or disposable publishing repository. Clean-tree, remote, private-path and pushed-head checks precede the Pages API mutation.",
+      "reviewedThroughSha256": "5770ecf8c3974bbd0e6fe05058181601fd069cc33895d9190a1643b755f27270",
+      "disposition": "implemented",
+      "reason": "Ported with a scripted git and gh: a failed read changes nothing, a stale or unexpected source stops before the update, and the publish is recorded with its identity. The staging and lease tests have no Mac counterpart because the Mac stages nothing.",
       "destinations": [
-        "scripts/docs-preview-publish.mjs",
         "test/mac/docs-tools.test.mjs"
       ],
       "evidence": [
@@ -5620,17 +5614,14 @@
     {
       "source": "test/docs-site-shots.test.mjs",
       "upstreamSha256": "fb1c3a51c7d58c97fd2f852b9e3dcdb594c64a05d01225e7122b179abc09506b",
-      "reviewedThroughSha256": "7ac8364f1944f8f2e278308757dc64e521f067a5f065525e17d77b4cfae88cc8",
-      "disposition": "pending",
-      "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
+      "reviewedThroughSha256": "fb1c3a51c7d58c97fd2f852b9e3dcdb594c64a05d01225e7122b179abc09506b",
+      "disposition": "implemented",
+      "reason": "The opt-in real-browser pass is ported behind DOCS_SHOTS_BROWSER_TESTS=1, with a stalled-image test, an interrupt test and a default-list check against docs/_data/navigation.yml. The launch-ownership tests cover the sibling's own spawn code; on the Mac launching lives in scripts/lib/cdp.mjs.",
       "destinations": [
-        "scripts/docs-site-shots.mjs",
-        "scripts/lib/cdp.mjs",
         "test/mac/docs-tools.test.mjs"
       ],
       "evidence": [
-        "npm run docs:shots -- <output> <published docs URL> <commit>",
-        "node --test test/mac/docs-tools.test.mjs"
+        "DOCS_SHOTS_BROWSER_TESTS=1 node --test test/mac/docs-tools.test.mjs"
       ]
     },
     {
@@ -5856,6 +5847,20 @@
       "evidence": [
         "npm run e2e:pi-dial-alerts"
       ]
+    },
+    {
+      "source": "scripts/docs-route-contract.json",
+      "upstreamSha256": "9a491487b4a13141695da3f162fbe409c2187a09e9ab71101a0eddee19a8318c",
+      "reviewedThroughSha256": "9a491487b4a13141695da3f162fbe409c2187a09e9ab71101a0eddee19a8318c",
+      "disposition": "implemented",
+      "reason": "The Mac's own route contract (17 Mac routes, 224 anchors) is committed and held by the crawl test. Upstream's file is unchanged since 022cb3f and also leaves out its newer pages, so the new Mac pages are crawled through navigation.",
+      "destinations": [
+        "scripts/docs-route-contract.json",
+        "test/mac/docs-crawl.test.mjs"
+      ],
+      "evidence": [
+        "node --test test/mac/docs-crawl.test.mjs"
+      ]
     }
   ],
   "notTaken": [
@@ -6018,6 +6023,11 @@
       "source": "test/perf-harness.test.mjs",
       "sha256": null,
       "reason": "Windows only: The Windows A/B perf harness measures with QueryProcessCycleTime; the Mac benchmark uses its own process observer."
+    },
+    {
+      "source": "scripts/docs-legacy-build.mjs",
+      "sha256": "24420791dbfda1567ee08e995401a13ada9e3e4c435bf7caf9634c0d6ba6ea05",
+      "reason": "Windows only: it rebuilds the sibling's own pre-redesign docs for a legacy edition. The Mac redesign kept every route in place (docs/_data/navigation.yml, scripts/docs-route-contract.json), so there is no legacy edition to archive."
     }
   ],
   "runtimePins": {

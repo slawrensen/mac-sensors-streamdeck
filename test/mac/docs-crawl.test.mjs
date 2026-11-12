@@ -197,6 +197,27 @@ describe("docs crawler catches redesigned-site and deployment regressions", () =
 		assert.match(result.stderr, /source meta does not match/);
 	});
 
+	it("rejects the wrong production source even when the short build marker matches", async t => {
+		const sourceSha = "a".repeat(40);
+		const buildId = `docs-${sourceSha.slice(0, 12)}`;
+		const wrongSource = `${sourceSha.slice(0, 12)}${"c".repeat(28)}`;
+		const { root } = await fixture(t, {
+			"/docs/": { html: `<meta name="docs-build-id" content="${buildId}"><meta name="docs-source-sha" content="${wrongSource}">Wrong source` },
+			"/docs/docs-build.json": { type: "application/json", html: JSON.stringify({ kind: "documentation-production", build_id: buildId, source_commit: wrongSource }) }
+		});
+		const result = await crawl(`${root}docs/`, "--build-id", buildId, "--source-sha", sourceSha);
+		assert.equal(result.code, 1, result.stdout);
+		assert.match(result.stderr, /source commit does not match expected a{40}/);
+		assert.doesNotMatch(result.stderr, /build meta does not match/, "the short build marker alone cannot prove the source");
+		const page = await fixture(t, {
+			"/docs/": { html: `<meta name="docs-build-id" content="${buildId}"><meta name="docs-source-sha" content="${wrongSource}">Cached page` },
+			"/docs/docs-build.json": { type: "application/json", html: JSON.stringify({ kind: "documentation-production", build_id: buildId, source_commit: sourceSha }) }
+		});
+		const pageResult = await crawl(`${page.root}docs/`, "--build-id", buildId, "--source-sha", sourceSha);
+		assert.equal(pageResult.code, 1, pageResult.stdout);
+		assert.match(pageResult.stderr, /\/docs\/: source meta does not match build manifest/);
+	});
+
 	it("rejects a production page left noindex", async t => {
 		const { root } = await fixture(t, { "/": { html: '<meta name="robots" content="noindex">Public page' } });
 		const result = await crawl(root);
