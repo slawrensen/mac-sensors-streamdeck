@@ -913,11 +913,11 @@
       "rewrittenSha256": "a9367d8dd44e48d7848169250f081885bc92972eec916e9e607cab1250d6f6c5",
       "patch": {
         "path": "core-patches/src__plugin.ts.patch",
-        "sha256": "bb5aec2c67070ddd18b773d600b90ef0da27a244831ae03affedbaf318a6548a",
-        "seam": "S1/S7",
-        "reason": "Select platform native/poller modules and environment names without changing action wiring or settings delivery."
+        "sha256": "b195768172665444d7967998477fc436c2905956ab356dc2af09cdf17f2adc72",
+        "seam": "S1/S2/S7",
+        "reason": "Select platform native/poller modules and environment names without changing action wiring or settings delivery, and let #platform/runtime word catalog sentences before the SDK translator."
       },
-      "postPatchSha256": "ec727564d8043ccefd423392e89e426c8efc0c5c58c7e13f05484db8af377492"
+      "postPatchSha256": "b42dfd12c41a45e888c2e3e99c9a162cad8dd162e376ec02f3270db293de59b9"
     },
     {
       "source": "src/poller.ts",

@@ -87,7 +87,7 @@ process.on("unhandledRejection", (reason) => {
 // <language>.json beside the manifest, read from the plugin folder); a
 // missing file, key or registration info keeps the compiled English text.
 // The SDK lookup is plugin-side file reading, so it works under the 6.9 floor.
-setTranslator((key) => streamDeck.i18n.translate(key));
+setTranslator((key) => runtime.words[key] ?? streamDeck.i18n.translate(key));
 
 // Load the native bridge before anything can poll: on machines without an
 // hwsm build (e.g. Windows-on-ARM) this records the failure so the poller

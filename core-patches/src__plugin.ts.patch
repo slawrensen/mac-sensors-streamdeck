@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/plugin.ts@9d2d471e362746bf9314972f6bd9db8157353c01
-Seam: S1/S7
-Reason: Select platform native/poller modules and environment names without changing action wiring or settings delivery.
+Seam: S1/S2/S7
+Reason: Select platform native/poller modules and environment names without changing action wiring or settings delivery, and let #platform/runtime word catalog sentences before the SDK translator.
 Before: a9367d8dd44e48d7848169250f081885bc92972eec916e9e607cab1250d6f6c5
-After: ec727564d8043ccefd423392e89e426c8efc0c5c58c7e13f05484db8af377492
+After: b42dfd12c41a45e888c2e3e99c9a162cad8dd162e376ec02f3270db293de59b9
 
 diff --git a/src/plugin.ts b/src/plugin.ts
-index ace2b00..8d2cc6d 100644
+index ace2b00..6505626 100644
 --- a/src/plugin.ts
 +++ b/src/plugin.ts
 @@ -1,3 +1,4 @@
@@ -47,6 +47,15 @@ index ace2b00..8d2cc6d 100644
  }
  
  // Bench only: Stars and Nebula draw the deck alignment pattern instead of
+@@ -86,7 +87,7 @@ process.on("unhandledRejection", (reason) => {
+ // <language>.json beside the manifest, read from the plugin folder); a
+ // missing file, key or registration info keeps the compiled English text.
+ // The SDK lookup is plugin-side file reading, so it works under the 6.9 floor.
+-setTranslator((key) => streamDeck.i18n.translate(key));
++setTranslator((key) => runtime.words[key] ?? streamDeck.i18n.translate(key));
+ 
+ // Load the native bridge before anything can poll: on machines without an
+ // hwsm build (e.g. Windows-on-ARM) this records the failure so the poller
 @@ -105,7 +106,7 @@ initHwsm();
  // after every launch. The rules now live in parent-liveness.ts, and the app
  // itself gets the last word before anything exits (see appAnswers).
