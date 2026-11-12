@@ -5930,13 +5930,14 @@
     {
       "source": "scripts/e2e-trend-window.mjs",
       "upstreamSha256": "64292eb418ffec089b386ac75a9c9dbb103ab546cfe9d6f0ff7ab0f2f0f55deb",
-      "reviewedThroughSha256": null,
-      "disposition": "pending",
-      "reason": "New in 1.8; the Mac port is open.",
+      "reviewedThroughSha256": "64292eb418ffec089b386ac75a9c9dbb103ab546cfe9d6f0ff7ab0f2f0f55deb",
+      "disposition": "implemented",
+      "reason": "Mac port on the mock host and the built test plugin: a 1-minute Trend key and a two-row dial (temperature and RAM total rows, measured through the renderer's twoRowColumns), with the sibling's frame budgets. Frozen poll time becomes every source failing (No sensor data); the producer exiting becomes every source held: the last values and end dot stay up for the 15 s TTL, then No sensor data, and the held reads are no sample. The page change goes past the 2 s release grace and shows Reading sensors first. The producer's unit flip has no Mac counterpart (the Mac reports °C), so the °F display switch must keep every run. 27 checks, three runs in a row.",
       "destinations": [
         "scripts/e2e-trend-window.mjs"
       ],
       "evidence": [
+        "npm run build:test",
         "npm run e2e:trend-window"
       ]
     },

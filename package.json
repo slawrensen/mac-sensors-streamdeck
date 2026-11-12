@@ -67,7 +67,8 @@
     "e2e:pi-dial-alerts": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-dial-alerts.mjs",
     "e2e:pi-help": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-help.mjs",
     "e2e:pi-l10n": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-l10n.mjs",
-    "e2e:key-alerts": "node scripts/e2e-key-alerts.mjs"
+    "e2e:key-alerts": "node scripts/e2e-key-alerts.mjs",
+    "e2e:trend-window": "tsx --tsconfig tsconfig.mac.json scripts/e2e-trend-window.mjs"
   },
   "dependencies": {
     "@elgato/streamdeck": "^2.1.2",
