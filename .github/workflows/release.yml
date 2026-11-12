@@ -52,6 +52,8 @@ jobs:
       - run: npm run release:validate -- --out release/tag-qualification
       - run: npm run native:repro
       - run: npm run native:manifest
+      - name: Hold the packed readers to the native manifest that will be published
+        run: node scripts/validate-pack.mjs release/com.lawrensen.mac.streamDeckPlugin --native-manifest build/native-manifest.json
       - name: Compare the previous published native manifest
         env:
           GH_TOKEN: ${{ github.token }}

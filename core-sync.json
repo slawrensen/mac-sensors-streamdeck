@@ -4540,6 +4540,19 @@
       "rewrittenSha256": "4996d8814506b7a5fd619bd416c782b8590ba8daa13b5030622441b20d2a4cd1",
       "patch": null,
       "postPatchSha256": "4996d8814506b7a5fd619bd416c782b8590ba8daa13b5030622441b20d2a4cd1"
+    },
+    {
+      "source": "scripts/lib/elgato-cli.mjs",
+      "destination": "scripts/lib/elgato-cli.mjs",
+      "sourceSha256": "727e3f070533ea9349bb2d1a21eba9cd1fbe7f51150d1d6cc07e4dd6346dae3e",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "727e3f070533ea9349bb2d1a21eba9cd1fbe7f51150d1d6cc07e4dd6346dae3e",
+      "patch": null,
+      "postPatchSha256": "727e3f070533ea9349bb2d1a21eba9cd1fbe7f51150d1d6cc07e4dd6346dae3e"
     }
   ],
   "copiedTests": [
@@ -5129,9 +5142,9 @@
     {
       "source": "scripts/lib/pack-contract.mjs",
       "upstreamSha256": "cb07bef176d0a42e22bfbc9492b57bb2dd6ae3f4d36c3f419fa263452e6e1939",
-      "reviewedThroughSha256": "8d20dd4f213b523420ce1e52a8cf394bded4563854a6cf2726b28ae990161da4",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "cb07bef176d0a42e22bfbc9492b57bb2dd6ae3f4d36c3f419fa263452e6e1939",
+      "disposition": "implemented",
+      "reason": "The shipped members follow the 1.8 panels (pi-calc, pi-client, pi-links, pi-strings, pi-strip-model and pi-strip added, sdpi-components.js dropped), matching what stage-panels.mjs stages. No en.json: the Mac ships no language file (seam S3). The staging-only and test-native patterns were already covered by the Mac's forbidden-member rules and the exact inventory check.",
       "destinations": [
         "scripts/lib/pack-contract.mjs"
       ],
@@ -5156,9 +5169,9 @@
     {
       "source": "scripts/lib/pack-validation.mjs",
       "upstreamSha256": "6b053365b92821296471440250feb4b9967c54a58041ad8aa2fa2e8ab3be056e",
-      "reviewedThroughSha256": "e8f99865fbcca2e641e6d71679e5da48ec1f432085e84d30f652e5596dbaf6dc",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands. Reviewed through v1.7.1: the upstream change admits a fourth-segment hotfix preview; Mac Sensors has no preview band, so the exact X.Y.Z.0 check stays.",
+      "reviewedThroughSha256": "6b053365b92821296471440250feb4b9967c54a58041ad8aa2fa2e8ab3be056e",
+      "disposition": "implemented",
+      "reason": "nativeExpectationsFromManifest reads the Mac native-manifest.json, and validatePack refuses a differing reader, a described member the archive lacks and a reader the manifest leaves out, before extracting anything. The PE, overlay and Authenticode checks are Windows only; the Mac equivalent is validateNativeFiles in validateStaging.",
       "destinations": [
         "scripts/lib/pack-validation.mjs"
       ],
@@ -5304,14 +5317,14 @@
     {
       "source": "scripts/pack.mjs",
       "upstreamSha256": "633d9a213bee2624fb3d98e36d23377b3c7136b2fc0514c6151b76313aef3f3f",
-      "reviewedThroughSha256": "af3cde73b552935fa89e88d12a6743abce4fa26adb496eee15ee82b0cb1f6106",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "633d9a213bee2624fb3d98e36d23377b3c7136b2fc0514c6151b76313aef3f3f",
+      "disposition": "implemented",
+      "reason": "Pack runs the locked Elgato CLI through scripts/lib/elgato-cli.mjs under this Node, refuses a node_modules CLI other than the package.json pin, and holds the packed readers to a native manifest named in MACSENSORS_NATIVE_MANIFEST. Not taken: a default release native manifest (the release job writes build/native-manifest.json after the pack) and the Windows .cmd and shell quoting.",
       "destinations": [
         "scripts/pack.mjs"
       ],
       "evidence": [
-        "npm run release:validate"
+        "node --test test/mac/release-gates.test.mjs"
       ]
     },
     {
@@ -5377,14 +5390,15 @@
     {
       "source": "scripts/qualify.mjs",
       "upstreamSha256": "3450ecfc5b0cb6b3c6b11ce0db11175d20828458e3ff32e7dda7860453cf8e43",
-      "reviewedThroughSha256": "4bcdd96412881ad5f47396022fea648c4444b12102d1d006919b2fb68c827d78",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "3450ecfc5b0cb6b3c6b11ce0db11175d20828458e3ff32e7dda7860453cf8e43",
+      "disposition": "implemented",
+      "reason": "Ported: a bundle stage after build, the CLI held to the package.json pin with its exact version line, cli-validate under this Node, payload, bundle and ABI in record.json, and the ABI result held to the extracted reader's hash. Not taken: the MSVC toolchain, vendoring a CI-signed native, Authenticode and the Windows qualification page; the Mac builds its readers from source in the release job.",
       "destinations": [
         "scripts/qualify.mjs"
       ],
       "evidence": [
-        "npm run release:validate"
+        "node --test test/mac/release-gates.test.mjs",
+        "node scripts/qualify.mjs --stages prerequisites,bundle --out <scratch>"
       ]
     },
     {
@@ -5473,27 +5487,28 @@
     {
       "source": "scripts/validate-pack.mjs",
       "upstreamSha256": "02453ba03a2b06e63a3e52095037472d1bbebf02daa909f493063989e5d33fcc",
-      "reviewedThroughSha256": "ce6c18a983ff32753ace4e1cd4a8f1f7b555a8e1464c9613ba1a12e27e851b26",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "02453ba03a2b06e63a3e52095037472d1bbebf02daa909f493063989e5d33fcc",
+      "disposition": "implemented",
+      "reason": "Adds --native-manifest and MACSENSORS_NATIVE_MANIFEST (the file must exist and list entries), and now refuses unknown options and extra arguments, which the old argument handling took as the extract folder.",
       "destinations": [
         "scripts/validate-pack.mjs"
       ],
       "evidence": [
-        "npm run pack:validate"
+        "node --test test/mac/release-gates.test.mjs"
       ]
     },
     {
       "source": "scripts/validate-release-copy.mjs",
       "upstreamSha256": "d453b694f358cfe813fecf6be80f2893e838f9270acab552bf69e6ec3ec15bdc",
-      "reviewedThroughSha256": "ce72b74aeb3c143e077175347dabb92bda05f3321627202027f7886776b5eb1c",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands. Reviewed through v1.7.1: the upstream change admits a fourth-segment hotfix preview; the exact X.Y.Z.0 check stays.",
+      "reviewedThroughSha256": "d453b694f358cfe813fecf6be80f2893e838f9270acab552bf69e6ec3ec15bdc",
+      "disposition": "implemented",
+      "reason": "Ported: no em dash in runtime strings (src/mac/state-screens.ts, src/i18n-catalog.ts and every staged panel script), and the 1.8 retired-name table for README, docs and the newest changelog entry, with (was ...) notes allowed; the Target row says Sensor Control key. The Machine row is left out because Remote PCs never reached a Mac build. Not taken: the language-file block (the Mac ships none).",
       "destinations": [
         "scripts/validate-release-copy.mjs"
       ],
       "evidence": [
-        "npm run copy:validate"
+        "npm run copy:validate",
+        "node --test test/mac/release-gates.test.mjs"
       ]
     },
     {
@@ -5672,16 +5687,15 @@
     {
       "source": "test/pack-staging.test.mjs",
       "upstreamSha256": "3c3de6b83e05bb3a26458de2a5ca295bf5154bc6e507f655a153233798644d55",
-      "reviewedThroughSha256": "faa0461b34d76d589c991c920d7d49791b090d54590149377a2a58883cb7e6b1",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
+      "reviewedThroughSha256": "3c3de6b83e05bb3a26458de2a5ca295bf5154bc6e507f655a153233798644d55",
+      "disposition": "implemented",
+      "reason": "The native-manifest case is in test/mac/pack.test.mjs (the archive matches its own readers and refuses other bytes). Refuse-and-remove was already covered: pack.mjs writes release/ only after validatePack passes, and release-gates proves a refusal before staging leaves no release/.",
       "destinations": [
         "test/mac/pack.test.mjs",
         "scripts/lib/build-evidence.mjs"
       ],
       "evidence": [
-        "node --test test/mac/pack.test.mjs",
-        "npm run release:validate"
+        "node --test test/mac/pack.test.mjs"
       ]
     },
     {
@@ -5700,9 +5714,9 @@
     {
       "source": "test/qualify.test.mjs",
       "upstreamSha256": "cfd13ed7865e85cb6d8d71a933f486ccedfb5771ba41f4e5fbf988fb34da316a",
-      "reviewedThroughSha256": "4eb6a32ecb95be88b91b3b8f19ebc73eb492c9f05b00f4b31a1434393acc0e24",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
+      "reviewedThroughSha256": "cfd13ed7865e85cb6d8d71a933f486ccedfb5771ba41f4e5fbf988fb34da316a",
+      "disposition": "implemented",
+      "reason": "The stage list includes bundle, and a stale-extraction run records payload, bundle and abi as null. The vendoring tests are Windows only.",
       "destinations": [
         "test/mac/release-gates.test.mjs"
       ],
@@ -5713,9 +5727,9 @@
     {
       "source": "test/release-inputs.test.ts",
       "upstreamSha256": "bb6bc6f6684cb305dab81dde7880add73faab6aa7f4d1c6e5637b48d20f4a456",
-      "reviewedThroughSha256": "771bfcdb683a224c1d4b447a5372e71e4ec759ed34fa8005bd0dcd3c74311d6a",
-      "disposition": "pending",
-      "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
+      "reviewedThroughSha256": "bb6bc6f6684cb305dab81dde7880add73faab6aa7f4d1c6e5637b48d20f4a456",
+      "disposition": "implemented",
+      "reason": "Ported to the Mac workflows: every action pinned to a 40-hex commit, no continue-on-error, no global npm install, no expression in run text, and the locked-CLI resolution. The sign, package and stage jobs, Azure and Authenticode, carry-forward and the signing self-test are Windows only.",
       "destinations": [
         "test/mac/release-gates.test.mjs",
         "test/mac/pack.test.mjs"
@@ -5801,9 +5815,9 @@
     {
       "source": "test/validate-pack.test.mjs",
       "upstreamSha256": "6e5ef20607f5b58704e81500b62377c1d5fd6d6251f77f5f566cb6f3fe6b8f4c",
-      "reviewedThroughSha256": "3e2559047382e8a82aaa668b5ee8aef9086dc9aa92b10eac766cb47b21103ede",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands. Reviewed through v1.7.1: the upstream expectation follows its hotfix preview change, which is not taken.",
+      "reviewedThroughSha256": "6e5ef20607f5b58704e81500b62377c1d5fd6d6251f77f5f566cb6f3fe6b8f4c",
+      "disposition": "implemented",
+      "reason": "Native-manifest expectations and version reading are ported in test/mac/pack.test.mjs; missing, unknown and renamed-test-reader members were already covered. The PE32+, overlay and signed-table tests are Windows only.",
       "destinations": [
         "test/mac/pack.test.mjs"
       ],
@@ -5945,6 +5959,19 @@
       ],
       "evidence": [
         "node --test test/mac/docs-crawl.test.mjs"
+      ]
+    },
+    {
+      "source": "scripts/bundle-inventory.mjs",
+      "upstreamSha256": "88369c8769d21b735cd59bf5d0d7d63e68837aab084bade07106fec08bfb03ea",
+      "reviewedThroughSha256": "88369c8769d21b735cd59bf5d0d7d63e68837aab084bade07106fec08bfb03ea",
+      "disposition": "implemented",
+      "reason": "Mac port: it builds the Mac bundle in memory, holds it to build/plugin/bin/plugin.js, prints the rendered bytes per package and fails on zod or a package NOTICE.md does not cover, through the copied scripts/lib/bundle-inventory.mjs. qualify.mjs runs it as its bundle stage.",
+      "destinations": [
+        "scripts/bundle-inventory.mjs"
+      ],
+      "evidence": [
+        "node scripts/qualify.mjs --stages bundle --out <scratch>"
       ]
     }
   ],

@@ -1,13 +1,20 @@
-// Ported packaging boundary from slawrensen/hwinfo-streamdeck at 11b9645b78395f157493648d873a3066673ba493.
+// Ported packaging boundary from slawrensen/hwinfo-streamdeck at 11b9645b78395f157493648d873a3066673ba493; reviewed through 1.8 (9d2d471e).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {inflateRawSync} from 'node:zlib';
 import {listZip,readZipEntry} from './zip.mjs';
-import {PLUGIN_ROOT,PLUGIN_UUID,SHIPPED_MEMBERS,TEXT_MEMBER_PATTERN,FORBIDDEN_MEMBER_PATTERNS} from './pack-contract.mjs';
+import {PLUGIN_ROOT,PLUGIN_UUID,SHIPPED_MEMBERS,NATIVE_MEMBERS,TEXT_MEMBER_PATTERN,FORBIDDEN_MEMBER_PATTERNS} from './pack-contract.mjs';
 import {validateNativeFiles} from '../validate-native.mjs';
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+/** The reader hashes a native manifest records (scripts/native-manifest.mjs writes entries[].file and sha256), as archive path to sha256, so a pack can be held to the manifest published beside it. */
+export function nativeExpectationsFromManifest(manifest) {
+	if(!Array.isArray(manifest?.entries))throw new Error('The native manifest has no entries list');
+	const expected=new Map();
+	for(const entry of manifest.entries)if(typeof entry?.file==='string'&&/^[0-9a-f]{64}$/.test(String(entry?.sha256)))expected.set('bin/'+entry.file,entry.sha256);
+	return expected;
+}
 export function fileList(root,relative='') {
 	const files=[];
 	for(const entry of fs.readdirSync(path.join(root,relative),{withFileTypes:true})) {
@@ -51,8 +58,15 @@ export function payloadOf(archiveBytes) {
 	if(payload.size!==SHIPPED_MEMBERS.length||SHIPPED_MEMBERS.some(file=>!payload.has(file)))throw new Error('Missing archive member');
 	return payload;
 }
-export function validatePack({archiveBytes,stagingDir,packageVersion,sourceId,extractTo}) {
-	const payload=payloadOf(archiveBytes),scratch=extractTo??fs.mkdtempSync(path.join(os.tmpdir(),'mac-pack-check-'));
+/** Holds an archive to the contract, the staged build and, when `expectedNative` (archive path to sha256) is given, to the reader hashes a native manifest records. */
+export function validatePack({archiveBytes,stagingDir,packageVersion,sourceId,extractTo,expectedNative=new Map()}) {
+	const payload=payloadOf(archiveBytes);
+	for(const [member,sha] of expectedNative) {
+		if(!payload.has(member))throw new Error(`The native manifest describes ${member}, which the archive does not carry`);
+		const actual=hash(payload.get(member));if(actual!==sha)throw new Error(`${member} in the archive (${actual.slice(0,12)}) is not the reader the native manifest records (${sha.slice(0,12)})`);
+	}
+	if(expectedNative.size)for(const member of NATIVE_MEMBERS)if(!expectedNative.has(member))throw new Error(`The native manifest does not describe ${member}`);
+	const scratch=extractTo??fs.mkdtempSync(path.join(os.tmpdir(),'mac-pack-check-'));
 	if(extractTo&&fs.existsSync(extractTo)&&fs.readdirSync(extractTo).length)throw new Error('Extraction destination must be empty');
 	try {
 		for(const [name,bytes] of payload) {
@@ -66,6 +80,6 @@ export function validatePack({archiveBytes,stagingDir,packageVersion,sourceId,ex
 		const manifest=JSON.parse(payload.get('manifest.json'));
 		if(manifest.Version!==packageVersion+'.0')throw new Error('Package version mismatch');
 		validateStaging(scratch,sourceId);
-		return {members:payload.size,payload:Object.fromEntries([...payload].map(([name,bytes])=>[name,hash(bytes)])),archiveSha256:hash(archiveBytes)};
+		return {members:payload.size,payload:Object.fromEntries([...payload].map(([name,bytes])=>[name,hash(bytes)])),archiveSha256:hash(archiveBytes),nativeManifest:expectedNative.size>0};
 	}finally{if(!extractTo)fs.rmSync(scratch,{recursive:true,force:true});}
 }

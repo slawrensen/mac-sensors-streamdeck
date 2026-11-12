@@ -121,7 +121,7 @@ Alert-aware cycling is opt-in, with **Auto cycle jumps to a critical reading in 
 
 ![The Sensor Control settings panel at its defaults: the header reads Next reading, Sends to every dial; When pressed is on Next reading, Target is empty and shows Every dial, and Advanced is folded](assets/img/settings-control.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window. The current panel names the **Target** field **Link ID**, and its list adds the snooze and **Strip** commands.*
+*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window. In the current panel that field is **Link ID** (was Target), and its list adds the snooze and **Strip** commands.*
 
 Pick a command under **When pressed**:
 
