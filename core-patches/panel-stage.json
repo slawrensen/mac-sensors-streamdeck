@@ -195,6 +195,31 @@
         "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\",",
         "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\",",
         "count": 1
+      },
+      {
+        "before": ", waiting for HWiNFO data",
+        "after": ", waiting for sensor data",
+        "count": 1
+      },
+      {
+        "before": ", not in HWiNFO now",
+        "after": ", not in the sensor list now",
+        "count": 1
+      },
+      {
+        "before": "This drill-down's sensor shows here once HWiNFO sends data",
+        "after": "This drill-down's sensor shows here once the sensors report data",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's",
+        "after": "the source's",
+        "count": 3
+      },
+      {
+        "before": "HWiNFO",
+        "after": "the source",
+        "count": 2
       }
     ],
     "pi-model.js": [
@@ -286,16 +311,6 @@
         "count": 1
       },
       {
-        "before": "\t\t// rotation gives this reading, then HWiNFO's label. The header leads",
-        "after": "\t\t// rotation gives this reading, then the sensor source's label. The header leads",
-        "count": 1
-      },
-      {
-        "before": "\t\t// with what the dial shows and keeps HWiNFO's name on the source line",
-        "after": "\t\t// with what the dial shows and keeps the sensor source's name on the source line",
-        "count": 1
-      },
-      {
         "before": "\t\t\tlines = [\"The HWiNFO Sensors plugin is not answering this panel. Settings you change here are still saved; restarting the Stream Deck app restarts the plugin.\"];",
         "after": "\t\t\tlines = [\"The Mac Sensors plugin is not answering this panel. Settings you change here are still saved; restarting the Stream Deck app restarts the plugin.\"];",
         "count": 1
@@ -349,6 +364,16 @@
         "before": "client.send(\"sendToPlugin\", { event: \"getSensorTree\" });",
         "after": "client.send(\"sendToPlugin\", { event: \"getSensorTree\", refresh: true });",
         "count": 1
+      },
+      {
+        "before": "then HWiNFO's label.",
+        "after": "then the sensor source's label.",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's",
+        "after": "the source's",
+        "count": 3
       }
     ],
     "pi.css": [
@@ -376,6 +401,16 @@
         "before": "margin-right: 90px;",
         "after": "margin-right: 96px;",
         "count": 1
+      },
+      {
+        "before": "HWiNFO names a",
+        "after": "the source names a",
+        "count": 1
+      },
+      {
+        "before": "a reading HWiNFO does not list now",
+        "after": "a reading the source does not list now",
+        "count": 1
       }
     ],
     "sensor-dial.html": [
@@ -387,31 +422,6 @@
       {
         "before": "<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"shared-source\">Data source</label>\n\t\t\t\t\t\t\t<select id=\"shared-source\" data-setting=\"source\" data-global data-default=\"auto\" aria-describedby=\"source-help\">\n\t\t\t\t\t\t\t\t<option value=\"auto\">Auto (Shared Memory, else Gadget)</option>\n\t\t\t\t\t\t\t\t<option value=\"shared-memory\">Shared Memory only</option>\n\t\t\t\t\t\t\t\t<option value=\"gadget\">Gadget registry only</option>\n\t\t\t\t\t\t\t</select>\n\t\t\t\t\t\t</div>",
         "after": "<p class=\"hw-help\">Reads available sensors on this Mac. It does not change hardware settings.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget keys in the shared Config document; see <a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">reading links</a>.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
-        "count": 1
-      },
-      {
-        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want (no 12-hour limit).</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
-        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">Warn, Critical and the bar ends apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan. The dial stays themed; the bar, or an overview row's value, takes the alert color. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is HWiNFO's number and unit, which the dial may show rescaled.</p>",
-        "after": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">Warn, Critical and the bar ends apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan. The dial stays themed; the bar, or an overview row's value, takes the alert color. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is the sensor source's number and unit, which the dial may show rescaled.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t<p class=\"hw-help\" id=\"link-help\">HWiNFO Control keys whose Target is this name steer this dial, from any key, pedal or Multi Action.</p>",
-        "after": "\t\t\t\t\t<p class=\"hw-help\" id=\"link-help\">Sensor Control keys whose Target is this name steer this dial, from any key, pedal or Multi Action.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every HWiNFO key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every Mac Sensors key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
         "count": 1
       },
       {
@@ -438,6 +448,61 @@
         "before": "Alt with an arrow moves it, into the next group past a group's edge; Alt+Home and Alt+End move it to either end;",
         "after": "Option with an arrow moves it, into the next group past a group's edge; Option+Home and Option+End move it to either end;",
         "count": 1
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget readings under Reading links below (<a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">how it works</a>).</p>",
+        "after": "<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want.</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
+        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-sub\" id=\"sec-links\">",
+        "after": "<details class=\"hw-sub\" id=\"sec-links\" hidden>",
+        "count": 1
+      },
+      {
+        "before": "<!-- Build screens: what this PC's sensors fill",
+        "after": "<!-- Build screens: what this Mac's sensors fill",
+        "count": 1
+      },
+      {
+        "before": "dropdown (Screens for this PC, or One reading only",
+        "after": "dropdown (Screens for this Mac, or One reading only",
+        "count": 1
+      },
+      {
+        "before": "<!-- The name HWiNFO Control keys reach the strip by",
+        "after": "<!-- The name Sensor Control keys reach the strip by",
+        "count": 1
+      },
+      {
+        "before": "For HWiNFO Control keys with a Strip command.",
+        "after": "For Sensor Control keys with a Strip command.",
+        "count": 2
+      },
+      {
+        "before": "Type ends in HWiNFO's unit for the reading.",
+        "after": "Type ends in the sensor source's unit for the reading.",
+        "count": 1
+      },
+      {
+        "before": "Snooze with a Custom gesture or an HWiNFO Control key.",
+        "after": "Snooze with a Custom gesture or a Sensor Control key.",
+        "count": 1
+      },
+      {
+        "before": "Bytes and rates use HWiNFO's number and unit, even where the dial shows another.",
+        "after": "Bytes and rates use the sensor source's number and unit, even where the dial shows another.",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO Control keys with this Link ID steer this dial",
+        "after": "Sensor Control keys with this Link ID steer this dial",
+        "count": 1
       }
     ],
     "sensor-reading.html": [
@@ -452,16 +517,6 @@
         "count": 1
       },
       {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget keys in the shared Config document; see <a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">reading links</a>.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
-        "count": 1
-      },
-      {
-        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want (no 12-hour limit).</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
-        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
-        "count": 1
-      },
-      {
         "before": "\t\t\t\t\t<p class=\"hw-help\" id=\"display-help\" hidden>Spans 0 to 100 for percentages and 0 to 1 for Yes/No readings, otherwise the observed range (Shared Memory: HWiNFO's session min and max; Gadget: the last 36 samples), with amber and red zones at your alert thresholds.</p>",
         "after": "\t\t\t\t\t<p class=\"hw-help\" id=\"display-help\" hidden>Spans 0 to 100 for percentages, otherwise the observed range, with amber and red zones at your alert thresholds.</p>",
         "count": 1
@@ -469,16 +524,6 @@
       {
         "before": "\t\t\t\t\t<p class=\"hw-help\" id=\"show-help\">Pressing the key cycles current → min → max → avg. Shared Memory gives HWiNFO's own minimum, maximum and average since it started; Gadget publishes none, so they show N/A.</p>",
         "after": "\t\t\t\t\t<p class=\"hw-help\" id=\"show-help\">Pressing the key cycles current, min, max and avg. Min, max and avg come from this session's reads; they start over after a gap in the reading, or when no Sensor Reading key, Sensor Dial or detail tile has been shown for 2 seconds.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">At or past Warn the key turns amber, at or past Critical red. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is HWiNFO's number and unit, which the key may show rescaled.<span id=\"alerts-first\" hidden> Only reading 1 is checked; it recolors the whole key.</span></p>",
-        "after": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">At or past Warn the key turns amber, at or past Critical red. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is the sensor source's number and unit, which the key may show rescaled.<span id=\"alerts-first\" hidden> Only reading 1 is checked; it recolors the whole key.</span></p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every HWiNFO key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every Mac Sensors key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
         "count": 1
       },
       {
@@ -502,14 +547,149 @@
         "count": 1
       },
       {
-        "before": "one character (*gpu*fan*).",
-        "after": "one character (*cpu*core*).",
-        "count": 1
-      },
-      {
         "before": "(or Alt-click a section title)",
         "after": "(or Option-click a section title)",
         "count": 2
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget readings under Reading links below (<a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">how it works</a>).</p>",
+        "after": "<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want.</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
+        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-sub\" id=\"sec-links\">",
+        "after": "<details class=\"hw-sub\" id=\"sec-links\" hidden>",
+        "count": 1
+      },
+      {
+        "before": "Bytes and rates use HWiNFO's number and unit, even where the key shows another.",
+        "after": "Bytes and rates use the sensor source's number and unit, even where the key shows another.",
+        "count": 1
+      },
+      {
+        "before": "Readings show here once HWiNFO sends data.",
+        "after": "Readings show here once the sensors report data.",
+        "count": 1
+      },
+      {
+        "before": "(*gpu*fan* | pump)",
+        "after": "(*cpu*core* | fan)",
+        "count": 1
+      }
+    ],
+    "pi-calc.js": [
+      {
+        "before": "No readings from HWiNFO right now",
+        "after": "No readings from this Mac right now",
+        "count": 1
+      },
+      {
+        "before": "A saved input HWiNFO does not list now",
+        "after": "A saved input the sensor list does not have now",
+        "count": 1
+      },
+      {
+        "before": "Not in HWiNFO's list now",
+        "after": "Not in the sensor list now",
+        "count": 1
+      }
+    ],
+    "pi-links.js": [
+      {
+        "before": "\"HWiNFO setup steps\"",
+        "after": "\"Sensor setup\"",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO",
+        "after": "the sensor source",
+        "count": 1
+      }
+    ],
+    "pi-strings.js": [
+      {
+        "before": "For HWiNFO Control keys with a Strip command.",
+        "after": "For Sensor Control keys with a Strip command.",
+        "count": 1
+      },
+      {
+        "before": "nothing on this PC fits a screen.",
+        "after": "nothing on this Mac fits a screen.",
+        "count": 1
+      },
+      {
+        "before": "Build screens for this PC",
+        "after": "Build screens for this Mac",
+        "count": 6
+      },
+      {
+        "before": "\"Screens for this PC\"",
+        "after": "\"Screens for this Mac\"",
+        "count": 1
+      },
+      {
+        "before": "Snooze with a Custom gesture or an HWiNFO Control key.",
+        "after": "Snooze with a Custom gesture or a Sensor Control key.",
+        "count": 1
+      }
+    ],
+    "pi-strip-model.js": [
+      {
+        "before": "This folder's reading is not in HWiNFO's list right now.",
+        "after": "This folder's reading is not in the sensor list right now.",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's list is not available right now.",
+        "after": "The sensor list is not available right now.",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's",
+        "after": "the source's",
+        "count": 3
+      },
+      {
+        "before": "HWiNFO",
+        "after": "the source",
+        "count": 7
+      }
+    ],
+    "pi-strip.js": [
+      {
+        "before": "nothing on this PC fits a screen.",
+        "after": "nothing on this Mac fits a screen.",
+        "count": 1
+      },
+      {
+        "before": "Build screens for this PC",
+        "after": "Build screens for this Mac",
+        "count": 6
+      },
+      {
+        "before": "\"Screens for this PC\"",
+        "after": "\"Screens for this Mac\"",
+        "count": 1
+      },
+      {
+        "before": "a data unit stays HWiNFO's",
+        "after": "a data unit stays the source's",
+        "count": 1
+      },
+      {
+        "before": "kept (and named) when HWiNFO lists none of it now",
+        "after": "kept (and named) when the source lists none of it now",
+        "count": 1
+      },
+      {
+        "before": "Saved reading (not in HWiNFO's list now)",
+        "after": "Saved reading (not in the sensor list now)",
+        "count": 1
       }
     ]
   }

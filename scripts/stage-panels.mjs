@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 // The cache-busting token the copied panels carry at the pinned core version.
-const BASELINE_PANEL_TOKEN='1.7.1.0-1';
+const BASELINE_PANEL_TOKEN='1.8.0.0-54';
 export function stagePanels(destination, token) {
 	if(!/^\d+\.\d+\.\d+\.\d+-mac\d+$/.test(token))throw new Error('Invalid panel token');
 	const root='com.lawrensen.mac.sdPlugin/ui',rules=JSON.parse(fs.readFileSync('core-patches/panel-stage.json','utf8')).files;
