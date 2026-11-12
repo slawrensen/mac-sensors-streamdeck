@@ -1,37 +1,32 @@
-Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@bb4aedecbce499e199df8af63793a1490c0fb6ed
+Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S1/S2/S5
 Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels.
-Before: 0bab3d4f8e1ec4325099523749f36c8cbefeee1f78d9b9cd649e42d58bef9eb4
-After: ce03c09cfce5355b302dcb718a8a4f9961b57307dd453a0dcb7441896d2bccf8
+Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
+After: 407a9bec88846d8855cf1f9e825824eba2cdd31a247cb479059b47ad5e90f915
 
 diff --git a/src/actions/sensor-dial.ts b/src/actions/sensor-dial.ts
-index 4233201..97de927 100644
+index d8888e6..eb79689 100644
 --- a/src/actions/sensor-dial.ts
 +++ b/src/actions/sensor-dial.ts
-@@ -1,3 +1,4 @@
-+import { runtime } from "#platform/runtime";
- /**
-  * "Sensor Dial" encoder action (Stream Deck + / + XL) — live value on the
-  * touchscreen with a range bar and session min/max.
-@@ -32,7 +33,7 @@ import { IDLE_GESTURE, routeGesture, type GestureState } from "../gestures";
- import { liveKeyOf, readingMatchesKey } from "../hwinfo/reading-links";
+@@ -45,7 +45,7 @@ import { measurementIdentityOf } from "../hwinfo/calculated";
+ import { readingMatchesKey } from "../hwinfo/reading-links";
  import type { Reading, SensorSnapshot } from "../hwinfo/types";
  import { buildThemesPayload, forgetPanelFace, handlePiRequest, pushPreviewToPi } from "../pi-protocol";
 -import { poller, type PollerStatus } from "../poller";
 +import { poller, type PollerStatus } from "#platform/poller";
  import { describeGestureState, hashId, trace, traceEnabled } from "../recorder";
  import { activeGroupIndex, autoCycleTarget, groupDisplayName, overviewWindow, rotationGroupsOf, rotationReadings, stepGroup, stepReading, stepSensorSource } from "../rotation";
- import { SessionStatsStore, sessionResetMessage, type SessionStats } from "../stats";
-@@ -42,7 +43,7 @@ import { dialViewOf, overviewRowColors, rotationKeysOf, stepListOf } from "../ui
- import { alertLevel, convertUnit, dedupeSharedLabelPrefix, nextStatMode, parseThreshold, STAT_BADGE, thresholdsApplyTo, type DecimalsSetting, type StatMode } from "../ui/format";
- import { computeGauge, drawnZones } from "../ui/gauge";
- import { formatMeasurement, formatStat, isDataUnit } from "../ui/measure";
+ import { rowStatValue, SessionStatsStore, sessionResetMessage, type SessionStats } from "../stats";
+@@ -63,7 +63,7 @@ import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
+ import { nonEmptyKey } from "../ui/key-layout";
+ import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
+ import { measureFor } from "../ui/reading-format";
 -import { statusDialText } from "../ui/state-screens";
 +import { statusDialText } from "#platform/status";
- import { resolveTextColors, type TextColors } from "../ui/text-colors";
+ import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
  import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
- import { classifyTypeAccent, loadThemes, resolvePalette, type ThemesConfig } from "../ui/themes";
-@@ -1071,13 +1072,14 @@ export function composeDialSvg(state: DialRenderState, status: PollerStatus, his
+ import { classifyTypeAccent, loadThemes, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
+@@ -1644,6 +1644,7 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
  
  	const problem = statusDialText(status);
  	if (problem !== null) {
@@ -39,11 +34,3 @@ index 4233201..97de927 100644
  		const palette = resolvePalette(config, themeId, null, "normal");
  		return renderDial({ title: problem.title, valueText: problem.value, unitText: "", statsText: "", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
- 	const { snapshot } = status as Extract<PollerStatus, { state: "ok" }>;
- 	if (settings.readingKey === undefined || settings.readingKey === "") {
- 		const palette = resolvePalette(config, themeId, null, "normal");
--		return renderDial({ title: "HWiNFO", valueText: "rotate to pick", unitText: "", statsText: "or use the settings panel", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
-+		return renderDial({ title: runtime.displayName, valueText: "rotate to pick", unitText: "", statsText: "or use the settings panel", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
- 	}
- 	const reading = snapshot.byKey.get(settings.readingKey);
- 	if (reading === undefined) {

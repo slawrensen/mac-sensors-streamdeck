@@ -1,0 +1,46 @@
+Source: slawrensen/hwinfo-streamdeck/src/editors/editor-runtime.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S1
+Reason: Take the one-shot provider read through #platform/peek, so the Mac bundle never reaches the Windows Shared Memory and Gadget providers.
+Before: 645fb50e821f7c697a5157bb0c7b68992fb6ee4ac5ea70df75478c8be976c643
+After: 4aa2845e068acd859e96e9308a0d050338cf734d3a760e70036b0f9fd502a134
+
+diff --git a/src/editors/editor-runtime.ts b/src/editors/editor-runtime.ts
+index 66b19e3..98bc89f 100644
+--- a/src/editors/editor-runtime.ts
++++ b/src/editors/editor-runtime.ts
+@@ -13,32 +13,14 @@ import type { JsonValue } from "@elgato/utils";
+ import { globalSettingsWriter, latestGlobalSettings } from "../global-settings";
+ import { monotonicNow } from "../clock";
+ import { mintCalculatedId } from "../hwinfo/calculated";
+-import { GadgetRegistryProvider } from "../hwinfo/gadget-registry";
+-import { SharedMemoryProvider, type SnapshotProvider, type SnapshotSource } from "../hwinfo/provider";
+-import { HwinfoError, type SensorSnapshot } from "../hwinfo/types";
+-import { poller } from "../poller";
++import { peekProvider } from "#platform/peek";
++import { poller } from "#platform/poller";
+ import { getDataUnits } from "../ui/theme-store";
+ import { CalcEditor } from "./calc-editor";
+ import { EditorService } from "./editor-service";
+ import { LinkEditor } from "./link-editor";
+ 
+-/**
+- * One read of a provider the poller is not using: a separate open, read
+- * and close. It never touches the poller's provider, its evidence, rings,
+- * history or ticks. Throws HwinfoError.
+- */
+-export function peekProvider(source: SnapshotSource): SensorSnapshot {
+-	const provider: SnapshotProvider = source === "gadget" ? GadgetRegistryProvider.open() : SharedMemoryProvider.open();
+-	try {
+-		// One immediate retry, as the Gadget open does: a scan skipped for a
+-		// momentary interleave is usually whole on the next read.
+-		const snapshot = provider.read() ?? provider.read();
+-		if (snapshot === null) throw new HwinfoError("busy", "The readings changed during the read.");
+-		return snapshot;
+-	} finally {
+-		provider.close();
+-	}
+-}
++export { peekProvider };
+ 
+ let service: EditorService | undefined;
+ 

@@ -1,4 +1,4 @@
-Source: slawrensen/hwinfo-streamdeck/src/ui/face-font.ts@11b9645b78395f157493648d873a3066673ba493
+Source: slawrensen/hwinfo-streamdeck/src/ui/face-font.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S5
 Reason: Mac font profiles do not inherit Windows-only historical ink exceptions
 Before: 189d98bc1e8d4b2336e58aa4a14dc9c0b84042c6903b886c115b43dfdbb16519

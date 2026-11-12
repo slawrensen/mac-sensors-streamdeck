@@ -1,4 +1,4 @@
-Source: slawrensen/hwinfo-streamdeck/src/diagnostics.ts@11b9645b78395f157493648d873a3066673ba493
+Source: slawrensen/hwinfo-streamdeck/src/diagnostics.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S6
 Reason: Use the platform name and redacted error adapter for support reports.
 Before: aad51a4e8872b3b8701e5d00e59598782ec3c6db5828d1dd80f66e8a5bf7484b

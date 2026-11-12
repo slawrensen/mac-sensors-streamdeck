@@ -1,0 +1,22 @@
+Source: slawrensen/hwinfo-streamdeck/src/editors/link-editor.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S4
+Reason: Name the Mac source and pair it with itself: the Mac has one source, so Reading links stays inert.
+Before: 629ab986530d129a795c0a3b563ae45e7198af42c04216d3b234779d92740c69
+After: c1f593552815c4fef179a25985c92608d0e34d86e4ea0774ece7a7d9ee295ab0
+
+diff --git a/src/editors/link-editor.ts b/src/editors/link-editor.ts
+index 2311d84..e2062ca 100644
+--- a/src/editors/link-editor.ts
++++ b/src/editors/link-editor.ts
+@@ -131,8 +131,9 @@ export type LinkWorkspace = {
+ 	scan: { provider: SnapshotSource; text: string; throttled: boolean } | null;
+ };
+ 
+-const PROVIDER_NAME: Readonly<Record<SnapshotSource, string>> = { "shared-memory": "Shared Memory", gadget: "Gadget registry" };
+-const OTHER: Readonly<Record<SnapshotSource, SnapshotSource>> = { "shared-memory": "gadget", gadget: "shared-memory" };
++// The Mac source has no second source to pair with, so Reading links stays inert there: it names itself and pairs with itself.
++const PROVIDER_NAME: Readonly<Record<SnapshotSource, string>> = { "shared-memory": "Shared Memory", gadget: "Gadget registry", mac: "Mac sensors" };
++const OTHER: Readonly<Record<SnapshotSource, SnapshotSource>> = { "shared-memory": "gadget", gadget: "shared-memory", mac: "mac" };
+ const TYPE_NAMES = ["no type", "Temperature", "Voltage", "Fan", "Current", "Power", "Clock", "Usage", "Other"];
+ 
+ /** The words for a refused edit; every one also says nothing changed by

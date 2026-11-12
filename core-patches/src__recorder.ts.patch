@@ -1,4 +1,4 @@
-Source: slawrensen/hwinfo-streamdeck/src/recorder.ts@11b9645b78395f157493648d873a3066673ba493
+Source: slawrensen/hwinfo-streamdeck/src/recorder.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S7
 Reason: Read trace control from the platform environment prefix.
 Before: 9d51db41f47643d3f186a1cc5b61c5574a9841676a4398f8ecb6143fb11d6018

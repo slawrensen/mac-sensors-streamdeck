@@ -1,14 +1,14 @@
-Source: slawrensen/hwinfo-streamdeck/src/ui/key-renderer.ts@bb4aedecbce499e199df8af63793a1490c0fb6ed
+Source: slawrensen/hwinfo-streamdeck/src/ui/key-renderer.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S5
 Reason: Use measured Mac ink bounds for labels and quad values, with clearance above quad micro-labels
-Before: 9ad86386532217598c9eda6178484a9cc825c39395498d6fb6ba18c46f3f2726
-After: 6ebb6d40eb97f01360d8c28a1f6e3f900b32326ce44e6bf862f986b92db07e85
+Before: 95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836
+After: 2daed351d60500068a7c6ac83d053867fb99adb6c6483b2cfaaeac92e1ba2f25
 
 diff --git a/src/ui/key-renderer.ts b/src/ui/key-renderer.ts
-index 24b7db9..22971ac 100644
+index a10c4fd..5859c6d 100644
 --- a/src/ui/key-renderer.ts
 +++ b/src/ui/key-renderer.ts
-@@ -119,6 +119,7 @@ export function inKeyLens(runs: readonly TextRun[]): boolean {
+@@ -139,6 +139,7 @@ export function inKeyLens(runs: readonly TextRun[]): boolean {
   * that drawing: of 396 values rendered so at 1.6.0's size, the only crops sat
   * at 134.15. */
  function drawnAs160(runs: readonly TextRun[]): boolean {
@@ -16,16 +16,16 @@ index 24b7db9..22971ac 100644
  	const edges = inkEdges(runs, "middle", 72);
  	return edges.left >= 9.35 && edges.right <= 134.1;
  }
-@@ -127,7 +128,7 @@ function drawnAs160(runs: readonly TextRun[]): boolean {
-  * the title band; else cut inside the lens at the floor. */
- function fitLensLabel(label: string, sizes: readonly number[]): FittedText {
+@@ -158,7 +159,7 @@ function fitLensLabel(label: string, sizes: readonly number[]): FittedText {
+ 	const known = memo.get(key);
+ 	if (known !== undefined) return known;
  	const drew = legacyLabelSize(label, sizes);
--	return fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand()));
-+	return fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (faceFont().preserveLegacyFits !== false && line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand()));
- }
- /** The single key's value: the 1.6.0 char-count size (kept while it draws
-  * as 1.6.0 did), stepping down 2 px only while Tahoma's ink would leave the
-@@ -875,9 +876,14 @@ export function quadIdentityOf(chosen: string | null | undefined, slot: number):
+-	const fitted = Object.freeze(fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand())));
++	const fitted = Object.freeze(fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (faceFont().preserveLegacyFits !== false && line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand())));
+ 	if (memo.size >= LENS_LABEL_MEMO_MAX) memo.clear();
+ 	memo.set(key, fitted);
+ 	return fitted;
+@@ -1168,9 +1169,14 @@ export function quadIdentityOf(chosen: string | null | undefined, slot: number):
   * shares the cell); anything longer steps down 4 px per extra glyph rather
   * than overflow a 72 px cell, never below the 12 px legibility floor.
   */
@@ -41,20 +41,25 @@ index 24b7db9..22971ac 100644
  	if (count <= 4) {
  		return base;
  	}
-@@ -953,10 +959,10 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+@@ -1315,7 +1321,7 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+ 		const pick = picks[i] ?? null;
+ 		const valueText = pick !== null ? pick.rung.valueText : truncateLabel(cell.valueText, QUAD_VALUE_MAX);
+ 		const unitText = pick !== null ? pick.rung.unitText : cell.unitText;
+-		const valueSize = pick !== null ? (drawnSizes[i] as number) : quadValueFontSize(valueText, labeled);
++		const valueSize = pick !== null ? (drawnSizes[i] as number) : quadValueFontSize(valueText, labeled, cx);
+ 		if (labeled) {
+ 			// Uppercase before the cut: locale expansions (ß to SS) must never
+ 			// push a micro-label past its 4-glyph budget.
+@@ -1331,7 +1337,7 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
  				const fit = isTahoma()
  					? fitLadderBy(micro, QUAD_LABEL_SIZES, (line, size) => inksWithin([{ text: line, fontSize: size, fontWeight: 700 }], "middle", cx, Math.max(LENS.first, cx - 26), Math.min(LENS.last, cx + 26)))
  					: fitTextLadder(micro, QUAD_LABEL_BUDGET, QUAD_LABEL_SIZES, { fontWeight: 700 });
--				parts.push(`<text x="${cx}" y="${top + 20}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
-+				parts.push(`<text x="${cx}" y="${top + (faceFont().preserveLegacyFits === false ? 22 : 20)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
+-				face.mark(`<text x="${cx}" y="${top + 20}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
++				face.mark(`<text x="${cx}" y="${top + (faceFont().preserveLegacyFits === false ? 22 : 20)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
  			}
  		}
--		parts.push(`<text x="${cx}" y="${top + (labeled ? 45 : 40)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${quadValueFontSize(valueText, labeled)}" font-weight="700" fill="${labeled ? text.value : cell.color}">${escapeXml(valueText)}</text>`);
-+		parts.push(`<text x="${cx}" y="${top + (labeled ? 45 : 40)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${quadValueFontSize(valueText, labeled, cx)}" font-weight="700" fill="${labeled ? text.value : cell.color}">${escapeXml(valueText)}</text>`);
- 		if (cell.unitText !== "") {
- 			// 14 px matches the dual layout's unit step (single 16, dual 14,
- 			// quad 14): the empty band under the value has the room, and the
-@@ -1006,6 +1012,8 @@ const ICONS: Record<StatusIcon, (accent: string) => string> = {
+ 		face.mark(`<text x="${cx}" y="${top + (labeled ? 45 : 40)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${valueSize}" font-weight="700" fill="${labeled ? (cell.valueColor ?? text.value) : cell.color}">${escapeXml(valueText)}</text>`);
+@@ -1386,6 +1392,8 @@ const ICONS: Record<StatusIcon, (accent: string) => string> = {
  };
  
  export interface StatusKeyOptions {
@@ -63,7 +68,7 @@ index 24b7db9..22971ac 100644
  	icon: StatusIcon;
  	accent: string;
  	/** 1–3 short lines below the icon. */
-@@ -1020,6 +1028,7 @@ export interface StatusKeyOptions {
+@@ -1400,6 +1408,7 @@ export interface StatusKeyOptions {
  const STATUS_HOOK_CLEAR = 37;
  
  export function renderStatusKey(opts: StatusKeyOptions): string {

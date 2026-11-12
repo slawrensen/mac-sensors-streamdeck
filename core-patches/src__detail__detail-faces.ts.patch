@@ -1,26 +1,28 @@
-Source: slawrensen/hwinfo-streamdeck/src/detail/detail-faces.ts@11b9645b78395f157493648d873a3066673ba493
+Source: slawrensen/hwinfo-streamdeck/src/detail/detail-faces.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S1/S2
 Reason: Resolve the poller and platform status copy through checked aliases.
-Before: f6a45cf51cf0f8b31c00ff662ebdfe5480d732dff539b545f7100b543d84dbe3
-After: d40f5fa58d7412ccb73b64bf0a2f683575ed914d9befd8280336b23791a3dc0c
+Before: 0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638
+After: ad3da805f60ecbc494398ddf382681e8fc10869733bb15a7e436532c6ecef9d4
 
 diff --git a/src/detail/detail-faces.ts b/src/detail/detail-faces.ts
-index e353020..6606745 100644
+index d301071..ced5e91 100644
 --- a/src/detail/detail-faces.ts
 +++ b/src/detail/detail-faces.ts
-@@ -11,13 +11,13 @@
+@@ -11,7 +11,7 @@
   * inherit the opener's thresholds (a temperature limit is meaningless on
   * a power or clock reading), so they always render at the normal level.
   */
 -import type { PollerStatus } from "../poller";
 +import type { PollerStatus } from "#platform/poller";
  import type { Reading } from "../hwinfo/types";
- import { renderDetailBlankKey, renderDetailIdleBackKey, renderDetailIdleKey, renderDetailPagerKey, renderDetailTitleKey, renderDetailVoidKey } from "../ui/detail-renderer";
- import { alertLevel, convertUnit, parseThreshold, readingStatBadge, sharedStatBadge, statValue } from "../ui/format";
+ import { t } from "../i18n";
+ import { immediateLevel } from "../alerts/key-alerts";
+@@ -25,7 +25,7 @@ import { backgroundOption, keyIdentitySurface, keyLookOf, type KeyBackground } f
  import { quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DualKeyRow, type QuadKeyCell, type TripleKeyRow } from "../ui/key-renderer";
- import { formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
--import { keyLabel, missingReadingScreen, statusScreen } from "../ui/state-screens";
-+import { keyLabel, missingReadingScreen, statusScreen } from "#platform/status";
- import { quadIdentityColor, resolveTextColors, type TextSettings } from "../ui/text-colors";
+ import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
+ import { measureFor } from "../ui/reading-format";
+-import { keyLabel, missingReadingScreen, missingRowLabel, statusScreen } from "../ui/state-screens";
++import { keyLabel, missingReadingScreen, missingRowLabel, statusScreen } from "#platform/status";
+ import { mixToward, quadIdentityColor, type TextColors, type TextSettings } from "../ui/text-colors";
  import { classifyTypeAccent, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
  import type { DetailPage } from "./detail-group";

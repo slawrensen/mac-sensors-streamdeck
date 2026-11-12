@@ -1,0 +1,36 @@
+Source: slawrensen/hwinfo-streamdeck/src/hwinfo/key-namespace.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S4
+Reason: Recognise Mac Sensors keys (mac:v1:) as a producer, so a Mac reading can be a calculated reading input.
+Before: f44d77a364e9a7c8e01a82fa3ae7db529e9388d205258d9eb6b278c0788fc754
+After: a1cbf2d28fa0c1d8030be6cf9e496a36ce09876e0474072e7e53de096af0f0a1
+
+diff --git a/src/hwinfo/key-namespace.ts b/src/hwinfo/key-namespace.ts
+index f811bc7..70e8858 100644
+--- a/src/hwinfo/key-namespace.ts
++++ b/src/hwinfo/key-namespace.ts
+@@ -6,6 +6,7 @@
+  * - Shared Memory: `sensorIdHex:instanceDec:readingIdHex` (layout.ts).
+  * - Gadget: `g:` and `g2:` prefixes (gadget-identity.ts).
+  * - Calculated readings (plugin-side): `calc:` + 22 base64url characters.
++ * - Mac Sensors: `mac:v1:` + its source and identity (src/mac/provider.ts).
+  */
+ 
+ /** Shared Memory key: hex sensor id, decimal instance, hex reading id. */
+@@ -15,12 +16,16 @@ export const GADGET_KEY_PREFIXES = ["g:", "g2:"] as const;
+ export const CALCULATED_KEY_PREFIX = "calc:";
+ export const CALCULATED_KEY = /^calc:[A-Za-z0-9_-]{22}$/;
+ 
+-export type KeyProducer = "shared-memory" | "gadget" | "calculated" | "unknown";
++/** A Mac Sensors key: `mac:v1:`, a source (system, smc, health or computed), then that source's identity. */
++export const MAC_KEY = /^mac:v1:[a-z]{1,16}:\S{1,240}$/;
++
++export type KeyProducer = "shared-memory" | "gadget" | "calculated" | "mac" | "unknown";
+ 
+ /** Which producer a saved key belongs to, by spelling alone. */
+ export function keyProducerOf(key: string): KeyProducer {
+ 	if (key.startsWith(CALCULATED_KEY_PREFIX)) return CALCULATED_KEY.test(key) ? "calculated" : "unknown";
+ 	if (GADGET_KEY_PREFIXES.some((p) => key.startsWith(p))) return "gadget";
+ 	if (SHARED_MEMORY_KEY.test(key)) return "shared-memory";
++	if (MAC_KEY.test(key)) return "mac";
+ 	return "unknown";
+ }

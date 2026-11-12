@@ -2,7 +2,7 @@
   "schema": 1,
   "upstream": {
     "repository": "slawrensen/hwinfo-streamdeck",
-    "commit": "bb4aedecbce499e199df8af63793a1490c0fb6ed"
+    "commit": "9d2d471e362746bf9314972f6bd9db8157353c01"
   },
   "rewrites": [
     [
@@ -165,54 +165,54 @@
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/control.html",
       "destination": "com.lawrensen.mac.sdPlugin/ui/control.html",
-      "sourceSha256": "ee1948da788cbf4b94d2b59040567efe825efa19c258f1a23516a16f8c80ebf2",
+      "sourceSha256": "7a1b5890ecc835e65e642ba270c6311e26cf658a70c5470fac8274983ca15ee7",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "ee1948da788cbf4b94d2b59040567efe825efa19c258f1a23516a16f8c80ebf2",
+      "rewrittenSha256": "7a1b5890ecc835e65e642ba270c6311e26cf658a70c5470fac8274983ca15ee7",
       "patch": null,
-      "postPatchSha256": "ee1948da788cbf4b94d2b59040567efe825efa19c258f1a23516a16f8c80ebf2"
+      "postPatchSha256": "7a1b5890ecc835e65e642ba270c6311e26cf658a70c5470fac8274983ca15ee7"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/detail-slot.html",
       "destination": "com.lawrensen.mac.sdPlugin/ui/detail-slot.html",
-      "sourceSha256": "1fb3c079a0c74d2573a75b7ea39a67e5869862d220436d19815115984d7ec11e",
+      "sourceSha256": "b060bf2d9931b729821bd769fb0cbf51cdda572759200d7bb53924568da5a5d0",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "1fb3c079a0c74d2573a75b7ea39a67e5869862d220436d19815115984d7ec11e",
+      "rewrittenSha256": "b060bf2d9931b729821bd769fb0cbf51cdda572759200d7bb53924568da5a5d0",
       "patch": null,
-      "postPatchSha256": "1fb3c079a0c74d2573a75b7ea39a67e5869862d220436d19815115984d7ec11e"
+      "postPatchSha256": "b060bf2d9931b729821bd769fb0cbf51cdda572759200d7bb53924568da5a5d0"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-command.js",
       "destination": "com.lawrensen.mac.sdPlugin/ui/pi-command.js",
-      "sourceSha256": "98d76a355df544a19debbc1f63ef7cad6ae5f464949c71819ef1dca2a9072174",
+      "sourceSha256": "f417c1397abea331da00a77a34a5b61a884c4eebfd1a7827febe850ab1b365c6",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "98d76a355df544a19debbc1f63ef7cad6ae5f464949c71819ef1dca2a9072174",
+      "rewrittenSha256": "f417c1397abea331da00a77a34a5b61a884c4eebfd1a7827febe850ab1b365c6",
       "patch": null,
-      "postPatchSha256": "98d76a355df544a19debbc1f63ef7cad6ae5f464949c71819ef1dca2a9072174"
+      "postPatchSha256": "f417c1397abea331da00a77a34a5b61a884c4eebfd1a7827febe850ab1b365c6"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-common.js",
       "destination": "com.lawrensen.mac.sdPlugin/ui/pi-common.js",
-      "sourceSha256": "bcbe3d7d920a707be7355bef7fdeba381ebd1d77499632d9ace3de5f033cb3c6",
+      "sourceSha256": "d6b037f911fa79408230ed26889aa72c2bea6549a76be14bc0c90ce20d9fc39b",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "bcbe3d7d920a707be7355bef7fdeba381ebd1d77499632d9ace3de5f033cb3c6",
+      "rewrittenSha256": "d6b037f911fa79408230ed26889aa72c2bea6549a76be14bc0c90ce20d9fc39b",
       "patch": null,
-      "postPatchSha256": "bcbe3d7d920a707be7355bef7fdeba381ebd1d77499632d9ace3de5f033cb3c6"
+      "postPatchSha256": "d6b037f911fa79408230ed26889aa72c2bea6549a76be14bc0c90ce20d9fc39b"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-control.js",
@@ -230,93 +230,80 @@
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-model.js",
       "destination": "com.lawrensen.mac.sdPlugin/ui/pi-model.js",
-      "sourceSha256": "266123a16c8c90c1924c2c38f55b13bd0056264ad106cc6e2bd9e8c4e41fbd0e",
+      "sourceSha256": "fc56880ea248ef57bc1e65d7b757dfccd161693434edac83117417a763cf9381",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "266123a16c8c90c1924c2c38f55b13bd0056264ad106cc6e2bd9e8c4e41fbd0e",
+      "rewrittenSha256": "fc56880ea248ef57bc1e65d7b757dfccd161693434edac83117417a763cf9381",
       "patch": null,
-      "postPatchSha256": "266123a16c8c90c1924c2c38f55b13bd0056264ad106cc6e2bd9e8c4e41fbd0e"
+      "postPatchSha256": "fc56880ea248ef57bc1e65d7b757dfccd161693434edac83117417a763cf9381"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-shell.js",
       "destination": "com.lawrensen.mac.sdPlugin/ui/pi-shell.js",
-      "sourceSha256": "e0a0a64523a5d2fbbf72d988064289cf30754d577de42a5e5ad027bec1d24ffd",
+      "sourceSha256": "8991e62c20c99a9d475245a7553ae4cd94d57a98b3f5bd607560c60587177307",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "e0a0a64523a5d2fbbf72d988064289cf30754d577de42a5e5ad027bec1d24ffd",
+      "rewrittenSha256": "8991e62c20c99a9d475245a7553ae4cd94d57a98b3f5bd607560c60587177307",
       "patch": null,
-      "postPatchSha256": "e0a0a64523a5d2fbbf72d988064289cf30754d577de42a5e5ad027bec1d24ffd"
+      "postPatchSha256": "8991e62c20c99a9d475245a7553ae4cd94d57a98b3f5bd607560c60587177307"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-slot.js",
       "destination": "com.lawrensen.mac.sdPlugin/ui/pi-slot.js",
-      "sourceSha256": "c07cd26a8d46a824c5440bb487d731bef0426f14d76ccea034b0669cab931337",
+      "sourceSha256": "ddec106cf67c8e42567bb86b1206bb44158096290a479a1ffb19591508c0f52b",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "c07cd26a8d46a824c5440bb487d731bef0426f14d76ccea034b0669cab931337",
+      "rewrittenSha256": "ddec106cf67c8e42567bb86b1206bb44158096290a479a1ffb19591508c0f52b",
       "patch": null,
-      "postPatchSha256": "c07cd26a8d46a824c5440bb487d731bef0426f14d76ccea034b0669cab931337"
+      "postPatchSha256": "ddec106cf67c8e42567bb86b1206bb44158096290a479a1ffb19591508c0f52b"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi.css",
       "destination": "com.lawrensen.mac.sdPlugin/ui/pi.css",
-      "sourceSha256": "05cb553b0b7f12ebfe3666b3976519962be1b826203fd339a99da03ccfa0572c",
+      "sourceSha256": "f2ea87f204a5f2f515098ce570b1945278ed86f1b9107eaf6d28d3f88d2b1eab",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "05cb553b0b7f12ebfe3666b3976519962be1b826203fd339a99da03ccfa0572c",
+      "rewrittenSha256": "f2ea87f204a5f2f515098ce570b1945278ed86f1b9107eaf6d28d3f88d2b1eab",
       "patch": null,
-      "postPatchSha256": "05cb553b0b7f12ebfe3666b3976519962be1b826203fd339a99da03ccfa0572c"
-    },
-    {
-      "source": "com.lawrensen.hwinfo.sdPlugin/ui/sdpi-components.js",
-      "destination": "com.lawrensen.mac.sdPlugin/ui/sdpi-components.js",
-      "sourceSha256": "f6c0dfd2ed68e18084b9952842b86e3850cf837d674704700c2a0718e0a24f6b",
-      "rewriteCounts": [
-        0,
-        0,
-        0
-      ],
-      "rewrittenSha256": "f6c0dfd2ed68e18084b9952842b86e3850cf837d674704700c2a0718e0a24f6b",
-      "patch": null,
-      "postPatchSha256": "f6c0dfd2ed68e18084b9952842b86e3850cf837d674704700c2a0718e0a24f6b"
+      "postPatchSha256": "f2ea87f204a5f2f515098ce570b1945278ed86f1b9107eaf6d28d3f88d2b1eab"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/sensor-dial.html",
       "destination": "com.lawrensen.mac.sdPlugin/ui/sensor-dial.html",
-      "sourceSha256": "02c78658f555a7425682ffea28ab3c5b0d47c459c889d8fbe0630cd725fe827b",
+      "sourceSha256": "e0aa3362503ad4a08afd0a27e6608297bc901e3d810e172304126de5d78ee52d",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "02c78658f555a7425682ffea28ab3c5b0d47c459c889d8fbe0630cd725fe827b",
+      "rewrittenSha256": "e0aa3362503ad4a08afd0a27e6608297bc901e3d810e172304126de5d78ee52d",
       "patch": null,
-      "postPatchSha256": "02c78658f555a7425682ffea28ab3c5b0d47c459c889d8fbe0630cd725fe827b"
+      "postPatchSha256": "e0aa3362503ad4a08afd0a27e6608297bc901e3d810e172304126de5d78ee52d"
     },
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/ui/sensor-reading.html",
       "destination": "com.lawrensen.mac.sdPlugin/ui/sensor-reading.html",
-      "sourceSha256": "de349627f12445b7d860305576e4e042f8d9df84b567b2aad10c904e974573bf",
+      "sourceSha256": "dc7be5f3d6de95c4014ffd043ad676826991e5cdad6c59cec70693863e936bd4",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "de349627f12445b7d860305576e4e042f8d9df84b567b2aad10c904e974573bf",
+      "rewrittenSha256": "dc7be5f3d6de95c4014ffd043ad676826991e5cdad6c59cec70693863e936bd4",
       "patch": null,
-      "postPatchSha256": "de349627f12445b7d860305576e4e042f8d9df84b567b2aad10c904e974573bf"
+      "postPatchSha256": "dc7be5f3d6de95c4014ffd043ad676826991e5cdad6c59cec70693863e936bd4"
     },
     {
       "source": "scripts/back-face-sheet.ts",
@@ -360,15 +347,15 @@
     {
       "source": "scripts/lib/pi-fixtures.mjs",
       "destination": "scripts/lib/pi-fixtures.mjs",
-      "sourceSha256": "9b1ca3411a6520bc828012498d8bee4d3c5d63e235888d185c49d96183fb18d0",
+      "sourceSha256": "b770d17fbd42c83676caaa807b527a764b96af4d00d97779d14bac6f82e503ea",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "9b1ca3411a6520bc828012498d8bee4d3c5d63e235888d185c49d96183fb18d0",
+      "rewrittenSha256": "b770d17fbd42c83676caaa807b527a764b96af4d00d97779d14bac6f82e503ea",
       "patch": null,
-      "postPatchSha256": "9b1ca3411a6520bc828012498d8bee4d3c5d63e235888d185c49d96183fb18d0"
+      "postPatchSha256": "b770d17fbd42c83676caaa807b527a764b96af4d00d97779d14bac6f82e503ea"
     },
     {
       "source": "scripts/lib/profile-cells.mjs",
@@ -438,69 +425,69 @@
     {
       "source": "src/actions/detail-slot.ts",
       "destination": "src/actions/detail-slot.ts",
-      "sourceSha256": "765c65c3773cf266cd4ca7966b27cb58a7da1941fab04fcb43bc418eb1047241",
+      "sourceSha256": "850d00999635b2d24d711725472957b66ca914f2235c1fbeb01e7e49a2c70e46",
       "rewriteCounts": [
         0,
         1,
         0
       ],
-      "rewrittenSha256": "c5997b48d9075c31cf12bc3e655cc42cb29665dd2b05b7bc9affe77e24768a7f",
+      "rewrittenSha256": "df9100d55b5653bdb0ceb4bd0f4bb8908cea92d89ef7283f5e9a59bc575c5be0",
       "patch": {
         "path": "core-patches/src__actions__detail-slot.ts.patch",
-        "sha256": "a3d859559cf337ba1470414e02c37dff49c3366c618ff07d744efa1c9dfe51a6",
+        "sha256": "e186bd7c5a6d3273a3c94758528731234611775575fb87550c79f51825293444",
         "seam": "S1",
         "reason": "Select the checked platform poller alias while upstream tests keep the original policy."
       },
-      "postPatchSha256": "25ae82ace87223d5c4a5d991fe79f36fa217b055adda852818390651ea73d822"
+      "postPatchSha256": "477f45c2aa9ef65b03f2eea2a88f68f33f40f154c0e4d2ea71df9c1e586c84a1"
     },
     {
       "source": "src/actions/hwinfo-control.ts",
       "destination": "src/actions/hwinfo-control.ts",
-      "sourceSha256": "aab3268c2f96d9cc18f13fc16586eeed4da77ce03f99006be9366b78c1ed936c",
+      "sourceSha256": "1d308e51eafd1e257d22aab7053ca8ff599848fded81bab480b029c116f52583",
       "rewriteCounts": [
         1,
         1,
         0
       ],
-      "rewrittenSha256": "4c3207599f744e37654e6d4f6191674bf59c647ea079a6c4b3aedf80b563044f",
+      "rewrittenSha256": "7428498bcf62d411f2e3706b701a3343faf6d4b12983ffe2e4b7b75d0df33f8d",
       "patch": null,
-      "postPatchSha256": "4c3207599f744e37654e6d4f6191674bf59c647ea079a6c4b3aedf80b563044f"
+      "postPatchSha256": "7428498bcf62d411f2e3706b701a3343faf6d4b12983ffe2e4b7b75d0df33f8d"
     },
     {
       "source": "src/actions/sensor-dial.ts",
       "destination": "src/actions/sensor-dial.ts",
-      "sourceSha256": "f68ed07aed9874d89d72fc20910b5fecb5ed87b0771559d26836d92574e5e142",
+      "sourceSha256": "dc0b0762b86f1b300adae7b33881388a30d7066abe6bd04805944ab4ff7166c1",
       "rewriteCounts": [
         0,
         1,
         0
       ],
-      "rewrittenSha256": "0bab3d4f8e1ec4325099523749f36c8cbefeee1f78d9b9cd649e42d58bef9eb4",
+      "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "237f3479b25498b1872c7373fa01e63f3d0b2faca48c824d4f16362254c8c30c",
+        "sha256": "d2b52fe33802f8f7240255d97ad0ccd517af956582fb2146e3df9a73ed1872b8",
         "seam": "S1/S2/S5",
         "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels."
       },
-      "postPatchSha256": "ce03c09cfce5355b302dcb718a8a4f9961b57307dd453a0dcb7441896d2bccf8"
+      "postPatchSha256": "407a9bec88846d8855cf1f9e825824eba2cdd31a247cb479059b47ad5e90f915"
     },
     {
       "source": "src/actions/sensor-reading.ts",
       "destination": "src/actions/sensor-reading.ts",
-      "sourceSha256": "b4a463c706f1989dfcad41bc20378fefae49170cec74048523d44a3d66a3ea8f",
+      "sourceSha256": "bb5e9476e2727727debbafeaf48bcc7dd1d216c695d7bda574cfbac169c87852",
       "rewriteCounts": [
         0,
         1,
         0
       ],
-      "rewrittenSha256": "50a18af85048c9c22811b4f361f867c5050a0e0b43b35778cd73e6650fa0bd08",
+      "rewrittenSha256": "ae9d76a9dbdb028b56f921c818c0f1a3e447de383052fb5a52b7428daa3ba96f",
       "patch": {
         "path": "core-patches/src__actions__sensor-reading.ts.patch",
-        "sha256": "09cf530fa1c43949997394e21a5b9035d6917653f44bf2601eed6f4f7a77d6b6",
+        "sha256": "4726a0249fd78c84a1b83a827a483cb5f8a578305d13d8188a11e516b549de7e",
         "seam": "S1/S2",
         "reason": "Resolve the poller and platform status copy through checked aliases."
       },
-      "postPatchSha256": "cebf0710857337404e663e139e8ea9511b4757d155b623f1275c0ddc590962d5"
+      "postPatchSha256": "cd6ea59f3e1f6dd0bdb67ebcbca17b2c38f156491ea947d93ea58d98a75ef1df"
     },
     {
       "source": "src/clock.ts",
@@ -518,90 +505,90 @@
     {
       "source": "src/commands.ts",
       "destination": "src/commands.ts",
-      "sourceSha256": "785023749287baa3829588ff8530fe3f0ffd668b89659781fdb4aa239bb3e75c",
+      "sourceSha256": "cee1c3118824c15f88ec6ff85d6c058eefdd0f7f724e2f66ee79fc835ef608d7",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "785023749287baa3829588ff8530fe3f0ffd668b89659781fdb4aa239bb3e75c",
+      "rewrittenSha256": "cee1c3118824c15f88ec6ff85d6c058eefdd0f7f724e2f66ee79fc835ef608d7",
       "patch": null,
-      "postPatchSha256": "785023749287baa3829588ff8530fe3f0ffd668b89659781fdb4aa239bb3e75c"
+      "postPatchSha256": "cee1c3118824c15f88ec6ff85d6c058eefdd0f7f724e2f66ee79fc835ef608d7"
     },
     {
       "source": "src/controls.ts",
       "destination": "src/controls.ts",
-      "sourceSha256": "29df8f3657efb970261df6273a0fb153b4eccb3d8707713f18b845cce3859f09",
+      "sourceSha256": "50a309e4e9e80b18986d5d8efa6dcdac83ab4899a56115c14e6ce43123a27902",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "29df8f3657efb970261df6273a0fb153b4eccb3d8707713f18b845cce3859f09",
+      "rewrittenSha256": "50a309e4e9e80b18986d5d8efa6dcdac83ab4899a56115c14e6ce43123a27902",
       "patch": null,
-      "postPatchSha256": "29df8f3657efb970261df6273a0fb153b4eccb3d8707713f18b845cce3859f09"
+      "postPatchSha256": "50a309e4e9e80b18986d5d8efa6dcdac83ab4899a56115c14e6ce43123a27902"
     },
     {
       "source": "src/detail/controller.ts",
       "destination": "src/detail/controller.ts",
-      "sourceSha256": "31f9f1e41e38ce129e0cf8abcbaa063f8d438463dccc0104aad31b89973edbbd",
+      "sourceSha256": "96b0e8b6e4ec566480efc5d54f581440916a639887a0075590ac7ee283c8dafd",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "31f9f1e41e38ce129e0cf8abcbaa063f8d438463dccc0104aad31b89973edbbd",
+      "rewrittenSha256": "96b0e8b6e4ec566480efc5d54f581440916a639887a0075590ac7ee283c8dafd",
       "patch": {
         "path": "core-patches/src__detail__controller.ts.patch",
-        "sha256": "3d827c5ad14b31510e82248ff0923c133b1aa80a8e54a8cc622350604aed4061",
+        "sha256": "6a24386cbe506f2f26526f667add426b643fd91ae67c8807f40f0761ffa62142",
         "seam": "S1",
         "reason": "Select the checked platform poller alias while upstream tests keep the original policy."
       },
-      "postPatchSha256": "91dba10cbce54184e7d2bd1023477464b269d93cece9eaaf41305ce8d9ce0194"
+      "postPatchSha256": "068842398b6a99c39a17b90d2301e195439b2bb90c4a61b1cc235de040a7529d"
     },
     {
       "source": "src/detail/detail-faces.ts",
       "destination": "src/detail/detail-faces.ts",
-      "sourceSha256": "f6a45cf51cf0f8b31c00ff662ebdfe5480d732dff539b545f7100b543d84dbe3",
+      "sourceSha256": "0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "f6a45cf51cf0f8b31c00ff662ebdfe5480d732dff539b545f7100b543d84dbe3",
+      "rewrittenSha256": "0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638",
       "patch": {
         "path": "core-patches/src__detail__detail-faces.ts.patch",
-        "sha256": "60ac92a7873325f0df03b55373c90891f7249f7ff0218b823d994c6619ed39e7",
+        "sha256": "d0899a6e0e1d07d1c8edc63d9bc041517d15cbb2d75fdce2a423ce11cd8baece",
         "seam": "S1/S2",
         "reason": "Resolve the poller and platform status copy through checked aliases."
       },
-      "postPatchSha256": "d40f5fa58d7412ccb73b64bf0a2f683575ed914d9befd8280336b23791a3dc0c"
+      "postPatchSha256": "ad3da805f60ecbc494398ddf382681e8fc10869733bb15a7e436532c6ecef9d4"
     },
     {
       "source": "src/detail/detail-group.ts",
       "destination": "src/detail/detail-group.ts",
-      "sourceSha256": "d66a8c440691ba9e455e71dd13ffded1a3bf5a524b9b0656b22e9de779617883",
+      "sourceSha256": "391ee79345091c08aa3126101e8c95e5912d6c4022f685535bfabdcdf77bc644",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "d66a8c440691ba9e455e71dd13ffded1a3bf5a524b9b0656b22e9de779617883",
+      "rewrittenSha256": "391ee79345091c08aa3126101e8c95e5912d6c4022f685535bfabdcdf77bc644",
       "patch": null,
-      "postPatchSha256": "d66a8c440691ba9e455e71dd13ffded1a3bf5a524b9b0656b22e9de779617883"
+      "postPatchSha256": "391ee79345091c08aa3126101e8c95e5912d6c4022f685535bfabdcdf77bc644"
     },
     {
       "source": "src/detail/detail-settings.ts",
       "destination": "src/detail/detail-settings.ts",
-      "sourceSha256": "82ba5684816d8ab55a1c58c15bc6cdafdb196ae5160ac3d30448a808baa33e94",
+      "sourceSha256": "027e7d63ee88c71313a11e9acf5ed950d4377390c4a4ba91ea9a6617ba578bd8",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "82ba5684816d8ab55a1c58c15bc6cdafdb196ae5160ac3d30448a808baa33e94",
+      "rewrittenSha256": "027e7d63ee88c71313a11e9acf5ed950d4377390c4a4ba91ea9a6617ba578bd8",
       "patch": null,
-      "postPatchSha256": "82ba5684816d8ab55a1c58c15bc6cdafdb196ae5160ac3d30448a808baa33e94"
+      "postPatchSha256": "027e7d63ee88c71313a11e9acf5ed950d4377390c4a4ba91ea9a6617ba578bd8"
     },
     {
       "source": "src/detail/managed-profiles.ts",
@@ -619,15 +606,15 @@
     {
       "source": "src/detail/navigation.ts",
       "destination": "src/detail/navigation.ts",
-      "sourceSha256": "769a269e4583a8fc5b7fa180816ccb288e54b1a5f1b5308938bd1c57ac4d6309",
+      "sourceSha256": "a1c72b3ee158b75e389eb40e0190da579c98a79e409d5412f1e4161467e9fdea",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "769a269e4583a8fc5b7fa180816ccb288e54b1a5f1b5308938bd1c57ac4d6309",
+      "rewrittenSha256": "a1c72b3ee158b75e389eb40e0190da579c98a79e409d5412f1e4161467e9fdea",
       "patch": null,
-      "postPatchSha256": "769a269e4583a8fc5b7fa180816ccb288e54b1a5f1b5308938bd1c57ac4d6309"
+      "postPatchSha256": "a1c72b3ee158b75e389eb40e0190da579c98a79e409d5412f1e4161467e9fdea"
     },
     {
       "source": "src/detail/press-engine.ts",
@@ -667,7 +654,7 @@
       "rewrittenSha256": "f5deb0e88167801725118115aeaf8af8fdca0de3cba7049a888e632664078fe6",
       "patch": {
         "path": "core-patches/src__detail__tick-signature.ts.patch",
-        "sha256": "0d3c88308b6f254388421ecf8c0be05c082c36a7ce6a8b502288615faabe90fc",
+        "sha256": "cdd44bc01e05059306ab3de310a3337b7f46ec505414656357a9b193c406ff6b",
         "seam": "S1",
         "reason": "Select the checked platform poller alias while upstream tests keep the original policy."
       },
@@ -698,7 +685,7 @@
       "rewrittenSha256": "aad51a4e8872b3b8701e5d00e59598782ec3c6db5828d1dd80f66e8a5bf7484b",
       "patch": {
         "path": "core-patches/src__diagnostics.ts.patch",
-        "sha256": "c4a009f180f08eee0e84c9930ab93c10a2bce4c61cabc61d9eb7d8dbb36cf9d8",
+        "sha256": "33ff4752b087d172fa8961b867644e12b03a9a0390508211988373017401e5a6",
         "seam": "S6",
         "reason": "Use the platform name and redacted error adapter for support reports."
       },
@@ -720,15 +707,15 @@
     {
       "source": "src/global-settings.ts",
       "destination": "src/global-settings.ts",
-      "sourceSha256": "d70e1396e8df204726bc8f9423654148d571918e9a7736f82b75e80fa05808a6",
+      "sourceSha256": "92ea5f0c426537f01f5098e173deeb1a319d93c13e019013dec94343f47bedc8",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "d70e1396e8df204726bc8f9423654148d571918e9a7736f82b75e80fa05808a6",
+      "rewrittenSha256": "92ea5f0c426537f01f5098e173deeb1a319d93c13e019013dec94343f47bedc8",
       "patch": null,
-      "postPatchSha256": "d70e1396e8df204726bc8f9423654148d571918e9a7736f82b75e80fa05808a6"
+      "postPatchSha256": "92ea5f0c426537f01f5098e173deeb1a319d93c13e019013dec94343f47bedc8"
     },
     {
       "source": "src/hwinfo/gadget-identity.ts",
@@ -785,15 +772,15 @@
     {
       "source": "src/hwinfo/layout.ts",
       "destination": "src/hwinfo/layout.ts",
-      "sourceSha256": "3334afc64c3adb297831cbe8ad1d32fa28da303bf797d8f0c96bb05af5bf635e",
+      "sourceSha256": "33a40edddf4bd83c09200b58df068df93086e77dcc3b993f0f3792da3d3bff57",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "3334afc64c3adb297831cbe8ad1d32fa28da303bf797d8f0c96bb05af5bf635e",
+      "rewrittenSha256": "33a40edddf4bd83c09200b58df068df93086e77dcc3b993f0f3792da3d3bff57",
       "patch": null,
-      "postPatchSha256": "3334afc64c3adb297831cbe8ad1d32fa28da303bf797d8f0c96bb05af5bf635e"
+      "postPatchSha256": "33a40edddf4bd83c09200b58df068df93086e77dcc3b993f0f3792da3d3bff57"
     },
     {
       "source": "src/hwinfo/provider.ts",
@@ -807,7 +794,7 @@
       "rewrittenSha256": "6a07b4242cdd51b7c50cdecbc5af6dcdec434248084280b5b1721a512cc6135f",
       "patch": {
         "path": "core-patches/src__hwinfo__provider.ts.patch",
-        "sha256": "559c6d992d6b70e8ca1e1b45912d82903266a01deb9021987cba9b0722f38b8b",
+        "sha256": "7feb8f7aa422210ba38a62d590b6fc9164200f526cdd40ffa77c8ffa67367861",
         "seam": "S1",
         "reason": "Append the Mac source identity without changing upstream provider behavior."
       },
@@ -816,28 +803,28 @@
     {
       "source": "src/hwinfo/reader.ts",
       "destination": "src/hwinfo/reader.ts",
-      "sourceSha256": "33d48ab15d43ab73851d20ae4bf27e96a8ae16da1b12a2a15c489d2315e66da9",
+      "sourceSha256": "65540b7e6ac5284723593538d47b749edcc421e335e4c013ed11853d62da3c03",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "33d48ab15d43ab73851d20ae4bf27e96a8ae16da1b12a2a15c489d2315e66da9",
+      "rewrittenSha256": "65540b7e6ac5284723593538d47b749edcc421e335e4c013ed11853d62da3c03",
       "patch": null,
-      "postPatchSha256": "33d48ab15d43ab73851d20ae4bf27e96a8ae16da1b12a2a15c489d2315e66da9"
+      "postPatchSha256": "65540b7e6ac5284723593538d47b749edcc421e335e4c013ed11853d62da3c03"
     },
     {
       "source": "src/hwinfo/reading-links.ts",
       "destination": "src/hwinfo/reading-links.ts",
-      "sourceSha256": "620d34b884a5102dda2f9a4ad40d411cd019b2a2daf874d15445dfb2b821d2bd",
+      "sourceSha256": "3675b39b6f18aa1cc97e467266be3aaa4ad2396c9bbefc61d360950c427026c5",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "620d34b884a5102dda2f9a4ad40d411cd019b2a2daf874d15445dfb2b821d2bd",
+      "rewrittenSha256": "3675b39b6f18aa1cc97e467266be3aaa4ad2396c9bbefc61d360950c427026c5",
       "patch": null,
-      "postPatchSha256": "620d34b884a5102dda2f9a4ad40d411cd019b2a2daf874d15445dfb2b821d2bd"
+      "postPatchSha256": "3675b39b6f18aa1cc97e467266be3aaa4ad2396c9bbefc61d360950c427026c5"
     },
     {
       "source": "src/hwinfo/shared-memory.ts",
@@ -855,33 +842,33 @@
     {
       "source": "src/hwinfo/types.ts",
       "destination": "src/hwinfo/types.ts",
-      "sourceSha256": "c41b8ac3d406b88fe65a466c324516331b5e1f762ff633913a079ad7f917f1cb",
+      "sourceSha256": "8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "c41b8ac3d406b88fe65a466c324516331b5e1f762ff633913a079ad7f917f1cb",
+      "rewrittenSha256": "8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27",
       "patch": {
         "path": "core-patches/src__hwinfo__types.ts.patch",
-        "sha256": "80c2218c0c95a1a8760304ce0f5bbb3b7650016148a0f757911eeb1268f0d700",
+        "sha256": "1f4e2c464128528bba768bbaecc7f3344e233872c673c30e4cfac388c62c9b7d",
         "seam": "S1",
         "reason": "Append per-row acquisition evidence, explicit Mac reasons and optional catalog revision without changing upstream snapshots."
       },
-      "postPatchSha256": "b20e01fd7554e9c65a9c44d528efdd17ccd02f8e4b4c98f2352c5d2904558b59"
+      "postPatchSha256": "badacce0faf6b93df84b66af8950716822182441f4d4235ac5be9c7a5847ad89"
     },
     {
       "source": "src/panel-folds.ts",
       "destination": "src/panel-folds.ts",
-      "sourceSha256": "f8f2cf68cbd6ae569565629ee409e4d475b93fc052cde1aee84f406e320979cd",
+      "sourceSha256": "bf3618dac384f18c4de23421d061408ff8dcc2ee273bd1019286458d3c0c6ed6",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "f8f2cf68cbd6ae569565629ee409e4d475b93fc052cde1aee84f406e320979cd",
+      "rewrittenSha256": "bf3618dac384f18c4de23421d061408ff8dcc2ee273bd1019286458d3c0c6ed6",
       "patch": null,
-      "postPatchSha256": "f8f2cf68cbd6ae569565629ee409e4d475b93fc052cde1aee84f406e320979cd"
+      "postPatchSha256": "bf3618dac384f18c4de23421d061408ff8dcc2ee273bd1019286458d3c0c6ed6"
     },
     {
       "source": "src/parent-liveness.ts",
@@ -899,56 +886,56 @@
     {
       "source": "src/pi-protocol.ts",
       "destination": "src/pi-protocol.ts",
-      "sourceSha256": "2f210099484aff9e94a42155aba19f324dffffcf409732f0901c2ce9c5fe9646",
+      "sourceSha256": "8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "2f210099484aff9e94a42155aba19f324dffffcf409732f0901c2ce9c5fe9646",
+      "rewrittenSha256": "8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330",
       "patch": {
         "path": "core-patches/src__pi-protocol.ts.patch",
-        "sha256": "e1f01badf9c978c7d3c15c513662a4e2831656deead21ef9b21bd082a4e155cc",
+        "sha256": "b3eae652049424157d31d8f240518a349a3116a062251aee94217bca316df0f1",
         "seam": "S1/S2",
         "reason": "Expose Mac catalog revisions and an explicit manual refresh flag; retain upstream payloads and cadence by default."
       },
-      "postPatchSha256": "36258aaa0bf25fe99fd06d98e00adf58e3a83a084e1457de791fd438fec001d6"
+      "postPatchSha256": "3872b3fc8dfa1fda6d0266482467fdbf028e33bf3c334c22ba1ff7b38174f538"
     },
     {
       "source": "src/plugin.ts",
       "destination": "src/plugin.ts",
-      "sourceSha256": "893c44e56b972012b580348dadb2652602599f98c78f6d3102950d3b1e13b2c2",
+      "sourceSha256": "a9367d8dd44e48d7848169250f081885bc92972eec916e9e607cab1250d6f6c5",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "893c44e56b972012b580348dadb2652602599f98c78f6d3102950d3b1e13b2c2",
+      "rewrittenSha256": "a9367d8dd44e48d7848169250f081885bc92972eec916e9e607cab1250d6f6c5",
       "patch": {
         "path": "core-patches/src__plugin.ts.patch",
-        "sha256": "7af5b855170bdc90c5d8f4e7c32de86c547c1d73a5b89177d2a4a65096e7655b",
+        "sha256": "bb5aec2c67070ddd18b773d600b90ef0da27a244831ae03affedbaf318a6548a",
         "seam": "S1/S7",
         "reason": "Select platform native/poller modules and environment names without changing action wiring or settings delivery."
       },
-      "postPatchSha256": "aec0f55ba81abbf70826d1ca30029e302c57719d57b93cab89d58428c2d23984"
+      "postPatchSha256": "ec727564d8043ccefd423392e89e426c8efc0c5c58c7e13f05484db8af377492"
     },
     {
       "source": "src/poller.ts",
       "destination": "src/poller.ts",
-      "sourceSha256": "e48494d45ab42eaa1a19bf1bb29f957b812e975dd88bc2b322967708c21d222a",
+      "sourceSha256": "8eb71e3f9ecc08018dd2ddb496d7b266ac252fdcc96cb0b1dec35e6e64053a9f",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "e48494d45ab42eaa1a19bf1bb29f957b812e975dd88bc2b322967708c21d222a",
+      "rewrittenSha256": "8eb71e3f9ecc08018dd2ddb496d7b266ac252fdcc96cb0b1dec35e6e64053a9f",
       "patch": {
         "path": "core-patches/src__poller.ts.patch",
-        "sha256": "27ca72de2f59f58abec97f23c1019ee5588e32d74f7b188c0ce7ea9d8e4fe158",
+        "sha256": "cb81db0cd3d73da58933153c8f314bec5d08415655e77e1b9a0e8d4356092e98",
         "seam": "S1",
         "reason": "Expose a no-op upstream recheck hook; the Mac adapter requests an immediate bounded read only while visible."
       },
-      "postPatchSha256": "4d2fdad6e93432008f9487c1d815b605a3fc0f8f64407ae2472fea3dc3ee9caa"
+      "postPatchSha256": "667bff925d378b04cee1b2e5dd7d202eb8fb702f0594df53260155861c353590"
     },
     {
       "source": "src/recorder.ts",
@@ -962,7 +949,7 @@
       "rewrittenSha256": "9d51db41f47643d3f186a1cc5b61c5574a9841676a4398f8ecb6143fb11d6018",
       "patch": {
         "path": "core-patches/src__recorder.ts.patch",
-        "sha256": "a063da2aaa715109233c7bd77e9b5fefa89eb3e72e8ec55864e07403cda24afb",
+        "sha256": "4ecd6e1d0b799ba62063ceec7bb968cf98c582bf71ee76e96fd8a4300169b737",
         "seam": "S7",
         "reason": "Read trace control from the platform environment prefix."
       },
@@ -1010,64 +997,64 @@
     {
       "source": "src/stats.ts",
       "destination": "src/stats.ts",
-      "sourceSha256": "997007a379f86652386f0f77b6983cec2a7f5940cc6bb63e9cce736e4a6919b4",
+      "sourceSha256": "43c2f98e035dbdca6bf955ba169ddb7147a1d41d9a8c0ea064fbedf081f92921",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "997007a379f86652386f0f77b6983cec2a7f5940cc6bb63e9cce736e4a6919b4",
+      "rewrittenSha256": "43c2f98e035dbdca6bf955ba169ddb7147a1d41d9a8c0ea064fbedf081f92921",
       "patch": {
         "path": "core-patches/src__stats.ts.patch",
-        "sha256": "939f083a5c89e51cad5d329297d12b7141d1e7c8bcc784afab4fe6d289ad5576",
+        "sha256": "9793ad67ad49833cd7d58f5f3acc6254281d36c92b0cd267a83bebb296d34004",
         "seam": "S1",
         "reason": "Use row-specific acquisition evidence when present so unrelated source frames do not duplicate history."
       },
-      "postPatchSha256": "e62807cf4f0693336d9ca1e796c8b5b4020d84d95186ce9900d07b3fb85463a5"
+      "postPatchSha256": "79dfce46122068b063f7bcdc7b887b0a720b3b19463136f559f33aba98ff9c22"
     },
     {
       "source": "src/ui/detail-renderer.ts",
       "destination": "src/ui/detail-renderer.ts",
-      "sourceSha256": "cc398c9c1a5de7a73d72b57d44b2cb8611ccb5481ce2ab2dd06d68e0141acc55",
+      "sourceSha256": "24ed2908adff342254002fe2218a0dcf575bfda9c0a985f287137b6159314e2d",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "cc398c9c1a5de7a73d72b57d44b2cb8611ccb5481ce2ab2dd06d68e0141acc55",
+      "rewrittenSha256": "24ed2908adff342254002fe2218a0dcf575bfda9c0a985f287137b6159314e2d",
       "patch": {
         "path": "core-patches/src__ui__detail-renderer.ts.patch",
-        "sha256": "a9e1c900376a74ad99f7951125e6aad4561cb44c359769d4a943f37183f9ba6b",
+        "sha256": "71620c73e512835d069721e43ed54527671a4375ce2a4cb220f8b2a405e90eb5",
         "seam": "S5",
         "reason": "Fit detail ranges to the measured Mac key lens without changing upstream default output"
       },
-      "postPatchSha256": "035836fe9822095a6daa2e7c59b97353c4ae944686aabe41a2f16d1e9303122c"
+      "postPatchSha256": "09349c0f751ff687b22648f8a878198f900ec76e9fa979ec782bcf18586caec5"
     },
     {
       "source": "src/ui/dial-overview.ts",
       "destination": "src/ui/dial-overview.ts",
-      "sourceSha256": "35165b2e1ea64cc546cbc132243b5ea83a809518aedc72b81e9ac5223703b389",
+      "sourceSha256": "5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "35165b2e1ea64cc546cbc132243b5ea83a809518aedc72b81e9ac5223703b389",
+      "rewrittenSha256": "5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2",
       "patch": null,
-      "postPatchSha256": "35165b2e1ea64cc546cbc132243b5ea83a809518aedc72b81e9ac5223703b389"
+      "postPatchSha256": "5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2"
     },
     {
       "source": "src/ui/dial-renderer.ts",
       "destination": "src/ui/dial-renderer.ts",
-      "sourceSha256": "9f6baa7f99fb1cf519ac58a063dfdfd7e075500e18ceab89d73c20fb8b872553",
+      "sourceSha256": "98551d1792ac628e89a74fdeb9f8011d7b3ed989b296b25998fe3c35ba39b904",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "9f6baa7f99fb1cf519ac58a063dfdfd7e075500e18ceab89d73c20fb8b872553",
+      "rewrittenSha256": "98551d1792ac628e89a74fdeb9f8011d7b3ed989b296b25998fe3c35ba39b904",
       "patch": null,
-      "postPatchSha256": "9f6baa7f99fb1cf519ac58a063dfdfd7e075500e18ceab89d73c20fb8b872553"
+      "postPatchSha256": "98551d1792ac628e89a74fdeb9f8011d7b3ed989b296b25998fe3c35ba39b904"
     },
     {
       "source": "src/ui/face-font.ts",
@@ -1081,7 +1068,7 @@
       "rewrittenSha256": "189d98bc1e8d4b2336e58aa4a14dc9c0b84042c6903b886c115b43dfdbb16519",
       "patch": {
         "path": "core-patches/src__ui__face-font.ts.patch",
-        "sha256": "761a61f6741f70aab1bb6a5f61a03c740dfb4ce72972fccf58f55fe47c11c881",
+        "sha256": "3696f1bbc10600d1f783b58a69c7f09091b60e9cd41aedf994a3132f2ab22ca2",
         "seam": "S5",
         "reason": "Mac font profiles do not inherit Windows-only historical ink exceptions"
       },
@@ -1090,15 +1077,15 @@
     {
       "source": "src/ui/format.ts",
       "destination": "src/ui/format.ts",
-      "sourceSha256": "e546e556db89c4023615211eef9e3faa72cf9b9f422bab1f10db78df19fe04ae",
+      "sourceSha256": "2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "e546e556db89c4023615211eef9e3faa72cf9b9f422bab1f10db78df19fe04ae",
+      "rewrittenSha256": "2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104",
       "patch": null,
-      "postPatchSha256": "e546e556db89c4023615211eef9e3faa72cf9b9f422bab1f10db78df19fe04ae"
+      "postPatchSha256": "2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104"
     },
     {
       "source": "src/ui/gauge.ts",
@@ -1129,33 +1116,33 @@
     {
       "source": "src/ui/key-renderer.ts",
       "destination": "src/ui/key-renderer.ts",
-      "sourceSha256": "9ad86386532217598c9eda6178484a9cc825c39395498d6fb6ba18c46f3f2726",
+      "sourceSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "9ad86386532217598c9eda6178484a9cc825c39395498d6fb6ba18c46f3f2726",
+      "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "2b5029af1a8d86c66b49a7870d43a6508ec79d06a98aa0a9e1b209e0ea4bd101",
+        "sha256": "e93cee712414f89897531e80169f2b0396905b07f29c0c2e1acd41c0035f6745",
         "seam": "S5",
         "reason": "Use measured Mac ink bounds for labels and quad values, with clearance above quad micro-labels"
       },
-      "postPatchSha256": "6ebb6d40eb97f01360d8c28a1f6e3f900b32326ce44e6bf862f986b92db07e85"
+      "postPatchSha256": "2daed351d60500068a7c6ac83d053867fb99adb6c6483b2cfaaeac92e1ba2f25"
     },
     {
       "source": "src/ui/measure.ts",
       "destination": "src/ui/measure.ts",
-      "sourceSha256": "de1a7020b80175f55158eaf73d894927112472a531acaeb421fd42884019a63d",
+      "sourceSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "de1a7020b80175f55158eaf73d894927112472a531acaeb421fd42884019a63d",
+      "rewrittenSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34",
       "patch": null,
-      "postPatchSha256": "de1a7020b80175f55158eaf73d894927112472a531acaeb421fd42884019a63d"
+      "postPatchSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34"
     },
     {
       "source": "src/ui/sensor-value-color.ts",
@@ -1173,20 +1160,20 @@
     {
       "source": "src/ui/state-screens.ts",
       "destination": "src/ui/state-screens.ts",
-      "sourceSha256": "7bdfdbce9be393988c7ed4d433b4853a215ec26c2f41b37f0561e07c4c388b67",
+      "sourceSha256": "a2ea812cf4cb9ee9236858c698965f6c9bc8035275e815abe6e627d1182263ca",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "7bdfdbce9be393988c7ed4d433b4853a215ec26c2f41b37f0561e07c4c388b67",
+      "rewrittenSha256": "a2ea812cf4cb9ee9236858c698965f6c9bc8035275e815abe6e627d1182263ca",
       "patch": {
         "path": "core-patches/src__ui__state-screens.ts.patch",
-        "sha256": "7b13ea13e7bbbf18e5f771c370523dcd47ed16a2483882584beb858f13193c99",
+        "sha256": "510afdcf28f60c0bf710df9d57d6d87094a9c8cff91f52626a3dc7e3e9d7cdaf",
         "seam": "S1/S5",
         "reason": "Declare optional raster dial setup output and select the status type through the platform seam."
       },
-      "postPatchSha256": "a7c22be9c884003059635407422c386c3f52b6d84cf3daa1099a802c0d6ef7a0"
+      "postPatchSha256": "b9dd014fcc8c4e645f6171be441e7a54526729cc6a0d471d6be9c306abdd1ccc"
     },
     {
       "source": "src/ui/tahoma-bold-metrics.ts",
@@ -1204,28 +1191,28 @@
     {
       "source": "src/ui/text-colors.ts",
       "destination": "src/ui/text-colors.ts",
-      "sourceSha256": "61dc5901b0c4e5532a75c15e1b72467e5072923461461836a85310b735b3b87a",
+      "sourceSha256": "34e64075528d396306a3198f5b9497ddf625a71973dd0cdf9c450af5df2e05f3",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "61dc5901b0c4e5532a75c15e1b72467e5072923461461836a85310b735b3b87a",
+      "rewrittenSha256": "34e64075528d396306a3198f5b9497ddf625a71973dd0cdf9c450af5df2e05f3",
       "patch": null,
-      "postPatchSha256": "61dc5901b0c4e5532a75c15e1b72467e5072923461461836a85310b735b3b87a"
+      "postPatchSha256": "34e64075528d396306a3198f5b9497ddf625a71973dd0cdf9c450af5df2e05f3"
     },
     {
       "source": "src/ui/theme-store.ts",
       "destination": "src/ui/theme-store.ts",
-      "sourceSha256": "6bb1d4a5befa7416011867ea88c542e013ddb9a6919a22105eee4532cbbe8ea9",
+      "sourceSha256": "702b0afc660d4d73e5d9cedfaf53f30d9f0860604d40573be2a94bbd6c5a2877",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "6bb1d4a5befa7416011867ea88c542e013ddb9a6919a22105eee4532cbbe8ea9",
+      "rewrittenSha256": "702b0afc660d4d73e5d9cedfaf53f30d9f0860604d40573be2a94bbd6c5a2877",
       "patch": null,
-      "postPatchSha256": "6bb1d4a5befa7416011867ea88c542e013ddb9a6919a22105eee4532cbbe8ea9"
+      "postPatchSha256": "702b0afc660d4d73e5d9cedfaf53f30d9f0860604d40573be2a94bbd6c5a2877"
     },
     {
       "source": "src/ui/themes.ts",
@@ -1282,15 +1269,15 @@
     {
       "source": "test/controls.test.ts",
       "destination": "test/controls.test.ts",
-      "sourceSha256": "aaab2f253a1a5a33fd3068aea1395501b67291bc0c54867d3d42087c2d131af3",
+      "sourceSha256": "9114e5a07125b3dd299a4a5a88e07f1ccb6b9321dd86d30627e0d17d074b909c",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "aaab2f253a1a5a33fd3068aea1395501b67291bc0c54867d3d42087c2d131af3",
+      "rewrittenSha256": "9114e5a07125b3dd299a4a5a88e07f1ccb6b9321dd86d30627e0d17d074b909c",
       "patch": null,
-      "postPatchSha256": "aaab2f253a1a5a33fd3068aea1395501b67291bc0c54867d3d42087c2d131af3"
+      "postPatchSha256": "9114e5a07125b3dd299a4a5a88e07f1ccb6b9321dd86d30627e0d17d074b909c"
     },
     {
       "source": "test/density.test.ts",
@@ -1321,28 +1308,28 @@
     {
       "source": "test/detail-filter-parity.test.ts",
       "destination": "test/detail-filter-parity.test.ts",
-      "sourceSha256": "874146ceed802f1e3ebe468b8e77c143702071fe2f345f7b13b227467ef693f1",
+      "sourceSha256": "23d47d07be57aeafd03e121c1c2cbc9a76177f373973ca9fbb4a930998f102ab",
       "rewriteCounts": [
         1,
         0,
         0
       ],
-      "rewrittenSha256": "0eb4bd8afd1d9a46bae0832368f59cb28636cf4ebcb4fb9ae5a545df6db4317c",
+      "rewrittenSha256": "6be5be973055e48ed65952b82774d1448eaea3c0e3bb97badfc9ff382f04bc6a",
       "patch": null,
-      "postPatchSha256": "0eb4bd8afd1d9a46bae0832368f59cb28636cf4ebcb4fb9ae5a545df6db4317c"
+      "postPatchSha256": "6be5be973055e48ed65952b82774d1448eaea3c0e3bb97badfc9ff382f04bc6a"
     },
     {
       "source": "test/detail-group.test.ts",
       "destination": "test/detail-group.test.ts",
-      "sourceSha256": "57dffa312cdbd54da3150345f6265c5ecbe43516a9dda36aab108d2234d4fe18",
+      "sourceSha256": "7bbefe77337f83f8c8697a924d528855c96000957c59c232af0c4dd5041cf436",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "57dffa312cdbd54da3150345f6265c5ecbe43516a9dda36aab108d2234d4fe18",
+      "rewrittenSha256": "7bbefe77337f83f8c8697a924d528855c96000957c59c232af0c4dd5041cf436",
       "patch": null,
-      "postPatchSha256": "57dffa312cdbd54da3150345f6265c5ecbe43516a9dda36aab108d2234d4fe18"
+      "postPatchSha256": "7bbefe77337f83f8c8697a924d528855c96000957c59c232af0c4dd5041cf436"
     },
     {
       "source": "test/detail-navigation.test.ts",
@@ -1412,28 +1399,28 @@
     {
       "source": "test/face-font.test.ts",
       "destination": "test/face-font.test.ts",
-      "sourceSha256": "67be62ebef9b36c334fa03ce090e996d1df00d64595372ab358fadac2f29af8f",
+      "sourceSha256": "cc92e8c87cff1ef5b2b3b7614d3b210d7061e3e3656a15e192af7e14f0e11472",
       "rewriteCounts": [
         1,
         0,
         0
       ],
-      "rewrittenSha256": "d1cf214175fb92ca5f61ca4ab1bce5e172fdc68db25c4aa11284a2f289a13696",
+      "rewrittenSha256": "5d007ba666e9d627ad4402c078a194b59a017cf6cf1c07a2aad8e3c202e4d386",
       "patch": null,
-      "postPatchSha256": "d1cf214175fb92ca5f61ca4ab1bce5e172fdc68db25c4aa11284a2f289a13696"
+      "postPatchSha256": "5d007ba666e9d627ad4402c078a194b59a017cf6cf1c07a2aad8e3c202e4d386"
     },
     {
       "source": "test/format.test.ts",
       "destination": "test/format.test.ts",
-      "sourceSha256": "4e2e193f4ebc07dc25949d304f7832fb6d8f8d0b1e224056b7700201ac416187",
+      "sourceSha256": "f78cb32e843b05671f461e39242b71314141cda55392447014ea9fe7f34e38d4",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "4e2e193f4ebc07dc25949d304f7832fb6d8f8d0b1e224056b7700201ac416187",
+      "rewrittenSha256": "f78cb32e843b05671f461e39242b71314141cda55392447014ea9fe7f34e38d4",
       "patch": null,
-      "postPatchSha256": "4e2e193f4ebc07dc25949d304f7832fb6d8f8d0b1e224056b7700201ac416187"
+      "postPatchSha256": "f78cb32e843b05671f461e39242b71314141cda55392447014ea9fe7f34e38d4"
     },
     {
       "source": "test/gauge.test.ts",
@@ -1477,15 +1464,15 @@
     {
       "source": "test/global-settings.test.mjs",
       "destination": "test/global-settings.test.mjs",
-      "sourceSha256": "244a7344fc8d3f9971d5242eb7e5a02a81ab09446758f2b823b9acf583e7fd57",
+      "sourceSha256": "5aca7bb746f88a2c6cc668766ef749b5ce056baf57027dd4b1709ef684c94191",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "244a7344fc8d3f9971d5242eb7e5a02a81ab09446758f2b823b9acf583e7fd57",
+      "rewrittenSha256": "5aca7bb746f88a2c6cc668766ef749b5ce056baf57027dd4b1709ef684c94191",
       "patch": null,
-      "postPatchSha256": "244a7344fc8d3f9971d5242eb7e5a02a81ab09446758f2b823b9acf583e7fd57"
+      "postPatchSha256": "5aca7bb746f88a2c6cc668766ef749b5ce056baf57027dd4b1709ef684c94191"
     },
     {
       "source": "test/golden/dial-color-baseline.json",
@@ -1568,41 +1555,41 @@
     {
       "source": "test/measure.test.ts",
       "destination": "test/measure.test.ts",
-      "sourceSha256": "439434001acebd2a22a84204b137f1088e4e518e5f1a9f24ddb8a74c420827fe",
+      "sourceSha256": "3691a103b068dc4e4f77ddedeeb312c2de61266c0df628f6abd581bc4729795c",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "439434001acebd2a22a84204b137f1088e4e518e5f1a9f24ddb8a74c420827fe",
+      "rewrittenSha256": "3691a103b068dc4e4f77ddedeeb312c2de61266c0df628f6abd581bc4729795c",
       "patch": null,
-      "postPatchSha256": "439434001acebd2a22a84204b137f1088e4e518e5f1a9f24ddb8a74c420827fe"
+      "postPatchSha256": "3691a103b068dc4e4f77ddedeeb312c2de61266c0df628f6abd581bc4729795c"
     },
     {
       "source": "test/measurement-integrity.test.ts",
       "destination": "test/measurement-integrity.test.ts",
-      "sourceSha256": "c9bc1e15b68efa399c40f38f461a552559ecc9aedf59af319d49a7a38d6c1472",
+      "sourceSha256": "5b00a273f35a5f62d5a18911ca69db1f04b8c99dfc7d73f0986c540f8f611c09",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "c9bc1e15b68efa399c40f38f461a552559ecc9aedf59af319d49a7a38d6c1472",
+      "rewrittenSha256": "5b00a273f35a5f62d5a18911ca69db1f04b8c99dfc7d73f0986c540f8f611c09",
       "patch": null,
-      "postPatchSha256": "c9bc1e15b68efa399c40f38f461a552559ecc9aedf59af319d49a7a38d6c1472"
+      "postPatchSha256": "5b00a273f35a5f62d5a18911ca69db1f04b8c99dfc7d73f0986c540f8f611c09"
     },
     {
       "source": "test/panel-folds.test.ts",
       "destination": "test/panel-folds.test.ts",
-      "sourceSha256": "53e1f4b989fff5b9bdcf529dcda766e12b5bd00a60582b68b38d063740c23a36",
+      "sourceSha256": "0fbb5d5285d3b105ebb2a890f18630a97c77de9b3ee0aecb47bd6c90608b93ec",
       "rewriteCounts": [
-        0,
+        2,
         0,
         0
       ],
-      "rewrittenSha256": "53e1f4b989fff5b9bdcf529dcda766e12b5bd00a60582b68b38d063740c23a36",
+      "rewrittenSha256": "f7cd036b5c47b9871bdfb743a1fc1de847393aa9de5f2f2e37812806441dfcd3",
       "patch": null,
-      "postPatchSha256": "53e1f4b989fff5b9bdcf529dcda766e12b5bd00a60582b68b38d063740c23a36"
+      "postPatchSha256": "f7cd036b5c47b9871bdfb743a1fc1de847393aa9de5f2f2e37812806441dfcd3"
     },
     {
       "source": "test/parent-liveness.test.ts",
@@ -1620,28 +1607,28 @@
     {
       "source": "test/pi-alias-contract.test.ts",
       "destination": "test/pi-alias-contract.test.ts",
-      "sourceSha256": "a06068fdf098df9ea0a25afee6ec4797a727f9332f0ea990cbf7737341e42936",
+      "sourceSha256": "08025644cf36cf1c509512bb1a4d869f19ccc674c110c56cef4b04a197d3f10b",
       "rewriteCounts": [
         2,
         0,
         0
       ],
-      "rewrittenSha256": "4a76be22b7a37db63bfadce8f72ee53141219a80e78b3d5ce3b2674a547e7bc1",
+      "rewrittenSha256": "9ac2d7dcbf40198d883a9b5a2b8589eb9f0b8286ab0478a8926f1f90a2de396b",
       "patch": null,
-      "postPatchSha256": "4a76be22b7a37db63bfadce8f72ee53141219a80e78b3d5ce3b2674a547e7bc1"
+      "postPatchSha256": "9ac2d7dcbf40198d883a9b5a2b8589eb9f0b8286ab0478a8926f1f90a2de396b"
     },
     {
       "source": "test/pi-build-token.test.ts",
       "destination": "test/pi-build-token.test.ts",
-      "sourceSha256": "cf6d501ed6883039a7fb0502f025894a7c702c37bb8795182d5ff669a74bccfd",
+      "sourceSha256": "7c199555ea063bf928a00e085704da9f2ef7dcecdba58b31793e38c09962465d",
       "rewriteCounts": [
         1,
         0,
         0
       ],
-      "rewrittenSha256": "0d9335f39a7b8b34026c583d0fbf80ef69b35a79b363463a2ad948317b01ac2b",
+      "rewrittenSha256": "18b81e1914468550e6732827d94fb75c1c4b80db7de3f9c0d848583c2bc4874d",
       "patch": null,
-      "postPatchSha256": "0d9335f39a7b8b34026c583d0fbf80ef69b35a79b363463a2ad948317b01ac2b"
+      "postPatchSha256": "18b81e1914468550e6732827d94fb75c1c4b80db7de3f9c0d848583c2bc4874d"
     },
     {
       "source": "test/pi-control.test.mjs",
@@ -1672,28 +1659,28 @@
     {
       "source": "test/pi-markup.test.ts",
       "destination": "test/pi-markup.test.ts",
-      "sourceSha256": "d27ccb205a28c9a3bb86652093989740adde1b22b97f7f30232ccac49dc4c836",
+      "sourceSha256": "7e1cbc66d72d122529997d2f9d81869a0ad62c964372aad6e66bc8e9102ff824",
       "rewriteCounts": [
         1,
         0,
         0
       ],
-      "rewrittenSha256": "de882bd6f4a64b6486b85e2d173f2ec8014d87ce6f9acf9ad88be99ff9df8384",
+      "rewrittenSha256": "f3b645a32fc9ebf5f1ec45a7dc2f1146e75775b479f8b7960e4e5ffffa8d82ab",
       "patch": null,
-      "postPatchSha256": "de882bd6f4a64b6486b85e2d173f2ec8014d87ce6f9acf9ad88be99ff9df8384"
+      "postPatchSha256": "f3b645a32fc9ebf5f1ec45a7dc2f1146e75775b479f8b7960e4e5ffffa8d82ab"
     },
     {
       "source": "test/pi-model.test.ts",
       "destination": "test/pi-model.test.ts",
-      "sourceSha256": "a33c9720cd2687bc70160c0153fcdb912af4169eb7bbaee07727085b059321d1",
+      "sourceSha256": "bca97e3f31cdbabf814f4fb10a03cc6a74508deb4873f4498ea89f00af79ec2a",
       "rewriteCounts": [
-        3,
+        6,
         0,
         0
       ],
-      "rewrittenSha256": "64ae4735297b9b569f0d147c288aa3f6975707d33238accb7e5a06acb4cc3bfa",
+      "rewrittenSha256": "a007daab967934a2d7fa99b6a3dbcad42143bbfbbb27030aa7b6b82c15d54333",
       "patch": null,
-      "postPatchSha256": "64ae4735297b9b569f0d147c288aa3f6975707d33238accb7e5a06acb4cc3bfa"
+      "postPatchSha256": "a007daab967934a2d7fa99b6a3dbcad42143bbfbbb27030aa7b6b82c15d54333"
     },
     {
       "source": "test/pi-preview.test.ts",
@@ -1763,15 +1750,15 @@
     {
       "source": "test/replay.ts",
       "destination": "test/replay.ts",
-      "sourceSha256": "0ee15f14ad8e9342bb35770808e0387d06019f7cd711a4d278e6fe59790cc0b5",
+      "sourceSha256": "eb511348fe5144ca14817e3b27c80ea8e79d357e4cb746b8521877359bc2eef6",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "0ee15f14ad8e9342bb35770808e0387d06019f7cd711a4d278e6fe59790cc0b5",
+      "rewrittenSha256": "eb511348fe5144ca14817e3b27c80ea8e79d357e4cb746b8521877359bc2eef6",
       "patch": null,
-      "postPatchSha256": "0ee15f14ad8e9342bb35770808e0387d06019f7cd711a4d278e6fe59790cc0b5"
+      "postPatchSha256": "eb511348fe5144ca14817e3b27c80ea8e79d357e4cb746b8521877359bc2eef6"
     },
     {
       "source": "test/rotation.test.ts",
@@ -1815,15 +1802,15 @@
     {
       "source": "test/state-screens.test.ts",
       "destination": "test/state-screens.test.ts",
-      "sourceSha256": "bd09defe2b88c5e1d07dea7c238596e2db9b5a8a30fe2bb1250b5121a88af18f",
+      "sourceSha256": "6b2c9823c31c0b883cc56201384bcd4ff31f88efeb48970c1d887ac327435545",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "bd09defe2b88c5e1d07dea7c238596e2db9b5a8a30fe2bb1250b5121a88af18f",
+      "rewrittenSha256": "6b2c9823c31c0b883cc56201384bcd4ff31f88efeb48970c1d887ac327435545",
       "patch": null,
-      "postPatchSha256": "bd09defe2b88c5e1d07dea7c238596e2db9b5a8a30fe2bb1250b5121a88af18f"
+      "postPatchSha256": "6b2c9823c31c0b883cc56201384bcd4ff31f88efeb48970c1d887ac327435545"
     },
     {
       "source": "test/stats.test.ts",
@@ -1841,15 +1828,15 @@
     {
       "source": "test/text-colors.test.ts",
       "destination": "test/text-colors.test.ts",
-      "sourceSha256": "df860e14c9e4c0999ff34769a6c899ccc580819edeec15bcdcc801a6b37b5939",
+      "sourceSha256": "deb3ceb0f3c3b6fdcf777ada1b2c13c09405deb2593dcf4596705b03eb78a814",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "df860e14c9e4c0999ff34769a6c899ccc580819edeec15bcdcc801a6b37b5939",
+      "rewrittenSha256": "deb3ceb0f3c3b6fdcf777ada1b2c13c09405deb2593dcf4596705b03eb78a814",
       "patch": null,
-      "postPatchSha256": "df860e14c9e4c0999ff34769a6c899ccc580819edeec15bcdcc801a6b37b5939"
+      "postPatchSha256": "deb3ceb0f3c3b6fdcf777ada1b2c13c09405deb2593dcf4596705b03eb78a814"
     },
     {
       "source": "test/themes.test.ts",
@@ -2088,28 +2075,28 @@
     {
       "source": "src/ui/dial-background.ts",
       "destination": "src/ui/dial-background.ts",
-      "sourceSha256": "f8895d1ab524f23275f78f11c8d817c1ed0afb4d4453b6814cd8c788b1265048",
+      "sourceSha256": "8b4270041ff5f2d1d151de83d4f4e4677eb4fe7f3a27d540298f5883e186ee1f",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "f8895d1ab524f23275f78f11c8d817c1ed0afb4d4453b6814cd8c788b1265048",
+      "rewrittenSha256": "8b4270041ff5f2d1d151de83d4f4e4677eb4fe7f3a27d540298f5883e186ee1f",
       "patch": null,
-      "postPatchSha256": "f8895d1ab524f23275f78f11c8d817c1ed0afb4d4453b6814cd8c788b1265048"
+      "postPatchSha256": "8b4270041ff5f2d1d151de83d4f4e4677eb4fe7f3a27d540298f5883e186ee1f"
     },
     {
       "source": "src/ui/glass.ts",
       "destination": "src/ui/glass.ts",
-      "sourceSha256": "dbfc0e52fd84c764686081de6020da6b3a941193f0f95b2187c72702b33e37da",
+      "sourceSha256": "0337ffeccf92bc05db2e61d63e16afb037045821089006425f1824f4480b5ec7",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "dbfc0e52fd84c764686081de6020da6b3a941193f0f95b2187c72702b33e37da",
+      "rewrittenSha256": "0337ffeccf92bc05db2e61d63e16afb037045821089006425f1824f4480b5ec7",
       "patch": null,
-      "postPatchSha256": "dbfc0e52fd84c764686081de6020da6b3a941193f0f95b2187c72702b33e37da"
+      "postPatchSha256": "0337ffeccf92bc05db2e61d63e16afb037045821089006425f1824f4480b5ec7"
     },
     {
       "source": "test/dial-background.test.ts",
@@ -2136,6 +2123,871 @@
       "rewrittenSha256": "029bd9e132caf60d7b3b66e2e6e5da796dc4e5874caaa502a6b51c9ac7b80fd0",
       "patch": null,
       "postPatchSha256": "029bd9e132caf60d7b3b66e2e6e5da796dc4e5874caaa502a6b51c9ac7b80fd0"
+    },
+    {
+      "source": "src/alerts/bands.ts",
+      "destination": "src/alerts/bands.ts",
+      "sourceSha256": "29ed1222ca97b03a170b9956be6cbb96b60ef1ced5c8ca8674b87fb068a73cc7",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "29ed1222ca97b03a170b9956be6cbb96b60ef1ced5c8ca8674b87fb068a73cc7",
+      "patch": null,
+      "postPatchSha256": "29ed1222ca97b03a170b9956be6cbb96b60ef1ced5c8ca8674b87fb068a73cc7"
+    },
+    {
+      "source": "src/alerts/dial.ts",
+      "destination": "src/alerts/dial.ts",
+      "sourceSha256": "775a37d54f04a05119ede73aca5a26d4754441ecd76ecf8cc2fec6763c5bf1e8",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "775a37d54f04a05119ede73aca5a26d4754441ecd76ecf8cc2fec6763c5bf1e8",
+      "patch": null,
+      "postPatchSha256": "775a37d54f04a05119ede73aca5a26d4754441ecd76ecf8cc2fec6763c5bf1e8"
+    },
+    {
+      "source": "src/alerts/engine.ts",
+      "destination": "src/alerts/engine.ts",
+      "sourceSha256": "da89d837245cb5b44befa206b1cbba258d95abd879353c1c0878930e3a857f82",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "da89d837245cb5b44befa206b1cbba258d95abd879353c1c0878930e3a857f82",
+      "patch": null,
+      "postPatchSha256": "da89d837245cb5b44befa206b1cbba258d95abd879353c1c0878930e3a857f82"
+    },
+    {
+      "source": "src/alerts/instant.ts",
+      "destination": "src/alerts/instant.ts",
+      "sourceSha256": "3ae3b4a40ef1c00048dd5ddd68ceed50870deb548a905f74ee8a07491bc3ca96",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "3ae3b4a40ef1c00048dd5ddd68ceed50870deb548a905f74ee8a07491bc3ca96",
+      "patch": null,
+      "postPatchSha256": "3ae3b4a40ef1c00048dd5ddd68ceed50870deb548a905f74ee8a07491bc3ca96"
+    },
+    {
+      "source": "src/alerts/key-alerts.ts",
+      "destination": "src/alerts/key-alerts.ts",
+      "sourceSha256": "940bf2e710cdbde11da9949c4450d99dd28b4cf9305a1749b3727c22c293a907",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "940bf2e710cdbde11da9949c4450d99dd28b4cf9305a1749b3727c22c293a907",
+      "patch": null,
+      "postPatchSha256": "940bf2e710cdbde11da9949c4450d99dd28b4cf9305a1749b3727c22c293a907"
+    },
+    {
+      "source": "src/alerts/rules.ts",
+      "destination": "src/alerts/rules.ts",
+      "sourceSha256": "5eff118bb979ac1231193c7be44125c8bcfacd489f91fa8916e9ba395f0bee69",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "5eff118bb979ac1231193c7be44125c8bcfacd489f91fa8916e9ba395f0bee69",
+      "patch": null,
+      "postPatchSha256": "5eff118bb979ac1231193c7be44125c8bcfacd489f91fa8916e9ba395f0bee69"
+    },
+    {
+      "source": "src/alerts/store.ts",
+      "destination": "src/alerts/store.ts",
+      "sourceSha256": "21bb942d80e5676c5e9a615407d359f6b58addbe3f3471d2758c0060d4f2d6b3",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "21bb942d80e5676c5e9a615407d359f6b58addbe3f3471d2758c0060d4f2d6b3",
+      "patch": null,
+      "postPatchSha256": "21bb942d80e5676c5e9a615407d359f6b58addbe3f3471d2758c0060d4f2d6b3"
+    },
+    {
+      "source": "src/alerts/types.ts",
+      "destination": "src/alerts/types.ts",
+      "sourceSha256": "c1676fbaaa6c22dcc9256e51c80d2ed2ca695bc6d2586542e6f9ef948e1660de",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "c1676fbaaa6c22dcc9256e51c80d2ed2ca695bc6d2586542e6f9ef948e1660de",
+      "patch": null,
+      "postPatchSha256": "c1676fbaaa6c22dcc9256e51c80d2ed2ca695bc6d2586542e6f9ef948e1660de"
+    },
+    {
+      "source": "src/detail/detail-scope.ts",
+      "destination": "src/detail/detail-scope.ts",
+      "sourceSha256": "1d6396ad97d773e0fa03715e523e8ccae6134d735210ed3c368cd5e45f6614b2",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "1d6396ad97d773e0fa03715e523e8ccae6134d735210ed3c368cd5e45f6614b2",
+      "patch": null,
+      "postPatchSha256": "1d6396ad97d773e0fa03715e523e8ccae6134d735210ed3c368cd5e45f6614b2"
+    },
+    {
+      "source": "src/detail/placement.ts",
+      "destination": "src/detail/placement.ts",
+      "sourceSha256": "0f49c13dfe9c9c41fa22aaeb0d85661c3f5fd72afbbad95b87b07df20e4702ca",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "0f49c13dfe9c9c41fa22aaeb0d85661c3f5fd72afbbad95b87b07df20e4702ca",
+      "patch": null,
+      "postPatchSha256": "0f49c13dfe9c9c41fa22aaeb0d85661c3f5fd72afbbad95b87b07df20e4702ca"
+    },
+    {
+      "source": "src/editors/calc-editor.ts",
+      "destination": "src/editors/calc-editor.ts",
+      "sourceSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106",
+      "patch": null,
+      "postPatchSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106"
+    },
+    {
+      "source": "src/editors/editor-runtime.ts",
+      "destination": "src/editors/editor-runtime.ts",
+      "sourceSha256": "645fb50e821f7c697a5157bb0c7b68992fb6ee4ac5ea70df75478c8be976c643",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "645fb50e821f7c697a5157bb0c7b68992fb6ee4ac5ea70df75478c8be976c643",
+      "patch": {
+        "path": "core-patches/src__editors__editor-runtime.ts.patch",
+        "sha256": "4be3cb54bb50c3fe5d4b6e0a104c987d63daa12f58dc61aa8314a56a81ff29f2",
+        "seam": "S1",
+        "reason": "Take the one-shot provider read through #platform/peek, so the Mac bundle never reaches the Windows Shared Memory and Gadget providers."
+      },
+      "postPatchSha256": "4aa2845e068acd859e96e9308a0d050338cf734d3a760e70036b0f9fd502a134"
+    },
+    {
+      "source": "src/editors/editor-service.ts",
+      "destination": "src/editors/editor-service.ts",
+      "sourceSha256": "e87063d1b7fa6afbc81a1e38f431685e4fe1bdd1d29298159a5d75486bc855f4",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "e87063d1b7fa6afbc81a1e38f431685e4fe1bdd1d29298159a5d75486bc855f4",
+      "patch": null,
+      "postPatchSha256": "e87063d1b7fa6afbc81a1e38f431685e4fe1bdd1d29298159a5d75486bc855f4"
+    },
+    {
+      "source": "src/editors/link-editor.ts",
+      "destination": "src/editors/link-editor.ts",
+      "sourceSha256": "629ab986530d129a795c0a3b563ae45e7198af42c04216d3b234779d92740c69",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "629ab986530d129a795c0a3b563ae45e7198af42c04216d3b234779d92740c69",
+      "patch": {
+        "path": "core-patches/src__editors__link-editor.ts.patch",
+        "sha256": "f341ff9c88407437c9f50df43ca6a0a08a5f34982ffe7116b3f2cac7d626a2eb",
+        "seam": "S4",
+        "reason": "Name the Mac source and pair it with itself: the Mac has one source, so Reading links stays inert."
+      },
+      "postPatchSha256": "c1f593552815c4fef179a25985c92608d0e34d86e4ea0774ece7a7d9ee295ab0"
+    },
+    {
+      "source": "src/global-writer.ts",
+      "destination": "src/global-writer.ts",
+      "sourceSha256": "ad71c1365f554367a71677d0ae1dcb2cbc248fc50884bb10cb58dafaec5108cd",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "ad71c1365f554367a71677d0ae1dcb2cbc248fc50884bb10cb58dafaec5108cd",
+      "patch": null,
+      "postPatchSha256": "ad71c1365f554367a71677d0ae1dcb2cbc248fc50884bb10cb58dafaec5108cd"
+    },
+    {
+      "source": "src/history/identity.ts",
+      "destination": "src/history/identity.ts",
+      "sourceSha256": "e3df57a11f739766eeeff79d78af7d700e222c005ca6bc9d30a75cee5b8d08f5",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "e3df57a11f739766eeeff79d78af7d700e222c005ca6bc9d30a75cee5b8d08f5",
+      "patch": null,
+      "postPatchSha256": "e3df57a11f739766eeeff79d78af7d700e222c005ca6bc9d30a75cee5b8d08f5"
+    },
+    {
+      "source": "src/history/store.ts",
+      "destination": "src/history/store.ts",
+      "sourceSha256": "6f1e1edc6d630f5d6cc222c88156d797630e81206006911da53899b77167cac5",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "6f1e1edc6d630f5d6cc222c88156d797630e81206006911da53899b77167cac5",
+      "patch": null,
+      "postPatchSha256": "6f1e1edc6d630f5d6cc222c88156d797630e81206006911da53899b77167cac5"
+    },
+    {
+      "source": "src/history/types.ts",
+      "destination": "src/history/types.ts",
+      "sourceSha256": "ff0bb75d96473e86d86f49659264ea836f5879636dccee3315d7c04e79b79d4a",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "ff0bb75d96473e86d86f49659264ea836f5879636dccee3315d7c04e79b79d4a",
+      "patch": null,
+      "postPatchSha256": "ff0bb75d96473e86d86f49659264ea836f5879636dccee3315d7c04e79b79d4a"
+    },
+    {
+      "source": "src/history/view.ts",
+      "destination": "src/history/view.ts",
+      "sourceSha256": "a6515559fc523b6dad7ad922cb271c3333a077f7368aa26e1c18e3b98a57d12c",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "a6515559fc523b6dad7ad922cb271c3333a077f7368aa26e1c18e3b98a57d12c",
+      "patch": null,
+      "postPatchSha256": "a6515559fc523b6dad7ad922cb271c3333a077f7368aa26e1c18e3b98a57d12c"
+    },
+    {
+      "source": "src/history/window.ts",
+      "destination": "src/history/window.ts",
+      "sourceSha256": "36db915d63c7fc51cc89d4d2ab79268d0bfda02eb5e01e101088cc315d1ed02d",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "36db915d63c7fc51cc89d4d2ab79268d0bfda02eb5e01e101088cc315d1ed02d",
+      "patch": null,
+      "postPatchSha256": "36db915d63c7fc51cc89d4d2ab79268d0bfda02eb5e01e101088cc315d1ed02d"
+    },
+    {
+      "source": "src/hwinfo/calculated.ts",
+      "destination": "src/hwinfo/calculated.ts",
+      "sourceSha256": "cb986fd80df53055a421b1a3db8c936a140b2588e0b3e2de966437dd76c7f3eb",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "cb986fd80df53055a421b1a3db8c936a140b2588e0b3e2de966437dd76c7f3eb",
+      "patch": null,
+      "postPatchSha256": "cb986fd80df53055a421b1a3db8c936a140b2588e0b3e2de966437dd76c7f3eb"
+    },
+    {
+      "source": "src/hwinfo/key-namespace.ts",
+      "destination": "src/hwinfo/key-namespace.ts",
+      "sourceSha256": "f44d77a364e9a7c8e01a82fa3ae7db529e9388d205258d9eb6b278c0788fc754",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "f44d77a364e9a7c8e01a82fa3ae7db529e9388d205258d9eb6b278c0788fc754",
+      "patch": {
+        "path": "core-patches/src__hwinfo__key-namespace.ts.patch",
+        "sha256": "2197b35c3647cf6fecfcde9c67eab60783b8d144693292bc6b647ae58c178e9a",
+        "seam": "S4",
+        "reason": "Recognise Mac Sensors keys (mac:v1:) as a producer, so a Mac reading can be a calculated reading input."
+      },
+      "postPatchSha256": "a1cbf2d28fa0c1d8030be6cf9e496a36ce09876e0474072e7e53de096af0f0a1"
+    },
+    {
+      "source": "src/hwinfo/link-pairing.ts",
+      "destination": "src/hwinfo/link-pairing.ts",
+      "sourceSha256": "c90d3fceea39abf30f4e593606bff4c1c5a5085a9b5bbed5c9ada12aa0e0c394",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "c90d3fceea39abf30f4e593606bff4c1c5a5085a9b5bbed5c9ada12aa0e0c394",
+      "patch": {
+        "path": "core-patches/src__hwinfo__link-pairing.ts.patch",
+        "sha256": "d13bee27bfc0b3cc2834e29aaeeaded86f9987ae082da24465e3ac70f9860d0e",
+        "seam": "S4",
+        "reason": "Give the Mac source an empty catalog entry: the Mac has one source, so nothing is paired."
+      },
+      "postPatchSha256": "d3239abebe712cf1f252fa255d33c7d86b4b9d96b9d9afc351bd74b018ac96e6"
+    },
+    {
+      "source": "src/hwinfo/probe-read.ts",
+      "destination": "src/hwinfo/probe-read.ts",
+      "sourceSha256": "abacfb9d469bae7d27ad6aa8b21cd2e75abb117d9f1e33f56d11e79642fbc383",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "abacfb9d469bae7d27ad6aa8b21cd2e75abb117d9f1e33f56d11e79642fbc383",
+      "patch": null,
+      "postPatchSha256": "abacfb9d469bae7d27ad6aa8b21cd2e75abb117d9f1e33f56d11e79642fbc383"
+    },
+    {
+      "source": "src/i18n-catalog.ts",
+      "destination": "src/i18n-catalog.ts",
+      "sourceSha256": "4ec85e83fcb95aa441e35a834e397e022def783b88d6f98c67a2ca3fb05bdd59",
+      "rewriteCounts": [
+        1,
+        0,
+        0
+      ],
+      "rewrittenSha256": "4cdff0dd69b5e43f53339b1d42c711dc699046d21b47741536445fcd6a57cc56",
+      "patch": null,
+      "postPatchSha256": "4cdff0dd69b5e43f53339b1d42c711dc699046d21b47741536445fcd6a57cc56"
+    },
+    {
+      "source": "src/i18n.ts",
+      "destination": "src/i18n.ts",
+      "sourceSha256": "dbe5a4b7960e9741227a4cf34a133376288166c8414908ff1ae6182c388be103",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "dbe5a4b7960e9741227a4cf34a133376288166c8414908ff1ae6182c388be103",
+      "patch": null,
+      "postPatchSha256": "dbe5a4b7960e9741227a4cf34a133376288166c8414908ff1ae6182c388be103"
+    },
+    {
+      "source": "src/strip/ambient.ts",
+      "destination": "src/strip/ambient.ts",
+      "sourceSha256": "09d055564e2879409e9f5cebd66b03edb0265593827fd6cea5cbfc1e699040a4",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "09d055564e2879409e9f5cebd66b03edb0265593827fd6cea5cbfc1e699040a4",
+      "patch": null,
+      "postPatchSha256": "09d055564e2879409e9f5cebd66b03edb0265593827fd6cea5cbfc1e699040a4"
+    },
+    {
+      "source": "src/strip/axes.ts",
+      "destination": "src/strip/axes.ts",
+      "sourceSha256": "da06dd96f02401c79b30e892939a9d1a6744e230b1cf5bb4a725f3359ddeec2a",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "da06dd96f02401c79b30e892939a9d1a6744e230b1cf5bb4a725f3359ddeec2a",
+      "patch": null,
+      "postPatchSha256": "da06dd96f02401c79b30e892939a9d1a6744e230b1cf5bb4a725f3359ddeec2a"
+    },
+    {
+      "source": "src/strip/controller.ts",
+      "destination": "src/strip/controller.ts",
+      "sourceSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998",
+      "patch": null,
+      "postPatchSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998"
+    },
+    {
+      "source": "src/strip/edits.ts",
+      "destination": "src/strip/edits.ts",
+      "sourceSha256": "da096f196a8e2d04e3cdf5f5e80e9bfe9753c889db61dcec507b520051b34253",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "da096f196a8e2d04e3cdf5f5e80e9bfe9753c889db61dcec507b520051b34253",
+      "patch": null,
+      "postPatchSha256": "da096f196a8e2d04e3cdf5f5e80e9bfe9753c889db61dcec507b520051b34253"
+    },
+    {
+      "source": "src/strip/events.ts",
+      "destination": "src/strip/events.ts",
+      "sourceSha256": "1e10927723261df8c5f73b835827b5e626b3886b9323af6e3e48f6aa07aa4b56",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "1e10927723261df8c5f73b835827b5e626b3886b9323af6e3e48f6aa07aa4b56",
+      "patch": null,
+      "postPatchSha256": "1e10927723261df8c5f73b835827b5e626b3886b9323af6e3e48f6aa07aa4b56"
+    },
+    {
+      "source": "src/strip/fill.ts",
+      "destination": "src/strip/fill.ts",
+      "sourceSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1",
+      "patch": null,
+      "postPatchSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1"
+    },
+    {
+      "source": "src/strip/frame.ts",
+      "destination": "src/strip/frame.ts",
+      "sourceSha256": "d61c97750b1e81200e51676d7066313b3c025738a521c8b80b2c4f73078055c5",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "d61c97750b1e81200e51676d7066313b3c025738a521c8b80b2c4f73078055c5",
+      "patch": null,
+      "postPatchSha256": "d61c97750b1e81200e51676d7066313b3c025738a521c8b80b2c4f73078055c5"
+    },
+    {
+      "source": "src/strip/geometry.ts",
+      "destination": "src/strip/geometry.ts",
+      "sourceSha256": "884dfef7147bce7f42e3a5500b3351e2627600b4d6ba3be10de6e17eec684a93",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "884dfef7147bce7f42e3a5500b3351e2627600b4d6ba3be10de6e17eec684a93",
+      "patch": null,
+      "postPatchSha256": "884dfef7147bce7f42e3a5500b3351e2627600b4d6ba3be10de6e17eec684a93"
+    },
+    {
+      "source": "src/strip/graph.ts",
+      "destination": "src/strip/graph.ts",
+      "sourceSha256": "8b3cac3394b8e0a1f906c8d304ab62f84f2ce421bc993665fedbbf907f3b44ca",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "8b3cac3394b8e0a1f906c8d304ab62f84f2ce421bc993665fedbbf907f3b44ca",
+      "patch": null,
+      "postPatchSha256": "8b3cac3394b8e0a1f906c8d304ab62f84f2ce421bc993665fedbbf907f3b44ca"
+    },
+    {
+      "source": "src/strip/group.ts",
+      "destination": "src/strip/group.ts",
+      "sourceSha256": "5fae6a93006d64efff2f0ae6a315b47d2924e07403a12c8700473be2f728b1a9",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "5fae6a93006d64efff2f0ae6a315b47d2924e07403a12c8700473be2f728b1a9",
+      "patch": null,
+      "postPatchSha256": "5fae6a93006d64efff2f0ae6a315b47d2924e07403a12c8700473be2f728b1a9"
+    },
+    {
+      "source": "src/strip/input.ts",
+      "destination": "src/strip/input.ts",
+      "sourceSha256": "4c54aa7a9bacde34dd4f7b8a574a5d1c065db2d345ad6b37a9c406a3f6d97600",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "4c54aa7a9bacde34dd4f7b8a574a5d1c065db2d345ad6b37a9c406a3f6d97600",
+      "patch": null,
+      "postPatchSha256": "4c54aa7a9bacde34dd4f7b8a574a5d1c065db2d345ad6b37a9c406a3f6d97600"
+    },
+    {
+      "source": "src/strip/meters.ts",
+      "destination": "src/strip/meters.ts",
+      "sourceSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d",
+      "patch": null,
+      "postPatchSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d"
+    },
+    {
+      "source": "src/strip/patterned.ts",
+      "destination": "src/strip/patterned.ts",
+      "sourceSha256": "f18a2529fdd1c7074342f76831f6d939de4415ec701eadeebcb984714be87281",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "f18a2529fdd1c7074342f76831f6d939de4415ec701eadeebcb984714be87281",
+      "patch": null,
+      "postPatchSha256": "f18a2529fdd1c7074342f76831f6d939de4415ec701eadeebcb984714be87281"
+    },
+    {
+      "source": "src/strip/pi.ts",
+      "destination": "src/strip/pi.ts",
+      "sourceSha256": "c3a875f44a9ed3425134a24dc88a2f878fd9df47a93cb32bd050c696d43c5b36",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "c3a875f44a9ed3425134a24dc88a2f878fd9df47a93cb32bd050c696d43c5b36",
+      "patch": null,
+      "postPatchSha256": "c3a875f44a9ed3425134a24dc88a2f878fd9df47a93cb32bd050c696d43c5b36"
+    },
+    {
+      "source": "src/strip/prims.ts",
+      "destination": "src/strip/prims.ts",
+      "sourceSha256": "4ca7ce25f1da1e552e0e867b68d36d23ca22a4dd9bfbc071e3cb1d6723932abb",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "4ca7ce25f1da1e552e0e867b68d36d23ca22a4dd9bfbc071e3cb1d6723932abb",
+      "patch": null,
+      "postPatchSha256": "4ca7ce25f1da1e552e0e867b68d36d23ca22a4dd9bfbc071e3cb1d6723932abb"
+    },
+    {
+      "source": "src/strip/readout.ts",
+      "destination": "src/strip/readout.ts",
+      "sourceSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0",
+      "patch": null,
+      "postPatchSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0"
+    },
+    {
+      "source": "src/strip/registry.ts",
+      "destination": "src/strip/registry.ts",
+      "sourceSha256": "c62a0e2f1ba3b867fa59d18d3da99dc57b7cb1aa8e35a0be8ad91fe850e1a134",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "c62a0e2f1ba3b867fa59d18d3da99dc57b7cb1aa8e35a0be8ad91fe850e1a134",
+      "patch": null,
+      "postPatchSha256": "c62a0e2f1ba3b867fa59d18d3da99dc57b7cb1aa8e35a0be8ad91fe850e1a134"
+    },
+    {
+      "source": "src/strip/scale.ts",
+      "destination": "src/strip/scale.ts",
+      "sourceSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c",
+      "patch": null,
+      "postPatchSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c"
+    },
+    {
+      "source": "src/strip/scene.ts",
+      "destination": "src/strip/scene.ts",
+      "sourceSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
+      "patch": null,
+      "postPatchSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a"
+    },
+    {
+      "source": "src/strip/scheduler.ts",
+      "destination": "src/strip/scheduler.ts",
+      "sourceSha256": "f2b39d21fcd0087308008e4eee7853cda398b1d196dcf9d9a8086760dc2dcd84",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "f2b39d21fcd0087308008e4eee7853cda398b1d196dcf9d9a8086760dc2dcd84",
+      "patch": null,
+      "postPatchSha256": "f2b39d21fcd0087308008e4eee7853cda398b1d196dcf9d9a8086760dc2dcd84"
+    },
+    {
+      "source": "src/strip/screens.ts",
+      "destination": "src/strip/screens.ts",
+      "sourceSha256": "31cdf81aa59afd7030bb60f6f80fdd05ac223306d88a316433332cf974034c9e",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "31cdf81aa59afd7030bb60f6f80fdd05ac223306d88a316433332cf974034c9e",
+      "patch": null,
+      "postPatchSha256": "31cdf81aa59afd7030bb60f6f80fdd05ac223306d88a316433332cf974034c9e"
+    },
+    {
+      "source": "src/strip/settings.ts",
+      "destination": "src/strip/settings.ts",
+      "sourceSha256": "9141fe7f2a35f6851b8b16bc0cc13051cdb85232f1575c8390c35d3f30d5a6da",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "9141fe7f2a35f6851b8b16bc0cc13051cdb85232f1575c8390c35d3f30d5a6da",
+      "patch": null,
+      "postPatchSha256": "9141fe7f2a35f6851b8b16bc0cc13051cdb85232f1575c8390c35d3f30d5a6da"
+    },
+    {
+      "source": "src/strip/slicer.ts",
+      "destination": "src/strip/slicer.ts",
+      "sourceSha256": "012397beaeeeee0fbd6bfc40af99420b92db5635f22ffbc37621f8e3f1e5759e",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "012397beaeeeee0fbd6bfc40af99420b92db5635f22ffbc37621f8e3f1e5759e",
+      "patch": null,
+      "postPatchSha256": "012397beaeeeee0fbd6bfc40af99420b92db5635f22ffbc37621f8e3f1e5759e"
+    },
+    {
+      "source": "src/strip/tiles.ts",
+      "destination": "src/strip/tiles.ts",
+      "sourceSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997",
+      "patch": null,
+      "postPatchSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997"
+    },
+    {
+      "source": "src/ui/alert-track.ts",
+      "destination": "src/ui/alert-track.ts",
+      "sourceSha256": "9e4e76e3fb0fa603e08825afa898d28109955737490e6108d36e6fbc5d2108b8",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "9e4e76e3fb0fa603e08825afa898d28109955737490e6108d36e6fbc5d2108b8",
+      "patch": null,
+      "postPatchSha256": "9e4e76e3fb0fa603e08825afa898d28109955737490e6108d36e6fbc5d2108b8"
+    },
+    {
+      "source": "src/ui/color-difference.ts",
+      "destination": "src/ui/color-difference.ts",
+      "sourceSha256": "8b837d3ef8a7f042d12be2361c0275d0d2dc742386dec943ea1712e802e2ffb6",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "8b837d3ef8a7f042d12be2361c0275d0d2dc742386dec943ea1712e802e2ffb6",
+      "patch": null,
+      "postPatchSha256": "8b837d3ef8a7f042d12be2361c0275d0d2dc742386dec943ea1712e802e2ffb6"
+    },
+    {
+      "source": "src/ui/deck-art.ts",
+      "destination": "src/ui/deck-art.ts",
+      "sourceSha256": "0378595083dccf3ce78904adae26326f008c0f95600729dbc57648948cca5cfc",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "0378595083dccf3ce78904adae26326f008c0f95600729dbc57648948cca5cfc",
+      "patch": null,
+      "postPatchSha256": "0378595083dccf3ce78904adae26326f008c0f95600729dbc57648948cca5cfc"
+    },
+    {
+      "source": "src/ui/key-background.ts",
+      "destination": "src/ui/key-background.ts",
+      "sourceSha256": "83aab0db95d0c1261298f09102729f098e626a60a7ebdf621b18b16ced8e318c",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "83aab0db95d0c1261298f09102729f098e626a60a7ebdf621b18b16ced8e318c",
+      "patch": null,
+      "postPatchSha256": "83aab0db95d0c1261298f09102729f098e626a60a7ebdf621b18b16ced8e318c"
+    },
+    {
+      "source": "src/ui/reading-format-fit.ts",
+      "destination": "src/ui/reading-format-fit.ts",
+      "sourceSha256": "91ac06d6021e157d6691e791828b3b26b37506326b917dd2888ca170ccafe38a",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "91ac06d6021e157d6691e791828b3b26b37506326b917dd2888ca170ccafe38a",
+      "patch": null,
+      "postPatchSha256": "91ac06d6021e157d6691e791828b3b26b37506326b917dd2888ca170ccafe38a"
+    },
+    {
+      "source": "src/ui/reading-format.ts",
+      "destination": "src/ui/reading-format.ts",
+      "sourceSha256": "b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03",
+      "patch": null,
+      "postPatchSha256": "b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03"
+    },
+    {
+      "source": "src/ui/shared-looks.ts",
+      "destination": "src/ui/shared-looks.ts",
+      "sourceSha256": "c867d3da06d46c795388e8d5b15584e9a5e8885551be025fde0f11cb4c651a62",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "c867d3da06d46c795388e8d5b15584e9a5e8885551be025fde0f11cb4c651a62",
+      "patch": null,
+      "postPatchSha256": "c867d3da06d46c795388e8d5b15584e9a5e8885551be025fde0f11cb4c651a62"
+    },
+    {
+      "source": "src/ui/svg-canvas.ts",
+      "destination": "src/ui/svg-canvas.ts",
+      "sourceSha256": "802e2f76ef87db2bf5e841a2bc0d6cf74a76b7d1dddfa4f9178e78f91ebd60ae",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "802e2f76ef87db2bf5e841a2bc0d6cf74a76b7d1dddfa4f9178e78f91ebd60ae",
+      "patch": null,
+      "postPatchSha256": "802e2f76ef87db2bf5e841a2bc0d6cf74a76b7d1dddfa4f9178e78f91ebd60ae"
+    },
+    {
+      "source": "src/ui/timeline.ts",
+      "destination": "src/ui/timeline.ts",
+      "sourceSha256": "9976c686751792041d31049a3ccf011e07ce12e45b6a42ebb790fc9f48f159c7",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "9976c686751792041d31049a3ccf011e07ce12e45b6a42ebb790fc9f48f159c7",
+      "patch": null,
+      "postPatchSha256": "9976c686751792041d31049a3ccf011e07ce12e45b6a42ebb790fc9f48f159c7"
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-calc.js",
+      "destination": "com.lawrensen.mac.sdPlugin/ui/pi-calc.js",
+      "sourceSha256": "dbcca8679066c06aa887b5b31fc727d39465cd53bb8de1dd0437605b36871835",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "dbcca8679066c06aa887b5b31fc727d39465cd53bb8de1dd0437605b36871835",
+      "patch": null,
+      "postPatchSha256": "dbcca8679066c06aa887b5b31fc727d39465cd53bb8de1dd0437605b36871835"
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-client.js",
+      "destination": "com.lawrensen.mac.sdPlugin/ui/pi-client.js",
+      "sourceSha256": "cdbcd12beddf32fe38e5cc8cbe83916595da59b2143117f4bfa2dd125a9055f3",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "cdbcd12beddf32fe38e5cc8cbe83916595da59b2143117f4bfa2dd125a9055f3",
+      "patch": null,
+      "postPatchSha256": "cdbcd12beddf32fe38e5cc8cbe83916595da59b2143117f4bfa2dd125a9055f3"
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-links.js",
+      "destination": "com.lawrensen.mac.sdPlugin/ui/pi-links.js",
+      "sourceSha256": "27736e87016289aa67cb5a4da93a833ec8c5914f3aa79e62245ed1955990f288",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "27736e87016289aa67cb5a4da93a833ec8c5914f3aa79e62245ed1955990f288",
+      "patch": null,
+      "postPatchSha256": "27736e87016289aa67cb5a4da93a833ec8c5914f3aa79e62245ed1955990f288"
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-strings.js",
+      "destination": "com.lawrensen.mac.sdPlugin/ui/pi-strings.js",
+      "sourceSha256": "b894fb1a5a21d2b93b2e215c639158d16237f018065b4fc2eb9af5925e97ce8b",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "b894fb1a5a21d2b93b2e215c639158d16237f018065b4fc2eb9af5925e97ce8b",
+      "patch": null,
+      "postPatchSha256": "b894fb1a5a21d2b93b2e215c639158d16237f018065b4fc2eb9af5925e97ce8b"
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-strip-model.js",
+      "destination": "com.lawrensen.mac.sdPlugin/ui/pi-strip-model.js",
+      "sourceSha256": "e4d868b07a0cde721ebd2539de52a34a9533035b254881d0dd9373ace4b39824",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "e4d868b07a0cde721ebd2539de52a34a9533035b254881d0dd9373ace4b39824",
+      "patch": null,
+      "postPatchSha256": "e4d868b07a0cde721ebd2539de52a34a9533035b254881d0dd9373ace4b39824"
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/ui/pi-strip.js",
+      "destination": "com.lawrensen.mac.sdPlugin/ui/pi-strip.js",
+      "sourceSha256": "2b2e7fa4a3123efbc15211988f41d67bf1491a030472e22bf2c495b08d8a1c5d",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "2b2e7fa4a3123efbc15211988f41d67bf1491a030472e22bf2c495b08d8a1c5d",
+      "patch": null,
+      "postPatchSha256": "2b2e7fa4a3123efbc15211988f41d67bf1491a030472e22bf2c495b08d8a1c5d"
     }
   ],
   "copiedTests": [
@@ -2227,9 +3079,9 @@
     },
     {
       "source": "scripts/capture-pi-reading-colors.mjs",
-      "upstreamSha256": "a4eaa48b9801d542bf8a413029af9cc5c0e9a98c33a20a7c4aea2d14eaf9e6f9",
+      "upstreamSha256": "69eb0058ad9787cbb174c5e116c107a81649053065f1102901469f8ffb1c05ef",
       "reviewedThroughSha256": "a4eaa48b9801d542bf8a413029af9cc5c0e9a98c33a20a7c4aea2d14eaf9e6f9",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only. Reviewed through v1.7.1: the upstream change ties its build assertion to the manifest Version; the Mac capture records the panel token, which the build derives from the version, so nothing changes here.",
       "destinations": [
         "scripts/capture-mac-panels.mjs",
@@ -2244,9 +3096,9 @@
     },
     {
       "source": "scripts/capture-pi.mjs",
-      "upstreamSha256": "2a61efdac80d6ea04039cbca4bcf6fe57dffde4696609a54b6fe74ff39d898bb",
+      "upstreamSha256": "0cafb3c5fa6b69dcb98d31e40d7b3bbd09e0f800b09656b38e77fa5360b38e1b",
       "reviewedThroughSha256": "2a61efdac80d6ea04039cbca4bcf6fe57dffde4696609a54b6fe74ff39d898bb",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac counterparts use public process APIs, continuous-time acquisition evidence, precise task ownership and staged-panel checks. Physical owner-corpus census evidence remains private as required; public font and lens regressions are reproducible.",
       "destinations": [
         "scripts/pi-lab.mjs"
@@ -2291,9 +3143,9 @@
     },
     {
       "source": "scripts/docs-crawl.mjs",
-      "upstreamSha256": "dea53fb7750ff637cf05d010afc69430c8a4226d48a10b673e4781cc526dc08c",
+      "upstreamSha256": "5593ca710bd332a445898f75f08a7b51906844190012bfe2aa9b8706c3c60b0f",
       "reviewedThroughSha256": "dea53fb7750ff637cf05d010afc69430c8a4226d48a10b673e4781cc526dc08c",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
       "destinations": [
         "scripts/docs-crawl.mjs",
@@ -2306,9 +3158,9 @@
     },
     {
       "source": "scripts/docs-preview-publish.mjs",
-      "upstreamSha256": "4faeff0469a8b5a2fdc38456b9789a8d4d781da1c7713b246f988af9e43e3af5",
+      "upstreamSha256": "2dd0130b74dee20afb85b8234b9663568b0ad1ad9dc8cba1efaee2d6a45d0b35",
       "reviewedThroughSha256": "4faeff0469a8b5a2fdc38456b9789a8d4d781da1c7713b246f988af9e43e3af5",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "The Mac preview uses a committed normal branch of the existing repository and restores main after merge. It creates no orphan history or disposable publishing repository. Clean-tree, remote, private-path and pushed-head checks precede the Pages API mutation.",
       "destinations": [
         "scripts/docs-preview-publish.mjs",
@@ -2320,9 +3172,9 @@
     },
     {
       "source": "scripts/docs-site-shots.mjs",
-      "upstreamSha256": "99535fe8a8fe0c20d4ce6230211f8dd426e2587649f838a3cca489d6a1bae224",
+      "upstreamSha256": "4f3a41f872820a9096c8eb589ea81cc9e37f4a36305769a0a46de054715237a0",
       "reviewedThroughSha256": "99535fe8a8fe0c20d4ce6230211f8dd426e2587649f838a3cca489d6a1bae224",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
       "destinations": [
         "scripts/docs-site-shots.mjs",
@@ -2369,9 +3221,9 @@
     },
     {
       "source": "scripts/e2e-drilldown.mjs",
-      "upstreamSha256": "db9bbb8d566da247b22dbc7d52332241642aaec69c43613cc8459cc3030c6bcd",
+      "upstreamSha256": "6877a8567956a3df01a78581ca8eba871953465a541367457293b128ba1590db",
       "reviewedThroughSha256": "db9bbb8d566da247b22dbc7d52332241642aaec69c43613cc8459cc3030c6bcd",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/e2e.mjs"
@@ -2382,9 +3234,9 @@
     },
     {
       "source": "scripts/e2e-harness.mjs",
-      "upstreamSha256": "e66bb03322c28922a5f37bd204786a6f689d587ee6a09bde2ce8dd1fa6dea13c",
+      "upstreamSha256": "fceb9f159e31f29341705a83c1b4aaaff1ca5ab14b38cc6fcd8add0279ff3645",
       "reviewedThroughSha256": "e66bb03322c28922a5f37bd204786a6f689d587ee6a09bde2ce8dd1fa6dea13c",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/e2e.mjs"
@@ -2395,9 +3247,9 @@
     },
     {
       "source": "scripts/e2e-load.mjs",
-      "upstreamSha256": "47c147d8e3be567bbb1f35f1f992e92c023a0292cae22997de4b7bb87985cf66",
+      "upstreamSha256": "b29d8390e147005c2ccef01777cb34c6dfb700cd3f9b3233c1e5cc6ee3a3b99f",
       "reviewedThroughSha256": "47c147d8e3be567bbb1f35f1f992e92c023a0292cae22997de4b7bb87985cf66",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "scripts/e2e.mjs",
@@ -2409,9 +3261,9 @@
     },
     {
       "source": "scripts/e2e-native-edge.mjs",
-      "upstreamSha256": "15f3b4f7c8ad3065dabcfd19da304eedcddb0f560a39632c2369fb239f12ce72",
+      "upstreamSha256": "f8dd98784582f4359139d8e8b7654a61f64e9ed4802c45d1a0a3ae19910a8a1a",
       "reviewedThroughSha256": "15f3b4f7c8ad3065dabcfd19da304eedcddb0f560a39632c2369fb239f12ce72",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/e2e.mjs"
@@ -2422,9 +3274,9 @@
     },
     {
       "source": "scripts/e2e-pi-panels.mjs",
-      "upstreamSha256": "f82604d6a1e65f04d8519668a49800352fcc9549c70f1c5d79638433c2e418f4",
+      "upstreamSha256": "4e8ba81965384b993cf5a7f2e0d4ae6070128d05e8bcb95b8274d46273256daf",
       "reviewedThroughSha256": "f82604d6a1e65f04d8519668a49800352fcc9549c70f1c5d79638433c2e418f4",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "scripts/e2e-pi-panels.mjs",
@@ -2437,9 +3289,9 @@
     },
     {
       "source": "scripts/e2e-pi-persistence.mjs",
-      "upstreamSha256": "b09b9da95de8d8c4e788b5ca0fa0ad43ab41aa6a0e948e6a512996b50ef81abd",
+      "upstreamSha256": "e972f3d180b422c367f7a819ee758827816305ccc1b4b4c12c7ce035fb6bb4e8",
       "reviewedThroughSha256": "b09b9da95de8d8c4e788b5ca0fa0ad43ab41aa6a0e948e6a512996b50ef81abd",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests. Reviewed through v1.7.1: the expectations for version 2 detail plans (issue 50) are applied here unchanged.",
       "destinations": [
         "scripts/e2e-pi-persistence.mjs"
@@ -2521,9 +3373,9 @@
     },
     {
       "source": "scripts/gen-changelog-page.mjs",
-      "upstreamSha256": "2c9e6c9f27adfa937af01f1c4bc03dedef4cfd6f77715038aad07554ee7a684b",
+      "upstreamSha256": "7c73cf6e7c6856af18d03a8d3ddf241e324288227c2062e2cff57ed1138024c0",
       "reviewedThroughSha256": "2c9e6c9f27adfa937af01f1c4bc03dedef4cfd6f77715038aad07554ee7a684b",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
       "destinations": [
         "scripts/gen-changelog-page.mjs",
@@ -2583,9 +3435,9 @@
     },
     {
       "source": "scripts/hygiene.mjs",
-      "upstreamSha256": "2af0945bb60cdd7e9a8dd6b9dc865f5fb2c98540827aefe9b98e17984add34b5",
+      "upstreamSha256": "f89e72e966e8af8d7137df02b6cf73eec47a798c62b33824c242538a17c976f3",
       "reviewedThroughSha256": "2af0945bb60cdd7e9a8dd6b9dc865f5fb2c98540827aefe9b98e17984add34b5",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "scripts/suite.mjs",
@@ -2624,9 +3476,9 @@
     },
     {
       "source": "scripts/lib/e2e-common.mjs",
-      "upstreamSha256": "821d1859369b4f169d2b691b5c704ccb71ff6823bb44b328d282f5f720423ffa",
+      "upstreamSha256": "aab9fbd2d3304bbab62147c5f36601351dcd20e83690621fd6e281a58a0b5280",
       "reviewedThroughSha256": "821d1859369b4f169d2b691b5c704ccb71ff6823bb44b328d282f5f720423ffa",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/lib/mock-host.mjs"
@@ -2637,9 +3489,9 @@
     },
     {
       "source": "scripts/lib/pack-contract.mjs",
-      "upstreamSha256": "8d20dd4f213b523420ce1e52a8cf394bded4563854a6cf2726b28ae990161da4",
+      "upstreamSha256": "cb07bef176d0a42e22bfbc9492b57bb2dd6ae3f4d36c3f419fa263452e6e1939",
       "reviewedThroughSha256": "8d20dd4f213b523420ce1e52a8cf394bded4563854a6cf2726b28ae990161da4",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/lib/pack-contract.mjs"
@@ -2650,9 +3502,9 @@
     },
     {
       "source": "scripts/lib/pack-fixture.mjs",
-      "upstreamSha256": "d225ee124683b708bc04f386cadbd18459235073947f4eb24f4c6a97ffae23fe",
+      "upstreamSha256": "c50e9966f470f009803931ce3924bdd90db1d0980a28c20d08896647ceaacdbd",
       "reviewedThroughSha256": "d225ee124683b708bc04f386cadbd18459235073947f4eb24f4c6a97ffae23fe",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "test/mac/pack.test.mjs"
@@ -2663,9 +3515,9 @@
     },
     {
       "source": "scripts/lib/pack-validation.mjs",
-      "upstreamSha256": "e8f99865fbcca2e641e6d71679e5da48ec1f432085e84d30f652e5596dbaf6dc",
+      "upstreamSha256": "6b053365b92821296471440250feb4b9967c54a58041ad8aa2fa2e8ab3be056e",
       "reviewedThroughSha256": "e8f99865fbcca2e641e6d71679e5da48ec1f432085e84d30f652e5596dbaf6dc",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands. Reviewed through v1.7.1: the upstream change admits a fourth-segment hotfix preview; Mac Sensors has no preview band, so the exact X.Y.Z.0 check stays.",
       "destinations": [
         "scripts/lib/pack-validation.mjs"
@@ -2676,9 +3528,9 @@
     },
     {
       "source": "scripts/lib/pi-sim.mjs",
-      "upstreamSha256": "1c0e8c677691dcaec0604f4ac8d08bba9ea81884fc655e18ccb1f20c298d2a60",
+      "upstreamSha256": "351f02d3d2f66cec4c9182c47f828f79f76a938eb65f8bf3db6587434605c75f",
       "reviewedThroughSha256": "1c0e8c677691dcaec0604f4ac8d08bba9ea81884fc655e18ccb1f20c298d2a60",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac implementation retains the required capability; source review completed at the pinned commit.",
       "destinations": [
         "scripts/lib/pi-sim.mjs"
@@ -2782,9 +3634,9 @@
     },
     {
       "source": "scripts/native-manifest.mjs",
-      "upstreamSha256": "0b208f95f7fa906db605dd09e7b98743d8d6ce2794ba25b8b2ab91eff9b58eb8",
+      "upstreamSha256": "93281353d8ef368dc53337bfb709eb02ec8a0a81ac7cb8fb795b0b2da54d463f",
       "reviewedThroughSha256": "0b208f95f7fa906db605dd09e7b98743d8d6ce2794ba25b8b2ab91eff9b58eb8",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
       "destinations": [
         "scripts/native-manifest.mjs",
@@ -2797,9 +3649,9 @@
     },
     {
       "source": "scripts/native-source-id.mjs",
-      "upstreamSha256": "8a743aaef9bacd089bbfba4802ef496152008f54b5c7dbd696cbd6d811f2cb61",
+      "upstreamSha256": "95ee6c9a2fd2ce1051c50eb2767c8f13798141e9fa17d87e57bbd90f885b9c69",
       "reviewedThroughSha256": "8a743aaef9bacd089bbfba4802ef496152008f54b5c7dbd696cbd6d811f2cb61",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
       "destinations": [
         "scripts/native-source-id.mjs"
@@ -2810,9 +3662,9 @@
     },
     {
       "source": "scripts/pack.mjs",
-      "upstreamSha256": "af3cde73b552935fa89e88d12a6743abce4fa26adb496eee15ee82b0cb1f6106",
+      "upstreamSha256": "633d9a213bee2624fb3d98e36d23377b3c7136b2fc0514c6151b76313aef3f3f",
       "reviewedThroughSha256": "af3cde73b552935fa89e88d12a6743abce4fa26adb496eee15ee82b0cb1f6106",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/pack.mjs"
@@ -2823,9 +3675,9 @@
     },
     {
       "source": "scripts/perf-detail.mjs",
-      "upstreamSha256": "923a79ba0fdafd8da00dec7aaa679b5dd0363c81586aa374a77f60d37434c709",
+      "upstreamSha256": "bd9cc40e9d722860776c43b63d37e27170380a4a6bc8560b2ea399ff6346ad9a",
       "reviewedThroughSha256": "923a79ba0fdafd8da00dec7aaa679b5dd0363c81586aa374a77f60d37434c709",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
       "destinations": [
         "scripts/perf-detail.mjs",
@@ -2839,9 +3691,9 @@
     },
     {
       "source": "scripts/perf-report.mjs",
-      "upstreamSha256": "47b769fdd8402b09720953aa0aa07e158b4ab7703c06faf216d337cdc562c9f7",
+      "upstreamSha256": "d0f04a33f3c6775f2c1fd80e4e45245716339e4019e7c2e838063bf71645d0a0",
       "reviewedThroughSha256": "47b769fdd8402b09720953aa0aa07e158b4ab7703c06faf216d337cdc562c9f7",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
       "destinations": [
         "scripts/perf-report.mjs",
@@ -2854,9 +3706,9 @@
     },
     {
       "source": "scripts/pi-harness.mjs",
-      "upstreamSha256": "8532e910cb743eb78c9745183df6ff0222a154e30c7a305787143ad6a4b66530",
+      "upstreamSha256": "18c215b15452bd3257bba16eb97e7ca02f182eece825548c6b7ff3c1491a2e85",
       "reviewedThroughSha256": "8532e910cb743eb78c9745183df6ff0222a154e30c7a305787143ad6a4b66530",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac counterparts use public process APIs, continuous-time acquisition evidence, precise task ownership and staged-panel checks. Physical owner-corpus census evidence remains private as required; public font and lens regressions are reproducible.",
       "destinations": [
         "scripts/lib/pi-sim.mjs"
@@ -2883,9 +3735,9 @@
     },
     {
       "source": "scripts/qualify.mjs",
-      "upstreamSha256": "4bcdd96412881ad5f47396022fea648c4444b12102d1d006919b2fb68c827d78",
+      "upstreamSha256": "3450ecfc5b0cb6b3c6b11ce0db11175d20828458e3ff32e7dda7860453cf8e43",
       "reviewedThroughSha256": "4bcdd96412881ad5f47396022fea648c4444b12102d1d006919b2fb68c827d78",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/qualify.mjs"
@@ -2964,9 +3816,9 @@
     },
     {
       "source": "scripts/validate-native.mjs",
-      "upstreamSha256": "ec4915a34e21855d0fa49bf0b60f7e62f53ba838214fe95a1dd62cf816e6c00d",
+      "upstreamSha256": "ad6e056cf0df4fd8d7b9b80dfca28eb5f7b9f0f1264644de6a6e8a2484ab6422",
       "reviewedThroughSha256": "ec4915a34e21855d0fa49bf0b60f7e62f53ba838214fe95a1dd62cf816e6c00d",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
       "destinations": [
         "scripts/validate-native.mjs"
@@ -2977,9 +3829,9 @@
     },
     {
       "source": "scripts/validate-pack.mjs",
-      "upstreamSha256": "ce6c18a983ff32753ace4e1cd4a8f1f7b555a8e1464c9613ba1a12e27e851b26",
+      "upstreamSha256": "02453ba03a2b06e63a3e52095037472d1bbebf02daa909f493063989e5d33fcc",
       "reviewedThroughSha256": "ce6c18a983ff32753ace4e1cd4a8f1f7b555a8e1464c9613ba1a12e27e851b26",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
       "destinations": [
         "scripts/validate-pack.mjs"
@@ -2990,9 +3842,9 @@
     },
     {
       "source": "scripts/validate-release-copy.mjs",
-      "upstreamSha256": "ce72b74aeb3c143e077175347dabb92bda05f3321627202027f7886776b5eb1c",
+      "upstreamSha256": "d453b694f358cfe813fecf6be80f2893e838f9270acab552bf69e6ec3ec15bdc",
       "reviewedThroughSha256": "ce72b74aeb3c143e077175347dabb92bda05f3321627202027f7886776b5eb1c",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands. Reviewed through v1.7.1: the upstream change admits a fourth-segment hotfix preview; the exact X.Y.Z.0 check stays.",
       "destinations": [
         "scripts/validate-release-copy.mjs"
@@ -3061,9 +3913,9 @@
     },
     {
       "source": "test/diagnostics.test.ts",
-      "upstreamSha256": "ac3715878f23fa5c0591dfc728147d42b9cd950e529eb27eed4550fb6512ced4",
+      "upstreamSha256": "2cbf28a7283ada7bf454d92efafc24b507e6c4201674c2e46c3880bc600d39b4",
       "reviewedThroughSha256": "ac3715878f23fa5c0591dfc728147d42b9cd950e529eb27eed4550fb6512ced4",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "test/mac/diagnostics.test.ts",
@@ -3076,9 +3928,9 @@
     },
     {
       "source": "test/docs-crawl.test.mjs",
-      "upstreamSha256": "6b4623ccb00e2e1355c41c14f294678236a3570147af49b5183171943d2b79f8",
+      "upstreamSha256": "3c387d33735cb7ad1ff5eaf286ea652b7b3efc3d104fbfaa374746a43d0d313e",
       "reviewedThroughSha256": "6b4623ccb00e2e1355c41c14f294678236a3570147af49b5183171943d2b79f8",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
       "destinations": [
         "scripts/docs-crawl.mjs",
@@ -3110,9 +3962,9 @@
     },
     {
       "source": "test/docs-preview-stage.test.mjs",
-      "upstreamSha256": "03ec3dd77503043c475ff4f361b946634d4ad0c9b412c18bcc333840d8cc5490",
+      "upstreamSha256": "5770ecf8c3974bbd0e6fe05058181601fd069cc33895d9190a1643b755f27270",
       "reviewedThroughSha256": "03ec3dd77503043c475ff4f361b946634d4ad0c9b412c18bcc333840d8cc5490",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "The Mac preview uses a committed normal branch of the existing repository and restores main after merge. It creates no orphan history or disposable publishing repository. Clean-tree, remote, private-path and pushed-head checks precede the Pages API mutation.",
       "destinations": [
         "scripts/docs-preview-publish.mjs",
@@ -3124,9 +3976,9 @@
     },
     {
       "source": "test/docs-site-shots.test.mjs",
-      "upstreamSha256": "7ac8364f1944f8f2e278308757dc64e521f067a5f065525e17d77b4cfae88cc8",
+      "upstreamSha256": "fb1c3a51c7d58c97fd2f852b9e3dcdb594c64a05d01225e7122b179abc09506b",
       "reviewedThroughSha256": "7ac8364f1944f8f2e278308757dc64e521f067a5f065525e17d77b4cfae88cc8",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific documentation/reporting counterparts replace the Windows paths and fixtures. Production SVG provenance, explicit simulated-host capture scope, image hashes and observable failure checks are retained; physical media is owner-only.",
       "destinations": [
         "scripts/docs-site-shots.mjs",
@@ -3169,9 +4021,9 @@
     },
     {
       "source": "test/native-manifest.test.ts",
-      "upstreamSha256": "97f77fa7c2044d6355ca015fca4590e30ed943fae31fcf5381bea2b62bd4ea7c",
+      "upstreamSha256": "bcd2e82286e88e3b36dccfe839002ba61928f5858ed9e8687237eea2c684f03b",
       "reviewedThroughSha256": "97f77fa7c2044d6355ca015fca4590e30ed943fae31fcf5381bea2b62bd4ea7c",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
       "destinations": [
         "test/mac/native-package.test.mjs"
@@ -3183,9 +4035,9 @@
     },
     {
       "source": "test/pack-staging.test.mjs",
-      "upstreamSha256": "faa0461b34d76d589c991c920d7d49791b090d54590149377a2a58883cb7e6b1",
+      "upstreamSha256": "3c3de6b83e05bb3a26458de2a5ca295bf5154bc6e507f655a153233798644d55",
       "reviewedThroughSha256": "faa0461b34d76d589c991c920d7d49791b090d54590149377a2a58883cb7e6b1",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "test/mac/pack.test.mjs",
@@ -3211,9 +4063,9 @@
     },
     {
       "source": "test/qualify.test.mjs",
-      "upstreamSha256": "4eb6a32ecb95be88b91b3b8f19ebc73eb492c9f05b00f4b31a1434393acc0e24",
+      "upstreamSha256": "cfd13ed7865e85cb6d8d71a933f486ccedfb5771ba41f4e5fbf988fb34da316a",
       "reviewedThroughSha256": "4eb6a32ecb95be88b91b3b8f19ebc73eb492c9f05b00f4b31a1434393acc0e24",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "test/mac/release-gates.test.mjs"
@@ -3224,9 +4076,9 @@
     },
     {
       "source": "test/release-inputs.test.ts",
-      "upstreamSha256": "771bfcdb683a224c1d4b447a5372e71e4ec759ed34fa8005bd0dcd3c74311d6a",
+      "upstreamSha256": "bb6bc6f6684cb305dab81dde7880add73faab6aa7f4d1c6e5637b48d20f4a456",
       "reviewedThroughSha256": "771bfcdb683a224c1d4b447a5372e71e4ec759ed34fa8005bd0dcd3c74311d6a",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-specific runtime, staged-panel, package and process-identity counterparts preserve this capability. Windows-only source controls are replaced by saved-setting preservation and absence checks; synthetic alias fixtures remain compatibility tests.",
       "destinations": [
         "test/mac/release-gates.test.mjs",
@@ -3298,9 +4150,9 @@
     },
     {
       "source": "test/validate-native.test.ts",
-      "upstreamSha256": "adc4cc6eb76f66b27f4653d4048ff5777cd9f4d65030208075574622ed3503ed",
+      "upstreamSha256": "e29023afd9ff47867f92dc661ece8f2386dbc238358d08da7567045c1df884e7",
       "reviewedThroughSha256": "adc4cc6eb76f66b27f4653d4048ff5777cd9f4d65030208075574622ed3503ed",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
       "destinations": [
         "test/mac/native-package.test.mjs",
@@ -3312,9 +4164,9 @@
     },
     {
       "source": "test/validate-pack.test.mjs",
-      "upstreamSha256": "3e2559047382e8a82aaa668b5ee8aef9086dc9aa92b10eac766cb47b21103ede",
+      "upstreamSha256": "6e5ef20607f5b58704e81500b62377c1d5fd6d6251f77f5f566cb6f3fe6b8f4c",
       "reviewedThroughSha256": "3e2559047382e8a82aaa668b5ee8aef9086dc9aa92b10eac766cb47b21103ede",
-      "disposition": "implemented",
+      "disposition": "pending",
       "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands. Reviewed through v1.7.1: the upstream expectation follows its hotfix preview change, which is not taken.",
       "destinations": [
         "test/mac/pack.test.mjs"
@@ -3432,6 +4284,16 @@
       "source": "test/reader.test.ts",
       "sha256": "e8d1850ba53dbb6029323162732439e97c7db1c05663703f201a743f17a6ab0a",
       "reason": "Windows-only source/producer behavior; Mac native/provider tests replace its relevant boundary."
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/ui/sdpi-components.js",
+      "sha256": null,
+      "reason": "Deleted upstream in 1.8: the sibling replaced the vendored sdpi-components library with its own client port, ui/pi-client.js, which is copied."
+    },
+    {
+      "source": "com.lawrensen.hwinfo.sdPlugin/en.json",
+      "sha256": null,
+      "reason": "Mac-owned: generated from the Mac string catalog, because the manifest strings it repeats are the Mac manifest's own."
     }
   ],
   "runtimePins": {
@@ -3475,6 +4337,22 @@
     },
     {
       "path": "com.lawrensen.mac.sdPlugin/ui",
+      "recursive": true
+    },
+    {
+      "path": "src/alerts",
+      "recursive": true
+    },
+    {
+      "path": "src/editors",
+      "recursive": true
+    },
+    {
+      "path": "src/history",
+      "recursive": true
+    },
+    {
+      "path": "src/strip",
       "recursive": true
     }
   ],
