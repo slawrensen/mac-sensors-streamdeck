@@ -98,8 +98,8 @@ export class MacPoller extends EventEmitter {
 	private calculatedSignature = calculatedReadingsSignature(NO_CALCULATED_READINGS);
 	/** The provider's own snapshot behind the published one, before calculated readings; null while there is none. */
 	private lastRaw: SensorSnapshot | null = null;
-	/** Newest observation revision already given to history; a publication above it is new evidence. */
-	private historyRevision = -1;
+	/** Newest observation revision already given to history, per reading: a reading whose own revision moved is new evidence for its series only, so a held source adds no sample while another source reads. */
+	private readonly historyRevisions = new Map<string, number>();
 	/** Pending stop while no action is visible; a retain before it fires keeps reading going. */
 	private stopping: NodeJS.Timeout | null = null;
 	constructor(private readonly factory: Factory = openMacProvider, private readonly releaseGraceMs: number = RELEASE_GRACE_MS) { super(); }
@@ -156,6 +156,8 @@ export class MacPoller extends EventEmitter {
 		this.provider?.close(); this.provider = null;
 		this.status = pending(); this.lastRaw = null;
 		this.observations.clear();
+		// The next provider numbers its observations from 1 again.
+		this.historyRevisions.clear();
 		// History segments stay open: the next publication's gap decides, so a page change does not cut every line.
 		this.history.noteStopped(monotonicNow());
 		for (const ring of this.series.values()) ring.length = 0;
@@ -231,17 +233,20 @@ export class MacPoller extends EventEmitter {
 		this.armExpiry();
 		if (emit && this.refs) this.emit('tick', this.status);
 	}
-	/** This publication as the history store sees it: ok with evidence only when a source's observation revision moved; how old that evidence already was comes from the provider's own clock. */
+	/** This publication as the history store sees it: ok with evidence for each reading whose own observation revision moved (a calculated reading follows the read's newest, as its sparkline does); how old that evidence already was comes from the provider's own clock. */
 	private historyTick(): HistoryTick {
 		const at = monotonicNow();
-		if (this.status.state === 'unavailable') { if (this.status.reason === 'pending') return { kind: 'skipped', at }; this.historyRevision = -1; return { kind: 'unavailable', at }; }
+		if (this.status.state === 'unavailable') { if (this.status.reason === 'pending') return { kind: 'skipped', at }; this.historyRevisions.clear(); return { kind: 'unavailable', at }; }
 		if (this.status.state !== 'ok' || this.lastRaw === null) return { kind: 'skipped', at };
-		const revision = Math.max(0, ...this.lastRaw.readings.map(reading => reading.observationRevision ?? 0));
-		const evidence = revision > this.historyRevision;
-		if (evidence) this.historyRevision = revision;
+		const readRevision = Math.max(0, ...this.lastRaw.readings.map(reading => reading.observationRevision ?? 0)), fresh = new Set<string>();
+		for (const reading of this.status.snapshot.readings) {
+			const revision = reading.observationRevision ?? readRevision;
+			if (revision > (this.historyRevisions.get(reading.key) ?? -1)) { fresh.add(reading.key); this.historyRevisions.set(reading.key, revision); }
+		}
+		const evidence = fresh.size > 0;
 		const newest = Math.max(0, ...this.lastRaw.readings.map(reading => reading.observationTime ?? 0)), now = this.provider?.now?.() ?? NaN;
 		const evidenceAgeMs = evidence && Number.isFinite(now) && newest > 0 ? Math.max(0, now - newest) : 0;
-		return { kind: 'ok', at, snapshot: this.status.snapshot, source: 'mac', evidence, stampAdvanced: evidence, evidenceAgeMs };
+		return { kind: 'ok', at, snapshot: this.status.snapshot, source: 'mac', evidence, stampAdvanced: evidence, evidenceAgeMs, evidenceFor: savedKey => fresh.has(savedKey) };
 	}
 	/** One publication per read: a source that settles while another is still out waits for it, timed by SETTLE_WINDOW_MS until reads prove fast and whenever the status is not ok. */
 	private settled(): void {

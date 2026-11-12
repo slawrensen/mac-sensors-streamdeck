@@ -1,0 +1,28 @@
+Source: slawrensen/hwinfo-streamdeck/src/history/store.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S1
+Reason: Per-reading history evidence: an ok tick may name the readings its evidence is for (evidenceFor), because a Mac's sources observe at different times and a held reading must never become a sample while another source reads. A tick without it behaves as before.
+Before: 6f1e1edc6d630f5d6cc222c88156d797630e81206006911da53899b77167cac5
+After: 1a46cd3483567cdcfbcc74461f984cb3dfa9542d51cd61f319d54f7c902a60fd
+
+diff --git a/src/history/store.ts b/src/history/store.ts
+index 30c8911..258e24b 100644
+--- a/src/history/store.ts
++++ b/src/history/store.ts
+@@ -85,7 +85,7 @@ const TIER_INDICES: readonly TierIndex[] = [0, 1, 2];
+  * was when read (a Shared Memory stamp seen only after it aged; 0 when a
+  * value change between reads proved it live). */
+ export type HistoryTick =
+-	| { kind: "ok"; at: number; snapshot: SensorSnapshot; source: SnapshotSource; evidence: boolean; stampAdvanced: boolean; evidenceAgeMs: number }
++	| { kind: "ok"; at: number; snapshot: SensorSnapshot; source: SnapshotSource; evidence: boolean; stampAdvanced: boolean; evidenceAgeMs: number; evidenceFor?: (savedKey: string) => boolean }
+ 	| { kind: "stale" | "unavailable" | "skipped"; at: number };
+ 
+ /**
+@@ -351,6 +351,8 @@ export class HistoryStore implements HistoryReader {
+ 				if (why !== undefined) this.close(series, why);
+ 			}
+ 			if (!tick.evidence) continue;
++			// A producer whose sources observe at different times (Mac Sensors, seam S1) names the readings the evidence is for: a held one is never a sample.
++			if (tick.evidenceFor !== undefined && !tick.evidenceFor(series.savedKey)) continue;
+ 			// The 1.7.1 dedupe: a same-value repeat under an unchanged stamp
+ 			// is the same observation read twice.
+ 			if (series.open !== null && !tick.stampAdvanced && Object.is(series.lastValue, reading.value)) continue;

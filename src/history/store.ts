@@ -85,7 +85,7 @@ const TIER_INDICES: readonly TierIndex[] = [0, 1, 2];
  * was when read (a Shared Memory stamp seen only after it aged; 0 when a
  * value change between reads proved it live). */
 export type HistoryTick =
-	| { kind: "ok"; at: number; snapshot: SensorSnapshot; source: SnapshotSource; evidence: boolean; stampAdvanced: boolean; evidenceAgeMs: number }
+	| { kind: "ok"; at: number; snapshot: SensorSnapshot; source: SnapshotSource; evidence: boolean; stampAdvanced: boolean; evidenceAgeMs: number; evidenceFor?: (savedKey: string) => boolean }
 	| { kind: "stale" | "unavailable" | "skipped"; at: number };
 
 /**
@@ -351,6 +351,8 @@ export class HistoryStore implements HistoryReader {
 				if (why !== undefined) this.close(series, why);
 			}
 			if (!tick.evidence) continue;
+			// A producer whose sources observe at different times (Mac Sensors, seam S1) names the readings the evidence is for: a held one is never a sample.
+			if (tick.evidenceFor !== undefined && !tick.evidenceFor(series.savedKey)) continue;
 			// The 1.7.1 dedupe: a same-value repeat under an unchanged stamp
 			// is the same observation read twice.
 			if (series.open !== null && !tick.stampAdvanced && Object.is(series.lastValue, reading.value)) continue;

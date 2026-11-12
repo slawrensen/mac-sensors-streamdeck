@@ -2362,8 +2362,13 @@
         0
       ],
       "rewrittenSha256": "6f1e1edc6d630f5d6cc222c88156d797630e81206006911da53899b77167cac5",
-      "patch": null,
-      "postPatchSha256": "6f1e1edc6d630f5d6cc222c88156d797630e81206006911da53899b77167cac5"
+      "patch": {
+        "path": "core-patches/src__history__store.ts.patch",
+        "sha256": "a0cf3fe39ae089e9288f13c92c05c6186fbfb307e76187de0273fed37433b354",
+        "seam": "S1",
+        "reason": "Per-reading history evidence: an ok tick may name the readings its evidence is for (evidenceFor), because a Mac's sources observe at different times and a held reading must never become a sample while another source reads. A tick without it behaves as before."
+      },
+      "postPatchSha256": "1a46cd3483567cdcfbcc74461f984cb3dfa9542d51cd61f319d54f7c902a60fd"
     },
     {
       "source": "src/history/types.ts",
