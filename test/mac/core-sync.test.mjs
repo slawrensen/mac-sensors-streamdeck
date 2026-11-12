@@ -44,6 +44,15 @@ test('recorded patches reproduce; damaged patches leave preimages unchanged',()=
 		const m=JSON.parse(fs.readFileSync(path.join(f.root,'core-sync.json')));fs.appendFileSync(path.join(f.root,m.files[0].patch.path),'damage');assert.throws(()=>f.call('sync'),/Patch hash/);assert.equal(fs.readFileSync(file,'utf8'),'export const n = 2;\n');
 	}finally{f.close();}
 });
+test('a new upstream file under a covered root fails check until it is recorded',()=>{
+	const f=fixture();try {
+		const file=path.join(f.root,'core-sync.json');
+		f.call('sync');const m=JSON.parse(fs.readFileSync(file));m.coveredRoots=['src','unrelated'];fs.writeFileSync(file,JSON.stringify(m));f.call('check');
+		f.call('sync',{pin:f.pins.C});assert.throws(()=>f.call('check'),/no record.*unrelated/);
+		const next=JSON.parse(fs.readFileSync(file));next.notTaken=[{source:'unrelated',sha256:null,reason:'fixture'}];fs.writeFileSync(file,JSON.stringify(next));f.call('check');
+		delete next.coveredRoots;delete next.notTaken;fs.writeFileSync(file,JSON.stringify(next));f.call('check');
+	}finally{f.close();}
+});
 test('unreviewed port A to B survives a later B to C pin with unchanged source',()=>{
 	const f=fixture();try {
 		f.call('sync');f.call('sync',{pin:f.pins.B});
