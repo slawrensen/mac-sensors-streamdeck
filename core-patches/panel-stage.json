@@ -416,6 +416,16 @@
         "before": "a reading HWiNFO does not list now",
         "after": "a reading the source does not list now",
         "count": 1
+      },
+      {
+        "before": ".hw-strip-graph-row > .hw-field:first-child {\n\tflex-basis: 172px;\n}",
+        "after": ".hw-strip-graph-row > .hw-field:first-child {\n\tflex-basis: 172px;\n}\n\n/* Mac: the system font is wider than Segoe UI, so these selects give up 4 px of padding a side to show their longest names whole at 378 px. */\n.hw-strip-graph-row > .hw-field > select {\n\tpadding-inline: 4px;\n}",
+        "count": 1
+      },
+      {
+        "before": "\tflex: 1 1 90px;\n\twidth: auto;",
+        "after": "\tflex: 1 1 86px;\n\twidth: auto;",
+        "count": 1
       }
     ],
     "sensor-dial.html": [
@@ -508,6 +518,16 @@
         "before": "HWiNFO Control keys with this Link ID steer this dial",
         "after": "Sensor Control keys with this Link ID steer this dial",
         "count": 1
+      },
+      {
+        "before": "Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end;",
+        "after": "Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end;",
+        "count": 1
+      },
+      {
+        "before": "type=\"button\">Look on Gadget</button>",
+        "after": "type=\"button\">Look on the other source</button>",
+        "count": 1
       }
     ],
     "sensor-reading.html": [
@@ -585,6 +605,11 @@
         "before": "(*gpu*fan* | pump)",
         "after": "(*cpu*core* | fan)",
         "count": 1
+      },
+      {
+        "before": "type=\"button\">Look on Gadget</button>",
+        "after": "type=\"button\">Look on the other source</button>",
+        "count": 1
       }
     ],
     "pi-calc.js": [
@@ -640,6 +665,11 @@
       {
         "before": "Snooze with a Custom gesture or an HWiNFO Control key.",
         "after": "Snooze with a Custom gesture or a Sensor Control key.",
+        "count": 1
+      },
+      {
+        "before": "Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end;",
+        "after": "Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end;",
         "count": 1
       }
     ],
@@ -699,6 +729,11 @@
       {
         "before": "Saved reading (not in HWiNFO's list now)",
         "after": "Saved reading (not in the sensor list now)",
+        "count": 1
+      },
+      {
+        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\",",
+        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\",",
         "count": 1
       }
     ]

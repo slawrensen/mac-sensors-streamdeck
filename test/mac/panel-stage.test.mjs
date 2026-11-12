@@ -8,7 +8,7 @@ import { stagePanels } from '../../scripts/stage-panels.mjs';
 test('staged panels use one build token, Mac guidance, no source or font setting control',()=>{
 	const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-stage-'));
 	try {
-		const token='0.9.90.0-mac1';const records=stagePanels(temp,token);assert.equal(records.length,12);
+		const token='0.9.90.0-mac1';const records=stagePanels(temp,token);assert.equal(records.length,17); // 1.8: pi-calc, pi-client, pi-links, pi-strings, pi-strip-model and pi-strip staged; sdpi-components.js retired
 		for(const name of ['sensor-reading.html','sensor-dial.html']) {
 			const text=fs.readFileSync(path.join(temp,name),'utf8');
 			assert.doesNotMatch(text,/data-setting="(?:source|textFont)"/);assert.match(text,/data-setting="pollIntervalMs"/);assert.match(text,/Read every/);
@@ -90,16 +90,17 @@ test('alert direction and filter examples name readings the Mac catalog has',()=
 		assert.equal(text.split(LABEL).length-1,1,name);
 		assert.doesNotMatch(text,/clocks|4090|RTX|gpu\*fan/i,name);
 	}
-	// The panel's own matcher, cut from the staged bytes the way test/detail-filter-parity.test.ts cuts it.
-	const common=read('pi-common.js'),start=common.indexOf('const GLOB_STAR'),end=common.indexOf('function updateFilterCount');
-	assert.ok(start!==-1&&end>start,'panel matcher anchors moved');
-	const matcher=new Function(`${common.slice(start,end)}; return detailFilterMatcher;`)();
+	// The panel's own matcher: since 1.8 the staged model exports it and pi-common.js calls it through the model.
+	const model={};model.self=model;vm.runInNewContext(read('pi-model.js'),model);
+	assert.match(read('pi-common.js'),/model\.detailFilterMatcher\(pattern\)/,'the panel no longer filters through the model matcher');
+	const matcher=model.hwModel.detailFilterMatcher;assert.equal(typeof matcher,'function');
 	// A reading is tested as its group name, one space, then its label (docs/sensor-details.md, Filter patterns).
 	const catalog=JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8')).rows.map(row=>`${row.group} ${row.label}`);
 	const panel=read('sensor-reading.html');
-	const placeholder=panel.match(/data-setting="detailFilter" placeholder="([^"]+)"/)?.[1],example=panel.match(/one character \(([^)]+)\)\./)?.[1];
-	assert.equal(placeholder,'*fan*');assert.equal(example,'*cpu*core*');
-	for(const pattern of [placeholder,example]) {
+	// 1.8 gives one example that also shows | (another pattern); each half must select a Mac reading.
+	const placeholder=panel.match(/data-setting="detailFilter" placeholder="([^"]+)"/)?.[1],example=panel.match(/adds another pattern \(([^)]+)\)\./)?.[1];
+	assert.equal(placeholder,'*fan*');assert.equal(example,'*cpu*core* | fan');
+	for(const pattern of [placeholder,example,...example.split('|').map(part=>part.trim())]) {
 		const hits=catalog.filter(matcher(pattern));
 		assert.ok(hits.length>0,`${pattern} matches no catalog reading`);
 	}
@@ -111,13 +112,16 @@ test('panel hints name the Option key and no Yes/No reading',()=>withStaged((rea
 	for(const name of ['control.html','sensor-reading.html','sensor-dial.html']) {
 		const text=read(name);
 		assert.equal(text.split('(or Option-click a section title)').length-1,2,name);
-		assert.doesNotMatch(text,/Alt[- +]|Alt with|Yes\/No/,name);
+		// aria-keyshortcuts keeps the ARIA key name (see below); every word a person reads says Option.
+		assert.doesNotMatch(text.replace(/aria-keyshortcuts="[^"]*"/g,''),/Alt[- +]|Alt with|Yes\/No/,name);
 	}
 	assert.match(read('sensor-reading.html'),/id="display-help" hidden>Spans 0 to 100 for percentages, otherwise the observed range,/);
 	const common=read('pi-common.js');
 	assert.match(common,/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2", remove: "Delete" \};/);
 	// aria-keyshortcuts keeps the ARIA key name: the Option key is "Alt" there (WAI-ARIA 1.2, aria-keyshortcuts).
 	assert.match(common,/"aria-keyshortcuts", "Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End F2 Delete"/);
+	// 1.8: the strip's screen tools name the Option key in their tooltips as the rotation tools do.
+	assert.match(read('pi-strip.js'),/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2", remove: "Delete" \};/);
 }));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));

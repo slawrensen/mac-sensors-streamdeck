@@ -5959,13 +5959,16 @@
     {
       "source": "scripts/e2e-pi-strip.mjs",
       "upstreamSha256": "cd8ffdb5b13c77fd6bd298301dd89694dd2dc58ffc5b00809925d642030e2a08",
-      "reviewedThroughSha256": null,
-      "disposition": "pending",
-      "reason": "New in 1.8; the Mac port is open.",
+      "reviewedThroughSha256": "cd8ffdb5b13c77fd6bd298301dd89694dd2dc58ffc5b00809925d642030e2a08",
+      "disposition": "implemented",
+      "reason": "Mac port: the sibling's checks on the staged Mac panels and the Mac simulator, with the Build screens words naming this Mac (panel-stage.json). It found three Mac panel defects, fixed by counted pi.css, pi-strip.js, sensor-dial.html and pi-strings.js rules rather than adapted: at 378 px the Graph and Readout selects cut their longest names and at 189 px the Time window select dropped under its label, because the Mac system font is wider than Segoe UI; and the strip's screen tools said Alt where the Mac says Option, in the panel and in the runtime catalog the panel reads (runtime-stage.json). All checks pass.",
       "destinations": [
-        "scripts/e2e-pi-strip.mjs"
+        "scripts/e2e-pi-strip.mjs",
+        "core-patches/panel-stage.json",
+        "core-patches/runtime-stage.json"
       ],
       "evidence": [
+        "npm run build",
         "npm run e2e:pi-strip"
       ]
     },

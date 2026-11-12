@@ -70,6 +70,7 @@
     "e2e:key-alerts": "node scripts/e2e-key-alerts.mjs",
     "e2e:trend-window": "tsx --tsconfig tsconfig.mac.json scripts/e2e-trend-window.mjs",
     "e2e:strip": "node scripts/e2e-strip.mjs",
+    "e2e:pi-strip": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-strip.mjs",
     "e2e:calculated": "tsx --tsconfig tsconfig.mac.json scripts/e2e-calculated.mjs"
   },
   "dependencies": {

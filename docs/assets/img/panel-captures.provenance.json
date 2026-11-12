@@ -13,12 +13,12 @@
     "ui/pi-model.js": "58baab827c9788c3c8c49878aff6343bd961c193baffd98159e044db7ef0e429",
     "ui/pi-shell.js": "b767cd79f88cc7ef07ee89b50c89cb4a49300de6e5dbc7539456aaf57bc3c2c9",
     "ui/pi-slot.js": "ddec106cf67c8e42567bb86b1206bb44158096290a479a1ffb19591508c0f52b",
-    "ui/pi-strings.js": "82b964081a3cfb95caf0706b3e03bdd39f20d083a350de65268ec5fe74a3e801",
+    "ui/pi-strings.js": "c0947250b33b632734d48e4265dcc8ef7f7d3597745394901d8ba2e66b0e6fed",
     "ui/pi-strip-model.js": "a038e17287c5130eb6441fa66b94697ea3743f66f53541bfbbe0e2c17760d6b8",
-    "ui/pi-strip.js": "7331feeb60cd5391d901b7801595a3d9cdc25c9679363f324d3d9d9b7aecca21",
-    "ui/pi.css": "1b2e1f4b8fe36fee09f699717800f3b8d150e9a76d04eb40556e54faa9556116",
-    "ui/sensor-dial.html": "16873b53f578e8cb0c86d090b9709c68a4bb0d676407ec59587445216c019c21",
-    "ui/sensor-reading.html": "15dcd7bcba66d7c4fc69c42b2d64d910b82fbefcb5c1cc945a95e022646361b2"
+    "ui/pi-strip.js": "f7b7364d7642c0442e7ca13deebdae2b06676e665b9d6e9258c9d7e7a3038fee",
+    "ui/pi.css": "350e3b83836aec4d329a4ede0fcd95e914908a477a3a8b69db4fccd38707119c",
+    "ui/sensor-dial.html": "a8fa97ba13299613d1d17a05c252e6ba36a1c1655d204d7f2034e328755fb74d",
+    "ui/sensor-reading.html": "610a8bf63acb630045b28900f7a13374f6d4521bce521dcea43ecf89c398f3d7"
   },
   "captures": [
     {
