@@ -68,16 +68,16 @@ The [sensor detail view](sensor-details.html) ships one bundled page per deck ty
 
 The Virtual Stream Deck borrows the page with the most reading tiles whose key grid fits its size, from every page except the + page; a virtual deck at least 9 keys wide and 4 keys high runs the + XL page. The first time details open on each kind of deck, Stream Deck asks to install the bundled detail view, and asks again after an update that changes it.
 
-The bundled pages are checked by archive tests and by a mock-host detail run on the 15-key page. On a physical Stream Deck MK.2, a details press opened the 15-key page and the deck returned to the key page; Back has not been checked by eye. The other pages have not run on a physical deck.
+The bundled pages are checked by archive tests and by a mock-host detail run on the 15-key page. On a physical Stream Deck MK.2, a details press opened the 15-key page and the deck returned to the key page; Back has not been checked by eye. On the Virtual Stream Deck (8 by 4) in Stream Deck 7.6.1, a details press opened the 32-key page and **Back** returned to the key page. The other pages have not run on a deck.
 
 Decks without a bundled page (Mobile, Studio, Galleon, Corsair Voyager, Pedal, G-Keys, and a Virtual Stream Deck too small for the 3 by 2 Mini page) do not open details: the key shows the Stream Deck alert triangle and the deck stays on its page.
 
 ## Strip display and deck backgrounds
 
-These come from the code, its renderer tests and its software tests. None has run on a physical deck with Mac Sensors yet:
+These come from the code, its renderer tests and its software tests. Only a key's Background has run with a physical deck attached:
 
 - **[Strip display](strip-display.html).** It needs a Stream Deck + or + XL, and neither has run Mac Sensors. The Virtual Stream Deck has no dials or touch strip, so it cannot show one. Strip gestures, the slices drawing one after another and a deck reconnecting are not measured.
-- **A key's Background** (Glass, Tint, Outline and Clear over a page picture). The Stream Deck MK.2 that ran Mac Sensors on 2026-10-28 ran a version without it.
+- **A key's Background** (Glass, Tint, Outline and Clear over a page picture). In Stream Deck 7.6.1 with a Stream Deck MK.2 attached, the app's window showed a picture set with **Set from File...** dimmed behind Glass, at half behind Tint and fully behind Outline and Clear, and not behind Theme, Stars or Nebula. The MK.2's own keys were not looked at.
 - **Stars, Dusk and Nebula** on keys and dials. Each key's and dial's part of the picture is placed from Elgato's published layout of the device's display; whether the parts line up on a physical deck is not checked.
 - **A dial's Background** over a touch strip picture. The looks were drawn through the Stream Deck app's own SVG engine and measured on the app's library pictures ([Background](sensor-dial.html#background)), not on a device.
 

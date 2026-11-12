@@ -146,6 +146,8 @@ A Sensor Reading key fills its whole face with the theme's background, which hid
 | **Clear** | No background and no outline; labels, units and badges take the value color, and a four-reading key keeps its cell colors. | No contrast floor: it depends on the picture. |
 | **Stars**, **Dusk**, **Nebula** | A picture the plugin draws across the whole deck, in place of the page picture ([Deck backgrounds](themes.html#deck-backgrounds-stars-dusk-and-nebula)). | Built-in text keeps 4.5:1 contrast against the brightest color the picture can draw, by calculation. |
 
+Glass, Tint, Outline and Clear show the page picture on a physical Stream Deck: in the Stream Deck app, right-click any key and choose **Set from File...**. The Virtual Stream Deck has no page picture in Stream Deck 7.6.1, so there they show its black key background. A picture set as one key's own icon covers that whole key, readings included.
+
 **Default** is where new keys start. It names the look it follows, for example **Theme (shared)**, and follows **Advanced → Shared defaults → Background**, which is Theme until you change it. A look picked here stays on this key whatever the shared one is ([Shared and per-key themes](themes.html#shared-and-per-key-themes)). On a see-through look the help under the select says *Shows the page picture; an alert still fills the key.*
 
 Background works on every layout (one, two, three and four readings, with or without a sparkline, bar or ring) and on the Back tile. The detail view's tiles follow the look of the key that opened it, as they follow its theme. Without the theme's background, the key draws a few things differently:
