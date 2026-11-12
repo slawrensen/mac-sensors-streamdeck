@@ -4902,9 +4902,9 @@
     {
       "source": "scripts/e2e-native-edge.mjs",
       "upstreamSha256": "f8dd98784582f4359139d8e8b7654a61f64e9ed4802c45d1a0a3ae19910a8a1a",
-      "reviewedThroughSha256": "15f3b4f7c8ad3065dabcfd19da304eedcddb0f560a39632c2369fb239f12ce72",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "f8dd98784582f4359139d8e8b7654a61f64e9ed4802c45d1a0a3ae19910a8a1a",
+      "disposition": "not-applicable",
+      "reason": "Upstream changed only the stale-face word in its layout-growth leg, which tests Windows Shared Memory. The Mac native-edge mode (scripts/e2e.mjs native-edge) checks Bridge failed and the absence of a live value, never a status word, and the Mac stale face already says Not updating (src/mac/state-screens.ts).",
       "destinations": [
         "scripts/e2e.mjs"
       ],
@@ -5142,11 +5142,12 @@
     {
       "source": "scripts/lib/pack-fixture.mjs",
       "upstreamSha256": "c50e9966f470f009803931ce3924bdd90db1d0980a28c20d08896647ceaacdbd",
-      "reviewedThroughSha256": "d225ee124683b708bc04f386cadbd18459235073947f4eb24f4c6a97ffae23fe",
-      "disposition": "pending",
-      "reason": "Mac-owned capability and regression coverage replace the platform-bound origin; see the mapped commands.",
+      "reviewedThroughSha256": "c50e9966f470f009803931ce3924bdd90db1d0980a28c20d08896647ceaacdbd",
+      "disposition": "implemented",
+      "reason": "Upstream's fixture now builds a real PE so the pack gate parses a real image. The Mac pack test validates the real archive, whose readers are real Mach-O files, and pack-validation runs validateNativeFiles on the extracted members, so no synthetic fixture is needed.",
       "destinations": [
-        "test/mac/pack.test.mjs"
+        "test/mac/pack.test.mjs",
+        "scripts/lib/pack-validation.mjs"
       ],
       "evidence": [
         "node --test test/mac/pack.test.mjs"
@@ -5275,24 +5276,24 @@
     {
       "source": "scripts/native-manifest.mjs",
       "upstreamSha256": "93281353d8ef368dc53337bfb709eb02ec8a0a81ac7cb8fb795b0b2da54d463f",
-      "reviewedThroughSha256": "0b208f95f7fa906db605dd09e7b98743d8d6ce2794ba25b8b2ab91eff9b58eb8",
-      "disposition": "pending",
-      "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
+      "reviewedThroughSha256": "93281353d8ef368dc53337bfb709eb02ec8a0a81ac7cb8fb795b0b2da54d463f",
+      "disposition": "implemented",
+      "reason": "The manifest is now a full record for each reader, held to its bytes: it checks both readers with validateNativeFiles before writing, takes protocol, version and Node-API from each reader's __hwmac_meta, and appends the unsigned build's hash, the signing identifier and per-segment and per-section hashes (scripts/lib/macho.mjs). It refuses a non-version compiler, SDK or deployment target, a signature other than the ad-hoc production identifier, or a build record of other bytes, and writes nothing then. PE hardening, CodeView, Authenticode and a separate build manifest are Windows only.",
       "destinations": [
         "scripts/native-manifest.mjs",
         "scripts/lib/macho.mjs"
       ],
       "evidence": [
         "npm run native:manifest",
-        "npm run native:validate"
+        "npm run test:native"
       ]
     },
     {
       "source": "scripts/native-source-id.mjs",
       "upstreamSha256": "95ee6c9a2fd2ce1051c50eb2767c8f13798141e9fa17d87e57bbd90f885b9c69",
-      "reviewedThroughSha256": "8a743aaef9bacd089bbfba4802ef496152008f54b5c7dbd696cbd6d811f2cb61",
-      "disposition": "pending",
-      "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
+      "reviewedThroughSha256": "95ee6c9a2fd2ce1051c50eb2767c8f13798141e9fa17d87e57bbd90f885b9c69",
+      "disposition": "implemented",
+      "reason": "The Mac already has a content-only source id: a framed SHA-256 over every native input (scripts/build-native.mjs), checked file by file with the input list (scripts/native-source-id.mjs). Upstream's change (a list of binaries, and rewriting the header only when it changes so MSBuild builds incrementally) has no Mac counterpart: one addon for two architectures, rebuilt in full by clang.",
       "destinations": [
         "scripts/native-source-id.mjs"
       ],
@@ -5457,14 +5458,16 @@
     {
       "source": "scripts/validate-native.mjs",
       "upstreamSha256": "ad6e056cf0df4fd8d7b9b80dfca28eb5f7b9f0f1264644de6a6e8a2484ab6422",
-      "reviewedThroughSha256": "ec4915a34e21855d0fa49bf0b60f7e62f53ba838214fe95a1dd62cf816e6c00d",
-      "disposition": "pending",
-      "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
+      "reviewedThroughSha256": "ad6e056cf0df4fd8d7b9b80dfca28eb5f7b9f0f1264644de6a6e8a2484ab6422",
+      "disposition": "implemented",
+      "reason": "The gate follows native/hwmac/version.h instead of fixed constants (readNativeContract), holds src/mac/native-contract.ts to the header and the build (verifyLoaderContract, now also used by scripts/stage-native.mjs), names a missing reader, refuses machine paths in a reader, and in bin mode requires native-artifacts.json to list exactly the shipped hashes. Test hooks read from bytes, the exact export surface, the bin allowlist and codesign --strict were already there. Authenticode is Windows only.",
       "destinations": [
-        "scripts/validate-native.mjs"
+        "scripts/validate-native.mjs",
+        "scripts/stage-native.mjs"
       ],
       "evidence": [
-        "npm run test:native"
+        "npm run test:native",
+        "npm run native:validate"
       ]
     },
     {
@@ -5656,15 +5659,14 @@
     {
       "source": "test/native-manifest.test.ts",
       "upstreamSha256": "bcd2e82286e88e3b36dccfe839002ba61928f5858ed9e8687237eea2c684f03b",
-      "reviewedThroughSha256": "97f77fa7c2044d6355ca015fca4590e30ed943fae31fcf5381bea2b62bd4ea7c",
-      "disposition": "pending",
-      "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
+      "reviewedThroughSha256": "bcd2e82286e88e3b36dccfe839002ba61928f5858ed9e8687237eea2c684f03b",
+      "disposition": "implemented",
+      "reason": "Mac counterparts in test/mac/native-package.test.mjs: published fields kept and every entry from its own bytes with no machine path; a one-line refusal with nothing written for a non-Mach-O, a test build, appended bytes, a record of other bytes and a non-version compiler; segments and sections. The MSVC project, CFG, CodeView, REPRO and tlog cases are Windows only.",
       "destinations": [
         "test/mac/native-package.test.mjs"
       ],
       "evidence": [
-        "npm run test:native",
-        "npm run native:repro"
+        "npm run test:native"
       ]
     },
     {
@@ -5785,9 +5787,9 @@
     {
       "source": "test/validate-native.test.ts",
       "upstreamSha256": "e29023afd9ff47867f92dc661ece8f2386dbc238358d08da7567045c1df884e7",
-      "reviewedThroughSha256": "adc4cc6eb76f66b27f4653d4048ff5777cd9f4d65030208075574622ed3503ed",
-      "disposition": "pending",
-      "reason": "Mac native capability replaces the Windows native boundary; exact artifacts, source hashes and metadata are independently validated.",
+      "reviewedThroughSha256": "e29023afd9ff47867f92dc661ece8f2386dbc238358d08da7567045c1df884e7",
+      "disposition": "implemented",
+      "reason": "Mac counterparts in test/mac/native-package.test.mjs: a header stating another version, protocol, Node-API level or source id; a loader contract that disagrees with the header; a missing reader, appended bytes and machine-path prefixes; native-artifacts.json; test builds under the shipped name; the bin allowlist.",
       "destinations": [
         "test/mac/native-package.test.mjs",
         "test/mac/native.test.mjs"
@@ -5847,6 +5849,89 @@
       "evidence": [
         "npm run e2e:pi-dial-alerts"
       ]
+    },
+    {
+      "source": "scripts/lib/native-binaries.mjs",
+      "upstreamSha256": "79a1522ec7ac752b9ff9cf0208d74129e09b02a5846dd5388038f5524f099287",
+      "reviewedThroughSha256": "79a1522ec7ac752b9ff9cf0208d74129e09b02a5846dd5388038f5524f099287",
+      "disposition": "implemented",
+      "reason": "Upstream's native contract (protocol and version from the header, held to the TypeScript contract) is readNativeContract and verifyLoaderContract in scripts/validate-native.mjs; its test-hook check is the __hwmac_meta testHooks check; the one addon's two readers are listed in validate-native.mjs and pack-contract NATIVE_MEMBERS.",
+      "destinations": [
+        "scripts/validate-native.mjs"
+      ],
+      "evidence": [
+        "npm run test:native"
+      ]
+    },
+    {
+      "source": "scripts/lib/native-drift.mjs",
+      "upstreamSha256": "346955dfee6dec3a17dbb5de463667b014d0942c81673b7dd92d61a4bf97634d",
+      "reviewedThroughSha256": "346955dfee6dec3a17dbb5de463667b014d0942c81673b7dd92d61a4bf97634d",
+      "disposition": "implemented",
+      "reason": "The Mac already fails moved native bytes without a source change, and more strictly than upstream: a compiler or SDK move does not excuse them (scripts/native-drift.mjs). The manifest now also records the unsigned hash and per-section hashes that say what moved.",
+      "destinations": [
+        "scripts/native-drift.mjs"
+      ],
+      "evidence": [
+        "node --test test/mac/release-gates.test.mjs"
+      ]
+    },
+    {
+      "source": "scripts/native-drift.mjs",
+      "upstreamSha256": "7cd9221e201c79f1bf57238623d8eb8230bd861fb36c2758ac6588f8a4393a25",
+      "reviewedThroughSha256": "7cd9221e201c79f1bf57238623d8eb8230bd861fb36c2758ac6588f8a4393a25",
+      "disposition": "implemented",
+      "reason": "The Mac command exists and runs against the previous release's native-manifest.json in the release workflow (.github/workflows/release.yml).",
+      "destinations": [
+        "scripts/native-drift.mjs"
+      ],
+      "evidence": [
+        "node --test test/mac/release-gates.test.mjs"
+      ]
+    },
+    {
+      "source": "scripts/lib/native-toolchain.mjs",
+      "upstreamSha256": "b525f23e34a265d648d581c22df2837068987a248062b804a606b615661876e7",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "Planned: build-native.mjs records what the linker and signer used (SDK build, ld banner, OS build for codesign, hashes of clang, ld, strip, codesign and the linked SDK stubs) at build time; native-manifest.mjs copies it and native-drift.mjs names each input that moved. build-record.json already has the clang banner, SDK version, header archive hash and deployment target, and release.yml pins DEVELOPER_DIR.",
+      "destinations": [
+        "scripts/build-native.mjs"
+      ],
+      "evidence": []
+    },
+    {
+      "source": "scripts/native-toolchain.mjs",
+      "upstreamSha256": "d4d333e7ea39d0e4070057ab5da48dedcc56828542efd29574c69bc7ba87f962",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "Planned with scripts/lib/native-toolchain.mjs.",
+      "destinations": [
+        "scripts/build-native.mjs"
+      ],
+      "evidence": []
+    },
+    {
+      "source": "scripts/lib/native-carry-forward.mjs",
+      "upstreamSha256": "7a3198030184d8a501cba1f32863e697942dbb1ac3daf126f9fa1e5b8daaa11a",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "Planned, and it matters on the Mac: native-drift.mjs fails a byte move caused by the toolchain alone, so an Xcode or runner move with unchanged source blocks a release. Plan: when the source id equals the previous release's, carry the previous release's verified readers forward and keep the rebuild as evidence.",
+      "destinations": [
+        "scripts/native-carry-forward.mjs"
+      ],
+      "evidence": []
+    },
+    {
+      "source": "scripts/native-carry-forward.mjs",
+      "upstreamSha256": "d0de72daea57f734a8c672aeeb4ab4f298e5766ae7a4a1ad9b73f719540f7056",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "Planned with scripts/lib/native-carry-forward.mjs.",
+      "destinations": [
+        "scripts/native-carry-forward.mjs"
+      ],
+      "evidence": []
     },
     {
       "source": "scripts/docs-route-contract.json",
@@ -6023,6 +6108,51 @@
       "source": "test/perf-harness.test.mjs",
       "sha256": null,
       "reason": "Windows only: The Windows A/B perf harness measures with QueryProcessCycleTime; the Mac benchmark uses its own process observer."
+    },
+    {
+      "source": "scripts/authenticode-strip.mjs",
+      "sha256": "8095383854170fea6e7ec6c28d23d1e93b42211f273ed67fe34996569587828f",
+      "reason": "Windows only: an Authenticode-neutral PE hash. The Mac readers are ad-hoc signed at build; build-record.json keeps the unsigned and signed hashes and native:repro compares both."
+    },
+    {
+      "source": "scripts/lib/authenticode.mjs",
+      "sha256": "aec4b836de8944239a280bc714bea01bf7bd6f7c8ab28c2f852002d33ba31ba3",
+      "reason": "Windows only: the PE certificate table, CheckSum and PKCS#7 digest."
+    },
+    {
+      "source": "scripts/lib/authenticode-windows.mjs",
+      "sha256": "9aecb9fc4d7a9f43c355c6ba74dffb212184589e606999129cd6cc74b9506ffe",
+      "reason": "Windows only: Get-AuthenticodeSignature and signtool trust checks."
+    },
+    {
+      "source": "scripts/lib/pe.mjs",
+      "sha256": "38f02d6fab5742bf6f0cf01db198c70e6a18f73518406a95e45e2a0237576395",
+      "reason": "Windows only: a PE32+ reader. The Mac counterpart is scripts/lib/macho.mjs."
+    },
+    {
+      "source": "scripts/lib/pe-fixture.mjs",
+      "sha256": "8dc972c77ae2fc83c8e715f6d0859fc4ee274cee8d121b61073e70b0210d428b",
+      "reason": "Windows only: synthetic PE images. The Mac tests use the real built Mach-O readers."
+    },
+    {
+      "source": "scripts/signing-config-check.mjs",
+      "sha256": "500c469ff47b376af613bf6eff700280e3874cba49d97bcd90ceff3c9b913e61",
+      "reason": "Windows only: Azure Artifact Signing configuration. The Mac readers are ad-hoc signed."
+    },
+    {
+      "source": "scripts/signing-structure-selftest.mjs",
+      "sha256": "6650351efd0a5dc780d435d80beb9fa927fc6749ddd2a3976a34153757e681bc",
+      "reason": "Windows only: signtool with a throwaway certificate on a Windows runner."
+    },
+    {
+      "source": "scripts/verify-signed-native.mjs",
+      "sha256": "b8767c0f82faa1cb3e45844735886997b2f42d514f9f5d295b97a12eda5b6cec",
+      "reason": "Windows only: signtool verify and Get-AuthenticodeSignature after the signing service."
+    },
+    {
+      "source": "scripts/lib/native-gate-tree.mjs",
+      "sha256": "d49270534a2dd79bf272374b0d9a878808472409d83f7a642e2e6cd93e8729d0",
+      "reason": "Windows only in need: it stages a tree because the Windows gate reads fixed repo paths and signtool output; the Mac gate validateNativeFiles takes its inputs as arguments."
     },
     {
       "source": "scripts/docs-legacy-build.mjs",

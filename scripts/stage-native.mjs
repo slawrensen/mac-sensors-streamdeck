@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {verifyNativeSources} from './native-source-id.mjs';
-import {validateNativeFiles} from './validate-native.mjs';
+import {validateNativeFiles,verifyLoaderContract} from './validate-native.mjs';
 const record=JSON.parse(fs.readFileSync('build/native/build-record.json','utf8'));
 verifyNativeSources(record);
 const files=validateNativeFiles('build/native/production',record.sourceId);
-const contract=fs.readFileSync('src/mac/native-contract.ts','utf8');if(!contract.includes(record.sourceId))throw new Error('Native loader contract is stale');
+verifyLoaderContract(record.sourceId);
 const hashes=Object.fromEntries(files.map(file=>[file.architecture==='x64'?'x86_64':file.architecture,file.sha256]));
 fs.writeFileSync('build/native/native-artifacts.json',JSON.stringify(hashes,null,2)+'\n');
 const target=process.argv[2]??'build/plugin/bin';fs.mkdirSync(target,{recursive:true});
