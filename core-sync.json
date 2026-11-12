@@ -5830,6 +5830,32 @@
       "evidence": [
         "node --test test/mac/pack.test.mjs"
       ]
+    },
+    {
+      "source": "scripts/e2e-pi-keys.mjs",
+      "upstreamSha256": "5c196fba041588d7ab01791980af704e02a9cbf9fb64277bfed64142494dbef0",
+      "reviewedThroughSha256": "5c196fba041588d7ab01791980af704e02a9cbf9fb64277bfed64142494dbef0",
+      "disposition": "implemented",
+      "reason": "Mac port: the same checks on the staged Mac panels and the Mac simulator; the Reading links Link leg is replaced by the calculated readings Save button, because Reading links is hidden on a Mac (one sensor source).",
+      "destinations": [
+        "scripts/e2e-pi-keys.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:pi-keys"
+      ]
+    },
+    {
+      "source": "scripts/e2e-pi-dial-alerts.mjs",
+      "upstreamSha256": "01dc950af0271c31c409c24a131857b9c2b0bcf7a88d052a54ab7d815014d1f5",
+      "reviewedThroughSha256": "01dc950af0271c31c409c24a131857b9c2b0bcf7a88d052a54ab7d815014d1f5",
+      "disposition": "implemented",
+      "reason": "Mac port: the same checks on the staged Mac panels and the Mac simulator, with only the soak guard and the run comment changed.",
+      "destinations": [
+        "scripts/e2e-pi-dial-alerts.mjs"
+      ],
+      "evidence": [
+        "npm run e2e:pi-dial-alerts"
+      ]
     }
   ],
   "notTaken": [
