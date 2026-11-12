@@ -26,6 +26,7 @@ import { SensorType, type Reading, type SensorSnapshot } from "../src/hwinfo/typ
 import { buildPreview } from "../src/pi-protocol";
 import { poller, type PollerStatus } from "../src/poller";
 import { SessionStatsStore } from "../src/stats";
+import { macManifest } from "../scripts/stage-manifest";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const PLUGIN = path.join(ROOT, "com.lawrensen.mac.sdPlugin");
@@ -110,7 +111,8 @@ describe("the package and the suites have no Launch and no Remote PCs", () => {
 		assert.equal(existsSync(path.join(ROOT, "native", "hwlaunch")), false, "native/hwlaunch is there");
 		const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts;
 		assert.doesNotMatch(scripts["build:native"] ?? "", /hwlaunch/);
-		for (const file of ["scripts/lib/native-binaries.mjs", "scripts/lib/pack-contract.mjs", "scripts/copy-hwsm.mjs", "scripts/validate-native.mjs", "scripts/native-manifest.mjs", "scripts/native-source-id.mjs", "scripts/abi-check.mjs", "scripts/qualify.mjs", ".github/workflows/ci.yml", ".github/workflows/release.yml", ".gitignore"]) {
+		// Mac (seam S3): the Mac's native scripts; native-binaries and copy-hwsm are Windows only.
+		for (const file of ["scripts/lib/pack-contract.mjs", "scripts/build-native.mjs", "scripts/stage-native.mjs", "scripts/validate-native.mjs", "scripts/native-manifest.mjs", "scripts/native-source-id.mjs", "scripts/abi-check.mjs", "scripts/qualify.mjs", ".github/workflows/ci.yml", ".github/workflows/release.yml", ".gitignore"]) {
 			assert.doesNotMatch(read(file), /hwlaunch|HWLAUNCH/, file);
 		}
 	});
@@ -122,7 +124,8 @@ describe("the package and the suites have no Launch and no Remote PCs", () => {
 		for (const gone of ["scripts/e2e-launch.mjs", "scripts/e2e-remote.mjs", "scripts/e2e-pi-remote.mjs", "scripts/fake-hwinfo-remote.mjs", "scripts/fixtures/launch-probe.mjs"]) {
 			assert.equal(existsSync(path.join(ROOT, gone)), false, `${gone} is there`);
 		}
-		assert.doesNotMatch(read("scripts", "hygiene.mjs"), /e2e:launch|e2e:remote|e2e:pi-remote/);
+		// Mac (seam S3): suite:full runs the job list in scripts/lib/suite-jobs.mjs.
+		assert.doesNotMatch(read("scripts", "lib", "suite-jobs.mjs"), /e2e:launch|e2e:remote|e2e:pi-remote|e2e-launch|e2e-remote|e2e-pi-remote/);
 		assert.doesNotMatch(read("AGENTS.md"), /e2e:launch|e2e:remote|e2e:pi-remote|hwlaunch|Remote PCs|pi-remote/);
 	});
 
@@ -142,25 +145,28 @@ describe("the docs name neither", () => {
 	// Stream Deck app's own launch, a debug launch and Windows Task Manager
 	// ending a process are other things.
 	const pages = readdirSync(path.join(ROOT, "docs"), { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== "changelog.md").map((entry) => `docs/${entry.name}`);
-	for (const file of ["README.md", "SECURITY.md", "NOTICE.md", "com.lawrensen.mac.sdPlugin/NOTICE.md", ...pages]) {
+	// Mac (seam S3): the plugin's NOTICE.md is the root one, copied in at build (scripts/assemble.mjs).
+	for (const file of ["README.md", "SECURITY.md", "NOTICE.md", ...pages]) {
 		it(`${file} never names them`, () => {
 			assert.doesNotMatch(read(file), /Remote PCs?\b|remote PCs?\b|Remote Center|HWiNFO Remote|hwlaunch|Find HWiNFO|app or website|Review in settings|Launcher unavailable|PC offline|\*\*Allow\*\*|Rebind|a-press-can-open|\*\*PC\*\* filter/);
 		});
 	}
 
 	it("the manifest Description says what a key press opens now, and stays long enough", () => {
-		const description = (JSON.parse(read("com.lawrensen.mac.sdPlugin", "manifest.json")) as { Description: string }).Description;
+		// Mac (seam S3): the manifest is staged from scripts/stage-manifest.ts, says it in its own words, and never names REALiX.
+		const description = macManifest().Description;
 		assert.doesNotMatch(description, /Task Manager|app or website|you allow/);
-		assert.match(description, /A key press can open a detail page of related readings\./);
-		assert.match(description, /REALiX/);
+		assert.match(description, /Open a detail page from a key and return with Back\./);
+		assert.doesNotMatch(description, /REALiX/);
 		assert.ok(description.length >= 250, `the Description is ${description.length} characters`);
 	});
 
 	it("the 1.8 changelog entry never names them", () => {
 		const changelog = read("CHANGELOG.md").replace(/\r\n/g, "\n");
-		const start = changelog.indexOf("## 1.8.0.0 - ");
-		const end = changelog.indexOf("\n## 1.7.1.0 - ", start);
-		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.8.0.0 and 1.7.1.0 entries");
+		// Mac (seam S3): the 1.8 port is Mac Sensors 1.2.0.0, after 1.1.0.0 (the 1.7.1 port).
+		const start = changelog.indexOf("## 1.2.0.0 - ");
+		const end = changelog.indexOf("\n## 1.1.0.0 - ", start);
+		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.2.0.0 and 1.1.0.0 entries");
 		assert.doesNotMatch(changelog.slice(start, end), /launch|hwlaunch|Remote|remote PC|remote readings|app or website|\*\*Allow\*\*|Find HWiNFO/);
 	});
 });

@@ -11,7 +11,7 @@
 // second block holds the single path to an independent oracle.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -209,6 +209,11 @@ describe("the docs state the grammar the code runs (issue #35)", () => {
 		// committed image. A retake changes the hash: read the new count off
 		// the new image and update this record and the alt text together.
 		const capture = { sha256: "f6519b333f3b19a66bd71adce314485e844c5448bb6ba51b8fe82b33b616fed6", shows: "Matches 94 readings right now" };
+		// Mac (seam S2): the Mac page shows no filter panel capture; one added later must carry its own hash and count here.
+		if (!existsSync(path.join(docsDir, "assets", "img", "detail-filter-panel.png"))) {
+			assert.doesNotMatch(section, /detail-filter-panel/, "the page shows a capture this record does not describe");
+			return;
+		}
 		const png = readFileSync(path.join(docsDir, "assets", "img", "detail-filter-panel.png"));
 		assert.equal(createHash("sha256").update(png).digest("hex"), capture.sha256, "the capture was retaken; update this record and its alt text");
 		// The redesigned docs wrap each capture in an enlargeable link around

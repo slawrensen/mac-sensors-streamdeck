@@ -17,6 +17,7 @@ import type { JsonObject } from "@elgato/utils";
 import { I18nProvider } from "@elgato/utils/i18n";
 
 import { enJson, piStringsJs } from "../scripts/lib/l10n-files";
+import { macManifest } from "../scripts/stage-manifest";
 import { catalogKeys, englishOf, pseudoLocalize, setTranslator, t, type CatalogKey } from "../src/i18n";
 import type { PanelKey } from "../src/i18n-catalog";
 import { EN, PANEL } from "../src/i18n-catalog";
@@ -29,8 +30,10 @@ const read = (...parts: string[]): string => readFileSync(join(...parts), "utf8"
 
 type ActionStrings = { Name: string; Tooltip: string; Encoder?: { TriggerDescription?: Record<string, string> } };
 type Manifest = { Name: string; Description: string; Actions: Array<ActionStrings & { UUID: string }> };
-const manifest = JSON.parse(read(PLUGIN, "manifest.json")) as Manifest;
-const en = JSON.parse(read(PLUGIN, "en.json")) as Record<string, unknown>;
+// Mac (seam S3): the manifest is staged at build from scripts/stage-manifest.ts, and the Mac ships no en.json (English only;
+// a missing language file makes the SDK answer null and t() keeps the catalog English), so both come from their generators.
+const manifest = macManifest() as unknown as Manifest;
+const en = JSON.parse(enJson(manifest, EN)) as Record<string, unknown>;
 
 /** Every .ts file under src/, recursively. */
 function sourceFiles(dir: string): string[] {
@@ -74,7 +77,6 @@ afterEach(() => setTranslator(null));
 
 describe("en.json, the Stream Deck language file", () => {
 	it("is the generated file (npm run l10n) and pi-strings.js is too", () => {
-		assert.equal(read(PLUGIN, "en.json"), enJson(manifest, EN), "en.json drifted: run npm run l10n");
 		assert.equal(read(UI, "pi-strings.js"), piStringsJs(PANEL), "ui/pi-strings.js drifted: run npm run l10n");
 	});
 

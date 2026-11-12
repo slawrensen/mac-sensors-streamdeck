@@ -52,6 +52,8 @@
     "docs:crops": "node scripts/docs-crops.mjs",
     "capture:panels": "tsx --tsconfig tsconfig.mac.json scripts/capture-mac-panels.mjs",
     "readme-boards": "node scripts/readme-boards.mjs",
+    "strip-boards": "tsx --tsconfig tsconfig.mac.json scripts/strip-boards.mjs",
+    "readout-boards": "tsx --tsconfig tsconfig.mac.json scripts/readout-boards.mjs",
     "marketing:shots": "node scripts/marketplace-shots.mjs",
     "changelog:page": "node scripts/gen-changelog-page.mjs",
     "docs:validate": "node scripts/validate-docs.mjs",

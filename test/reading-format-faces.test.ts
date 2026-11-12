@@ -668,7 +668,8 @@ describe("the pages say what a reading's format draws", () => {
 		const paragraph = /^A fixed unit under \[Unit and decimals per reading\].*$/m.exec(page("thresholds-alerts.md"))?.[0];
 		assert.ok(paragraph, "docs/thresholds-alerts.md says how a fixed unit meets the limits");
 		assert.doesNotMatch(paragraph, /does not reinterpret|not GiB/, "docs/thresholds-alerts.md says the face never reinterprets HWiNFO's number, but GiB reads 12,100 MB as 11.82 GiB");
-		assert.match(paragraph, /KB to TB rescale HWiNFO's number by 1000 per step/, paragraph);
-		assert.match(paragraph, /KiB to TiB read HWiNFO's MB and GB as the 1024-based units they are/, paragraph);
+		// Mac (seam S2): a Mac reports bytes in B, so the page says how the byte count rescales, not how a source's MB and GB are read.
+		assert.match(paragraph, /KB to TB rescale that byte count by 1000 per step/, paragraph);
+		assert.match(paragraph, /KiB to TiB by 1024 per step/, paragraph);
 	});
 });

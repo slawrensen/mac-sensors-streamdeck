@@ -273,7 +273,8 @@ describe("what a person can see of the four looks", () => {
 		assert.doesNotMatch(catalog, words);
 		const looks = Object.entries(PANEL.pi.strip).filter(([, v]) => typeof v === "string" && /\bLook\b/.test(v));
 		assert.deepEqual(looks, [["look", "Look"]], "Look names Meters' select and nothing else");
-		assert.doesNotMatch(read("com.lawrensen.mac.sdPlugin/en.json"), /\b(Fleet|Silk|Envelope)\b|Bars start|\bships\b/);
+		// Mac (seam S3): no en.json ships, so the runtime catalog it would carry is checked whole.
+		assert.doesNotMatch(JSON.stringify(EN), /\b(Fleet|Silk|Envelope)\b|Bars start|\bships\b/);
 		assert.doesNotMatch(read("com.lawrensen.mac.sdPlugin/ui/pi-strings.js"), /\b(Fleet|Silk|Envelope)\b|Bars ·/);
 	});
 

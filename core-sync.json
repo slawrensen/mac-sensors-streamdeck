@@ -3165,8 +3165,13 @@
         0
       ],
       "rewrittenSha256": "c36f5d1f9ffe2b491aca1cc296d2c449ebb8760295a3d035550a990ccb517e81",
-      "patch": null,
-      "postPatchSha256": "c36f5d1f9ffe2b491aca1cc296d2c449ebb8760295a3d035550a990ccb517e81"
+      "patch": {
+        "path": "core-patches/test__detail-filter-grammar.test.ts.patch",
+        "sha256": "6016ea01da726da7fa4e106fa3628f208c46d303cc08dc1aa713b6de1206f034",
+        "seam": "S2",
+        "reason": "The Mac's Filter patterns section shows no filter panel capture, so the check holds that the page names none; a capture added later must carry its own hash and count, as the sibling's does."
+      },
+      "postPatchSha256": "349a234ea4eb36f76a4eafd33ea213c852b3d80684c0e9f95b04b591d8531c0d"
     },
     {
       "source": "test/detail-placement.test.ts",
@@ -3234,19 +3239,6 @@
       "postPatchSha256": "e560b0ddd5dedb83681afd792be08bd44d43555d55dffb5b7d835dcfc5ba4b60"
     },
     {
-      "source": "test/docs-browser.test.mjs",
-      "destination": "test/docs-browser.test.mjs",
-      "sourceSha256": "f3847df5833e1fc026ad9a3c65859d403fece815358375875d6f4395759e1f85",
-      "rewriteCounts": [
-        0,
-        0,
-        0
-      ],
-      "rewrittenSha256": "f3847df5833e1fc026ad9a3c65859d403fece815358375875d6f4395759e1f85",
-      "patch": null,
-      "postPatchSha256": "f3847df5833e1fc026ad9a3c65859d403fece815358375875d6f4395759e1f85"
-    },
-    {
       "source": "test/docs-panel-truth.test.ts",
       "destination": "test/docs-panel-truth.test.ts",
       "sourceSha256": "da38daca67733cea6a9306432610e808e47f9998ff548da0d603ba6b8fc6498a",
@@ -3256,8 +3248,13 @@
         0
       ],
       "rewrittenSha256": "a5db51b610def4ba9d9bf0ebc2ccdda3b79c204f5c25a5c59b0681ee0e9d1c6a",
-      "patch": null,
-      "postPatchSha256": "a5db51b610def4ba9d9bf0ebc2ccdda3b79c204f5c25a5c59b0681ee0e9d1c6a"
+      "patch": {
+        "path": "core-patches/test__docs-panel-truth.test.ts.patch",
+        "sha256": "9cfa45b68168f2c07b3309c8af64b21069d0edaa4dde1141153818535ab5a06c",
+        "seam": "S2",
+        "reason": "Name the Control action as the Mac does (Sensor Control), and hold an Advanced capture only once a Mac page shows one; the Mac pages show none yet."
+      },
+      "postPatchSha256": "f492c705a403fa44762eafbe0ab9120d2fc598524f8b222c74d7ecd249616b26"
     },
     {
       "source": "test/format-legacy-driver.ts",
@@ -3620,8 +3617,13 @@
         0
       ],
       "rewrittenSha256": "e478fb11ff2e9c2863581a11d712795ce85035b5aedb404ac1c91d50eac3e78c",
-      "patch": null,
-      "postPatchSha256": "e478fb11ff2e9c2863581a11d712795ce85035b5aedb404ac1c91d50eac3e78c"
+      "patch": {
+        "path": "core-patches/test__i18n.test.ts.patch",
+        "sha256": "f199d02d719889e1555e0f33cf7385765b93c8cae93fe3570bb444be29ee3e44",
+        "seam": "S3",
+        "reason": "Build the manifest and the language file in memory: the Mac stages its manifest at build (scripts/stage-manifest.ts macManifest) and ships no en.json, because it is English only and a missing language file makes the SDK answer null, so t() keeps the catalog English. Every other check runs unchanged, including the copied ui/pi-strings.js against the panel catalog."
+      },
+      "postPatchSha256": "9bfaf749c18da8d5a8e85533a5c7107ed50aaa202d88a0cd2a889be78f6da546"
     },
     {
       "source": "test/import-cycles.test.ts",
@@ -3698,8 +3700,13 @@
         0
       ],
       "rewrittenSha256": "9cebdb19adc0331dce9a0b33ae314cc89764b8255b3d089c294822b28e94f062",
-      "patch": null,
-      "postPatchSha256": "9cebdb19adc0331dce9a0b33ae314cc89764b8255b3d089c294822b28e94f062"
+      "patch": {
+        "path": "core-patches/test__launch-remote-parked.test.ts.patch",
+        "sha256": "abc4fb1b9145fda0c57629a0bc0462b21fdf504f39ed1a74607a158749a8b2c5",
+        "seam": "S3",
+        "reason": "Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the root NOTICE.md the build copies into the plugin, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0."
+      },
+      "postPatchSha256": "8f627437ca35b736be408e8c41d0ac3bb4d1883e3829b0207a57fa33e1b5448c"
     },
     {
       "source": "test/link-editor.test.ts",
@@ -3828,8 +3835,13 @@
         0
       ],
       "rewrittenSha256": "f70e089cc83e4d22de4895f75a00a98718dca9cca9859ff59d25c3b3c1416fa8",
-      "patch": null,
-      "postPatchSha256": "f70e089cc83e4d22de4895f75a00a98718dca9cca9859ff59d25c3b3c1416fa8"
+      "patch": {
+        "path": "core-patches/test__reading-format-faces.test.ts.patch",
+        "sha256": "5a3cfc267890fa3b9990c1d90e1fa6110ed9c84667710250817e92f285c45490",
+        "seam": "S2",
+        "reason": "Hold docs/thresholds-alerts.md to the Mac's wording: a Mac reports bytes in B, so the page says KB to TB rescale that byte count by 1000 per step and KiB to TiB by 1024; the renderer checks run unchanged."
+      },
+      "postPatchSha256": "4c10b8f608b5b2504496b817233b1b7409d93f4a3bca93e618ef5076b6eb9e54"
     },
     {
       "source": "test/reading-format-fallback.test.ts",
@@ -3867,8 +3879,13 @@
         0
       ],
       "rewrittenSha256": "5737c65223ae18ad5122845d6f5f0f8fc4b39545a2d95241f6a4b953bf5a0af3",
-      "patch": null,
-      "postPatchSha256": "5737c65223ae18ad5122845d6f5f0f8fc4b39545a2d95241f6a4b953bf5a0af3"
+      "patch": {
+        "path": "core-patches/test__setups-parked.test.ts.patch",
+        "sha256": "eb4b294763b194c3fb5e2ba14d6dd8fb6492e472b9bd3a37b478d5a192721420",
+        "seam": "S3",
+        "reason": "Mac layout: suite:full's job list in scripts/lib/suite-jobs.mjs, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0."
+      },
+      "postPatchSha256": "e08987660304872b7d8017805a527ea9f92197cfaa28ea48d05dc5bb6e1c6d2b"
     },
     {
       "source": "test/shared-looks-downgrade.test.ts",
@@ -3997,8 +4014,13 @@
         0
       ],
       "rewrittenSha256": "93cc61c28d41c2a580bfaa074f478b4aaa26fed2292745c48bd066c127f7d276",
-      "patch": null,
-      "postPatchSha256": "93cc61c28d41c2a580bfaa074f478b4aaa26fed2292745c48bd066c127f7d276"
+      "patch": {
+        "path": "core-patches/test__strip-cut-looks.test.ts.patch",
+        "sha256": "ef85a54cd134a38b6094bab779dd470d1c90e7cee2660143b114eabf568431a0",
+        "seam": "S3",
+        "reason": "Check the runtime catalog whole where the sibling reads en.json: the Mac ships no language file (see test/i18n.test.ts), and en.json would carry that catalog as its Localization block."
+      },
+      "postPatchSha256": "b5e7bd323faacade91befcc5986f9587ad93aa766b58e80bf453437763371cae"
     },
     {
       "source": "test/strip-dial.test.ts",
@@ -4534,6 +4556,32 @@
       "postPatchSha256": "4996d8814506b7a5fd619bd416c782b8590ba8daa13b5030622441b20d2a4cd1"
     },
     {
+      "source": "scripts/strip-boards.mjs",
+      "destination": "scripts/strip-boards.mjs",
+      "sourceSha256": "fae4eba362ffb4bafaa5a751518f12ebcd94ba35d7f0d9ce3500b4433634b68b",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "fae4eba362ffb4bafaa5a751518f12ebcd94ba35d7f0d9ce3500b4433634b68b",
+      "patch": null,
+      "postPatchSha256": "fae4eba362ffb4bafaa5a751518f12ebcd94ba35d7f0d9ce3500b4433634b68b"
+    },
+    {
+      "source": "scripts/readout-boards.mjs",
+      "destination": "scripts/readout-boards.mjs",
+      "sourceSha256": "efdb2b64c4d2346fba17a8f3ea202a2f2121771239b67a53974b4ed208e69dca",
+      "rewriteCounts": [
+        0,
+        0,
+        0
+      ],
+      "rewrittenSha256": "efdb2b64c4d2346fba17a8f3ea202a2f2121771239b67a53974b4ed208e69dca",
+      "patch": null,
+      "postPatchSha256": "efdb2b64c4d2346fba17a8f3ea202a2f2121771239b67a53974b4ed208e69dca"
+    },
+    {
       "source": "scripts/lib/elgato-cli.mjs",
       "destination": "scripts/lib/elgato-cli.mjs",
       "sourceSha256": "727e3f070533ea9349bb2d1a21eba9cd1fbe7f51150d1d6cc07e4dd6346dae3e",
@@ -4578,7 +4626,6 @@
     "test/dial-background.test.ts",
     "test/dial-renderer.test.ts",
     "test/dial-sensor-colors.test.ts",
-    "test/docs-browser.test.mjs",
     "test/docs-panel-truth.test.ts",
     "test/face-font.test.ts",
     "test/format-legacy.test.ts",
@@ -5870,6 +5917,19 @@
       ]
     },
     {
+      "source": "test/docs-browser.test.mjs",
+      "upstreamSha256": "f3847df5833e1fc026ad9a3c65859d403fece815358375875d6f4395759e1f85",
+      "reviewedThroughSha256": null,
+      "disposition": "pending",
+      "reason": "The sibling's generated-site regression test (Playwright, run against its docs site); the Mac's own is test/mac/docs-browser.test.mjs. Review what it checks against the Mac's.",
+      "destinations": [
+        "test/mac/docs-browser.test.mjs"
+      ],
+      "evidence": [
+        "node --test test/mac/docs-browser.test.mjs"
+      ]
+    },
+    {
       "source": "scripts/lib/native-binaries.mjs",
       "upstreamSha256": "79a1522ec7ac752b9ff9cf0208d74129e09b02a5846dd5388038f5524f099287",
       "reviewedThroughSha256": "79a1522ec7ac752b9ff9cf0208d74129e09b02a5846dd5388038f5524f099287",
@@ -6084,7 +6144,7 @@
     {
       "source": "com.lawrensen.hwinfo.sdPlugin/en.json",
       "sha256": null,
-      "reason": "Mac-owned: generated from the Mac string catalog, because the manifest strings it repeats are the Mac manifest's own."
+      "reason": "Not shipped: the Mac is English only. Its manifest carries the action names and tooltips (scripts/stage-manifest.ts), a missing language file makes the SDK answer null (@elgato/streamdeck dist/plugin/i18n.js fileSystemLocaleProvider), and t() then keeps the catalog English (src/i18n.ts t) with the Mac's own words over it (src/mac/runtime.ts words). The copied test/i18n.test.ts builds the file in memory (seam S3)."
     },
     {
       "source": "test/fixtures/native-drift-1.7.0-1.7.1.json",
