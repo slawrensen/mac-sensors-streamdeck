@@ -68,9 +68,9 @@ if (streamDeck.logger.level !== logLevel) {
 // Bench only: Stars and Nebula draw the deck alignment pattern instead of
 // their art, to check the published panel layout on a real deck. Read once
 // here; no panel reaches it.
-if (process.env.HWINFO_BG_ALIGNMENT === "1") {
+if (process.env[`${runtime.environmentPrefix}BG_ALIGNMENT`] === "1") {
 	setArtAlignment(true);
-	streamDeck.logger.info("Deck backgrounds draw the alignment pattern (HWINFO_BG_ALIGNMENT)");
+	streamDeck.logger.info(`Deck backgrounds draw the alignment pattern (${runtime.environmentPrefix}BG_ALIGNMENT)`);
 }
 
 // A monitoring widget should log-and-continue rather than die silently; every

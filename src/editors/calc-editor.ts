@@ -140,7 +140,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
 		case "referenced":
 			return `${detail.dependentLabel ?? "Another calculated reading"} uses this one. Delete or change that one first.`;
 		case "input-missing":
-			return "An input is not in HWiNFO's current list, so its unit cannot be read. Pick inputs HWiNFO publishes now.";
+			return "An input is not in the sensor list now, so its unit cannot be read. Pick inputs this Mac reports now.";
 		case "input-ambiguous":
 			return "Two inputs are the same measurement (a linked pair, or one reading counted twice).";
 		case "label":

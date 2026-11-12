@@ -5,7 +5,9 @@ import typescript from '@rollup/plugin-typescript';
 import path from 'node:path';
 import fs from 'node:fs';
 import { platformMap } from './scripts/core/platform.mjs';
+import { runtimeStageRules, stageRuntimeText, windowsNamesIn } from './scripts/lib/runtime-stage.mjs';
 const map=platformMap();
+const runtimeRules=runtimeStageRules();
 const testBuild=process.env.MACSENSORS_TEST_BUILD==='1';
 const target=(entry)=>testBuild&&entry.test?entry.test:entry.mac;
 /**
@@ -27,6 +29,16 @@ export default {
 			fs.mkdirSync('build',{recursive:true});fs.writeFileSync(testBuild?'build/test-platform-modules.json':'build/platform-modules.json',JSON.stringify({map,windowsRuntimeModules:forbidden},null,2)+'\n');
 		}},
 		typescript({tsconfig:testBuild?'tsconfig.test-build.json':'tsconfig.mac.json'}),
+		// After TypeScript, which compiles from disk and keeps string literals as written: copied modules take the Mac
+		// runtime text (seam S2), and a Windows name left anywhere in the finished bundle stops the build.
+		(()=>{const staged=new Set();return {name:'runtime-text',transform(code,id){
+			const name=path.relative(process.cwd(),id).split(path.sep).join('/');
+			if(!runtimeRules[name])return null;
+			staged.add(name);return {code:stageRuntimeText(name,code,runtimeRules[name]),map:null};
+		},generateBundle(_options,bundle){
+			for(const name of Object.keys(runtimeRules))if(!staged.has(name))throw new Error('Runtime text rules name a module the bundle did not compile: '+name);
+			for(const chunk of Object.values(bundle)){if(chunk.type!=='chunk')continue;const names=windowsNamesIn(this.parse(chunk.code));if(names.length)throw new Error(`Windows name in ${chunk.fileName}: ${names.slice(0,3).map(name=>JSON.stringify(name.slice(0,80))).join(', ')}`);}
+		}};})(),
 		nodeResolve({browser:false,exportConditions:['node'],preferBuiltins:true}),commonjs(),
 		terser({compress:{passes:2},format:{comments:false}}),
 		{name:'module-package',generateBundle(){this.emitFile({fileName:'package.json',source:'{"type":"module"}\n',type:'asset'});}}

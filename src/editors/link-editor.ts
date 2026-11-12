@@ -149,11 +149,11 @@ export function linkRefusalText(reason: LinkRefusal | "stale-basis" | "read-fail
 		case "missing-counterpart":
 			return "That reading was not seen in this session, so its unit cannot be checked. Read the other source first.";
 		case "ambiguous":
-			return "That key named two different readings in this session (HWiNFO re-enumerated its sensors). Check HWiNFO and pick it again.";
+			return "That key named two different readings in this session (the sensor source re-enumerated its sensors). Check the source and pick it again.";
 		case "unit-mismatch":
 			return `The units differ (${detail?.unitA || "no unit"} and ${detail?.unitB || "no unit"}). A link never converts units.`;
 		case "type-mismatch":
-			return `HWiNFO reports different reading types (${TYPE_NAMES[detail?.typeA ?? 0] ?? "?"} and ${TYPE_NAMES[detail?.typeB ?? 0] ?? "?"}).`;
+			return `The sensor source reports different reading types (${TYPE_NAMES[detail?.typeA ?? 0] ?? "?"} and ${TYPE_NAMES[detail?.typeB ?? 0] ?? "?"}).`;
 		case "duplicate":
 			return "These two readings are linked already.";
 		case "conflict":
@@ -183,7 +183,7 @@ function healthText(health: LinkHealth, row: { unit: string | null; found?: stri
 		case "unit-changed":
 			return `Not applied: the reading now reports ${row.found || "no unit"}, the link says ${row.unit || "no unit"}.`;
 		case "type-changed":
-			return "Not applied: HWiNFO now reports another reading type.";
+			return "Not applied: the sensor source now reports another reading type.";
 		case "malformed":
 			return "Ignored by the plugin: not a valid link row. Kept as stored.";
 		case "conflict":
@@ -191,7 +191,7 @@ function healthText(health: LinkHealth, row: { unit: string | null; found?: stri
 		case "cap":
 			return `Ignored: the list holds more than ${READING_LINKS_MAX} rows.`;
 		case "unknown":
-			return "No HWiNFO data to check it against right now.";
+			return "No sensor data to check it against right now.";
 	}
 }
 
@@ -317,15 +317,15 @@ export class LinkEditor {
 
 	private failureText(provider: SnapshotSource, reason: string | undefined): string {
 		if (provider === "gadget") {
-			if (reason === "gadget-empty") return "the Gadget registry holds no readings. In HWiNFO, tick Report value in Gadget for the readings to link.";
-			if (reason === "not-running") return "no Gadget registry key. In HWiNFO, tick Enable reporting to Gadget, then Report value in Gadget for the readings to link.";
+			if (reason === "gadget-empty") return "the Gadget registry holds no readings. Tick Report value in Gadget for the readings to link.";
+			if (reason === "not-running") return "no Gadget registry key. Tick Enable reporting to Gadget, then Report value in Gadget for the readings to link.";
 			if (reason === "busy") return "the readings changed during the read. Try again in a few seconds.";
 			return "the registry could not be read.";
 		}
 		if (reason === "disabled") return "Shared Memory is off (the free version turns it off after 12 hours). Readings seen earlier in this session can still be linked.";
-		if (reason === "not-running") return "no Shared Memory. Enable Shared Memory Support in HWiNFO's settings.";
+		if (reason === "not-running") return "no Shared Memory. Enable Shared Memory Support in the source's settings.";
 		if (reason === "access-denied") return "Windows denied access to Shared Memory.";
-		if (reason === "busy") return "HWiNFO was busy. Try again in a few seconds.";
+		if (reason === "busy") return "The sensor source was busy. Try again in a few seconds.";
 		return "Shared Memory could not be read.";
 	}
 
@@ -436,7 +436,7 @@ export class LinkEditor {
 		} else if (Array.isArray(stored) && stored.length === READING_LINKS_MAX) {
 			out.push({ id: "cap", text: linkRefusalText("cap"), action: null });
 		}
-		if (status.state === "unavailable") out.push({ id: "unavailable", text: "HWiNFO data is unavailable, so link health cannot be checked now.", action: "setup" });
+		if (status.state === "unavailable") out.push({ id: "unavailable", text: "Sensor data is unavailable, so link health cannot be checked now.", action: "setup" });
 		if (mode !== "auto") {
 			out.push({
 				id: "forced-source",
@@ -454,7 +454,7 @@ export class LinkEditor {
 		const raw = this.deps.raw();
 		const withheld = raw?.source === "gadget" ? (raw.snapshot.blockedReadingCount ?? 0) : (peek?.withheld ?? 0);
 		if (withheld > 0) {
-			out.push({ id: "withheld", text: `${withheld} Gadget reading${withheld === 1 ? " is" : "s are"} withheld (two rows share a name, or a value contradicts itself) and cannot be linked until HWiNFO shows one name per row.`, action: null });
+			out.push({ id: "withheld", text: `${withheld} Gadget reading${withheld === 1 ? " is" : "s are"} withheld (two rows share a name, or a value contradicts itself) and cannot be linked until the source shows one name per row.`, action: null });
 		}
 		return out;
 	}

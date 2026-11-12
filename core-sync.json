@@ -913,11 +913,11 @@
       "rewrittenSha256": "a9367d8dd44e48d7848169250f081885bc92972eec916e9e607cab1250d6f6c5",
       "patch": {
         "path": "core-patches/src__plugin.ts.patch",
-        "sha256": "b195768172665444d7967998477fc436c2905956ab356dc2af09cdf17f2adc72",
+        "sha256": "213a297617f5dd02b71d0db6d5a3eca582e067f7356c605b096c33889f48d7b3",
         "seam": "S1/S2/S7",
-        "reason": "Select platform native/poller modules and environment names without changing action wiring or settings delivery, and let #platform/runtime word catalog sentences before the SDK translator."
+        "reason": "Select platform native/poller modules and environment names without changing action wiring or settings delivery, let #platform/runtime word catalog sentences before the SDK translator, and read the background alignment switch under the platform's environment prefix (MACSENSORS_ on a Mac)."
       },
-      "postPatchSha256": "b42dfd12c41a45e888c2e3e99c9a162cad8dd162e376ec02f3270db293de59b9"
+      "postPatchSha256": "0dcd2a54aa671aa2c786e117caf62f852bbd9fff0e9f4a9ae4d19c7dc12ea888"
     },
     {
       "source": "src/poller.ts",
@@ -2269,8 +2269,13 @@
         0
       ],
       "rewrittenSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106",
-      "patch": null,
-      "postPatchSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106"
+      "patch": {
+        "path": "core-patches/src__editors__calc-editor.ts.patch",
+        "sha256": "8eec2a0d11b4879139447215df11b4537d1bf3338f4b352dabc2e7d228ead5f9",
+        "seam": "S2",
+        "reason": "A missing input's message names the sensor list and this Mac, because a Mac user sees it in Calculated readings."
+      },
+      "postPatchSha256": "dd2fad20950910bbc75d5f3a21197bea599c3b9c7fbe3097fb56888c3bd3f9d4"
     },
     {
       "source": "src/editors/editor-runtime.ts",
@@ -2315,11 +2320,11 @@
       "rewrittenSha256": "629ab986530d129a795c0a3b563ae45e7198af42c04216d3b234779d92740c69",
       "patch": {
         "path": "core-patches/src__editors__link-editor.ts.patch",
-        "sha256": "f341ff9c88407437c9f50df43ca6a0a08a5f34982ffe7116b3f2cac7d626a2eb",
-        "seam": "S4",
-        "reason": "Name the Mac source and pair it with itself: the Mac has one source, so Reading links stays inert."
+        "sha256": "0982c31313bed16438db45a5bdab5edd0a344c316d0a3b19eecd220306e747ec",
+        "seam": "S4/S2",
+        "reason": "Name the Mac source and pair it with itself: the Mac has one source, so Reading links stays inert. Its messages say the sensor source where the sibling's name the Windows one, so the Mac bundle carries no Windows name."
       },
-      "postPatchSha256": "c1f593552815c4fef179a25985c92608d0e34d86e4ea0774ece7a7d9ee295ab0"
+      "postPatchSha256": "45cc317bc612690b56dfe2e37d2634a697c5baa9e8fddcef6cda5ccf5f3b79be"
     },
     {
       "source": "src/global-writer.ts",

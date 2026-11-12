@@ -1,0 +1,19 @@
+Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S2
+Reason: A missing input's message names the sensor list and this Mac, because a Mac user sees it in Calculated readings.
+Before: c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106
+After: dd2fad20950910bbc75d5f3a21197bea599c3b9c7fbe3097fb56888c3bd3f9d4
+
+diff --git a/src/editors/calc-editor.ts b/src/editors/calc-editor.ts
+index 6005c24..7102b1d 100644
+--- a/src/editors/calc-editor.ts
++++ b/src/editors/calc-editor.ts
+@@ -140,7 +140,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
+ 		case "referenced":
+ 			return `${detail.dependentLabel ?? "Another calculated reading"} uses this one. Delete or change that one first.`;
+ 		case "input-missing":
+-			return "An input is not in HWiNFO's current list, so its unit cannot be read. Pick inputs HWiNFO publishes now.";
++			return "An input is not in the sensor list now, so its unit cannot be read. Pick inputs this Mac reports now.";
+ 		case "input-ambiguous":
+ 			return "Two inputs are the same measurement (a linked pair, or one reading counted twice).";
+ 		case "label":
