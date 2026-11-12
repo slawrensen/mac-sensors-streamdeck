@@ -4,6 +4,7 @@ export const E2E_MODES = ['core', 'resilience', 'native-edge', 'drilldown', 'loa
 
 export const SUITE_JOBS = [
 	...E2E_MODES.map((mode) => ({ mode, args: ['scripts/e2e.mjs', mode] })),
+	{ mode: 'key-alerts', args: ['scripts/e2e-key-alerts.mjs'] },
 	{ mode: 'pi', args: ['scripts/e2e-pi-persistence.mjs'] },
 	{ mode: 'pi-panels', args: ['--import', 'tsx', 'scripts/e2e-pi-panels.mjs'] },
 	{ mode: 'pi-keys', args: ['--import', 'tsx', 'scripts/e2e-pi-keys.mjs'] },

@@ -5912,9 +5912,9 @@
     {
       "source": "scripts/e2e-key-alerts.mjs",
       "upstreamSha256": "cc6b7196ea193505e1a80ea5fd00e7a84d2c3d7e000dc7f3a3342c53980c152c",
-      "reviewedThroughSha256": null,
-      "disposition": "pending",
-      "reason": "New in 1.8; the Mac port is open.",
+      "reviewedThroughSha256": "cc6b7196ea193505e1a80ea5fd00e7a84d2c3d7e000dc7f3a3342c53980c152c",
+      "disposition": "implemented",
+      "reason": "Mac port: the same seven legs and the no-write check, driving the built Mac test plugin over the Mac mock host. The sibling's constant fan is the fixture temperature held at 55 °C and its advancing temperature is RAM total, a constant far past any limit typed, so the dual legs still prove a second reading's own limit recolors the key and that without per-reading rules only reading 1 counts. 8 checks pass.",
       "destinations": [
         "scripts/e2e-key-alerts.mjs"
       ],
