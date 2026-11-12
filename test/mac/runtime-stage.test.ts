@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {test} from 'node:test';
 import ts from 'typescript';
 import {parseAst} from 'rollup/parseAst';
-import {BUNDLE_FORBIDDEN, runtimeStageRules, stageRuntimeText, windowsNamesIn} from '../../scripts/lib/runtime-stage.mjs';
+import {BUNDLE_FORBIDDEN, runtimeStageRules, stagedModule, stageRuntimeText, windowsNamesIn} from '../../scripts/lib/runtime-stage.mjs';
 import {EN, PANEL} from '../../src/i18n-catalog';
 import {statusDialText, statusScreen, statusSentence} from '../../src/mac/state-screens';
 import type {PollerStatus} from '../../src/poller';
@@ -21,8 +21,7 @@ function leaves(node:unknown,path=''):[string,string][] {
 	return Object.entries(node).flatMap(([key,value])=>leaves(value,path?`${path}.${key}`:key));
 }
 async function stagedCatalog():Promise<{EN:typeof EN;PANEL:typeof PANEL}> {
-	const text=stageRuntimeText('src/i18n-catalog.ts',compiled('src/i18n-catalog.ts'),rules['src/i18n-catalog.ts']!);
-	return import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`) as Promise<{EN:typeof EN;PANEL:typeof PANEL}>;
+	return stagedModule('src/i18n-catalog.ts') as Promise<{EN:typeof EN;PANEL:typeof PANEL}>;
 }
 const unavailable=(reason:string)=>({state:'unavailable',reason} as unknown as PollerStatus);
 

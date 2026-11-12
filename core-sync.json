@@ -5964,11 +5964,12 @@
     {
       "source": "scripts/e2e-pi-l10n.mjs",
       "upstreamSha256": "5ee975fa55b65b596450338617c656bd858b00af9b066b7aeffda60cf9687569",
-      "reviewedThroughSha256": null,
-      "disposition": "pending",
-      "reason": "New in 1.8; the Mac port is open.",
+      "reviewedThroughSha256": "5ee975fa55b65b596450338617c656bd858b00af9b066b7aeffda60cf9687569",
+      "disposition": "implemented",
+      "reason": "Mac port: the panel string catalog on a 320 px panel in English and the pseudo-locale, on the staged Mac panels and the Mac simulator. The English each mark keeps is the catalog as the Mac ships it (scripts/lib/runtime-stage.mjs stagedModule), and the placeholder marks are counted in the staged panels; otherwise only the soak guard, the header and the run comment changed. 45 checks pass.",
       "destinations": [
-        "scripts/e2e-pi-l10n.mjs"
+        "scripts/e2e-pi-l10n.mjs",
+        "scripts/lib/runtime-stage.mjs"
       ],
       "evidence": [
         "npm run e2e:pi-l10n"

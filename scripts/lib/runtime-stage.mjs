@@ -1,6 +1,7 @@
 // Seam S2, runtime text: the exact, counted rules of core-patches/runtime-stage.json, applied to a copied module's compiled
 // text before it joins the Mac bundle. One function, so the build (rollup.config.mjs) and its test stage the same way.
 import fs from 'node:fs';
+import ts from 'typescript';
 
 /** Names the Mac bundle must never carry (the same set validateStaging refuses in bin/plugin.js). */
 export const BUNDLE_FORBIDDEN = /HWiNFO|REALiX|HWINFO_/;
@@ -30,6 +31,16 @@ export function windowsNamesIn(ast) {
 	};
 	walk(ast);
 	return found;
+}
+
+/**
+ * A copied module as the Mac bundle carries it: TypeScript's own emit, staged by its rules, then imported. Tests and panel
+ * suites compare against this, so they hold the Mac to the words it ships rather than the sibling's.
+ */
+export async function stagedModule(file, rules = runtimeStageRules()) {
+	const compiled = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+	const text = rules[file] ? stageRuntimeText(file, compiled, rules[file]) : compiled;
+	return import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
 }
 
 /** Applies one file's rules in order; a rule whose anchor no longer matches its count stops the build instead of shipping unstaged text. */
