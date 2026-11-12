@@ -242,6 +242,11 @@
         "before": "\t/** The read interval the runtime uses, mirroring parsePollInterval\n\t * (src/poller.ts): a finite number is rounded and clamped to 250 ms..60 s,\n\t * anything else is the 1 s default. */\n\tfunction pollIntervalOf(raw) {\n\t\tconst n = typeof raw === \"string\" ? Number(raw) : typeof raw === \"number\" ? raw : Number.NaN;\n\t\treturn Number.isFinite(n) ? Math.min(60_000, Math.max(250, Math.round(n))) : 1000;\n\t}",
         "after": "\t/** The read interval the Mac runtime uses, mirroring parsePollInterval\n\t * (src/mac/poller.ts): a finite number is rounded and clamped to 250 ms..5 s;\n\t * a blank string, like anything else, is the 1 s default. */\n\tfunction pollIntervalOf(raw) {\n\t\tconst n = typeof raw === \"string\" ? (raw.trim() === \"\" ? Number.NaN : Number(raw)) : typeof raw === \"number\" ? raw : Number.NaN;\n\t\treturn Number.isFinite(n) ? Math.min(5_000, Math.max(250, Math.round(n))) : 1000;\n\t}",
         "count": 1
+      },
+      {
+        "before": "\t\treturn `${theme} · ${text} · ${font} · ${accents} · ${units}`;",
+        "after": "\t\t// Mac: the face font is fixed (Tahoma Bold), so the summary names it only when a saved document asked for another; otherwise it fits one line at 373 px.\n\t\treturn `${theme} · ${text} · ${accents} · ${units}${font === \"Tahoma\" ? \"\" : ` · ${font}`}`;",
+        "count": 1
       }
     ],
     "pi-shell.js": [

@@ -10,7 +10,7 @@
     "ui/pi-common.js": "1c9524d3e83d7b039dc9d070e63b09aa1c59b6fa9470d27e9ca0b22a6a61a599",
     "ui/pi-control.js": "2a83b53d7c0f4cf6aca9216c5f0fc4001327f05b05e3c2b4282a0ad7083df18a",
     "ui/pi-links.js": "349efba2e572efafc26c0337fb744acf1633a83cc19c55dea57609ca4c5763a9",
-    "ui/pi-model.js": "55f90397c461be04b05a3a4bbf7e75aa294de37384adbb071ba49bbdd102d434",
+    "ui/pi-model.js": "58baab827c9788c3c8c49878aff6343bd961c193baffd98159e044db7ef0e429",
     "ui/pi-shell.js": "b767cd79f88cc7ef07ee89b50c89cb4a49300de6e5dbc7539456aaf57bc3c2c9",
     "ui/pi-slot.js": "ddec106cf67c8e42567bb86b1206bb44158096290a479a1ffb19591508c0f52b",
     "ui/pi-strings.js": "82b964081a3cfb95caf0706b3e03bdd39f20d083a350de65268ec5fe74a3e801",
@@ -24,7 +24,7 @@
     {
       "file": "settings-key.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "f1c7b1b8a5213c5a233fd80a8be4ef7d64f2b07844e95c896310bb5af8e4aa64",
+      "sha256": "8ad85206d8a965a0410ff19a8ed57281f3271b5ba685c5ec8b10df6b684f80a2",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -61,7 +61,7 @@
     {
       "file": "settings-reading-colors.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "faea45e013578b4fdbe6430fdeb9b42d74bc78ea030bdbbe5aaf22a933253661",
+      "sha256": "1353e31e16a5a48df4edf4aa7dd262660b0e21b3c3a58c426d8a9bd6d7cf05ee",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -86,7 +86,7 @@
     {
       "file": "settings-picker.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "25746d1e82af6b8c960a9baa573649093d31faa0ee98dea18ac24882703d892e",
+      "sha256": "864d1acf29957138cbf0684d77bfa2ea84042bb3202403475069a7c26c9bf269",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -140,7 +140,7 @@
     {
       "file": "settings-press-details.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "594cac638d8140fb89f62320452439b0e9f24754a7774b8bb51278e48fa08abb",
+      "sha256": "819b5e1cc63d9e7921a2d69c68619f97d2b122c3118fbe62932a81fe938f5216",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
