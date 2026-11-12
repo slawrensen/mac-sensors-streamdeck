@@ -1809,8 +1809,13 @@
         0
       ],
       "rewrittenSha256": "6b2c9823c31c0b883cc56201384bcd4ff31f88efeb48970c1d887ac327435545",
-      "patch": null,
-      "postPatchSha256": "6b2c9823c31c0b883cc56201384bcd4ff31f88efeb48970c1d887ac327435545"
+      "patch": {
+        "path": "core-patches/test__state-screens.test.ts.patch",
+        "sha256": "d60c12cbda20a7e8ec3382cb8c420d2413d9f9a415952cd76807ef45de1d29f4",
+        "seam": "S2",
+        "reason": "Skip the check that the shared catalog's Windows face sentences appear in docs/status-screens.md: a Mac draws its status faces from src/mac/state-screens.ts, and test/mac/status-docs.test.ts checks those lines against the page instead."
+      },
+      "postPatchSha256": "428771036039c22d344896180786847ee449084e09d8b0b5ab9f669b25c0d62c"
     },
     {
       "source": "test/stats.test.ts",

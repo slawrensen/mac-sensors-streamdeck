@@ -2,24 +2,29 @@
   "version": "1.0.2",
   "scope": "Staged Mac panel in Chromium, simulated host; not the app webview",
   "sourceSha256": {
-    "ui/control.html": "f7107ecc84f089d00be11498c9fe755a7cd106c7480d51360effe2b00a015d9f",
+    "ui/control.html": "e7b3919b60a9e57441efc7560a83fc0d147d916443c3d4f7b0605a2997f59c61",
     "ui/detail-slot.html": "6d5481b6245e3285cd6ccb186880287c3a4ab6ceda26a5bf43b75d8d11ba316e",
-    "ui/pi-command.js": "a672b467fa4d6950bbae85ea59006c0a0185f6b2c9b366ad6e29340c19d6b62a",
-    "ui/pi-common.js": "d355e1f7a531e831e450934e0aa92478db653822150c9582c852eacf46ad556e",
+    "ui/pi-calc.js": "c145119f7957e6709205bf6ca986f4c963eb88f14477fc24746b067b8f66eb08",
+    "ui/pi-client.js": "cdbcd12beddf32fe38e5cc8cbe83916595da59b2143117f4bfa2dd125a9055f3",
+    "ui/pi-command.js": "5fd82b6af4da97f4d557a3b8c3b9f0a5767e92cbd0c41a84caea7513ac4bfc03",
+    "ui/pi-common.js": "1c9524d3e83d7b039dc9d070e63b09aa1c59b6fa9470d27e9ca0b22a6a61a599",
     "ui/pi-control.js": "2a83b53d7c0f4cf6aca9216c5f0fc4001327f05b05e3c2b4282a0ad7083df18a",
-    "ui/pi-model.js": "68a4952df13024dddf2795be6d91888fd4bb644eb9e0ea3752ccbe0b5ccd5c20",
-    "ui/pi-shell.js": "271ce935f28157164bc2d4224b9e7b07857651e5b963d2d3047e50a03ee5765b",
-    "ui/pi-slot.js": "c07cd26a8d46a824c5440bb487d731bef0426f14d76ccea034b0669cab931337",
-    "ui/pi.css": "25abaa9676023ccc9a53444a9840bb1dce4154233ae04bddb9de0a26d47ffc0c",
-    "ui/sdpi-components.js": "f6c0dfd2ed68e18084b9952842b86e3850cf837d674704700c2a0718e0a24f6b",
-    "ui/sensor-dial.html": "c3b2e2c8cb74271e22b9a11951bcd7654570e328fa7ab2eb2e086857755121da",
-    "ui/sensor-reading.html": "8c85f61a0bc42de8d8c2b2cad1d310346dcce5cfe825a0c55fe5c5c578016467"
+    "ui/pi-links.js": "349efba2e572efafc26c0337fb744acf1633a83cc19c55dea57609ca4c5763a9",
+    "ui/pi-model.js": "55f90397c461be04b05a3a4bbf7e75aa294de37384adbb071ba49bbdd102d434",
+    "ui/pi-shell.js": "b767cd79f88cc7ef07ee89b50c89cb4a49300de6e5dbc7539456aaf57bc3c2c9",
+    "ui/pi-slot.js": "ddec106cf67c8e42567bb86b1206bb44158096290a479a1ffb19591508c0f52b",
+    "ui/pi-strings.js": "82b964081a3cfb95caf0706b3e03bdd39f20d083a350de65268ec5fe74a3e801",
+    "ui/pi-strip-model.js": "b99e8c87fc52fd02f464dc202d8321df77b707f368396b16f9e19ec21d9af13a",
+    "ui/pi-strip.js": "7331feeb60cd5391d901b7801595a3d9cdc25c9679363f324d3d9d9b7aecca21",
+    "ui/pi.css": "1b2e1f4b8fe36fee09f699717800f3b8d150e9a76d04eb40556e54faa9556116",
+    "ui/sensor-dial.html": "16873b53f578e8cb0c86d090b9709c68a4bb0d676407ec59587445216c019c21",
+    "ui/sensor-reading.html": "15dcd7bcba66d7c4fc69c42b2d64d910b82fbefcb5c1cc945a95e022646361b2"
   },
   "captures": [
     {
       "file": "settings-key.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "62aa7f1c18218b4e13aaddd36bc440deeda0fa3b899f9289fb20110282113eb3",
+      "sha256": "f1c7b1b8a5213c5a233fd80a8be4ef7d64f2b07844e95c896310bb5af8e4aa64",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -36,7 +41,7 @@
     {
       "file": "settings-dial.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "ec9f2ef6e99c5c87976b7222313dd0b445792350fbcf8115888b353a0f767593",
+      "sha256": "90dcaa9a1121c6a87757ecdc7e424b36cd491a95fed74ea8ce231fc22394cbbb",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -56,7 +61,7 @@
     {
       "file": "settings-reading-colors.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "73f12b265c61f6a6e85c117da84ff07023a72e8f46281595043ef025c7f2a5f5",
+      "sha256": "faea45e013578b4fdbe6430fdeb9b42d74bc78ea030bdbbe5aaf22a933253661",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -81,7 +86,7 @@
     {
       "file": "settings-picker.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "d52a4b0107b18b7ec893183c64cea41f8d75999f840e6b736c02fe28f2c8438b",
+      "sha256": "25746d1e82af6b8c960a9baa573649093d31faa0ee98dea18ac24882703d892e",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -99,7 +104,7 @@
     {
       "file": "settings-dial-controls.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "591feb55c8072bca913eb7065a8b2def0821726e03c0c6a83050bd24e783cb8e",
+      "sha256": "9fbbb92fd5d2eae35c36ad55f93202ac67cee8d6dec4fb456396d3169db2217e",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",
@@ -124,7 +129,7 @@
     {
       "file": "settings-control.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "2ab9838139ee40644a26744fae7bdba491abf615916eef66e7ba40243dd8f2ae",
+      "sha256": "7cdc6c3b812f4422bf07bf8e17b3ba51ca64fa68adb79a99a93db499f3a3f30c",
       "settings": {},
       "clip": "body",
       "build": "1.0.2.0-mac7",
@@ -135,7 +140,7 @@
     {
       "file": "settings-press-details.png",
       "kind": "settings-panel capture, simulated host, sample data",
-      "sha256": "ec60a9b4361e995411add927f8247ea596de5f9b14884df42c65f3b553e020cd",
+      "sha256": "594cac638d8140fb89f62320452439b0e9f24754a7774b8bb51278e48fa08abb",
       "settings": {
         "readingKey": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
         "label": "CPU super 1",

@@ -64,7 +64,7 @@
       "file": "crops/settings-control-header.png",
       "source": {
         "file": "docs/assets/img/settings-control.png",
-        "sha256": "2ab9838139ee40644a26744fae7bdba491abf615916eef66e7ba40243dd8f2ae"
+        "sha256": "7cdc6c3b812f4422bf07bf8e17b3ba51ca64fa68adb79a99a93db499f3a3f30c"
       },
       "regions": [
         {
@@ -76,8 +76,8 @@
       ],
       "width": 756,
       "height": 300,
-      "bytes": 27002,
-      "sha256": "8ffd83fd5456e4beb1cc814a12e7c465721a560aa905aba1201608998160cfc1"
+      "bytes": 29944,
+      "sha256": "2e42a88530b6307017d29fbca30fcaf8d89b20215bb6d49de951de9e4bda283d"
     },
     {
       "file": "crops/readme-hero.png",
@@ -178,7 +178,7 @@
       "file": "crops/settings-reading-colors-display.png",
       "source": {
         "file": "docs/assets/img/settings-reading-colors.png",
-        "sha256": "73f12b265c61f6a6e85c117da84ff07023a72e8f46281595043ef025c7f2a5f5"
+        "sha256": "faea45e013578b4fdbe6430fdeb9b42d74bc78ea030bdbbe5aaf22a933253661"
       },
       "regions": [
         {
@@ -190,14 +190,14 @@
       ],
       "width": 756,
       "height": 1184,
-      "bytes": 82081,
-      "sha256": "fef5265fc435407e801b19b613ad68f05880e675ebe47d1b4d54c96ca6ea58e5"
+      "bytes": 65900,
+      "sha256": "35829047f112c1d709aee03e605cc3071edcdc452251591f657c9bee11296d57"
     },
     {
       "file": "crops/settings-dial-display.png",
       "source": {
         "file": "docs/assets/img/settings-dial.png",
-        "sha256": "ec9f2ef6e99c5c87976b7222313dd0b445792350fbcf8115888b353a0f767593"
+        "sha256": "90dcaa9a1121c6a87757ecdc7e424b36cd491a95fed74ea8ce231fc22394cbbb"
       },
       "regions": [
         {
@@ -215,8 +215,8 @@
       ],
       "width": 756,
       "height": 1462,
-      "bytes": 105112,
-      "sha256": "0b61a17a2fa279abd8c40e5205be1d50d9659b3a731986da703fead7256a9518"
+      "bytes": 93172,
+      "sha256": "810a3266ff9fac874e9b9b664492db17b0fcaf556cba82efbfdcb343da777dbc"
     },
     {
       "file": "brand/mac-sensors-icon-16.png",
