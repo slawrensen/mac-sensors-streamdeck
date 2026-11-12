@@ -77,7 +77,7 @@ description: Temperatures, fan speeds, power, CPU usage, memory, storage and net
         <figcaption>Production-rendered sample data.</figcaption>
       </figure>
       <h3><a href="{{ '/sensor-dial.html' | relative_url }}">Sensor Dial <span aria-hidden="true">→</span></a></h3>
-      <p>One reading, two rows or three rows on the touch strip. Turn the dial to step through a set of readings. Each dial keeps its own local session min, max and average.</p>
+      <p>One reading, two rows or three rows on the touch strip. Turn the dial to step through a set of readings. Each dial keeps its own local session min, max and average. A <a href="{{ '/strip-display.html' | relative_url }}">strip display</a> joins a deck's dials into one graph across the touch strip.</p>
       <p class="deck-where"><strong>Where it goes:</strong> A dial on a Stream Deck + or + XL</p>
     </li>
     <li class="deck-card">
@@ -95,7 +95,7 @@ description: Temperatures, fan speeds, power, CPU usage, memory, storage and net
         <figcaption>Settings-panel capture.</figcaption>
       </figure>
       <h3><a href="{{ '/dial-controls.html#the-sensor-control-key-action' | relative_url }}">Sensor Control <span aria-hidden="true">→</span></a></h3>
-      <p>Steers Sensor Dials: change the reading, show a statistic, pause the auto cycle, pin, or reset statistics.</p>
+      <p>Steers Sensor Dials and strip displays: change the reading, show a statistic, pause the auto cycle, pin, reset statistics, snooze alerts, or move a strip to another screen or time window.</p>
       <p class="deck-where"><strong>Where it goes:</strong> Any key, pedal or Multi Action step</p>
     </li>
   </ul>

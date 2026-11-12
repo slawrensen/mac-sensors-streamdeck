@@ -7,6 +7,8 @@ description: "Seven themes, shared or per key, with text colors, type accents an
 
 Pick a theme in the strip under a key's or dial's settings header. Choose **Default** to follow the shared theme, or a named preset for that key or dial only.
 
+A key's or dial's **Background** can let a picture set in the Stream Deck app show through ([Background on a key](sensor-reading.html#background), [Background on a dial](sensor-dial.html#background)), or draw a picture of the plugin's own: [Stars, Dusk and Nebula](#deck-backgrounds-stars-dusk-and-nebula).
+
 ## The seven presets
 
 ![The same CPU super 1 key at 62.4 °C with a sparkline in each of the seven themes: Void, Graphite, Ultraviolet, Midnight, Forest, Ember and Paper](assets/img/themes.png)
@@ -36,6 +38,8 @@ The built-in text colors are checked by calculation against their own background
 
 These floors do not cover a **Custom color** for text, which draws exactly as chosen, or cell and reading colors you pick for a quad grid or a dial, which draw exactly with Theme text and are only blended toward the background with Dimmed. The automatic quad cell colors are lifted to 4.5:1 when needed.
 
+Over a picture, the floor depends on **Background**. On **Glass** it is calculated against the panel over the hardest picture, pure white (pure black on **Paper**). **Tint** and **Outline** keep it against the 1 px outline behind each word. **Stars**, **Dusk** and **Nebula** keep it against the brightest color the picture can draw. **Clear** has no floor: text sits on the picture alone. A key in alert keeps its alert face on every look.
+
 Contrast is a calculation. Legibility at arm's length on a physical Stream Deck has not been checked; see [Hardware compatibility](hardware.html). Check a custom color on your own deck.
 
 ## Shared and per-key themes
@@ -43,6 +47,8 @@ Contrast is a calculation. Legibility at arm's length on a physical Stream Deck 
 Set the shared theme in **Advanced → Shared defaults → Theme**. It applies to every Mac Sensors key and dial set to **Default**, on every Stream Deck.
 
 A named preset stays local. One dial can keep Ember while the rest follow Midnight. On a key, the strip and **Text color** are described in [Sensor Reading](sensor-reading.html#theme); on a dial, in [Sensor Dial](sensor-dial.html#settings).
+
+**Background**, **Words in the accent color**, **Stars** and **Sky color** under **Advanced → Shared defaults**, on the key and the dial panel alike, set the shared look for every key, dial and [strip display](strip-display.html) whose own choice is **Default**. One with its own choice keeps it. **Words in the accent color** shows there on Glass, Tint and Outline, and **Stars** and **Sky color** on Stars, Dusk and Nebula. Below them, a line counts the keys, dials and strips on screen that keep their own choice, for example *4 dials and 1 strip use their own background.* **Use it everywhere** (press it twice: the first press reads *Press again to use it everywhere*) sets every Mac Sensors key, dial and strip back to **Default** for Background (with its Stars and Sky color) and Words in the accent color only: the ones on screen at once, the others the next time they appear. A choice made after that stays.
 
 If no shared theme was ever saved and the plugin finds existing settings at its first start, such as a profile with configured keys imported into a new install, the shared theme starts as Graphite instead of Void. Pick any theme to replace it.
 
@@ -65,13 +71,35 @@ Folding the strip keeps the chosen chip and its source on screen. A key with no 
 
 *Settings-panel capture of the shipped 1.0.1.0 panel in a simulated host with sample data and **Accent colors** set to **Theme accent everywhere**. Void is set on this key while the shared theme is also Void, so **Make shared** is hidden.*
 
+## Deck backgrounds: Stars, Dusk and Nebula
+
+These three looks are checked in renderer tests only. I have not run them on a physical deck with Mac Sensors ([Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds)).
+
+**Stars**, **Dusk** and **Nebula** are the last three choices under a key's or dial's **Background**, in a strip display's **Background**, and under **Advanced → Shared defaults → Background**. Instead of showing a picture set in the Stream Deck app, the plugin draws its own: one picture across the deck, of which each key and dial draws its part. Each part is placed from Elgato's published layout of the device's display, so a cloud, the glow or the band of stars continues behind the gaps between keys and into the touch strip.
+
+| Background | What the plugin draws |
+| --- | --- |
+| **Stars** | The theme's background with a faint diagonal band and small stars of different sizes and brightness; a few have a soft glow. |
+| **Dusk** | One soft glow rising from below the keys, brightest on the lower key rows and fading toward the top, in two colors that follow the theme (blue to violet on Void, Graphite and Midnight; violet to blue on Ultraviolet and Ember; green to teal on Forest), with a few early stars in the dark part. The touch strip draws the same glow at a fifth of its light, so the strip stays dark under its words. |
+| **Nebula** | Soft clouds in two colors that follow the theme (blue and teal on Void, Graphite and Midnight; violet and blue on Ultraviolet and Ember; green and blue on Forest), over the theme's background made darker, with a few faint stars. The clouds stop where the theme's value color would lose its lead over the labels, so they are fainter on Ember than on the cool themes. |
+
+- **Same sky every time.** Each deck draws its own picture, chosen from the device's id, and draws the same one every time the plugin starts. Nothing moves: a face changes only when its readings do.
+- **Text.** Built-in values, units, labels and statistics keep 4.5:1 contrast against the brightest color the picture can draw behind them (a calculation), so labels and units draw lighter than on Theme. No star is drawn under a word. A **Custom color** for text stays exact.
+- **No alert colors.** The picture never uses amber, orange or red, and a key in alert keeps its alert face.
+- **Devices.** Keys and dials line up on the Stream Deck + XL and +; keys on the Stream Deck XL, the 15-key Stream Deck and the Neo. On another device, and for a key inside a Multi Action, each key draws its own small picture that does not line up with its neighbours. Keys of other plugins and empty cells do not show the picture.
+- **Stars and Sky color.** On these three looks, **Stars** (All, Few or Off) sets how many stars draw and **Sky color** (Theme, Deep, Warmer, Cooler or Mono) moves the picture's colors. Both are also in **Advanced → Shared defaults**. The **Stars** look keeps at least Few, so Off draws Few there.
+- **Paper** draws Theme with any of the three looks. The panel says so under **Background**: *Paper draws no sky; a dark theme shows it.*
+- **Cost.** The picture is drawn as SVG with each key image: no image files. On a full + XL page it adds at most 1.6 KB per key image at the median (a unit test).
+
+For a photograph of your own, set it as the page or touch strip picture in the Stream Deck app and choose **Glass**, **Tint** or **Outline**, so built-in text keeps its 4.5:1 floor over it. The plugin ships no pictures.
+
 ## Text: Theme, Dimmed or Custom
 
 Set **Display → Text color** for one key or dial, or **Advanced → Shared defaults → Text color** for the shared default.
 
 | Choice | Result |
 | --- | --- |
-| **Default** | Follows the shared Text color. The option names it, such as **Default (shared: Theme text)**. Keys and dials only. |
+| **Default** | Follows the shared Text color. The option names it, such as **Theme text (shared)**. Keys and dials only. |
 | **Theme text** | The theme's text colors, even when the shared choice is Dimmed or Custom color. The shared default. |
 | **Dimmed** | Values move 42 percent and labels, units and badges 30 percent toward the background. A value or unit that would fall below 4.5:1 is lifted back to it. |
 | **Custom color** | The value uses your exact color. With **Dim labels, units and stats** ticked, labels, units and the stat badge use the same hue 35 percent closer to the background. Unticked *(default)*, every text element uses the exact color. |

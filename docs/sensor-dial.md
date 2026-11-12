@@ -11,6 +11,8 @@ The **Sensor Dial** action shows Mac Sensors readings on the touchscreen above a
 
 Dial gestures have been checked only by software tests and synthetic gesture traces, not on a physical Stream Deck + or + XL ([Hardware compatibility](hardware.html)).
 
+To join the dials of a deck into one graph across the touch strip, or two graphs side by side, see [Strip display](strip-display.html).
+
 ![Three Sensor Dial faces: CPU super 1 at 62.4 °C in the one-reading view with its session low 39.9, high 63.7 and a range bar with amber and red zones at the right; the two-row view with CPU super 1 and GPU 1 and their trend lines; and the three-row view with CPU SUPER 1, GPU 1 and FAN 1 under a session line.](assets/img/dials.png)
 
 *Production-rendered sample data with Mac catalog readings under custom labels and illustrative values, drawn with **Accent colors** set to **Theme accent everywhere**. The minimum, maximum and session tag are local session statistics.*
@@ -22,8 +24,8 @@ Each dial draws into its own 200 by 100 pixel segment of the touchscreen, filled
 | Element | Shows |
 | --- | --- |
 | **Title** | Your **Title on the dial**. Left blank, the name you gave the reading with **Rename** in the rotation list, else the reading's own label. A title too wide for the segment is cut to fit. |
-| **Value and unit** | The live reading, formatted by **Decimals**, with the unit inline. While you view a session statistic instead of the live value, a badge follows the unit: `· MIN`, `· MAX` or `· AVG`. Long text steps down to a smaller size so it stays inside the segment. |
-| **Stats line** | `▼ <low>   ▲ <high>   session`: the lowest and highest values this dial has observed for the reading in this session. Byte and rate readings pack it tighter, as `▼<low> ▲<high> session`. `pinned` replaces `session` while the dial is pinned, and `cycle paused` while an auto cycle is set and paused. A line that does not fit at 12 px draws at 11 px; if it still does not fit, `session` is dropped first, then the line is cut. |
+| **Value and unit** | The live reading, formatted by **Decimals** (or in the reading's own unit and decimals, set under **Unit and decimals per reading**), with the unit inline. While you view a session statistic instead of the live value, a badge follows the unit: `· MIN`, `· MAX` or `· AVG`. Long text steps down to a smaller size so it stays inside the segment. |
+| **Stats line** | `▼ <low>   ▲ <high>   session`: the lowest and highest values this dial has observed for the reading in this session. Byte and rate readings pack it tighter, as `▼<low> ▲<high> session`. `pinned` replaces `session` while the dial is pinned, and `cycle paused` while an auto cycle is set and paused. A line that does not fit at 12 px draws at 11 px; if it still does not fit, `session` is dropped first, then the line is cut. For a reading with its own format the low and high use it; a line too long even at 11 px drops its tag first, then both numbers drop their decimals, then shorten, and are never cut. |
 | **Range bar** | A fill showing where the **live** value sits between the bar's two ends, over the warn and critical zones when thresholds are set. |
 
 The bar always follows the live value, even while the number above it shows MIN, MAX or AVG.
@@ -43,7 +45,7 @@ A short message takes the whole stats line for about 1.6 seconds, then the line 
 
 **View** under **Display** offers the one-reading face and two multi-row layouts. Both multi-row layouts list what rotation moves through:
 
-- **Overview, two rows (big values and trend)**: two rows with large right-aligned values. The selected row sits on a band with an accent bar at its left edge. A long label wraps onto a second line; a row whose label fits on one line draws a trend line of its last 36 samples there when it has room. The footer shows the selected reading's session low and high.
+- **Overview, two rows (big values and trend)**: two rows with large right-aligned values. The selected row sits on a band with an accent bar at its left edge (the band only on the **Theme** and **Glass** backgrounds). A long label wraps onto a second line; a row whose label fits on one line draws a trend line there when it has room: its last 36 samples, or the span set by [Time window](#time-window-on-the-two-row-view). The footer shows the selected reading's session low and high.
 - **Overview, three rows**: one line per reading. A thumb on the left rail marks the reading on the dial and where the visible window sits in the list. The context line carries the shared name, the state tags and the session `▼low ▲high`; names shorten before statistics. Put it above or below the rows with **Context line**, and show or hide the lines between rows with **Separators**. A temporary message replaces the context line for its moment.
 
 <a class="image-link" data-image-viewer href="{{ '/assets/img/settings-dial.png' | relative_url }}" aria-label="Enlarge image: The Sensor Dial settings panel with the dial face in its header showing three rows, the theme strip on Void, the Reading section with Super core 1 on the dial and a rotation of three readings, and the Display section on Overview, three rows with Row labels, Context line, Separators, Color numbers by sensor type and Reading colors." data-image-caption="Settings-panel capture of the shipped 1.0.1.0 panel in a simulated host with sample data. Shared Accent colors set to Theme accent everywhere."><img src="{{ '/assets/img/crops/settings-dial-display.png' | relative_url }}" width="756" height="1462" loading="lazy" decoding="async" alt="The Sensor Dial settings panel header with the dial face showing three rows, above the Display section on Overview, three rows with Row labels, Context line, Separators, Color numbers by sensor type and Reading colors."></a>
@@ -71,8 +73,18 @@ On the overviews:
 - The range bar and the big value belong to the one-reading view. **Bar from** and **Bar to** are hidden on the overviews and not used there; their values stay saved.
 - **Warn at** and **Critical at** still apply, scoped to their unit as always: a row whose live value crosses a threshold shows its value in the alert color, and the alert-aware auto cycle can pull the selection, and so the window, to it.
 - **Title on the dial** renames the marked row only, and it clears when the dial moves on to another reading unless **Title when the dial moves on** is **Stays for this dial**. Names given with **Rename** stay with each reading.
-- Values are cut at 12 characters, and every row uses this dial's **Decimals** setting. Units are cut at 4 characters on the three-row face and 5 on the two-row face.
+- Values are cut at 12 characters, and every row uses this dial's **Decimals** setting, unless a reading has its own format under **Unit and decimals per reading**: its row then shows its own unit and decimals, the footer follows the selected reading's format, and a number longer than 12 characters drops its decimals, then shortens. Units are cut at 4 characters on the three-row face and 5 on the two-row face.
 - With fewer readings than rows, the overview lists what there is. The status faces are the same as the one-reading view's.
+
+### Time window on the two-row view
+
+**Time window** (under **View**, two-row overview only) sets what each row's trend covers. **Recent samples** *(default)* spaces the row's last 36 readings evenly. **1 minute**, **5 minutes** or **15 minutes** draws that span of time with now at the right edge, kept in the same 1, 2 and 6 second steps as a key's; the key's [Time window](sensor-reading.html#time-window) has the full rules.
+
+- Each row's trend fills the room left of the values, so its width follows the widest value on the face. A row whose label wraps onto the value line has no trend.
+- Each pixel column draws the lowest and highest reading behind it, so a spike that lasted one reading still shows.
+- The line ends at the row's last reading, and the window moves only when a new reading arrives.
+- A row's window starts empty and fills from the right; a short history stays on the right. A row that scrolls into view starts empty too, unless that reading's window was on screen somewhere in the last 16 minutes.
+- The line breaks where no new reading came in, goes straight across a read skipped for a moment, and never draws a gap as zero. A reading this Mac stops reporting, a status screen, the Mac sleeping and a pause in reading longer than three **Read every** intervals (at least 5 seconds) break it. When a reading starts arriving in another unit, the readings in the old unit are left out and that row's line starts again from the right; the dial's **°F** box only changes the display and keeps the line.
 
 ## Reading colors
 
@@ -98,15 +110,18 @@ The list covers the rotation set (all groups), or the reading on the dial and th
 
 ## Background
 
-A dial on **Theme** covers the picture the Stream Deck app can show on the touch strip. **Background** (Display) lets that picture show behind the dial. To set a picture, right-click the touch strip in the Stream Deck app and choose **Set from File…** or **Open Background Library**.
+A dial on **Theme** covers the picture the Stream Deck app can show on the touch strip. **Background** (Display) lets that picture show behind the dial, or draws a picture of the plugin's own. To set a picture, right-click the touch strip in the Stream Deck app and choose **Set from File…** or **Open Background Library**.
+
+**Default** is where new dials start. It names the look it follows, for example **Theme (shared)**, and follows **Advanced → Shared defaults → Background**, which is Theme until you change it. Set that once for every key, dial and [strip display](strip-display.html) left on Default, or pick a look here for this dial only ([Shared and per-key themes](themes.html#shared-and-per-key-themes)).
 
 | Background | What the dial draws | Text over the picture |
 | --- | --- | --- |
-| **Theme** (default) | The theme's background, as in earlier versions. | The picture does not show. |
+| **Theme** | The theme's background, as in earlier versions. | The picture does not show. |
 | **Glass** | The theme's background as a panel at 80% opacity. | Labels and units draw lighter (darker on **Paper**). Built-in text keeps 4.5:1 contrast over any picture, by calculation. |
 | **Tint** | The theme's background as a panel at 50% opacity, and a 1 px outline on every word and mark. | Built-in text keeps 4.5:1 contrast against its outline, by calculation. |
 | **Outline** | No background, and a 1 px outline on every word, the range bar, the rail mark and the trend line: black on the dark themes, the theme's background on **Paper**. | Built-in text keeps 4.5:1 contrast against its outline, by calculation. |
 | **Clear** | No background and no outline. | No contrast floor. Use a dark, even picture with a dark theme, or a light one with **Paper**. |
+| **Stars**, **Dusk**, **Nebula** | A picture the plugin draws across the whole deck, keys and touch strip, in place of the strip picture ([Deck backgrounds](themes.html#deck-backgrounds-stars-dusk-and-nebula)). On these three, **Stars** and **Sky color** appear under Background. | Built-in text keeps 4.5:1 contrast against the brightest color the picture can draw, by calculation. |
 
 ![Three touch strips of six dial segments each, every segment showing CPU super 1 at 62.4 °C. The first two strips lie over a picture of orange dust cliffs under a blue field of stars: Theme hides the picture, Glass dims it strongly, Tint shows it at half strength with outlined words, Outline and Clear show it fully, and the sixth segment is the three-row view on Tint. The second strip uses Ultraviolet with the title in its purple accent. The third strip is Paper over a pale gradient.](assets/img/dial-backgrounds-looks.jpg)
 
@@ -118,7 +133,7 @@ I also laid every look, in all seven themes, over each dial segment of the 101 t
 
 The plugin cannot read your picture, so the calculation uses the hardest case: the panel over pure white, or over pure black on **Paper**.
 
-**Words in the accent color** appears under **Background** on Glass, Tint and Outline. The title and the selected row's name take the dial's accent color, and units, statistics and other names move halfway to it, each kept at the same 4.5:1 floor. Values, alert colors and a **Custom color** for text do not change. It is off by default.
+**Words in the accent color** appears under **Background** on Glass, Tint and Outline. **Default** follows the shared **Words in the accent color**, off until you change it, so it reads **Off (shared)**; **On** or **Off** keeps that choice on this dial. On, the title and the selected row's name take the dial's accent color, and units, statistics and other names move halfway to it, each kept at the same 4.5:1 floor. Values, alert colors and a **Custom color** for text do not change.
 
 On Glass, Tint, Outline and Clear:
 
@@ -126,7 +141,7 @@ On Glass, Tint, Outline and Clear:
 - A **Custom color** for text and chosen **Reading colors** stay as chosen and can fall below the floor over a bright picture.
 - The settings panel header cannot show your picture, so it previews a see-through dial over a checkerboard.
 
-Sensor Reading keys are not affected. I have not yet judged these looks on a physical Stream Deck + with Mac Sensors, so how the device shows the picture behind them is not measured here. See [Hardware compatibility](hardware.html).
+A dial's Background does not change Sensor Reading keys: a key has its own **Background** for the page picture ([Background](sensor-reading.html#background)). A [strip display](strip-display.html) takes the same looks. I have not yet judged these looks, or Stars, Dusk and Nebula, on a physical Stream Deck + with Mac Sensors, so how the device shows the picture behind them is not measured here; the art looks are checked in renderer tests only. See [Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds).
 
 ## Gestures
 
@@ -190,38 +205,44 @@ A dial and a Sensor Reading key both count one sample per acquisition and averag
 
 ## Settings
 
-The panel groups settings under **Reading**, **Display**, **Alerts**, **Controls** and **Advanced**. Its header shows the current face, the reading's name and the data state, for example *Live · Mac sensors*. When something needs fixing, a status message under the header names the repair. The theme strip sits below the header.
+The panel groups settings under **Strip** (see [Strip display](strip-display.html)), **Reading**, **Display**, **Alerts**, **Controls** and **Advanced**. Its header shows the current face, the reading's name and the data state, for example *Live · Mac sensors*. A name too long for the header is cut with an ellipsis; point at it, or move to it with Tab, to see it whole in a card, and **Copy** puts the reading's name on the clipboard. When something needs fixing, a status message under the header names the repair. The theme strip sits below the header.
 
-The theme strip, **Reading** and **Display** start open; the other sections start folded. A folded section summarizes its settings on its title line. **Open all sections** and **Fold all sections** in the header, or Option-click a section title, change them together. The plugin remembers which sections you left open for every Sensor Dial panel until the plugin restarts.
+The theme strip, **Reading** and **Display** start open; the other sections, **Strip** included, start folded. A folded section summarizes its settings on its title line. **Open all sections** and **Fold all sections** in the header, or Option-click a section title, change them together. The plugin remembers which sections you left open for every Sensor Dial panel until the plugin restarts.
 
 | Section | Setting | What it does |
 | --- | --- | --- |
+| Strip | **Independent dials**, **Whole strip**, **Equal split** | **Independent dials** (default) keeps each dial on its own reading. **Whole strip** and **Equal split** join the deck's dials into one graph or two. See [Strip display](strip-display.html). |
 | Theme strip | **Theme** | **Default** follows the shared theme; a named theme (Void, Graphite, Ultraviolet, Midnight, Forest, Ember, Paper) applies to this dial only. On **Default**, **Change** opens the shared **Theme** under **Advanced**, **Shared defaults**. On a theme picked for this dial, **Make shared** makes it the shared theme and sets this dial back to **Default**. See [Themes and colors](themes.html). |
 | Reading | **On the dial now** | A searchable picker over every reading this Mac reports, each with its value when the list loaded; the button beside it reloads the sensor list. The line under it names what else changes the reading on this dial, from the dial's control map, for example *Turns change this too.* Arrow keys browse, Return picks, Tab or a click elsewhere closes without changing anything. |
 | Reading | **Readings to rotate through** | The **Rotation** group: a search whose results tick readings in or out, then the ticked readings in rotation order with the **Earlier**, **Later**, **Rename** and **Remove** toolbar, and **Split into groups**. Empty means every reading of the picked reading's sensor group. See [Rotation set](#rotation-set-ignore-turns-and-auto-cycle). |
 | Reading | **Title on the dial** | A custom title. Blank uses the reading's own name, or the name given with **Rename**. |
 | Reading | **Title when the dial moves on** | **Clears (default)**: a custom title clears whenever the dial moves on to another reading, by a turn, a press or touch set to step, a Sensor Control key or the auto cycle. Picking a reading in the settings panel keeps it. **Stays for this dial** keeps it as a fixed title. |
-| Display | **Text color** | **Default** (follows the shared Text color and names it, for example *Default (shared: Theme text)*), **Theme text**, **Dimmed** or **Custom color**. Custom adds **Custom text color** and **Dim labels, units and stats (the value keeps the exact color)**. |
-| Display | **Background** | **Theme** (default) fills the dial's part of the touch strip with the theme's background. **Glass**, **Tint**, **Outline** and **Clear** show the touch strip picture set in the Stream Deck app. See [Background](#background). |
-| Display | **Words in the accent color** | Glass, Tint and Outline only: the title and the selected row's name take the accent color, and units, statistics and other names move halfway to it. Off by default. See [Background](#background). |
+| Display | **Text color** | **Default** (follows the shared Text color and names it, for example *Theme text (shared)*), **Theme text**, **Dimmed** or **Custom color**. Custom adds **Custom text color** and **Dim labels, units and stats (the value keeps the exact color)**. |
+| Display | **Background** | **Default** (follows the shared **Background** and names it, *Theme (shared)* until you change it). **Theme** fills the dial's part of the touch strip with the theme's background. **Glass**, **Tint**, **Outline** and **Clear** show the touch strip picture set in the Stream Deck app. **Stars**, **Dusk** and **Nebula** draw a picture of the plugin's own across the deck ([Deck backgrounds](themes.html#deck-backgrounds-stars-dusk-and-nebula)). See [Background](#background). |
+| Display | **Words in the accent color** | Glass, Tint and Outline only: the title and the selected row's name take the accent color, and units, statistics and other names move halfway to it. **Default** follows the shared choice (*Off (shared)* until you change it); **On** and **Off** are this dial's own. See [Background](#background). |
+| Display | **Stars** / **Sky color** | Stars, Dusk and Nebula only, under Background: **Stars** (All, Few or Off) and **Sky color** (Theme, Deep, Warmer, Cooler or Mono). Each starts on the shared choice, for example *All (shared)* and *Theme (shared)*. |
 | Display | **View** | **One reading** (default), **Overview, two rows (big values and trend)** or **Overview, three rows**. See [Views](#views). |
+| Display | **Time window** | Two-row overview only: **Recent samples** (default) spaces each row's last 36 readings evenly; **1 minute**, **5 minutes** or **15 minutes** draws that span of time on each row. See [Time window on the two-row view](#time-window-on-the-two-row-view). |
 | Display | **Decimals** | **Auto** (default), or a fixed 0, 1, 2 or 3. Auto shows two decimals below 10, one below 100 and none from 100, and shortens values from 10,000 with k, M, G or T; byte and rate units follow the shared **Data units** setting instead. |
 | Display | **°F** (under **Temperature**) | Shows temperatures in °F instead of °C. |
+| Display | **Unit and decimals per reading** | One row per reading the dial can show (the rotation set, else the picked reading's group, the reading on the dial first), so the list stays put while the dial turns. A group of more than 8 readings lists its first 8 and every reading with its own format, and **Show all** under the list shows the rest. Each row sets a fixed unit for byte readings and the reading's own decimals, on every view, its low and high included; **Same as dial** follows this dial's **Decimals**. On a dial in a running strip, the rows are the strip's readings and set the strip's own ([Strip display](strip-display.html#unit-and-decimals-per-reading)). See [Unit and decimals per reading](sensor-reading.html#unit-and-decimals-per-reading). |
 | Display | **Row labels** | Overviews only: **Shorten shared words; name on the context line** (default) or **Always full labels**. |
 | Display | **Context line** | Three rows only: **Above the rows** (default) or **Below the rows**. |
 | Display | **Separators** | Three rows only: **Thin lines** (default) or **None**. |
 | Display | **Color numbers by sensor type** | Overviews only: numbers take their sensor type's color. Off by default. See [Reading colors](#reading-colors). |
 | Display | **Reading colors** | Overviews only: a preset or individual number colors, with **Auto** to reset a reading. See [Reading colors](#reading-colors). |
 | Display | **Bar from** / **Bar to** | One reading only: fixed ends of the range bar. Leave blank to follow the session low and high. A decimal comma such as `30,5` works. Anything else is kept as typed, and the field says *Not a number. The bar ignores this field until it is one.* See [Bar range](#bar-range-fixed-vs-session). |
-| Alerts | **Warn at** / **Critical at** | Values at which the bar fill, or an overview row's value, turns amber or red. Empty means off. Use the displayed temperature unit. |
+| Alerts | **Warn at** / **Critical at** | Values at which the bar fill, or an overview row's value, turns amber or red. Empty means off. Type temperatures in the unit the dial shows; the panel saves it, so a later **°F** switch converts them. |
 | Alerts | **Alert when the value drops to or below these numbers (for fans and free space)** | Flips the comparison, for fan speeds and other readings where lower is worse. |
 | Alerts | **Auto cycle jumps to a critical reading in the rotation and holds there while it stays critical** | Makes the auto cycle alert-aware. Off by default. |
+| Alerts | **Separate limits for** *the reading on the dial* | Gives that one reading its own **Its warn at**, **Its critical at** and direction, in its own unit, through rotation. See [Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze). |
+| Alerts | **Timing**: **Alert after**, **Snooze lasts**, **Clear by** | **Immediately** (default) or 2, 5, 10 or 30 seconds; how long **Snooze alerts** lasts: 5 minutes, 15 minutes (default) or 1 hour; how far back past the limit a level clears (0 by default). |
 | Controls | **Gestures** | **Legacy (default)**, **Elite** or **Custom**. Under it the panel lists what each gesture does on this dial now. Custom adds one select per gesture: **Turn**, **Pressed turn**, **Short push**, **Long push**, **Touch tap**, **Long touch**. See [Dial controls and presets](dial-controls.html). |
 | Controls | **Touch zones** | Elite and Custom only: **Off (the whole strip is one tap)** (default), **Two: left and right switch readings**, or **Three: left and right switch, center taps**. |
 | Controls | **Ignore turns** | Disables plain and pressed turns, for bump protection. |
 | Controls | **Auto cycle** | Steps through the rotation on a timer, every 5 seconds to every 5 minutes. Off by default. |
 | Controls | **A stats reset clears** | **This reading only** (default), **The whole rotation set**, or **Every dial, everywhere (use with care)**. |
-| Controls | **Link ID** | An optional name. Sensor Control keys whose **Target** is this name steer this dial. |
+| Controls | **Link ID** | An optional name. Sensor Control keys whose **Link ID** is this name steer this dial. While the dial is in a strip its Link ID waits, and **Strip** commands reach the strip by its own **Strip Link ID**. |
 
 Under **Alerts**, the folded title line says what is set and, once a threshold is anchored to a unit, ends with that unit, such as *°C readings only*. Thresholds and the manual bar range apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan you rotate to ([Thresholds and mixed units](dial-controls.html#thresholds-and-mixed-units)).
 
@@ -242,6 +263,8 @@ Dials take the same **Warn at** and **Critical at** thresholds as keys, compared
 
 Alert colors take priority over individual reading colors and a custom text color. See [Thresholds and alerts](thresholds.html).
 
+Under the dial's own limits, **Separate limits for** *the reading on the dial* gives one reading limits of its own, and the folded **Timing** group holds **Alert after**, **Snooze lasts** and **Clear by**. **Snooze alerts** silences the dial's alerts for that long, from a **Custom** gesture or a Sensor Control key; a thin band along the top of the dial marks the snooze. See [Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze).
+
 ## Status screens
 
 When sensor data is not available, the touchscreen shows a short two-line message in place of a reading:
@@ -260,15 +283,17 @@ Before you pick a reading, the dial shows **Mac Sensors** / **rotate to pick** w
 
 ## Advanced (shared by all keys and dials)
 
-**Shared defaults** and **Connection** affect every Mac Sensors key and dial.
+**Shared defaults**, **Connection** and **Calculated readings** affect every Mac Sensors key and dial.
 
-- **Shared defaults**: **Theme**, **Text color**, the **Text font: Tahoma Bold** line with its status, **Accent colors** (**By sensor type** or **Theme accent everywhere**) and **Data units** (**Decimal (KB, MB, GB; rates in Mbps)** or **Binary (KiB, MiB, GiB; rates in MiB/s)**). See [Themes and colors](themes.html).
+- **Shared defaults**: **Theme**, **Text color**, **Background**, **Words in the accent color**, **Stars** and **Sky color**, the **Text font: Tahoma Bold** line with its status, **Accent colors** (**By sensor type** or **Theme accent everywhere**) and **Data units** (**Decimal (KB, MB, GB; rates in Mbps)** or **Binary (KiB, MiB, GiB; rates in MiB/s)**), with **Use it everywhere** when keys, dials or strips on screen keep a Background or Words of their own. The key page's [Advanced reference](sensor-reading.html#advanced-shared-by-keys-and-dials) says when each shows. See [Themes and colors](themes.html).
 - **Connection**: **Read every**, one of 250 ms, 500 ms, 1 second (default), 2 seconds or 5 seconds. Every key and dial updates from one shared read at this interval; changing it clears trend-line history. Shorter intervals read the sensors more often and use more processor time. **Sensor setup** lists the first steps. See [Data sources](data-sources.html).
+- **Calculated readings**: a sum, average, lowest, highest, difference or ratio of readings, listed under **Calculated (plugin)** in every reading picker. See [Calculated readings](data-sources.html#calculated-readings).
 - **Support**: **Copy support report** copies a redacted diagnostics report to the clipboard; nothing is uploaded. See [Troubleshooting](troubleshooting.html).
 - **Configuration documents**: **This dial's settings** and **Shared settings** as JSON, each with **Copy** and **Replace**. Replace swaps the whole document, reloads the panel and keeps fields this version does not know. **Replace shared settings** changes every Mac Sensors key and dial and asks for a second click.
 
 ## Where to go next
 
 - [Dial controls and presets](dial-controls.html): Elite and Custom gestures, rotation groups, touch zones, pause and pin, and the Sensor Control key.
+- [Strip display](strip-display.html): one graph across the touch strip, or two side by side.
 - [Themes and colors](themes.html) and [Thresholds and alerts](thresholds.html) for the dial's look and alert levels.
 - [Dial gestures do nothing](troubleshooting.html#dial-gestures-do-nothing) if a dial does not respond.

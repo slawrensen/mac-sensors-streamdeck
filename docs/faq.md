@@ -91,6 +91,8 @@ The line clears and starts again when:
 
 Switching **°F** on or off does not clear it: samples are stored in the reading's own unit.
 
+All of this is the default **Recent samples**. With **Time window** on **1 minute**, **5 minutes** or **15 minutes**, the line spans that much time instead, starts empty and fills from the right, and keeps its history when **Read every** changes. A status screen, a missing reading and a pause in reading longer than three **Read every** intervals (at least 5 seconds) break the line instead of clearing it. A plugin restart clears it. See [Time window](sensor-reading.html#time-window).
+
 ## Performance and resource use
 
 ### How much CPU and memory does it use?
@@ -131,7 +133,7 @@ The current value reached a threshold set under **Alerts** in that key's setting
 - At or past **Warn at**, the whole key turns amber with dark text.
 - At or past **Critical at**, it turns red with white text.
 
-By default a higher value is worse. Tick **Alert when the value drops to or below these numbers** where low is the problem, such as fan speed. Alerts check the current value in the reading's own unit (°F when **°F** is on), even when **Value shown** names a statistic; for bytes and rates they check the source's number and unit, which the key may show rescaled. On a key with several readings, only reading 1 is checked, and it recolors the whole key.
+By default a higher value is worse. Tick **Alert when the value drops to or below these numbers** where low is the problem, such as fan speed. Alerts check the current value in the reading's own unit (°F when **°F** is on), even when **Value shown** names a statistic; for bytes and rates they check the source's number and unit, which the key may show rescaled. On a key with several readings, **Warn at** and **Critical at** are reading 1's, each other reading can have a row of limits of its own, and the key takes the highest level any of them reaches ([Limits, timing and snooze](thresholds-alerts.html)).
 
 With **Graph under the value** set to **Bar** or **Ring**, muted amber and red zones mark the thresholds on the track whenever they are set, crossed or not. A zone marks where a threshold sits; the alert is the key's color change.
 
@@ -143,7 +145,7 @@ On a dial the face keeps its theme: the bar takes the alert color, or in an over
 - **Elite**: hold the push for at least half a second.
 - **Custom**: assign **Reset session stats** to **Short push**, **Long push**, **Touch tap** or **Long touch**.
 
-**A stats reset clears** (under **Controls**) sets the scope: **This reading only**, **The whole rotation set** or **Every dial, everywhere (use with care)**. A **Sensor Control** key set to **Reset session stats** sends the same command from any key, pedal or Multi Action, with its own **A reset clears**. The next accepted observation starts the new session. A Sensor Reading key has no reset: its MIN, MAX and AVG start over only as [How are MIN, MAX and AVG calculated on a key?](#how-are-min-max-and-avg-calculated-on-a-key) describes. See [Dial controls and presets](dial-controls.html).
+**A stats reset clears** (under **Controls**) sets the scope: **This reading only**, **The whole rotation set** or **Every dial, everywhere (use with care)**. A **Sensor Control** key set to **Reset session stats** sends the same command from any key, pedal or Multi Action, with its own **A stats reset clears**. The next accepted observation starts the new session. A Sensor Reading key has no reset: its MIN, MAX and AVG start over only as [How are MIN, MAX and AVG calculated on a key?](#how-are-min-max-and-avg-calculated-on-a-key) describes. See [Dial controls and presets](dial-controls.html).
 
 ## Themes
 

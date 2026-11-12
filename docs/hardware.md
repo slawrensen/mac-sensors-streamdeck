@@ -72,6 +72,17 @@ The bundled pages are checked by archive tests and by a mock-host detail run on 
 
 Decks without a bundled page (Mobile, Studio, Galleon, Corsair Voyager, Pedal, G-Keys, and a Virtual Stream Deck too small for the 3 by 2 Mini page) do not open details: the key shows the Stream Deck alert triangle and the deck stays on its page.
 
+## Strip display and deck backgrounds
+
+These come from the code, its renderer tests and its software tests. None has run on a physical deck with Mac Sensors yet:
+
+- **[Strip display](strip-display.html).** It needs a Stream Deck + or + XL, and neither has run Mac Sensors. The Virtual Stream Deck has no dials or touch strip, so it cannot show one. Strip gestures, the slices drawing one after another and a deck reconnecting are not measured.
+- **A key's Background** (Glass, Tint, Outline and Clear over a page picture). The Stream Deck MK.2 that ran Mac Sensors on 2026-10-28 ran a version without it.
+- **Stars, Dusk and Nebula** on keys and dials. Each key's and dial's part of the picture is placed from Elgato's published layout of the device's display; whether the parts line up on a physical deck is not checked.
+- **A dial's Background** over a touch strip picture. The looks were drawn through the Stream Deck app's own SVG engine and measured on the app's library pictures ([Background](sensor-dial.html#background)), not on a device.
+
+**Time window**, per-reading limits, **Alert after**, **Clear by**, snooze, **Page layout** and calculated readings are checked by software tests only.
+
 ## Page swipe and page changes
 
 On a Stream Deck +, a sideways swipe on the touch strip changes pages. The Stream Deck app handles the swipe. Readings, labels and colors are saved settings, so they come back with the page.
@@ -121,5 +132,6 @@ It contains no sensor values or reading names, and the Node path shows your home
 - [Installation and requirements](installation.html): declared floors next to what actually ran.
 - [Sensor details](sensor-details.html): the detail page on each supported deck.
 - [Dial controls and presets](dial-controls.html): what each gesture does.
+- [Strip display](strip-display.html): one graph across the touch strip, checked in software only.
 - [Troubleshooting](troubleshooting.html): find a status message and its next step.
 - [FAQ and privacy](faq.html): Intel, Rosetta, performance and privacy questions.

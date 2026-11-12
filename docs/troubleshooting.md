@@ -171,7 +171,7 @@ Every read takes new measurements, and a reading older than 15 seconds is remove
 1. **Read every is long.** At 5 seconds a key changes at most every 5 seconds. Change it under **Advanced**, **Connection**.
 2. **The value is steady.** RAM total and Disk total rarely change. How often the SMC itself refreshes a key is unknown, and a register that stopped changing internally cannot be told apart from a steady one.
 3. **The key is not visible.** While no Sensor Reading key, Sensor Dial or detail tile is visible anywhere, nothing is read, and after 2 seconds reading stops. A page you return to after that starts with **Reading sensors** and new sparklines; a page back within the 2 seconds continues where it was.
-4. **The sparkline restarted.** It starts again when **Read every** changes, after a status screen, when its reading was missing, and when you return to a page after no Sensor Reading key, Sensor Dial or detail tile was visible anywhere for 2 seconds. It holds up to 36 points spaced by reads.
+4. **The sparkline restarted.** On **Recent samples** it starts again when **Read every** changes, after a status screen, when its reading was missing, and when you return to a page after no Sensor Reading key, Sensor Dial or detail tile was visible anywhere for 2 seconds. It holds up to 36 points spaced by reads. A 1, 5 or 15 minute **Time window** is not cleared by any of these: a missing reading, a status screen or a pause in reading longer than three **Read every** intervals (at least 5 seconds) breaks its line instead ([Time window](sensor-reading.html#time-window)).
 5. **The plugin is not answering.** See [The panel says the plugin is not responding](#the-panel-says-the-plugin-is-not-responding).
 
 ## A reading shows the wrong unit
@@ -186,11 +186,12 @@ See [Temperature unit](sensor-reading.html#temperature-unit) and [Data units](se
 
 Check these first:
 
-1. **The threshold unit.** **Warn at** and **Critical at** compare the current value in the reading's own unit: °F when **°F** is on. Byte and rate readings compare the source number in bytes or bytes per second, before **Data units** rescales the display. 100 Mbps is `12500000`; 8 GB is `8000000000`.
+1. **The threshold unit.** **Warn at** and **Critical at** compare the current value in the reading's own unit: °F when **°F** is on. Limits typed in this version keep the unit they were typed in and convert on a **°F** switch; limits saved by Mac Sensors 1.0.2.0 or earlier compare in the unit the face shows until you edit one. Byte and rate readings compare the source number in bytes or bytes per second, before **Data units** or a fixed unit under **Unit and decimals per reading** rescales the display. 100 Mbps is `12500000`; 8 GB is `8000000000`.
 2. **The direction.** By default the alert fires at or above the number. For readings where low is bad, such as a fan or available space, tick **Alert when the value drops to or below these numbers (for fans and free space)**.
-3. **A key with several readings.** Only reading 1 is checked, and it recolors the whole key.
-4. **A dial.** Warn, Critical and the bar ends apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan. Change a limit while the reading you want is on the dial.
-5. **What an alert changes.** A dial stays in its theme: only the range bar's fill, or an overview row's value, turns amber or red. A key checks the live value even while it shows **MIN**, **MAX** or **AVG**, so a maximum past a limit does not color the key. See [Alerts on a dial](sensor-dial.html#alerts-on-a-dial).
+3. **A key with several readings.** **Warn at** and **Critical at** are reading 1's. Another reading alerts only on the limits in its own row under them; an empty row never alerts. A row whose limits were set in another unit stays off until you edit it.
+4. **Timing.** Under **Alerts**, **Timing**, **Alert after** waits up to 30 seconds before a level shows, and the wait starts again when the reading drops back inside the limit. A key with **Snooze lasts** set, or a dial snoozed with **Snooze alerts**, shows no alert until the snooze ends; a thin band along the top marks it. See [Limits, timing and snooze](thresholds-alerts.html).
+5. **A dial.** Warn, Critical and the bar ends apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan. Change a limit while the reading you want is on the dial, or give that reading **Separate limits for** it. A dial in a [strip display](strip-display.html) does not alert; the strip's **Alert bands** do.
+6. **What an alert changes.** A dial stays in its theme: only the range bar's fill, or an overview row's value, turns amber or red. A key checks the live value even while it shows **MIN**, **MAX** or **AVG**, so a maximum past a limit does not color the key. See [Alerts on a dial](sensor-dial.html#alerts-on-a-dial).
 
 A blank field turns that level off, and a decimal comma such as `70,5` is accepted. No alert shows while a status screen or **Sensor missing** shows. See [Thresholds and alerts](thresholds.html) and [Warn at and Critical at](sensor-reading.html#warn-at-and-critical-at).
 
@@ -201,7 +202,7 @@ A blank field turns that level off, and a decimal comma such as `70,5` is accept
 - This deck type has no bundled detail profile. The key's **Press** section says *Sensor details are not available on this deck* with the model, and the log says `Detail entry refused: no bundled profile for device type` and a number.
 - No sensor data is available and **Details list** is **Every reading from this reading's sensor** or **Readings matching a filter**. Only **A custom list** opens without data.
 - The key has no reading selected, or, with **Every reading from this reading's sensor**, its reading is missing.
-- **Readings matching a filter** has an empty **Filter**.
+- **The filter pattern is empty**: **Readings matching a filter** has an empty **Filter**, or one made only of `|` and spaces, which counts as empty.
 - A detail view is already open or opening on that deck.
 
 **Nothing happens on the first press.** The Stream Deck app asks to install the deck's detail profile the first time. Until you accept, the deck stays where it is; the plugin drops that attempt after 30 seconds without a message. Press again after accepting.

@@ -35,7 +35,7 @@ The list's first words, **Screens for this Mac**, are a dropdown. **One reading 
 - **Cooling**: a meter for each fan's speed, or Group **Now** when there are more fans than dials. On Mac17,9, **Fan 1** and **Fan 2**. A fan's target, minimum and maximum speed and **Fan average** are not proposed.
 - **Every temperature**: Ambient of every °C reading.
 
-Build screens also knows a **CPU cores** screen and a **Core clocks** screen. They need per-thread usage and per-core clock readings, which a Mac does not report ([Data sources](data-sources.html#smc-readings)), so they are not proposed here.
+Build screens also has a **CPU cores** screen and a **Core clocks** screen. They need per-thread usage and per-core clock readings, which Mac Sensors does not offer ([Data sources](data-sources.html#smc-readings)), so on a Mac they are not proposed.
 
 Each row of the list is one line. A row too long for the panel is cut short, and hovering it shows the whole row.
 
@@ -48,7 +48,7 @@ An Equal split offers each pair only when this Mac's sensors fill both halves. O
 - **CPU and GPU**: each temperature in Area, with **Large values on the left**.
 - **CPU and cooling**: Lanes of the CPU's temperature, usage and power (Trend with one of them), and a meter for each fan's speed, or Group **Now** when there are more fans than the half has dials.
 
-The shared code also knows a **CPU and RAM usage** pair and a **Temperature and load** pair. They need a RAM usage percentage and a GPU load reading, which a Mac does not report, so they are not offered.
+Two more pairs, **CPU and RAM usage** and **Temperature and load**, need a RAM usage percentage and a GPU load reading. The Mac's own readings include neither (memory readings are in bytes, and GPU usage is not offered), so on Mac17,9 these pairs are not offered.
 
 With no pair, the split starts as before: this dial's reading on the left and an empty right half.
 
@@ -177,7 +177,7 @@ Moving between screens saves nothing. A screen you come back to within 16 minute
 
 A strip graph shows the last **1 minute**, **5 minutes** (the default) or **15 minutes**. In **Equal split** both halves share one window unless you untick **Same window**. Turning a dial changes the window for as long as the plugin runs; the window set in the panel is the saved one.
 
-A reading missed for a moment draws straight across, with no value added. **Brief gaps**, under **Scale and alerts**, sets this for the whole strip: **Connect** (the default), **Connect in color** for a second color, or **Leave gaps**. A gap longer than 2.5 times **Read every** (at least 5 seconds) stays open in every mode, as does a failed read, a reading going missing, a sleep, a pause in reading with no key, dial or detail tile on screen, or a unit change. Ambient and a meter's line always draw straight across, and Heat, Events and Group's **Rows** and **Now** have no line to connect.
+A reading missed for a moment draws straight across, with no value added. **Brief gaps**, under **Scale and alerts**, sets this for the whole strip: **Connect** (the default), **Connect in color** for a second color, or **Leave gaps**. A gap longer than 2.5 times **Read every** (at least 5 seconds) stays open in every mode, as does a failed read, a reading going missing, a sleep, a pause in reading longer than three **Read every** intervals (at least 5 seconds), or a unit change. Ambient and a meter's line always draw straight across, and Heat, Events and Group's **Rows** and **Now** have no line to connect.
 
 ## Controls in a strip
 

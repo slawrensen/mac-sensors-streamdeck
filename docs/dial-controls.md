@@ -48,10 +48,12 @@ With **Custom** selected, one select per gesture appears. **Touch zones** stays 
 | --- | --- | --- |
 | **Turn** | Cycle readings, Switch sensor or group, Cycle stat mode, Do nothing | Cycle readings |
 | **Pressed turn** | Cycle readings, Switch sensor or group, Cycle stat mode, Do nothing | Cycle readings |
-| **Short push** | Reset session stats, Pause/resume auto cycle, Pin/unpin this reading, Cycle stat mode, Back to current value, Do nothing | Reset session stats |
-| **Long push** | Reset session stats, Pause/resume auto cycle, Pin/unpin this reading, Cycle stat mode, Back to current value, Do nothing | Reset session stats |
-| **Touch tap** | Cycle stat mode, Back to current value, Pause/resume auto cycle, Pin/unpin this reading, Reset session stats, Do nothing | Cycle stat mode |
-| **Long touch** | Back to current value, Cycle stat mode, Pause/resume auto cycle, Pin/unpin this reading, Reset session stats, Do nothing | Back to current value |
+| **Short push** | Reset session stats, Pause/resume auto cycle, Pin/unpin this reading, Cycle stat mode, Back to current value, Snooze alerts, Do nothing | Reset session stats |
+| **Long push** | Reset session stats, Pause/resume auto cycle, Pin/unpin this reading, Cycle stat mode, Back to current value, Snooze alerts, Do nothing | Reset session stats |
+| **Touch tap** | Cycle stat mode, Back to current value, Pause/resume auto cycle, Pin/unpin this reading, Reset session stats, Snooze alerts, Do nothing | Cycle stat mode |
+| **Long touch** | Back to current value, Cycle stat mode, Pause/resume auto cycle, Pin/unpin this reading, Reset session stats, Snooze alerts, Do nothing | Back to current value |
+
+**Snooze alerts** silences the dial's alerts for its **Snooze lasts** time ([Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze)). The 1.0.1.0 capture above predates it. While a dial is in a [strip display](strip-display.html#controls-in-a-strip), its gestures steer the strip instead.
 
 On Custom, pushes are classified on release, like Elite. Switching from Elite to Custom copies Elite's map into every gesture you have not set yourself, so "Elite with one gesture changed" is a single change. A dial that goes straight from Legacy to Custom keeps the Legacy commands for every gesture you leave unset. On Custom the gesture list under **Gestures** shows only the gestures another setting changes, because the selects already name the rest.
 
@@ -109,15 +111,17 @@ A reading is **warning** once it crosses **Warn at** and **critical** once it cr
 
 **Warn at**, **Critical at** and the manual bar range apply only to readings measured in the unit they were configured against. Type a warn value of 80 while a °C reading is on the dial, and it never fires on a fan at 3000 RPM you rotate to. Edit a threshold or a bar end and the plugin anchors them to the unit of the reading on the dial at that moment. A threshold saved without a unit anchor applies to every reading until the next edit anchors it.
 
+**Separate limits for** *the reading on the dial* gives one reading its own limits, saved with their own unit, so the dial's unit scope never applies to them. See [Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze).
+
 Alert-aware cycling is opt-in, with **Auto cycle jumps to a critical reading in the rotation and holds there while it stays critical** under **Alerts**. Ticked, the auto cycle never rotates away from a reading that is currently critical, and its next step goes to a critical member of your set instead of the next one in order. A manual turn still moves away. Unticked (the default), alerts do not steer the cycle; it keeps stepping in order, straight through critical readings. See [Thresholds and alerts](thresholds.html).
 
 ## The Sensor Control key action
 
-**Sensor Control** is a key action that steers Sensor Dials from another key: a plain key, a pedal, a G-key or a Multi Action step, on this or another Stream Deck. The command carries its own target, so the key's own device does not matter. Pedals and G-keys have not been checked on hardware.
+**Sensor Control** is a key action that steers Sensor Dials and [strip displays](strip-display.html) from another key: a plain key, a pedal, a G-key or a Multi Action step, on this or another Stream Deck. The command carries its own target, so the key's own device does not matter. Pedals and G-keys have not been checked on hardware.
 
 ![The Sensor Control settings panel at its defaults: the header reads Next reading, Sends to every dial; When pressed is on Next reading, Target is empty and shows Every dial, and Advanced is folded](assets/img/settings-control.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window. The current panel names the **Target** field **Link ID**, and its list adds the snooze and **Strip** commands.*
 
 Pick a command under **When pressed**:
 
@@ -129,16 +133,21 @@ Pick a command under **When pressed**:
 | **Show current value**, **Show session min**, **Show session max**, **Show session average** | Show that value directly |
 | **Pause auto cycle** / **Resume auto cycle** / **Pause/resume auto cycle** | Pause, resume, or toggle |
 | **Pin reading** / **Unpin reading** / **Pin/unpin reading** | Pin, unpin, or toggle |
-| **Reset session stats** | Clear session statistics, as far as **A reset clears** reaches |
+| **Reset session stats** | Clear session statistics, as far as **A stats reset clears** reaches |
+| **Snooze alerts** / **End alert snooze** | Silence every alert the dial shows, for the dial's own **Snooze lasts**, or end a snooze at once ([Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze)) |
+| **Strip: back to live** / **Strip: inspect (pause the view)** / **Strip: inspect or back to live** | Leave or start inspecting a [strip display](strip-display.html#controls-in-a-strip) |
+| **Strip: longer time window** / **Strip: shorter time window** | Change the strip's time window |
+| **Strip: highlight next reading** / **Strip: highlight previous reading** | Highlight another reading on the strip's graph |
+| **Strip: next screen** / **Strip: previous screen** / **Strip: first screen** | Show another of a Whole strip's [screens](strip-display.html#screens); next and previous wrap |
 
-The panel's header restates the choice in words, for example **Reset session stats, current reading** over *Sends to dials with Link ID "cpu"*. The reset command reveals **A reset clears**: **The dial's current reading** (default), **The dial's rotation set**, or **Every dial, everywhere (use with care)**. The last one ignores the **Target** and clears session stats on all dials on all Stream Decks, including hidden ones; the header then says it sends to every dial on every Stream Deck.
+The panel's header restates the choice in words, for example **Reset session stats, current reading** over *Sends to dials with Link ID "cpu"*. The reset command reveals **A stats reset clears**: **The dial's current reading** (default), **The dial's rotation set**, or **Every dial, everywhere (use with care)**. The last one ignores the **Link ID** and clears session stats on all dials on all Stream Decks, including hidden ones; the header then says it sends to every dial on every Stream Deck. With a snooze command, the help under **Link ID** adds *Each uses its own snooze length.*
 
-Targeting is explicit. Give a dial a **Link ID** (in its **Controls** section) and put the same name in the Sensor Control key's **Target** field; the key then drives only dials with that ID, wherever they are. Spaces at either end are ignored, and the rest must match exactly. An empty **Target** drives every dial.
+Targeting is explicit. Give a dial a **Link ID** (in its **Controls** section) and put the same name in the Sensor Control key's **Link ID** field; the key then drives only dials with that ID, wherever they are. Spaces at either end are ignored, and the rest must match exactly. An empty **Link ID** drives every dial. A **Strip** command reaches a strip by the strip's own **Strip Link ID**, which starts as the Link ID of the dial that made the strip, and the tick means it reached at least one strip. The panel's line under the header says so: *The key shows a tick when the command reached at least one dial (a strip, for the Strip commands) and an alert when none matched.*
 
 - The command fires when you release the key, once per press, under the settings the press started with. Changing the key's settings while it is held cancels that press.
 - For a moment after the release, the key shows its icon with a small tick when the command reached at least one matching dial (a pinned dial still counts as reached), and the Stream Deck alert triangle when none matched. A command this version does not know also shows the alert triangle.
 - The four selection commands (next and previous reading, next and previous sensor or group) need the target dial on screen on a connected deck. They work with **Ignore turns** on, but not on a pinned dial or one whose saved reading is missing.
-- The stat, pause, pin and reset commands also reach a dial parked off screen inside the same 30-minute window that keeps its pause and pin. The tick means the command matched a dial, not that anything changed on screen.
+- The stat, pause, pin, reset and snooze commands also reach a dial parked off screen inside the same 30-minute window that keeps its pause and pin. The tick means the command matched a dial, not that anything changed on screen.
 - Pause and pin have one-way commands, so repeating **Pause auto cycle** in a Multi Action does not toggle the state back.
 
 The panel's **Advanced** section holds **Copy support report**. A Sensor Control key changes only the plugin's display and local session state; it does not control hardware or fans.
@@ -168,5 +177,6 @@ These rules decide how a dial reads what is stored in its settings, whoever wrot
 ## Where to go next
 
 - [Sensor Dial](sensor-dial.html): the dial's views, reading colors, session statistics and every setting.
-- [Thresholds and alerts](thresholds.html) for warn and critical levels.
+- [Thresholds and alerts](thresholds.html) for warn and critical levels, and [Limits, timing and snooze](thresholds-alerts.html) for separate limits and snooze.
+- [Strip display](strip-display.html) for the **Strip** commands' target.
 - [Hardware compatibility](hardware.html) for what has been checked on which decks.

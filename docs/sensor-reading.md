@@ -133,6 +133,34 @@ How the key's text draws, first in **Display**:
 
 Text color changes numbers, labels and units. Sparklines, bars, rings and their tracks keep the theme or type accent. The stat badge takes the accent with Theme text, a dimmed accent with Dimmed, and your color with Custom color. Warning and critical colors replace every text choice while a key alerts. Details: [Text: Theme, Dimmed or Custom](themes.html#text-theme-dimmed-or-custom).
 
+### Background
+
+A Sensor Reading key fills its whole face with the theme's background, which hides a page picture set in the Stream Deck app behind the keys of a page. **Background**, in **Display** under **Text color**, chooses what the key draws instead. The see-through looks are the dial's ([Background](sensor-dial.html#background)), and three more draw a picture of the plugin's own:
+
+| Background | What the key draws | Text over the picture |
+| --- | --- | --- |
+| **Theme** | The theme's background, as in earlier versions. | The picture does not show. |
+| **Glass** | The theme's background as a panel at 80% opacity. | Built-in text keeps 4.5:1 contrast over any picture, by calculation. |
+| **Tint** | The theme's background at 50% opacity, with a 1 px outline on every word and mark. | Built-in text keeps 4.5:1 contrast against its outline, by calculation. |
+| **Outline** | No background. Every word, graph and mark gets a 1 px outline: black on the dark themes, the theme's background on **Paper**. | Built-in text keeps 4.5:1 contrast against its outline, by calculation. |
+| **Clear** | No background and no outline; labels, units and badges take the value color, and a four-reading key keeps its cell colors. | No contrast floor: it depends on the picture. |
+| **Stars**, **Dusk**, **Nebula** | A picture the plugin draws across the whole deck, in place of the page picture ([Deck backgrounds](themes.html#deck-backgrounds-stars-dusk-and-nebula)). | Built-in text keeps 4.5:1 contrast against the brightest color the picture can draw, by calculation. |
+
+**Default** is where new keys start. It names the look it follows, for example **Theme (shared)**, and follows **Advanced → Shared defaults → Background**, which is Theme until you change it. A look picked here stays on this key whatever the shared one is ([Shared and per-key themes](themes.html#shared-and-per-key-themes)). On a see-through look the help under the select says *Shows the page picture; an alert still fills the key.*
+
+Background works on every layout (one, two, three and four readings, with or without a sparkline, bar or ring) and on the Back tile. The detail view's tiles follow the look of the key that opened it, as they follow its theme. Without the theme's background, the key draws a few things differently:
+
+- A warning or critical alert still fills the whole key with the alert color: on a key the filled face is the alert, so it never turns see-through.
+- Status screens such as **Reading sensors** and **Sensor missing** keep their black face.
+- A stat badge sits in a gap the divider, cross or ring leaves open, and on the Back tile the divider starts after the return arrow and a sparkline or bar starts to its right.
+- On the three-reading layout, a label that would run into its value is cut to its measured width, so a label with emoji or symbols that Tahoma Bold does not have is shortened a little sooner.
+- **Words in the accent color** appears beside its label under Background on Glass, Tint and Outline. **Default** follows the shared **Words in the accent color**, off until you change it, so it reads **Off (shared)**; **On** or **Off** keeps that choice on this key. On, labels draw in the accent color, like the stat badges, and units move halfway to it. Values, quad cell colors, alert colors and a **Custom color** for text do not change.
+- On **Stars**, **Dusk** and **Nebula**, **Stars** (All, Few or Off) and **Sky color** (Theme, Deep, Warmer, Cooler or Mono) appear under Background, each starting on the shared choice, for example **All (shared)**. On **Paper** the picture does not draw, and the help says *Paper draws no sky; a dark theme shows it.*
+- A **Custom color** for text and chosen quad cell colors stay exactly as chosen and can fall below the floor over a bright picture.
+- The settings panel header cannot show your picture, so it previews a see-through key over a checkerboard.
+
+Glass, Tint, Outline, Clear, Stars, Dusk and Nebula on a key are checked in renderer tests only. I have not yet run a see-through key or a deck picture on a physical deck with Mac Sensors ([Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds)).
+
 ### Value shown (stat mode)
 
 What the number on the key shows:
@@ -179,8 +207,8 @@ Each row shows its own reading's statistics. For a minimum and maximum pair, set
 
 **Rules for every multi-reading layout:**
 
-- **Warn at** and **Critical at** watch the first reading only and recolor the whole key. Put the reading you need alerts on first, or give it its own key.
-- **Decimals** and **°F** apply to every reading. The type accent follows the first reading.
+- **Warn at** and **Critical at** are the first reading's limits, and an alert recolors the whole key. Every other reading gets [limits of its own](thresholds-alerts.html#limits-for-each-reading-on-a-key) in a row under them; a key whose rows are empty alerts from its first reading alone.
+- **Decimals** and **°F** apply to every reading, except that a reading set under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps its own unit and decimals. The type accent follows the first reading.
 - **Graph under the value** is for one reading only. It stays saved while hidden.
 - A reading this Mac does not report shows a dash while the others continue. In two and three rows its row keeps its custom label, or reads *Sensor missing*. If every picked reading is missing, the key shows **Sensor missing** / pick again.
 - Changing layouts keeps readings, labels and colors. Reading 2 serves all three multi-reading layouts, and Reading 3 serves both three rows and the quad grid. Switching to One reading draws the single face again.
@@ -204,7 +232,7 @@ Choose **Readings on this key → Four readings, quad grid**. The first reading 
 
 **Show a small label in each cell (values then use the text color)** puts a short label in the cell color above each value, and values take the key's **Text color**. With **Custom color**, the labels take the custom color's secondary shade instead of the cell color. Unticked *(default)*, values take the cell colors.
 
-With small labels on, cell labels come from **Label on the key** and **Label 2**, **Label 3** and **Label 4**, or else from the first word of the reading's name. They are upper-cased and cut at four characters, and the label fields say *4 chars max* in this layout. Super core 1 becomes SUPE and every Perf core reading becomes PERF, so give such a cell a label such as P1. Values compact to four characters at most: decimals drop first, then large numbers shorten, such as 48700 to 49k.
+With small labels on, cell labels come from **Label on the key** and **Label 2**, **Label 3** and **Label 4**, or else from the first word of the reading's name. They are upper-cased and cut at four characters, and the label fields say *4 chars max* in this layout. Super core 1 becomes SUPE and every Perf core reading becomes PERF, so give such a cell a label such as P1. Values compact to four characters at most: decimals drop first, then large numbers shorten, such as 48700 to 49k. A reading set under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps its exact text instead: those cells draw at one shared size, smaller than the other cells when the text needs it, down to 18 px. A cell whose text needs less than 18 px drops its decimals and draws the whole number at its own size, down to 16 px, leaving the other cells at theirs; a number too wide even then shortens to four characters over its unit.
 
 A press cycles every cell through the same statistic, with one badge at the center. The [multi-reading rules](#layout-two-readings-on-one-key) apply.
 
@@ -215,11 +243,37 @@ The automatic cell colors are lifted for contrast against the background when ne
 - **Auto** *(default)*: precision follows the size of the number. Below 10 shows two decimals, from 10 one, from 100 none, and from 10,000 a k, M, G or T suffix (48700 reads 48.7k).
 - **0**, **1**, **2** or **3**: that many decimal places.
 
-Byte quantities and transfer rates rescale through their own units instead; see [Data units](#data-units). Auto shows zero as 0.00, so a stopped fan reads 0.00 RPM. Choose **0** for fan keys.
+Byte quantities and transfer rates rescale through their own units instead; see [Data units](#data-units). Auto shows zero as 0.00, so a stopped fan reads 0.00 RPM. Choose **0** for fan keys, or give a fan reading its own decimals under [Unit and decimals per reading](#unit-and-decimals-per-reading).
+
+### Unit and decimals per reading
+
+**Unit and decimals per reading** is a folded group under **Decimals** in **Display**, with one row for each reading the key shows: each slot of the chosen layout. A slot that repeats an earlier slot's reading says so and has no choices of its own. A row names its slot and its reading; when two readings share a name, each also carries a short tag that tells them apart. Each row has two choices:
+
+- **Unit**: **Auto** *(default)* picks the unit from the size of the value, as before. A unit picked here stays at any value and never switches to another one; the group's help says *A unit picked here stays at any value.* A byte reading (RAM total, free, active, inactive, wired and compr., Swap used, Disk total and Disk available) offers **B**, then **KB**, **MB**, **GB** and **TB** (*Steps of 1000*) and **KiB**, **MiB**, **GiB** and **TiB** (*Steps of 1024*). Transfer rates, temperatures, percentages and every other unit stay on **Auto**, and the choice is disabled for them.
+- **Decimals**: **Same as key** *(default)* uses the key's **Decimals** and names it, for example **Same as key (Auto)**. **Auto** or **0** to **3** set the reading's own, for any reading.
+
+MIN, MAX and AVG use the reading's unit and decimals too. A [calculated reading](data-sources.html#calculated-readings) has no MIN, MAX or AVG and shows **N/A** for them.
+
+Two byte readings from the live read on the measured M5 Pro in the [Data units](#data-units) table, through the plugin's formatter:
+
+| Reading | Source value | Auto (Decimal Data units) | GB, 2 decimals | GiB, 2 decimals |
+| --- | --- | --- | --- | --- |
+| RAM total | 68719476736 B | 68.7 GB | 68.72 GB | 64.00 GiB |
+| Disk available | 292596883456 B | 293 GB | 292.60 GB | 272.50 GiB |
+
+Every Mac byte reading counts plain bytes, so **KB** to **TB** divide that count by 1000 per step, the way Decimal [Data units](#data-units) does, and **KiB** to **TiB** by 1024 per step, the way Binary does. Rounding works as everywhere else on the face.
+
+On a two-reading key where both readings have their own format, both values draw at one size, the smaller of the two, so two memory readings in GB compare at a glance, and when one value needs a smaller size both take it; a reading that follows the key's **Decimals**, or that drops its decimals to fit, keeps its own size.
+
+When a number is too long for its place in the layout at the chosen unit (a fixed **B** on a reading of many GB, for example), the face drops its decimals, and if the number is still too long, shortens it, keeping the unit and never cutting digits. The row in the settings panel then says what the key shows and which unit fits, in the form *Shows … on this key. TB fits with 2 decimals.* On the three-row layout, more decimals leave less room for the row labels; short labels (**Label on the key**, **Label 2**, **Label 3**) keep the rows apart.
+
+The format follows the reading, not the slot: moving a reading to another slot keeps its format, and picking another reading for a slot does not carry the old one's over. Detail pages and the Back tile show the formats of the readings the key itself shows; other readings there use the key's **Decimals**.
+
+The format changes only what the face shows. **Warn at**, **Critical at**, the Bar and Ring ranges and the graph keep using the reading's own number and unit, so changing a unit never re-arms or silences an alert; type byte limits in bytes even when the key shows another unit ([Limits, timing and snooze](thresholds-alerts.html#units-the-limits-are-typed-in)). A [strip display](strip-display.html#unit-and-decimals-per-reading) keeps its own unit and decimals per reading, set from a dial of the strip. Mac Sensors 1.0.2.0 and earlier ignore these choices and show Auto with the key's **Decimals**.
 
 ### Temperature unit
 
-The **°F** box under **Temperature** converts °C readings to Fahrenheit for display. Every Mac temperature arrives in °C; other units are unchanged. Thresholds compare against the displayed unit, so a key switched to °F needs its thresholds in °F (80 °C is 176 °F).
+The **°F** box under **Temperature** converts °C readings to Fahrenheit for display. Every Mac temperature arrives in °C; other units are unchanged. **Warn at** and **Critical at** keep the unit they were typed in, so a key switched to °F converts limits typed in this version: `80` typed in °C fires at 176 °F. Limits saved by Mac Sensors 1.0.2.0 or earlier compare in the unit the face shows until you edit one of them ([Units the limits are typed in](thresholds-alerts.html#units-the-limits-are-typed-in)).
 
 ### Graph under the value: sparkline, bar, ring
 
@@ -238,7 +292,7 @@ Bar and Ring find their range automatically, and there are no bounds to type:
 
 Zones draw as muted shades: the alert color blended 45 percent toward the key background. They mark positions; the fill on top shows the live value in the accent color. While the key alerts, the whole key takes the alert palette, and the fill and zones follow it.
 
-Sparkline notes:
+Sparkline notes, for the default **Recent samples** [Time window](#time-window):
 
 - It holds the last **36 samples**, one for each new measurement of the reading. At **Read every** 1 second that covers about the last 36 seconds.
 - The line scales to its own lowest and highest sample, so its shape shows how the reading changed recently. Identical samples draw a level line across the middle. Two samples are needed before a line draws.
@@ -247,13 +301,41 @@ Sparkline notes:
 - A missing or failed reading, a change in the reading's type or unit, a status screen, a **Read every** change and a plugin restart clear the history.
 - Switching between °C and °F keeps the line unchanged.
 
+### Time window
+
+With **Graph under the value** on **Sparkline (recent history)**, a **Time window** select appears under it:
+
+- **Recent samples** *(default)*: the last 36 readings, spaced evenly, as described above.
+- **1 minute**, **5 minutes** or **15 minutes**: the strip under the value becomes a time axis over that span, with now at the right edge.
+
+| Time window | The strip spans | Readings are kept in steps of | One pixel column of the key's strip covers |
+| --- | --- | --- | --- |
+| **1 minute** | the last 60 seconds | 1 second | about half a second |
+| **5 minutes** | the last 5 minutes | 2 seconds | about 2.3 seconds |
+| **15 minutes** | the last 15 minutes | 6 seconds | about 7 seconds |
+
+Each step keeps the first, lowest, highest and last reading in it, and the strip draws every pixel column from its lowest to its highest reading, so a spike that lasted one reading still reaches its full height in a 15-minute window. The strip scales to the lowest and highest readings in the window, and a °C and °F switch keeps its shape.
+
+The window moves only when a new reading arrives. The line ends at the last reading, with no line drawn from there to now, and the dot at its end marks the newest reading until the line breaks. The window starts empty when you choose it and fills from the right. A short history stays on the right and is never stretched across the strip: 20 seconds of readings fill the right fifteenth of a 5-minute window.
+
+The line breaks wherever no new reading came in, and each run of the line ends at its last reading. A gap is drawn as a gap, never as zero:
+
+- **A missing reading**: a read in which this Mac did not report the reading, withheld it, or failed to read its source ([Freshness and local history](data-sources.html#freshness-and-local-history)). While keys show a status screen, every line stops.
+- **Sleep**: the Mac sleeping, or no Sensor Reading key, Sensor Dial or detail tile visible for longer than three **Read every** intervals (at least 5 seconds), because reading stops then.
+- **Unit changes**: when the reading starts arriving in another unit or as another reading type, the readings in the old unit are left out of the window rather than converted, and the line starts again from the right. The key's own **°F** box only changes the display and keeps the line.
+- **A skipped read**, unless the next reading arrives within 2.5 times **Read every** (at least 5 seconds). Then the line goes straight across it, and no value is added.
+
+Unlike **Recent samples**, a time window is not cleared when reading stops 2 seconds after the last key, dial or detail tile leaves the deck, or when **Read every** changes: the line breaks there instead. That history lives in the plugin's memory: it is collected while the plugin reads sensors, kept for 16 minutes after the last key or dial showing it leaves the screen, and cleared when the plugin restarts. All windows together are capped at 2 MiB of memory; if a new window would pass that, the key draws Recent samples until room frees up, and the plugin log says so once.
+
 ### Warn at and Critical at
 
 In **Alerts**. When the live value reaches **Warn at**, the whole key turns amber with dark text; at **Critical at**, red with white text. The two alert palettes are the same on every theme. Leave a field blank to turn it off; an empty field shows *Off*.
 
-Thresholds use the displayed temperature unit. Byte and rate thresholds use the reading's own unit, bytes or bytes per second, before [Data units](#data-units) rescales it. A comma works as a decimal point (`70,5` is 70.5). Text that is not a number is kept as typed, ignored, and flagged under the field: *Not a number. Alerts ignore this field until it is one.*
+Type temperature thresholds in the unit the key shows; the panel saves that unit with them, so a later **°F** switch converts them. Byte and rate thresholds use the reading's own unit, bytes or bytes per second, before [Data units](#data-units) or a fixed unit under [Unit and decimals per reading](#unit-and-decimals-per-reading) rescales it. A comma works as a decimal point (`70,5` is 70.5). Text that is not a number is kept as typed, ignored, and flagged under the field: *Not a number. Alerts ignore this field until it is one.*
 
-The folded Alerts title reads back the comparison in force, for example *Warn ≥ 80 °C · critical ≥ 90 °C*. It ends in *first reading* on a multi-reading key, and in *warning now* or *critical now* while the key alerts.
+The folded Alerts title reads back the comparison in force, for example *Warn ≥ 80 °C · critical ≥ 90 °C*. On a multi-reading key it adds *first reading*, and *own limits on 2 readings* (for example) when other readings have rows of their own; it ends in *warning now* or *critical now* while the key alerts.
+
+On a multi-reading key every other reading gets a row with limits of its own under the fields, and a folded **Timing** group holds **Alert after**, **Clear by** and **Snooze lasts** (for a press while alerting). See [Limits for each reading on a key](thresholds-alerts.html#limits-for-each-reading-on-a-key) and [Timing on a key](thresholds-alerts.html#timing-on-a-key).
 
 See [Thresholds and alerts](thresholds.html) for the full behavior and worked examples with Mac readings.
 
@@ -278,6 +360,8 @@ On a two-reading key with **Row 2 shows** at its default, a press cycles both ro
 - **Cycles current, min, max, avg** *(default)*: the cycle above.
 - **Opens sensor details**: on key down, the deck switches to a bundled detail view listing every reading in this reading's group, a custom list, or the readings matching a filter.
 - **Tap cycles; hold opens details**: a press released within half a second cycles the statistic; holding for half a second opens details once.
+
+If the key snoozes alerts (**Snooze lasts** under **Alerts**, **Timing**), a press while the key shows an alert snoozes instead of doing its usual action; on **Tap cycles; hold opens details**, the hold still opens details. See [Timing on a key](thresholds-alerts.html#timing-on-a-key).
 
 The first time details open on each kind of deck, Stream Deck asks to install the bundled detail view, and again after an update that changes it. On a deck with no fitting detail view, the panel says *Sensor details are not available on this deck* and a press shows the Stream Deck alert triangle instead. [Sensor details](sensor-details.html) covers what the view shows, its settings and which decks it supports.
 
@@ -307,12 +391,13 @@ Key status screens draw on black in every theme. [Status screens](status-screens
 
 ## Advanced (shared by keys and dials)
 
-**Advanced** holds four groups. **Shared defaults** and **Connection** are marked **All keys and dials**: they change every Mac Sensors key and dial on every Stream Deck. The folded title summarizes them, for example *Mac sensors · read every 1 s · decimal data units*.
+**Advanced** holds five groups. **Shared defaults**, **Connection** and **Calculated readings** are marked **All keys and dials**: they change every Mac Sensors key and dial on every Stream Deck. The folded title summarizes them, for example *Mac sensors · read every 1 s · decimal data units*.
 
-- **Shared defaults**: **Theme**, **Text color** (with **Shared custom text color** and **Dim labels, units and stats**), Text font, **Accent colors** and **Data units**. They apply to every key and dial left on Default; a key or dial with its own choice keeps it. See [Themes and colors](themes.html).
-- **Connection**: **Read every** sets how often the plugin reads the sensors on this Mac: 250 ms, 500 ms, 1 second *(default)*, 2 seconds or 5 seconds. Every reading key and dial updates from that one shared read. Changing it clears sparkline history, and shorter intervals use more processor time. [Data sources](data-sources.html) explains reads and timing. **Sensor setup** folds out three first-setup steps.
-- **Support**: **Copy support report** copies a redacted diagnostics report to the clipboard. Nothing is uploaded. See [Troubleshooting](troubleshooting.html).
-- **Configuration documents**: copy or replace this key's settings and the shared settings.
+- **Shared defaults:** **Theme**, **Text color** (with **Shared custom text color** and **Dim labels, units and stats**), **Background**, **Words in the accent color** (shown on Glass, Tint and Outline), **Stars** and **Sky color** (shown on Stars, Dusk and Nebula, and while this key or dial draws one of them), the Text font line, **Accent colors** and **Data units**. They apply to every key, dial and [strip display](strip-display.html) left on Default; one with its own choice keeps it. When keys, dials or strips on screen keep a Background or Words of their own, a line under these counts them, with **Use it everywhere** to set them back to Default ([Shared and per-key themes](themes.html#shared-and-per-key-themes)). See [Themes and colors](themes.html).
+- **Connection:** **Read every** sets how often the plugin reads the sensors on this Mac: 250 ms, 500 ms, 1 second *(default)*, 2 seconds or 5 seconds. Every reading key and dial updates from that one shared read. Changing it clears sparkline history, and shorter intervals use more processor time. [Data sources](data-sources.html) explains reads and timing. **Sensor setup** folds out three first-setup steps.
+- **Calculated readings:** **New calculated reading** adds a sum, average, lowest, highest, difference or ratio of readings, listed under **Calculated (plugin)** in every reading picker. See [Calculated readings](data-sources.html#calculated-readings).
+- **Support:** **Copy support report** copies a redacted diagnostics report to the clipboard. Nothing is uploaded. See [Troubleshooting](troubleshooting.html).
+- **Configuration documents:** copy or replace this key's settings and the shared settings.
 
 ### Configuration documents
 
@@ -320,7 +405,7 @@ Two JSON wells: **This key's settings**, the exact settings this key runs on, an
 
 **Replace shared settings** changes every Mac Sensors key and dial, so its first press only arms it: the button reads *Press again to replace for all keys and dials*, and a second press replaces. A double click only arms it, and leaving the button or editing the document disarms it.
 
-In the key's document each reading identity carries the reading's name after it, so the file stays readable; an identity with no name is a reading this Mac does not report now. Replacing strips the names, and settings always store the bare identity. The wells exist on the Sensor Reading and Sensor Dial panels only.
+In the key's document each reading identity carries the reading's name after it, so the file stays readable; an identity with no name is a reading this Mac does not report now. Replacing strips the names, and settings always store the bare identity. The wells exist on the Sensor Reading and Sensor Dial panels only; the Sensor Control key holds just a command, a Link ID and a reset scope, so it has no wells; re-enter those by hand.
 
 ### Data units
 
@@ -337,11 +422,12 @@ Every Mac rate is a byte rate, including Storage read and Storage write, so unde
 | RAM total | 68719476736 B | 68.7 GB | 64.0 GiB |
 | Network out | 2909517.6 B/s | 23.3 Mbps | 2.77 MiB/s |
 
-This is display only. **Warn at**, **Critical at** and a dial's bar range compare against the source value in bytes or bytes per second, so switching Decimal and Binary never changes an alert.
+This is display only. **Warn at**, **Critical at** and a dial's bar range compare against the source value in bytes or bytes per second, so switching Decimal and Binary never changes an alert. Data units sets the Auto unit only: a reading with its own unit under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps that unit.
 
 ## Where to go next
 
 - [Thresholds and alerts](thresholds.html): units, direction and worked examples for **Warn at** and **Critical at**.
+- [Limits, timing and snooze](thresholds-alerts.html): limits for each reading, **Alert after**, **Clear by** and **Snooze lasts**.
 - [Themes and colors](themes.html): the seven presets, text modes and type accents.
 - [Sensor details](sensor-details.html): the page a press can open.
 - [Sensor Dial](sensor-dial.html): the same readings on a Stream Deck + dial.
