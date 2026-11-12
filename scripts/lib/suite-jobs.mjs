@@ -7,6 +7,7 @@ export const SUITE_JOBS = [
 	{ mode: 'key-alerts', args: ['scripts/e2e-key-alerts.mjs'] },
 	{ mode: 'trend-window', args: ['--import', 'tsx', 'scripts/e2e-trend-window.mjs'] },
 	{ mode: 'strip', args: ['scripts/e2e-strip.mjs'] },
+	{ mode: 'calculated', args: ['--import', 'tsx', 'scripts/e2e-calculated.mjs'] },
 	{ mode: 'pi', args: ['scripts/e2e-pi-persistence.mjs'] },
 	{ mode: 'pi-panels', args: ['--import', 'tsx', 'scripts/e2e-pi-panels.mjs'] },
 	{ mode: 'pi-keys', args: ['--import', 'tsx', 'scripts/e2e-pi-keys.mjs'] },
