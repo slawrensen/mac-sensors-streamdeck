@@ -158,7 +158,9 @@ try {
 		["key-custom-dim", "custom color", `(() => { const c = document.getElementById("text-color"); c.value = "#123456"; c.dispatchEvent(new Event("change")); })()`, ["textColor"]],
 		["key-configured", "layout", `(() => { const s = document.getElementById("f-layout"); s.value = "quad"; s.dispatchEvent(new Event("change")); })()`, ["keyLayout"]],
 		["key-configured", "graph", `(() => { const s = document.getElementById("display-mode"); s.value = "ring"; s.dispatchEvent(new Event("change")); })()`, ["displayMode"]],
-		["key-configured", "warn", `(() => { const i = document.getElementById("f-warn"); i.focus(); i.value = "75,5"; i.dispatchEvent(new Event("input")); i.dispatchEvent(new Event("change")); i.blur(); })()`, ["warnValue"]],
+		// 1.8: reading 1's number carries the unit it was typed in (alertDisplayUnit)
+		// in the same write, so a later °C/°F switch converts it.
+		["key-configured", "warn", `(() => { const i = document.getElementById("f-warn"); i.focus(); i.value = "75,5"; i.dispatchEvent(new Event("input")); i.dispatchEvent(new Event("change")); i.blur(); })()`, ["alertDisplayUnit", "alertDisplayUnitFor", "warnValue"]],
 		["key-configured", "press", `(() => { const s = document.getElementById("f-press"); s.value = "open-details"; s.dispatchEvent(new Event("change")); })()`, ["pressBehavior"]],
 		["key-dense", "one cell color", `(() => { const c = document.getElementById("quad-color-3"); c.value = "#010203"; c.dispatchEvent(new Event("change")); })()`, ["quadColors"]],
 		["dial-configured", "view", `(() => { const s = document.getElementById("f-view"); s.value = "overview"; s.dispatchEvent(new Event("change")); })()`, ["dialView"]],
@@ -2216,7 +2218,9 @@ try {
 			["dial-configured", "#pickerr-search", "the dial's rotation search"]
 		]) {
 			await open(fixture);
-			await b.evaluate("window.scrollTo(0, 0)");
+			// From the top, and just far enough down to have the field whole
+			// on screen (1.8: the dial's Strip section sits above Reading).
+			await b.evaluate(`(() => { window.scrollTo(0, 0); document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "nearest" }); })()`);
 			await doubleAt(selector);
 			const after = await b.evaluate(`({ y: scrollY, focus: document.activeElement?.id ?? null })`);
 			check(`re-review: a double click on ${what} at 373 x 410 opens it and picks or ticks nothing`, sim.writes.length === 0 && after.focus === selector.slice(1), JSON.stringify({ after, ...writes() }));

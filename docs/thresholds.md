@@ -11,6 +11,8 @@ Open **Alerts** in the key or dial settings. Thresholds use the current value, e
 
 Both fields are optional and independent. A key with neither set shows its themed value.
 
+Each other reading on a multi-reading key can have limits of its own, a dial can give the reading on it separate limits, and an alert can wait, hold or be snoozed: see [Limits, timing and snooze](thresholds-alerts.html).
+
 Alerts change only what the plugin shows: colors, and with **Auto cycle jumps to a critical reading** ticked, which reading a dial shows. They never write to the Mac. The SMC transport accepts read and key-information requests only, so an alert cannot change a fan speed or a power limit.
 
 ![Four key faces labeled CPU super 1 and CPU usage: Super core 1 at 62.4 °C on the normal theme with a sparkline, the same reading on an amber warning face with a bar, the same reading on a red critical face with a bar, and a CPU usage bar with amber and red zones](assets/img/alerts.png)
@@ -33,9 +35,11 @@ Thresholds also mark the range on any face that draws one. A key whose **Graph u
 
 ### Thresholds are in the displayed unit
 
-The value compared is the live reading in the unit the key shows, after the °C to °F conversion. Tick **°F** and a **Warn at** of `80` fires at 80 °F, which is about 26.7 °C; every temperature in a live read on the measured M5 Pro was above that. Enter Fahrenheit numbers instead: 176 for 80 °C. Leave °F off and the same reading compares in °C.
+The value compared is the live reading in the unit the key shows, after the °C to °F conversion. The panel saves that unit with the numbers when you type them, so a later **°F** switch converts them: a **Warn at** of `80` typed while the key shows °C fires at 176 °F once you tick **°F**. Leave °F off and the same reading compares in °C.
 
-One exception: **Data units** rescales bytes and transfer rates for display only. Thresholds compare against the number in the reading's own unit, bytes or bytes per second. A Disk available reading of 292596883456 B shows 293 GB under Decimal and compares as 292596883456. Switching Decimal and Binary never changes an alert. See [Data units](sensor-reading.html#data-units).
+Numbers saved by Mac Sensors 1.0.2.0 or earlier carry no unit and compare in the unit the face shows. Tick **°F** on such a key and a **Warn at** of `80` fires at 80 °F, which is about 26.7 °C; every temperature in a live read on the measured M5 Pro was above that. Edit one of the numbers to save the unit, or enter Fahrenheit numbers: 176 for 80 °C. [Units the limits are typed in](thresholds-alerts.html#units-the-limits-are-typed-in) has the full rule.
+
+One exception: **Data units** rescales bytes and transfer rates for display only. Thresholds compare against the number in the reading's own unit, bytes or bytes per second. A Disk available reading of 292596883456 B shows 293 GB under Decimal and compares as 292596883456. Switching Decimal and Binary never changes an alert. A fixed unit under [Unit and decimals per reading](sensor-reading.html#unit-and-decimals-per-reading) changes the display only too. See [Data units](sensor-reading.html#data-units).
 
 | Mac readings | Unit a threshold compares in |
 | --- | --- |
@@ -94,7 +98,7 @@ In that read, **Super core 1** was 49.6 °C.
 - **Critical at** `90`
 - **Alert when the value drops**: unticked (higher is worse)
 
-Below 80 °C the key stays themed. At 80 °C it turns amber; at 90 °C, red. The folded Alerts title reads *Warn ≥ 80 °C · critical ≥ 90 °C*. To read the face in Fahrenheit, tick **°F** in Display **and** enter `176` and `194`; the title then reads *Warn ≥ 176 °F · critical ≥ 194 °F*.
+Below 80 °C the key stays themed. At 80 °C it turns amber; at 90 °C, red. The folded Alerts title reads *Warn ≥ 80 °C · critical ≥ 90 °C*. To read the face in Fahrenheit, tick **°F** in Display: limits typed in this version are converted, so `80` and `90` fire at 176 °F and 194 °F with no change, and the title keeps the unit they were typed in. On a key whose limits were saved by Mac Sensors 1.0.2.0 or earlier and never edited, enter `176` and `194` instead.
 
 ### Fan speed: alert when it drops
 
@@ -126,9 +130,9 @@ When free space drops to 50 GB the key turns amber, and at 20 GB red. The folded
 
 ## Where thresholds live
 
-**Warn at**, **Critical at** and the direction box are in the **Alerts** section of both the Sensor Reading and Sensor Dial settings panels, below Display. The folded title states the rule in force and whether it is firing now (*warning now*, *critical now*). There is one pair of limits per key and per dial, saved with the rest of that action's settings ([Sensor Reading settings](sensor-reading.html#settings), [Sensor Dial settings](sensor-dial.html#settings)).
+**Warn at**, **Critical at** and the direction box are in the **Alerts** section of both the Sensor Reading and Sensor Dial settings panels, below Display, with a folded **Timing** group (**Alert after**, **Clear by** and **Snooze lasts**) under them. The folded title states the rule in force and whether it is firing now (*warning now*, *critical now*). Each key and dial has one pair of its own, saved with the rest of that action's settings ([Sensor Reading settings](sensor-reading.html#settings), [Sensor Dial settings](sensor-dial.html#settings)).
 
-On the **Two readings, stacked**, **Three readings, rows** and **Four readings, quad grid** key layouts, that one pair watches the **first** reading only. The other rows or cells never raise an alert of their own, and the whole key recolors when the first reading crosses. The Alerts help says *Only reading 1 is checked; it recolors the whole key.* Put the reading you want alerts on first, or give it its own key.
+On the **Two readings, stacked**, **Three readings, rows** and **Four readings, quad grid** key layouts, that pair is the **first** reading's limits, and each other reading gets a row of limits of its own under them. The Alerts help says *These are reading 1's unless a row below gives it its own; the key takes the highest level.* A key whose rows are empty alerts from its first reading alone and recolors the whole key when it crosses. See [Limits for each reading on a key](thresholds-alerts.html#limits-for-each-reading-on-a-key).
 
 On a **dial**, thresholds and the manual bar range apply only to readings in the unit that was on the dial when you last changed any of them, because rotation can put readings with different units on one dial: a °C limit never fires on a fan you rotate to. The folded title adds the unit, such as *°C readings only*. A dial can also jump to a critical reading with **Auto cycle jumps to a critical reading in the rotation and holds there while it stays critical**. Details: [Alerts on a dial](sensor-dial.html#alerts-on-a-dial) and [Thresholds and mixed units](dial-controls.html#thresholds-and-mixed-units).
 
@@ -136,6 +140,7 @@ In a [detail view](sensor-details.html), reading tiles draw without alert colors
 
 ## Where to go next
 
+- [Limits, timing and snooze](thresholds-alerts.html): limits for each reading, **Alert after**, **Clear by**, snooze, and how units and formats meet the limits.
 - [Sensor Reading](sensor-reading.html#warn-at-and-critical-at): where the fields sit on a key, with Bar and Ring zones.
 - [Alerts on a dial](sensor-dial.html#alerts-on-a-dial): bar fill, overview rows and unit scoping.
 - [Themes and colors](themes.html#alert-colors-take-priority): the alert palettes against every theme.

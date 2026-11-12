@@ -12,9 +12,10 @@ Show one to four Mac readings on a display key. Add a graph to the one-reading l
 | Change | Setting or section |
 | --- | --- |
 | Number of readings | [Two stacked](#layout-two-readings-on-one-key), [three rows](#layout-three-readings-in-rows) or [four-cell grid](#layout-four-readings-in-a-quad-grid) |
-| Graph or gauge | [Graph under the value](#graph-under-the-value-sparkline-bar-ring) |
-| Look | [Theme](#theme) and [Text color](#text-color) |
-| Alerts | [Warn at and Critical at](#warn-at-and-critical-at) |
+| Graph or gauge | [Graph under the value](#graph-under-the-value-sparkline-bar-ring) and its [Time window](#time-window) |
+| Look | [Theme](#theme), [Text color](#text-color) and [Background](#background) |
+| Units and decimals of one reading | [Unit and decimals per reading](#unit-and-decimals-per-reading) |
+| Alerts | [Warn at and Critical at](#warn-at-and-critical-at), and [limits, timing and snooze](thresholds-alerts.html) |
 | Press behavior | [Cycle the statistic or open details](#pressing-the-key) |
 
 ![Eight key faces: one reading with a sparkline, two stacked readings, three rows, a four-cell grid with small labels, a CPU usage bar and ring with amber and red zones, and Memory active and Network RX keys with sparklines](assets/img/key-layouts.png)
@@ -25,11 +26,11 @@ Show one to four Mac readings on a display key. Add a graph to the one-reading l
 
 The header shows the face the plugin last drew for this key, the reading's name and group, and a data state such as **Live · Mac sensors** or **Saved reading not found**. When the data or the saved selection needs attention, a message under the header names the next step and offers buttons such as **Check again**, **Sensor setup**, **Reload sensor list** or **Pick another reading**.
 
-The theme strip, **Reading** and **Display** start open. **Alerts**, **Press** and **Advanced** start folded, and each folded title carries a one-line summary of what is in force, for example *Warn ≥ 75 °C · critical ≥ 90 °C*. The two buttons at the top right open or fold every section, and Option-click on a section title does the same. The plugin remembers which sections you left open for each kind of panel while it runs. Folds are not saved with any key, and a restart shows the defaults again.
+**Reading** and **Display** open first. The theme strip above them starts open too. **Alerts**, **Press** and **Advanced** start folded, and each folded title carries a one-line summary of what is in force, for example *Warn ≥ 75 °C · critical ≥ 90 °C*. The two buttons at the top right open or fold every section, and Option-click on a section title does the same. The plugin remembers which sections you left open for each kind of panel while it runs. Folds are not saved with any key, and a restart shows the defaults again.
 
 ![The Sensor Reading settings panel with the header, the theme strip, the Reading and Display sections open, and Alerts, Press and Advanced folded with their summaries](assets/img/settings-key.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel in a simulated host with sample data and **Accent colors** set to **Theme accent everywhere**: Void set on this key, the reading then named CPU super core 1 (now Super core 1) labeled CPU super 1, a sparkline, and sample thresholds of 75 and 90.*
+*Settings-panel capture of the shipped 1.0.1.0 panel in a simulated host with sample data and **Accent colors** set to **Theme accent everywhere**: Void set on this key, the reading then named CPU super core 1 (now Super core 1) labeled CPU super 1, a sparkline, and sample thresholds of 75 and 90. The current panel adds **Background**, **Unit and decimals per reading** and **Time window** to Display, a **Timing** group to Alerts, and more groups to Advanced; this capture predates them.*
 
 ### Settings at a glance
 
@@ -45,27 +46,41 @@ The settings in panel order. Settings marked with a layout appear only for that 
 | Reading | **Row 2 shows** | The same stat as row 1 | Always the current value, minimum, maximum or average (two readings) |
 | Reading | **Reading 3**, **Label 3** | none, blank | three and four readings |
 | Reading | **Reading 4**, **Label 4** | none, blank | four readings |
-| Display | **Text color** | Default (shared: Theme text) | Default, Theme text, Dimmed, Custom color |
+| Display | **Text color** | Default, which names the shared choice: Theme text (shared) | Default, Theme text, Dimmed, Custom color |
 | Display | **Custom text color**, **Dim labels, units and stats** | not set (theme text until picked), unticked | Custom color only |
+| Display | **Background** | Default, which names the shared choice: Theme (shared) | Default, Theme, Glass, Tint, Outline, Clear, Stars, Dusk, Nebula; see [Background](#background) |
+| Display | **Words in the accent color** | Default: Off (shared) | Default, On, Off; Glass, Tint and Outline only |
+| Display | **Stars**, **Sky color** | Default: All (shared), Theme (shared) | All, Few, Off; Theme, Deep, Warmer, Cooler, Mono; Stars, Dusk and Nebula only |
 | Display | **Value shown** | Current value | Current value, Minimum, Maximum, Average |
 | Display | **Decimals** | Auto | Auto, 0, 1, 2, 3 |
 | Display | **°F** (under **Temperature**) | unticked | ticked shows °C readings in °F |
+| Display | **Unit and decimals per reading** | Auto, and Same as key | a fixed unit for a byte reading, and the reading's own decimals; see [Unit and decimals per reading](#unit-and-decimals-per-reading) |
 | Display | **Graph under the value** | None | None, Sparkline (recent history), Bar (value in its range), Ring (value in its range); one reading |
+| Display | **Time window** | Recent samples | Recent samples, 1 minute, 5 minutes, 15 minutes; Sparkline only |
 | Display | **Cell colors** | Signal (four hues) | Signal, Pairs, Uniform, or one color per cell; four readings |
 | Display | **Show a small label in each cell** | unticked | four readings |
 | Alerts | **Warn at**, **Critical at** | blank (Off) | any number |
 | Alerts | **Alert when the value drops to or below these numbers (for fans and free space)** | unticked | ticked makes low values alert |
+| Alerts | a row for each other reading: **Warn at**, **Critical at**, **Clear by** and a direction box | blank (Off) | two, three and four readings; see [Limits for each reading on a key](thresholds-alerts.html#limits-for-each-reading-on-a-key) |
+| Alerts, Timing | **Alert after** | Immediately | Immediately, 2 seconds, 5 seconds, 10 seconds, 30 seconds |
+| Alerts, Timing | **Clear by** | 0 | any number |
+| Alerts, Timing | **Snooze lasts** | Off (a press keeps its action) | Off, 5 minutes, 15 minutes, 1 hour |
 | Press | **A press** | Cycles current, min, max, avg | Opens sensor details; Tap cycles; hold opens details |
 | Press | **Readings per tile**, **Title tile text**, **Also go back from this key's own position**, **Details list** | One; blank; ticked; Every reading from this reading's sensor | when a press opens details; see [Sensor details](sensor-details.html) |
 | Press | **Add readings**, **Filter** | none; blank | A custom list, or Readings matching a filter; see [Choosing the list](sensor-details.html#choosing-the-list) |
+| Press | **Page layout** | every cell holds a reading | cells kept empty on each detail page; see [Page layout](sensor-details.html#empty-cells-page-layout) |
 | Advanced, Shared defaults | **Theme** | Void on a new install | the seven presets |
 | Advanced, Shared defaults | **Text color** | Theme text | Theme text, Dimmed, Custom color |
 | Advanced, Shared defaults | **Shared custom text color**, **Dim labels, units and stats** | not set, unticked | shared Custom color only |
+| Advanced, Shared defaults | **Background** | Theme | Theme, Glass, Tint, Outline, Clear, Stars, Dusk, Nebula |
+| Advanced, Shared defaults | **Words in the accent color** | unticked | Glass, Tint and Outline only |
+| Advanced, Shared defaults | **Stars**, **Sky color** | All, Theme | Stars, Dusk and Nebula only |
 | Advanced, Shared defaults | Text font | Tahoma Bold | no other font |
 | Advanced, Shared defaults | **Accent colors** | By sensor type | By sensor type, Theme accent everywhere |
 | Advanced, Shared defaults | **Data units** | Decimal (KB, MB, GB; rates in Mbps) | Decimal, Binary (KiB, MiB, GiB; rates in MiB/s) |
 | Advanced, Connection | **Read every** | 1 second | 250 ms, 500 ms, 1 second, 2 seconds, 5 seconds |
 | Advanced, Connection | **Sensor setup** | folded | three first-setup steps |
+| Advanced, Calculated readings | **New calculated reading** | none | a sum, average, lowest, highest, difference or ratio of readings; see [Calculated readings](data-sources.html#calculated-readings) |
 | Advanced, Support | **Copy support report** | | button |
 | Advanced, Configuration documents | **This key's settings**, **Shared settings** | | Copy and Replace |
 
@@ -111,7 +126,7 @@ The line above the chips names the theme and where it comes from, such as **Defa
 
 How the key's text draws, first in **Display**:
 
-- **Default** *(default)*: follows **Advanced → Shared defaults → Text color**. The option names that setting, for example **Default (shared: Theme text)**.
+- **Default** *(default)*: follows **Advanced → Shared defaults → Text color**. The option names that setting, for example **Theme text (shared)**.
 - **Theme text**: the theme's own text colors, even when the shared setting is Dimmed or Custom color.
 - **Dimmed**: the theme's text moved toward the background, for a dark room. Values and units keep a calculated contrast of at least 4.5:1.
 - **Custom color**: your exact color for the value. **Custom text color** appears with its hex code; until you pick a color, the key keeps theme text. **Dim labels, units and stats (the value keeps the exact color)** draws labels, units and the stat badge in the same hue closer to the background. Unticked (the default), every text element uses the exact color.

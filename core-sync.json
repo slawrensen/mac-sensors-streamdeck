@@ -4527,6 +4527,15 @@
       "rewrittenSha256": "e7281d7129d686e80858a13966b434b8ffe657d1b0f6fa650b8d748bf159f892",
       "patch": null,
       "postPatchSha256": "e7281d7129d686e80858a13966b434b8ffe657d1b0f6fa650b8d748bf159f892"
+    },
+    {
+      "source": "scripts/lib/pi-strip-sim.mjs",
+      "destination": "scripts/lib/pi-strip-sim.mjs",
+      "sourceSha256": null,
+      "rewriteCounts": null,
+      "rewrittenSha256": null,
+      "patch": null,
+      "postPatchSha256": null
     }
   ],
   "copiedTests": [
@@ -5158,14 +5167,15 @@
     {
       "source": "scripts/lib/pi-sim.mjs",
       "upstreamSha256": "351f02d3d2f66cec4c9182c47f828f79f76a938eb65f8bf3db6587434605c75f",
-      "reviewedThroughSha256": "1c0e8c677691dcaec0604f4ac8d08bba9ea81884fc655e18ccb1f20c298d2a60",
-      "disposition": "pending",
-      "reason": "Mac implementation retains the required capability; source review completed at the pinned commit.",
+      "reviewedThroughSha256": "351f02d3d2f66cec4c9182c47f828f79f76a938eb65f8bf3db6587434605c75f",
+      "disposition": "implemented",
+      "reason": "The 1.8 changes are applied to the Mac simulator (editors, calculated readings, strip rig, detail placement and scope, own-look counts and the Use it everywhere reset), keeping the Mac plugin path, action ids, application facts and its stale-reply guard. The Mac panel suites pass on it.",
       "destinations": [
         "scripts/lib/pi-sim.mjs"
       ],
       "evidence": [
-        "node --test test/mac/panel-stage.test.mjs"
+        "npm run e2e:pi-panels",
+        "npm run e2e:pi"
       ]
     },
     {
