@@ -8,6 +8,7 @@ export const SUITE_JOBS = [
 	{ mode: 'pi-panels', args: ['--import', 'tsx', 'scripts/e2e-pi-panels.mjs'] },
 	{ mode: 'pi-keys', args: ['--import', 'tsx', 'scripts/e2e-pi-keys.mjs'] },
 	{ mode: 'pi-dial-alerts', args: ['--import', 'tsx', 'scripts/e2e-pi-dial-alerts.mjs'] },
+	{ mode: 'pi-help', args: ['--import', 'tsx', 'scripts/e2e-pi-help.mjs'] },
 	{ mode: 'catalog-panel', args: ['--import', 'tsx', 'scripts/test-catalog-panel.mjs'] },
 	{ mode: 'panel-focus', args: ['--import', 'tsx', 'scripts/test-panel-focus.mjs'] },
 ];

@@ -1,0 +1,1816 @@
+{
+	"about": "Help budget for the settings panels (scripts/e2e-pi-help.mjs). states: the Mac 1.1.0 panels (feat/core-sync-1.7.1, build/plugin) measured by the same suite at 378 CSS px and DPR 1.5, per state, on the 17 states those panels can show. added: the 1.2.0 measurement of each section or fold 1.1.0 did not have, and of each whole state 1.1.0 could not show (the art looks), so it cannot grow either. Lines and px may go down, never up.",
+	"states": {
+		"key-empty": {
+			"opened": {
+				"lines": 3,
+				"height": 54.3
+			},
+			"total": {
+				"lines": 7,
+				"height": 121.7
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-alerts": {
+					"lines": 4,
+					"height": 67.4
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 4,
+					"height": 68.4
+				},
+				"hw-how:How the detail view works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"key-configured": {
+			"opened": {
+				"lines": 2,
+				"height": 35.2
+			},
+			"total": {
+				"lines": 6,
+				"height": 102.6
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-alerts": {
+					"lines": 4,
+					"height": 67.4
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 4,
+					"height": 68.4
+				},
+				"hw-how:How the detail view works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"key-see-through": {
+			"opened": {
+				"lines": 2,
+				"height": 35.2
+			},
+			"total": {
+				"lines": 6,
+				"height": 102.6
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-alerts": {
+					"lines": 4,
+					"height": 67.4
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 4,
+					"height": 68.4
+				},
+				"hw-how:How the detail view works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"key-details": {
+			"opened": {
+				"lines": 2,
+				"height": 35.2
+			},
+			"total": {
+				"lines": 9,
+				"height": 153.9
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-alerts": {
+					"lines": 4,
+					"height": 67.4
+				},
+				"sec-interaction": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"hw-how:How the detail view works": {
+					"lines": 5,
+					"height": 88.5
+				},
+				"sec-shared": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"key-quad": {
+			"opened": {
+				"lines": 4,
+				"height": 70.4
+			},
+			"total": {
+				"lines": 9,
+				"height": 153.9
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-display": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-alerts": {
+					"lines": 5,
+					"height": 83.5
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 4,
+					"height": 68.4
+				},
+				"hw-how:How the detail view works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"dial-empty": {
+			"opened": {
+				"lines": 9,
+				"height": 159.9
+			},
+			"total": {
+				"lines": 20,
+				"height": 346
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-alerts": {
+					"lines": 7,
+					"height": 115.7
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 7,
+					"height": 121.7
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"dial-configured": {
+			"opened": {
+				"lines": 9,
+				"height": 159.9
+			},
+			"total": {
+				"lines": 20,
+				"height": 346
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-alerts": {
+					"lines": 7,
+					"height": 115.7
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 7,
+					"height": 121.7
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"dial-see-through": {
+			"opened": {
+				"lines": 12,
+				"height": 211.2
+			},
+			"total": {
+				"lines": 23,
+				"height": 397.3
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 9,
+					"height": 156.9
+				},
+				"sec-alerts": {
+					"lines": 7,
+					"height": 115.7
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 7,
+					"height": 121.7
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"dial-overview": {
+			"opened": {
+				"lines": 11,
+				"height": 192.1
+			},
+			"total": {
+				"lines": 22,
+				"height": 378.2
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 8,
+					"height": 137.8
+				},
+				"sec-alerts": {
+					"lines": 7,
+					"height": 115.7
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 7,
+					"height": 121.7
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"dial-two-row": {
+			"opened": {
+				"lines": 11,
+				"height": 192.1
+			},
+			"total": {
+				"lines": 22,
+				"height": 378.2
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 8,
+					"height": 137.8
+				},
+				"sec-alerts": {
+					"lines": 7,
+					"height": 115.7
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 7,
+					"height": 121.7
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"dial-strip": {
+			"opened": {
+				"lines": 12,
+				"height": 211.2
+			},
+			"total": {
+				"lines": 23,
+				"height": 397.3
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 9,
+					"height": 156.9
+				},
+				"sec-alerts": {
+					"lines": 7,
+					"height": 115.7
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 7,
+					"height": 121.7
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"dial-strip-member": {
+			"opened": {
+				"lines": 9,
+				"height": 159.9
+			},
+			"total": {
+				"lines": 20,
+				"height": 346
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 6,
+					"height": 105.6
+				},
+				"sec-alerts": {
+					"lines": 7,
+					"height": 115.7
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 7,
+					"height": 121.7
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"control-default": {
+			"opened": {
+				"lines": 2,
+				"height": 35.2
+			},
+			"total": {
+				"lines": 5,
+				"height": 86.5
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-command": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-advanced": {
+					"lines": 3,
+					"height": 51.3
+				}
+			},
+			"folds": {}
+		},
+		"control-snooze": {
+			"opened": {
+				"lines": 2,
+				"height": 35.2
+			},
+			"total": {
+				"lines": 5,
+				"height": 86.5
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-command": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-advanced": {
+					"lines": 3,
+					"height": 51.3
+				}
+			},
+			"folds": {}
+		},
+		"control-strip": {
+			"opened": {
+				"lines": 2,
+				"height": 35.2
+			},
+			"total": {
+				"lines": 5,
+				"height": 86.5
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-command": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-advanced": {
+					"lines": 3,
+					"height": 51.3
+				}
+			},
+			"folds": {}
+		},
+		"slot-reading": {
+			"opened": {
+				"lines": 0,
+				"height": 0
+			},
+			"total": {
+				"lines": 0,
+				"height": 0
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {}
+		},
+		"slot-back": {
+			"opened": {
+				"lines": 0,
+				"height": 0
+			},
+			"total": {
+				"lines": 0,
+				"height": 0
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {}
+		}
+	},
+	"added": {
+		"key-empty": {
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"key-configured": {
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"key-see-through": {
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"key-art": {
+			"opened": {
+				"lines": 0,
+				"height": 0
+			},
+			"total": {
+				"lines": 3,
+				"height": 51.3
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-alerts": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-how:How Display works": {
+					"lines": 4,
+					"height": 68.4
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the detail view works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 2,
+					"height": 38.2
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"key-art-paper": {
+			"opened": {
+				"lines": 1,
+				"height": 19.1
+			},
+			"total": {
+				"lines": 4,
+				"height": 70.4
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-alerts": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-how:How Display works": {
+					"lines": 4,
+					"height": 68.4
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the detail view works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 2,
+					"height": 38.2
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"shared-art": {
+			"opened": {
+				"lines": 0,
+				"height": 0
+			},
+			"total": {
+				"lines": 3,
+				"height": 51.3
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-alerts": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-how:How Display works": {
+					"lines": 4,
+					"height": 68.4
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the detail view works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 2,
+					"height": 38.2
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 6,
+					"height": 99.6
+				}
+			}
+		},
+		"key-details": {
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"key-quad": {
+			"folds": {
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-sub hw-layout:Page layout": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-empty": {
+			"sections": {
+				"sec-strip": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-configured": {
+			"sections": {
+				"sec-strip": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-see-through": {
+			"sections": {
+				"sec-strip": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-art": {
+			"opened": {
+				"lines": 5,
+				"height": 89.5
+			},
+			"total": {
+				"lines": 13,
+				"height": 227.3
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-strip": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-reading": {
+					"lines": 3,
+					"height": 54.3
+				},
+				"sec-display": {
+					"lines": 2,
+					"height": 35.2
+				},
+				"sec-alerts": {
+					"lines": 4,
+					"height": 67.4
+				},
+				"sec-interaction": {
+					"lines": 4,
+					"height": 70.4
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-how:How Display works": {
+					"lines": 11,
+					"height": 185.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"hw-how:How the presets work": {
+					"lines": 7,
+					"height": 116.7
+				},
+				"sec-shared": {
+					"lines": 2,
+					"height": 38.2
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		},
+		"dial-overview": {
+			"sections": {
+				"sec-strip": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-two-row": {
+			"sections": {
+				"sec-strip": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-strip": {
+			"sections": {
+				"sec-strip": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-timing": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-strip-member": {
+			"sections": {
+				"sec-strip": {
+					"lines": 2,
+					"height": 38.2
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-timing": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				}
+			}
+		},
+		"dial-strip-art": {
+			"opened": {
+				"lines": 2,
+				"height": 38.2
+			},
+			"total": {
+				"lines": 2,
+				"height": 38.2
+			},
+			"sections": {
+				"top": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-theme": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-strip": {
+					"lines": 2,
+					"height": 38.2
+				},
+				"sec-reading": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-display": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-alerts": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-interaction": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-advanced": {
+					"lines": 0,
+					"height": 0
+				}
+			},
+			"folds": {
+				"sec-stripmore": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-striplink": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the strip works": {
+					"lines": 2,
+					"height": 36.2
+				},
+				"sec-formats": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How Display works": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-timing": {
+					"lines": 0,
+					"height": 0
+				},
+				"hw-how:How the presets work": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-shared": {
+					"lines": 2,
+					"height": 38.2
+				},
+				"sec-connection": {
+					"lines": 9,
+					"height": 153.9
+				},
+				"setup-help": {
+					"lines": 5,
+					"height": 84.5
+				},
+				"sec-links": {
+					"lines": 0,
+					"height": 0
+				},
+				"sec-calc": {
+					"lines": 1,
+					"height": 19.1
+				},
+				"sec-support": {
+					"lines": 3,
+					"height": 51.3
+				},
+				"sec-config": {
+					"lines": 5,
+					"height": 83.5
+				}
+			}
+		}
+	}
+}

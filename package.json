@@ -64,7 +64,8 @@
     "docs:test": "node --test test/mac/docs-crawl.test.mjs test/mac/docs-tools.test.mjs test/mac/docs-crops.test.mjs",
     "docs:test:browser": "node --test test/mac/docs-browser.test.mjs",
     "e2e:pi-keys": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-keys.mjs",
-    "e2e:pi-dial-alerts": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-dial-alerts.mjs"
+    "e2e:pi-dial-alerts": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-dial-alerts.mjs",
+    "e2e:pi-help": "tsx --tsconfig tsconfig.mac.json scripts/e2e-pi-help.mjs"
   },
   "dependencies": {
     "@elgato/streamdeck": "^2.1.2",
