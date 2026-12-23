@@ -88,7 +88,7 @@
       },
       {
         "before": "\tconst MISSING_TITLE = \"Not in HWiNFO's current list: keeps its place and is skipped until it returns\";",
-        "after": "\tconst MISSING_TITLE = \"Not in the sensor source's current list: keeps its place and is skipped until it returns\";",
+        "after": "\tconst missingTitleOf = (key) => {\n\t\tconst other = model.otherMacOf(key, tree);\n\t\treturn other === null ? \"Not in the sensor source's current list: keeps its place and is skipped until it returns\" : `Saved on another Mac model (${other}): this Mac cannot show it, so it is skipped`;\n\t};",
         "count": 1
       },
       {
@@ -108,7 +108,7 @@
       },
       {
         "before": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in HWiNFO's list now, so rotation does not move until ${live === 0 ? \"they return\" : \"another returns\"}.`,",
-        "after": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in the sensor source's list now, so rotation does not move until ${live === 0 ? \"they return\" : \"another returns\"}.`,",
+        "after": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in the sensor source's list now, so rotation does not move${foreign > 0 ? \"\" : ` until ${live === 0 ? \"they return\" : \"another returns\"}`}.${foreignNote(foreign)}`,",
         "count": 1
       },
       {
@@ -324,6 +324,46 @@
       {
         "before": "\t\thasSnapshot: () => treeHasSnapshot\n",
         "after": "\t\thasSnapshot: () => treeHasSnapshot,\n\t\tlimitViewFor\n",
+        "count": 1
+      },
+      {
+        "before": "option.title = missing ? MISSING_TITLE :",
+        "after": "option.title = missing ? missingTitleOf(key) :",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tname.title = MISSING_TITLE;",
+        "after": "\t\t\tname.title = missingTitleOf(key);",
+        "count": 1
+      },
+      {
+        "before": "\t * the current snapshot lists it. */\n\tfunction rotationCounts(keys) {",
+        "after": "\t * the current snapshot lists it. `foreign`: the missing ones saved on\n\t * another Mac model, which never return here. */\n\tfunction rotationCounts(keys) {",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst missing = all.filter(keyIsMissing).length;\n\t\treturn { total: all.length, live: all.length - missing, missing };\n\t}\n",
+        "after": "\t\tconst missing = all.filter(keyIsMissing);\n\t\treturn { total: all.length, live: all.length - missing.length, missing: missing.length, foreign: missing.filter((key) => model.otherMacOf(key, tree) !== null).length };\n\t}\n\n\t/** The sentence about the readings another Mac model saved, or \"\". */\n\tfunction foreignNote(foreign) {\n\t\tif (foreign === 0) return \"\";\n\t\treturn foreign === 1 ? \" One reading was saved on another Mac model and is skipped: remove it, or tick the matching reading in the search above.\" : ` ${foreign} readings were saved on another Mac model and are skipped: remove them, or tick the matching readings in the search above.`;\n\t}\n",
+        "count": 1
+      },
+      {
+        "before": "const { total, live, missing } = rotationCounts(rotationKeys);",
+        "after": "const { total, live, missing, foreign } = rotationCounts(rotationKeys);",
+        "count": 1
+      },
+      {
+        "before": "in this order; ${skippedNote(missing)}.`",
+        "after": "in this order${missing > foreign ? `; ${skippedNote(missing - foreign)}` : \"\"}.${foreignNote(foreign)}`",
+        "count": 1
+      },
+      {
+        "before": "const { missing } = rotationCounts(unionKeys(rotationGroups));",
+        "after": "const { missing: absent, foreign } = rotationCounts(unionKeys(rotationGroups));\n\t\t\tconst missing = absent - foreign;",
+        "count": 1
+      },
+      {
+        "before": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped,",
+        "after": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped + foreignNote(foreign),",
         "count": 1
       }
     ],

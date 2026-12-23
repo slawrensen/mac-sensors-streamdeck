@@ -154,6 +154,14 @@ test('the reading menus of a calculated reading wear the shared field style',()=
 }));
 test('a reading saved on another Mac model is not promised back',()=>withStaged((read)=>{
 	assert.match(read('pi-shell.js'),/This reading was saved on another Mac model \(\$\{hwModel\.otherMacOf\(s\.readingKey, tree\?\.groups\)\}\), so this Mac cannot show it\./);
+	// The lists say the same: only a reading this Mac may report again is promised back.
+	const common=read('pi-common.js');
+	assert.equal(common.split('until it returns').length-1,1);assert.equal(common.split('missingTitleOf(key)').length-1,2);
+	assert.match(common,/other === null \? "[^"]*until it returns" : `Saved on another Mac model \(\$\{other\}\): this Mac cannot show it, so it is skipped`/);
+	const counts=common.slice(common.indexOf('\tfunction rotationCounts(keys) {'),common.indexOf('\tfunction skippedNote(')),model={otherMacOf:(key)=>key.startsWith('other')?'Mac16,1':null};
+	const {rotationCounts,foreignNote}=vm.runInNewContext(`(()=>{const tree=[],sameReading=(a,b)=>a===b,keyIsMissing=(key)=>key!=='live';${counts};return {rotationCounts,foreignNote};})()`,{model});
+	assert.deepEqual({...rotationCounts(['live','other1','other2','gone'])},{total:4,live:1,missing:3,foreign:2});
+	assert.equal(foreignNote(0),'');assert.match(foreignNote(1),/^ One reading was saved on another Mac model and is skipped: remove it, or tick/);assert.match(foreignNote(2),/^ 2 readings were saved .* are skipped: remove them,/);
 }));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
