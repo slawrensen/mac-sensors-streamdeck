@@ -419,6 +419,8 @@ test('a read that starts from a status screen is always timed, so a slow SMC rea
 			const after = emits.filter((emit) => emit.at >= woke);
 			const screen = after.find((emit) => emit.status.state !== 'ok'), back = after.find((emit) => emit.status.state === 'ok');
 			assert.ok(screen && back, `${intervalMs} ms: ${JSON.stringify(after.map((emit) => [emit.at, emit.status.state]))}`);
+			assert.equal(screen.status.state === 'unavailable' && screen.status.reason, 'pending', `${intervalMs} ms: a wake shows the wait screen, never the support report one`);
+			assert.equal(after.some((emit) => emit.status.state === 'unavailable' && emit.status.reason !== 'pending'), false, `${intervalMs} ms: no other status screen after the wake`);
 			assert.ok(back.at - screen.at <= PUBLIC_MS + SETTLE_WINDOW_MS, `${intervalMs} ms: the status screen stayed ${back.at - screen.at} ms while system readings were ready`);
 			assert.equal(back.mem, true, `${intervalMs} ms: system readings come back first`);
 		} finally { timers.restore(); }

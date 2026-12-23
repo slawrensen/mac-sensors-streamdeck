@@ -144,7 +144,7 @@ test('a gap, a unit change, expiry or a new generation starts the session over',
 	assert.equal(r.provider.current()!.byKey.get(smcKey),undefined);
 	let reading=(await readSmc(r,3100,50)).byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[50,50,50],'a missing read is a gap');
 	reading=(await readSmc(r,4100,10,'°F')).byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[10,10,10],'a unit change is a new session');
-	await readSmc(r,5100,12,'°F');r.clock.now=5100+TTL_MS;assert.throws(()=>r.provider.read(),{reason:'no-readable-sensors'},'every row expired');await publish(r,'public',packet('public',r.clock.now));
+	await readSmc(r,5100,12,'°F');r.clock.now=5100+TTL_MS;assert.equal(r.provider.read(),null,'every row expired, and the reads just requested are still out');await publish(r,'public',packet('public',r.clock.now));
 	assert.equal(r.provider.current()!.byKey.get(smcKey),undefined,'the expired row and its session are gone');
 	await publish(r,'smc',smcAt(r,70,'°F'));reading=r.provider.current()!.byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[70,70,70],'expiry is a gap');
 	r.provider.close();
@@ -163,6 +163,41 @@ test('a read that settles after a sleep longer than the TTL starts a new session
 	r.clock.now=2100+60*60*1000;await publish(r,'smc',smcAt(r,90));
 	const reading=r.provider.current()!.byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[90,90,90],'the hour-old row is a gap, not part of the session');
 	r.provider.close();
+});
+test('after a sleep longer than the TTL the first read is pending, not a Mac without sensors, until its reads are as old as the TTL',async()=>{
+	const r=rig();await readSmc(r,100,30);
+	// The continuous clock counts the sleep: every row is past the TTL at the first read after the wake.
+	r.clock.now=60_100;assert.equal(r.provider.read(),null,'reads are out');assert.equal(r.provider.current(),null);
+	r.clock.now=60_100+TTL_MS-1;assert.equal(r.provider.current(),null,'still inside the TTL of the outstanding reads');
+	r.clock.now=60_100+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'},'reads that hang never keep the wait screen for good');
+	await publish(r,'public',packet('public',r.clock.now));assert.equal(r.provider.current()?.readings.length,1,'a read that does settle brings its readings back');
+	r.provider.close();
+});
+test('a source whose read does not return gets one log notice after 15 s of reads, and a sleep with a read in flight gets none',async()=>{
+	const STUCK='smc read has not returned for 15 seconds; its readings return when it does.';
+	const r=rig();r.provider.read();await publish(r,'public');await publish(r,'health');r.provider.notices();
+	const seen:string[]=[];
+	for(let at=1100;at<=14_100;at+=1000){r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));if(r.pending.has('health'))await publish(r,'health',packet('health',at));seen.push(...r.provider.notices());}
+	assert.deepEqual(seen,[],'14 reads, 1 s apart, after the request at 100 ms: 15 s have not passed');
+	for(let at=15_100;at<=18_100;at+=1000){r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));if(r.pending.has('health'))await publish(r,'health',packet('health',at));seen.push(...r.provider.notices());}
+	assert.deepEqual(seen,[STUCK],'named once');assert.deepEqual(r.provider.facts().sourceErrors,{},'the addon reported no error, so none is invented');
+	r.provider.close();
+	const slept=rig();slept.provider.read();await publish(slept,'public');slept.clock.now=1100;slept.provider.read();
+	// One hour asleep with reads in flight counts as one read interval.
+	slept.clock.now=3_600_000;slept.provider.read();slept.clock.now+=1000;slept.provider.read();
+	assert.deepEqual(slept.provider.notices(),[]);slept.provider.close();
+});
+test('an addon that stays busy for a source gets the same single notice',()=>{
+	mock.timers.enable({apis:['setTimeout','Date'],now:0});
+	try {
+		const native:NativeBridge={getBuildInfo:()=>({protocol:1,napi:8,version:'test',sourceId:'test',arch:process.arch,platform:'darwin',testHooks:true}),now:()=>Date.now(),open:()=>({read:(source)=>{if(source==='smc')throw Object.assign(new Error('busy'),{code:'HWMAC_BUSY'});return new Promise(()=>{});},close:()=>{}})};
+		const provider=new MacProvider(native,()=>{});provider.read();
+		// The retry runs every 250 ms; one tick per retry, as a timer armed inside a tick waits for the next.
+		const retries=(count:number):void=>{for(let i=0;i<count;i++)mock.timers.tick(250);};
+		retries(TTL_MS/250-1);assert.deepEqual(provider.notices(),[]);
+		retries(1);assert.deepEqual(provider.notices(),['smc read has not returned for 15 seconds; its readings return when it does.']);
+		retries(20);assert.deepEqual(provider.notices(),[]);provider.close();
+	} finally { mock.timers.reset(); }
 });
 test('a failed source read is a gap for every reading of that source',async()=>{
 	const r=rig();await readSmc(r,100,30);await readSmc(r,1100,40);

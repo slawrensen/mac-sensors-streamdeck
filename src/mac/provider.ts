@@ -19,6 +19,8 @@ const TRANSLATION_ABSENT_ERRNO=constants.errno.ENOENT;
  * every second read at the 1 s default, with half a read of room for timer jitter. Far inside the TTL, so its readings stay live.
  */
 export const HEALTH_MIN_SPACING_MS=1500;
+/** Most that one gap between two finds of a blocked source counts toward its stuck notice: the longest Read every (POLL_INTERVAL_MAX_MS in poller.ts). */
+const STUCK_STEP_CAP_MS=5000;
 /** Native when the sysctl says 0 or does not exist; translated only on 1; anything else, including other errors, stays unknown. */
 function translationOf(translated:number,translationError:number):ProviderFacts['translation'] {return translated===0||(translated<0&&translationError===TRANSLATION_ABSENT_ERRNO)?'native':translated===1?'translated':'unknown';}
 const GROUPS:Record<string,number>={CPU:1,GPU:2,Memory:3,Storage:4,Network:5,Battery:6,Fans:7,System:8};
@@ -223,6 +225,10 @@ export class MacProvider implements SnapshotProvider {
 	private publicRequestedAt:number|null=null;
 	/** When the last health read was requested; the next read asks health again only HEALTH_MIN_SPACING_MS later. */
 	private healthRequestedAt:number|null=null;
+	/** When each outstanding read was requested: an empty row set is still pending while one is younger than the TTL (the first read after a long sleep). */
+	private readonly requestedAt=new Map<NativeSource,number>();
+	/** Per source, how long reads have found it unable to start (still out, or the addon busy) and when that was last seen. */
+	private readonly blocked=new Map<NativeSource,{seenAt:number;ms:number}>();
 	private fontKnown=false;
 	private fontAvailable=false;
 	private readonly completed=new Set<NativeSource>();
@@ -316,14 +322,27 @@ export class MacProvider implements SnapshotProvider {
 		const sinceRequest=now-(this.publicRequestedAt??NaN),elapsed=Number.isFinite(sinceRequest)?Math.max(0,sinceRequest):0;
 		this.rebaseline=setTimeout(()=>{this.rebaseline=null;this.request('public');if(this.pending.has('public'))this.rebaselineStartedAt=this.publicRequestedAt;},Math.max(MIN_COUNTER_WINDOW_MS,COUNTER_REBASELINE_MS-elapsed)).unref();
 	}
+	/**
+	 * A read found this source unable to start. A gap between two such finds counts for at most STUCK_STEP_CAP_MS, so a sleep
+	 * with a read in flight (the clock counts sleep) raises nothing; TTL_MS of it raises one log notice per generation.
+	 */
+	private noteBlocked(source:NativeSource):void {
+		const now=this.native.now(),state=this.blocked.get(source);
+		if(!state){this.blocked.set(source,{seenAt:now,ms:0});return;}
+		const step=now-state.seenAt;if(step>0)state.ms+=Math.min(step,STUCK_STEP_CAP_MS);
+		if(Number.isFinite(now))state.seenAt=now;
+		if(state.ms>=TTL_MS)this.notice(`${source} read has not returned for ${TTL_MS/1000} seconds; its readings return when it does.`);
+	}
 	private request(source:NativeSource):void {
-		if(this.closed||this.pending.has(source)||this.retries.has(source))return;
+		if(this.closed||this.retries.has(source))return;
+		if(this.pending.has(source)){this.noteBlocked(source);return;}
 		try {
-			const promise=this.session.read(source);this.pending.add(source);if(source==='public')this.publicRequestedAt=this.native.now();if(source==='health')this.healthRequestedAt=this.native.now();
+			// One clock call per request: the stamps of one read agree.
+			const promise=this.session.read(source),at=this.native.now();this.pending.add(source);this.requestedAt.set(source,at);this.blocked.set(source,{seenAt:at,ms:0});if(source==='public')this.publicRequestedAt=at;if(source==='health')this.healthRequestedAt=at;
 			void promise.then(packet=>{if(!this.closed)this.accept(source,packet);}).catch(()=>{if(!this.closed){this.completed.add(source);this.removeSource(source);if(source==='public')this.previousPublic=null;this.notice(`${source} read failed; retrying.`);}}).finally(()=>{this.pending.delete(source);if(!this.closed)this.ready();}).catch(()=>{if(!this.closed)this.notice('A sensor update could not be delivered.');});
 		} catch(error) {
 			if((error as {code?:string}).code==='HWMAC_BUSY') {
-				const retry=setTimeout(()=>{this.retries.delete(source);this.request(source);},250).unref();this.retries.set(source,retry);
+				const retry=setTimeout(()=>{this.retries.delete(source);this.request(source);},250).unref();this.retries.set(source,retry);this.noteBlocked(source);
 			} else {this.completed.add(source);this.removeSource(source);this.notice(`${source} could not start; retrying.`);}
 		}
 	}
@@ -362,7 +381,8 @@ export class MacProvider implements SnapshotProvider {
 		if(this.fontKnown&&!this.fontAvailable)throw new MacSensorError('font-missing','macOS did not return Tahoma Bold.');
 		if(!this.fontKnown&&this.completed.size<NATIVE_SOURCES.length){if(now-this.startedAt>=TTL_MS)throw new MacSensorError('busy','The first read has not finished after 15 seconds.');return null;}
 		if(!this.fontKnown)throw new MacSensorError('source-error','No system counter read has succeeded, so the font check has not run.');
-		if(this.rows.size===0&&this.completed.size===NATIVE_SOURCES.length)throw new MacSensorError('no-readable-sensors','Every source answered, but no reading is current.');
+		// Nothing current while a read younger than the TTL is still out (the first read after a sleep longer than the TTL) is pending, not a Mac without sensors.
+		if(this.rows.size===0&&this.completed.size===NATIVE_SOURCES.length&&![...this.pending].some(source=>now-(this.requestedAt.get(source)??NaN)<TTL_MS))throw new MacSensorError('no-readable-sensors','Every source answered, but no reading is current.');
 		return this.rows.size?this.snapshot:null;
 	}
 	/** Ms until the next row expires. No deadline while the clock is not finite: current() has already cleared the rows, and the interval tick rechecks, so a NaN clock cannot drive a 1 ms expiry loop. */
