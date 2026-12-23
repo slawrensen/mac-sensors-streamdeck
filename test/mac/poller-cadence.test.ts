@@ -476,7 +476,7 @@ test('a read in flight when the Mac goes to sleep is still a wait after the wake
 	for (const all of [false, true]) {
 		let asleep = 0;
 		const slow = (n: number, fast: number): number => (n === READS_BEFORE + 1 ? IN_FLIGHT_MS : fast);
-		const { poller, emits } = rig({ public: (n) => (all ? slow(n, 5) : 5), smc: (n) => slow(n, 40), health: (n) => (all ? IN_FLIGHT_MS : 5) }, { asleepMs: () => asleep });
+		const { poller, emits } = rig({ public: (n) => (all ? slow(n, 5) : 5), smc: (n) => slow(n, 40), health: all ? IN_FLIGHT_MS : 5 }, { asleepMs: () => asleep });
 		poller.retain();
 		await advance(READS_BEFORE * INTERVAL_MS + 50);
 		asleep = SLEEP_MS;
