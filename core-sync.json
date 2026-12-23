@@ -3131,8 +3131,13 @@
         0
       ],
       "rewrittenSha256": "ece0dca760c55d881dfa70cbf22933ab5a9a7a266e5193b40db8a82f54e9dfad",
-      "patch": null,
-      "postPatchSha256": "ece0dca760c55d881dfa70cbf22933ab5a9a7a266e5193b40db8a82f54e9dfad"
+      "patch": {
+        "path": "core-patches/test__changelog-shared-looks.test.ts.patch",
+        "sha256": "fc0d8a6bf7d1f4772316b500a5318356f7d0f0b2643eb8945157c5337e3064da",
+        "seam": "S3",
+        "reason": "The 1.8 port is Mac Sensors 1.2.0.0, whose earlier release is 1.0.2."
+      },
+      "postPatchSha256": "d3a75fc93063cbebd4cb10b9b2e1df974fa108b94a8fbb841928cff8df90636b"
     },
     {
       "source": "test/color-difference.test.ts",
@@ -3479,8 +3484,13 @@
         0
       ],
       "rewrittenSha256": "e829603daf4276fdaacdb1af637107978a17625d7ffa2f7a87ef47cf62b1a0b1",
-      "patch": null,
-      "postPatchSha256": "e829603daf4276fdaacdb1af637107978a17625d7ffa2f7a87ef47cf62b1a0b1"
+      "patch": {
+        "path": "core-patches/test__history-cap-copy.test.ts.patch",
+        "sha256": "0487fd884c6058f40e053a7d2371888574d40b3a941e3d1cfa29fa0a9fbfa9e0",
+        "seam": "S2",
+        "reason": "The 1.8 port is Mac Sensors 1.2.0.0, and the FAQ's Windows private-bytes figure has no Mac row."
+      },
+      "postPatchSha256": "a397438c78a68df613e8b6bd721dd22bb4ca3d6bb10d0f8d8e7e49bf3a1dc0d8"
     },
     {
       "source": "test/history-faces.test.ts",
@@ -3707,11 +3717,11 @@
       "rewrittenSha256": "5cd7cd802d94761f10adae9d008eff8877b9d35aec277573e6565836a0b4b6d2",
       "patch": {
         "path": "core-patches/test__launch-remote-parked.test.ts.patch",
-        "sha256": "f049aaf5fdeaf162f97fbf266e7bffd622393f582a01aef04b7134f60982981b",
+        "sha256": "cc762c2c0f26a064657b2bfed756669c498807189c5769574782d1e34cdfc592",
         "seam": "S3",
-        "reason": "Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0."
+        "reason": "Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entry as Mac 1.2.0.0 after 1.0.2.0."
       },
-      "postPatchSha256": "ca92daa99a7b3bfdb22ee9e89ce337b9156937ca264da561c7326300c57aa8d1"
+      "postPatchSha256": "9d13e59d05c82f335dc24e62a27037c200cbe840c85e1e4a37911fe8822cef5c"
     },
     {
       "source": "test/link-editor.test.ts",
@@ -3886,11 +3896,11 @@
       "rewrittenSha256": "5737c65223ae18ad5122845d6f5f0f8fc4b39545a2d95241f6a4b953bf5a0af3",
       "patch": {
         "path": "core-patches/test__setups-parked.test.ts.patch",
-        "sha256": "eb4b294763b194c3fb5e2ba14d6dd8fb6492e472b9bd3a37b478d5a192721420",
+        "sha256": "1ebc58a49c487049dfbed06730bd2839cc850ab3f848b05e26cce41e0bd1fafa",
         "seam": "S3",
-        "reason": "Mac layout: suite:full's job list in scripts/lib/suite-jobs.mjs, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0."
+        "reason": "Mac layout: suite:full's job list in scripts/lib/suite-jobs.mjs, and the 1.8 port's changelog entry as Mac 1.2.0.0 after 1.0.2.0."
       },
-      "postPatchSha256": "e08987660304872b7d8017805a527ea9f92197cfaa28ea48d05dc5bb6e1c6d2b"
+      "postPatchSha256": "8159ac1354f14f4dd56494154694cd3cee6c74c7ba95eae8a2672d7b4eb4a920"
     },
     {
       "source": "test/shared-looks-downgrade.test.ts",

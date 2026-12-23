@@ -164,10 +164,10 @@ describe("the docs name neither", () => {
 
 	it("the 1.8 changelog entry never names them", () => {
 		const changelog = read("CHANGELOG.md").replace(/\r\n/g, "\n");
-		// Mac (seam S3): the 1.8 port is Mac Sensors 1.2.0.0, after 1.1.0.0 (the 1.7.1 port).
+		// Mac (seam S3): the 1.8 port is Mac Sensors 1.2.0.0, after 1.0.2.0 (1.1.0 was not published).
 		const start = changelog.indexOf("## 1.2.0.0 - ");
-		const end = changelog.indexOf("\n## 1.1.0.0 - ", start);
-		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.2.0.0 and 1.1.0.0 entries");
+		const end = changelog.indexOf("\n## 1.0.2.0 - ", start);
+		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.2.0.0 and 1.0.2.0 entries");
 		assert.doesNotMatch(changelog.slice(start, end), /launch|hwlaunch|Remote|remote PC|remote readings|app or website|\*\*Allow\*\*|Find HWiNFO/);
 	});
 });

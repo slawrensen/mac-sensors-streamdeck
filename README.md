@@ -31,9 +31,9 @@
 </p>
 
 > [!NOTE]
-> **1.0.2** adds per-core CPU and GPU temperatures on Apple M1 to M6 chips
-> (measured so far only on the M5 Pro), battery cycles, battery health and
-> the internal SSD temperature, and network rates that carry on past 4 GiB. See [what changed in 1.0.2](https://docs.slawrensen.com/mac-streamdeck/whats-new-1.0.2.html).
+> **1.2** joins Sensor Dials into one graph across the touch strip, gives keys
+> and dials a **Background**, and gives each reading its own alert limits.
+> [New in 1.2](#new-in-12) says what I have seen on a real deck and what I have not.
 
 ## Install
 
@@ -49,6 +49,17 @@
 > says what I measured and on which Mac.
 
 **More:** [Getting started](https://docs.slawrensen.com/mac-streamdeck/getting-started.html) · [Installation and requirements](https://docs.slawrensen.com/mac-streamdeck/installation.html)
+
+## New in 1.2
+
+- **Backgrounds**: Glass, Tint, Outline and Clear show a picture set in the Stream Deck app behind the readings. Stars, Dusk and Nebula draw one picture across the whole deck. Seen with a page picture on a Stream Deck MK.2, in the Stream Deck app's own window. [Background](https://docs.slawrensen.com/mac-streamdeck/sensor-reading.html#background)
+- **Strip display**: join the Sensor Dials of a Stream Deck + or + XL into one graph across the touch strip, or two side by side. A graph is one of nine styles: Trend, Area, Compare, Lanes, Heat, Group, Ambient, Meters or Events. Checked on a simulated deck only. [Strip display](https://docs.slawrensen.com/mac-streamdeck/strip-display.html)
+- **Time window**: a key's sparkline or a two-row dial can span the last 1, 5 or 15 minutes. [Time window](https://docs.slawrensen.com/mac-streamdeck/sensor-reading.html#time-window)
+- **Limits for each reading**, with **Alert after**, **Clear by** and a snooze. [Alert limits](https://docs.slawrensen.com/mac-streamdeck/thresholds-alerts.html)
+- **Calculated readings**: the sum, average, lowest or highest of 2 to 8 readings, or the difference or ratio of two. [Calculated readings](https://docs.slawrensen.com/mac-streamdeck/data-sources.html#calculated-readings)
+- **Names that fit**: every reading name shows whole on a key, such as **Perf core 12**, **Wi-Fi** and **Disk available**.
+
+Saved keys and dials keep their readings. The [changelog](CHANGELOG.md) has the details.
 
 ## Keys
 

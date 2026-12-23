@@ -1,0 +1,29 @@
+Source: slawrensen/hwinfo-streamdeck/test/history-cap-copy.test.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: The 1.8 port is Mac Sensors 1.2.0.0, and the FAQ's Windows private-bytes figure has no Mac row.
+Before: e829603daf4276fdaacdb1af637107978a17625d7ffa2f7a87ef47cf62b1a0b1
+After: a397438c78a68df613e8b6bd721dd22bb4ca3d6bb10d0f8d8e7e49bf3a1dc0d8
+
+diff --git a/test/history-cap-copy.test.ts b/test/history-cap-copy.test.ts
+index a5b9f0e..4c2444a 100644
+--- a/test/history-cap-copy.test.ts
++++ b/test/history-cap-copy.test.ts
+@@ -61,7 +61,7 @@ describe("public copy states 1.8's history cap as the store enforces it", () =>
+ 	for (const path of ["CHANGELOG.md", "docs/changelog.md"]) {
+ 		it(`${path}: the 1.8.0.0 entry's cap holds for every window and strip graph together`, () => {
+ 			const entry = topEntry(read(path));
+-			assert.match(entry, /^\n## 1\.8\.0\.0/);
++			assert.match(entry, /^\n## 1\.2\.0\.0/);
+ 			const caps = statedCaps(entry);
+ 			assert.ok(caps.length > 0, "the entry states a history cap");
+ 			for (const cap of caps) assert.ok(retained <= cap, `the store retains ${retained} B at once; ${path} says capped at ${cap} B`);
+@@ -75,7 +75,8 @@ describe("public copy states 1.8's history cap as the store enforces it", () =>
+ });
+ 
+ describe("the FAQ quotes PERF.md's newest 1.8 memory figure", () => {
+-	it("the full 15 minute window's private bytes are the newest trend-15m row's", () => {
++	// Mac (seam S2): the row and the FAQ line are Windows private bytes; the Mac FAQ quotes no such figure.
++	it.skip("the full 15 minute window's private bytes are the newest trend-15m row's", () => {
+ 		// PERF.md lists entries newest first; a trend-15m row's Private MB
+ 		// cell is "1.7.1 / ... / 1.8 build measured", so its last value is
+ 		// the newest 1.8 figure that row records.

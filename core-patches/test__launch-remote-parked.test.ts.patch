@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/test/launch-remote-parked.test.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S3
-Reason: Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0.
+Reason: Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entry as Mac 1.2.0.0 after 1.0.2.0.
 Before: 5cd7cd802d94761f10adae9d008eff8877b9d35aec277573e6565836a0b4b6d2
-After: ca92daa99a7b3bfdb22ee9e89ce337b9156937ca264da561c7326300c57aa8d1
+After: 9d13e59d05c82f335dc24e62a27037c200cbe840c85e1e4a37911fe8822cef5c
 
 diff --git a/test/launch-remote-parked.test.ts b/test/launch-remote-parked.test.ts
-index 05704e3..6459972 100644
+index 05704e3..c760856 100644
 --- a/test/launch-remote-parked.test.ts
 +++ b/test/launch-remote-parked.test.ts
 @@ -26,6 +26,7 @@ import { SensorType, type Reading, type SensorSnapshot } from "../src/hwinfo/typ
@@ -56,10 +56,10 @@ index 05704e3..6459972 100644
 -		const start = changelog.indexOf("## 1.8.0.0 - ");
 -		const end = changelog.indexOf("\n## 1.7.1.0 - ", start);
 -		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.8.0.0 and 1.7.1.0 entries");
-+		// Mac (seam S3): the 1.8 port is Mac Sensors 1.2.0.0, after 1.1.0.0 (the 1.7.1 port).
++		// Mac (seam S3): the 1.8 port is Mac Sensors 1.2.0.0, after 1.0.2.0 (1.1.0 was not published).
 +		const start = changelog.indexOf("## 1.2.0.0 - ");
-+		const end = changelog.indexOf("\n## 1.1.0.0 - ", start);
-+		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.2.0.0 and 1.1.0.0 entries");
++		const end = changelog.indexOf("\n## 1.0.2.0 - ", start);
++		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.2.0.0 and 1.0.2.0 entries");
  		assert.doesNotMatch(changelog.slice(start, end), /launch|hwlaunch|Remote|remote PC|remote readings|app or website|\*\*Allow\*\*|Find HWiNFO/);
  	});
  });

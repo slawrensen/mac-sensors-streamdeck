@@ -91,7 +91,7 @@ The line clears and starts again when:
 
 Switching **°F** on or off does not clear it: samples are stored in the reading's own unit.
 
-All of this is the default **Recent samples**. With **Time window** on **1 minute**, **5 minutes** or **15 minutes**, the line spans that much time instead, starts empty and fills from the right, and keeps its history when **Read every** changes. A status screen, a missing reading and a pause in reading longer than three **Read every** intervals (at least 5 seconds) break the line instead of clearing it. A plugin restart clears it. See [Time window](sensor-reading.html#time-window).
+All of this is the default **Recent samples**. With **Time window** on **1 minute**, **5 minutes** or **15 minutes**, the line spans that much time instead, starts empty and fills from the right, and keeps its history when **Read every** changes. A status screen, a missing reading and a pause in reading longer than three **Read every** intervals (at least 5 seconds) break the line instead of clearing it. A plugin restart clears it. See [Time window](sensor-reading.html#time-window). The history of every key, dial and strip together is capped at 2 MiB plus a separate 768 KiB for Group and Ambient strip graphs.
 
 ## Performance and resource use
 

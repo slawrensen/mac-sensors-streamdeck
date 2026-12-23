@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.2.0.0 - 2026-12-23
+
+Sensor Dials can join into one graph across the touch strip, keys and dials get backgrounds, and every reading name fits on a key. This release also holds the work planned as 1.1.0, which was not published.
+
+- **Strip display** on a Stream Deck + or + XL: one graph across the dials, or two with **Equal split**. A graph is **Trend**, **Area**, **Compare**, **Lanes**, **Heat**, **Group**, **Ambient**, **Meters** or **Events**, over the last 1, 5 or 15 minutes. See [Strip display](https://docs.slawrensen.com/mac-streamdeck/strip-display.html).
+- **Build screens** proposes graphs from this Mac's sensors, and **Make the strip** creates them. A whole strip keeps up to eight screens and shows one at a time.
+- Sensor Reading keys and Sensor Dials have a **Background** setting. **Glass**, **Tint**, **Outline** and **Clear** let a picture set in the Stream Deck app show behind the readings. **Stars**, **Dusk** and **Nebula** draw the plugin's own picture across the whole deck, with **Stars** and **Sky color** to tune it. **Words in the accent color** colors the names on Glass, Tint and Outline.
+- **Advanced → Shared defaults** sets one **Background** for every key, dial and strip that has none of its own.
+- **Time window** on a key's sparkline or a two-row dial: 1, 5 or 15 minutes. History is capped at 2 MiB plus a separate 768 KiB for Group and Ambient strip graphs.
+- A reading keeps its own unit and decimals wherever it shows, set once under **Reading**.
+- Each reading on a key or dial can have its own limits, with **Alert after**, **Clear by** and **Snooze lasts**. Limits keep the unit they were typed in, so a later **°F** switch converts them.
+- **Advanced → Calculated readings**: the sum, average, lowest or highest of 2 to 8 readings, or the difference or ratio of two.
+- A **Sensor Control** key can **Snooze alerts**, **End alert snooze** and drive a strip: its screens, its time window, the highlighted reading and **Strip: inspect (pause the view)**.
+- **Page layout** keeps chosen cells of a detail page empty, and detail filters take `|`: `cpu | fan` lists every reading either pattern matches. A custom detail list keeps each label and color on its own reading.
+- Every reading name fits whole on a key at its smallest label size: **Perf core 12**, **Super core 6**, **Mac average**, **Network in**, **Disk available**. **Wi-Fi** and **SSD** replace Airport and NAND. Readings are listed by group and in number order.
+- On Mac17,9 with the M5 Pro, **Battery hottest** and **Battery gauge** are new readings. A 15-core M5 Pro is no longer treated as the measured 18-core one, and its averages cover the cores it has.
+- A sparkline never records a value the sensor did not send again, so a held reading draws a gap instead of a flat line.
+- **Bridge failed** and **Source busy** name the same first step on the key and in the settings panel.
+
+Compatibility:
+
+- This release only adds settings, and saved keys and dials keep their readings under the new names. **Use it everywhere** (**Advanced → Shared defaults**) is the one button that removes fields: each key's, dial's and strip's own **Background** and **Words in the accent color**.
+- Going back to 1.0.2 ignores the new fields: every key and dial draws the theme's background, keys draw recent samples and alert only from the first reading's **Warn at** and **Critical at**, joined dials show their own readings, and calculated readings show **Sensor missing**.
+- Requirements are unchanged: macOS 13.5 or later and Stream Deck 7.1 or later.
+
 ## 1.0.2.0 - 2026-11-12
 
 - A Mac with an Apple M1 to M6 or A18 Pro chip gets per-core CPU temperatures and GPU temperatures from a table for its chip family, and CPU average and CPU hottest core computed from the cores that answer. Before, only the M5 Pro had per-core temperatures. The tables are adapted from the Stats project, except the M5 Pro and M5 Max core rows, which follow the measured M5 Pro. Only the M5 Pro has been measured.

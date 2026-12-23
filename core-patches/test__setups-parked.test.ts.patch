@@ -1,11 +1,11 @@
-Source: slawrensen/hwinfo-streamdeck/test/setups-parked.test.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Source: slawrensen/hwinfo-streamdeck/test/setups-parked.test.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S3
-Reason: Mac layout: suite:full's job list in scripts/lib/suite-jobs.mjs, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0.
+Reason: Mac layout: suite:full's job list in scripts/lib/suite-jobs.mjs, and the 1.8 port's changelog entry as Mac 1.2.0.0 after 1.0.2.0.
 Before: 5737c65223ae18ad5122845d6f5f0f8fc4b39545a2d95241f6a4b953bf5a0af3
-After: e08987660304872b7d8017805a527ea9f92197cfaa28ea48d05dc5bb6e1c6d2b
+After: 8159ac1354f14f4dd56494154694cd3cee6c74c7ba95eae8a2672d7b4eb4a920
 
 diff --git a/test/setups-parked.test.ts b/test/setups-parked.test.ts
-index d95233b..d78f0e2 100644
+index d95233b..40e519c 100644
 --- a/test/setups-parked.test.ts
 +++ b/test/setups-parked.test.ts
 @@ -86,7 +86,8 @@ describe("the package and the suites have no Setups", () => {
@@ -25,10 +25,10 @@ index d95233b..d78f0e2 100644
 -		const start = changelog.indexOf("## 1.8.0.0 - ");
 -		const end = changelog.indexOf("\n## 1.7.1.0 - ", start);
 -		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.8.0.0 and 1.7.1.0 entries");
-+		// Mac (seam S3): the 1.8 port is Mac Sensors 1.2.0.0, after 1.1.0.0 (the 1.7.1 port).
++		// Mac (seam S3): the 1.8 port is Mac Sensors 1.2.0.0, after 1.0.2.0 (1.1.0 was not published).
 +		const start = changelog.indexOf("## 1.2.0.0 - ");
-+		const end = changelog.indexOf("\n## 1.1.0.0 - ", start);
-+		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.2.0.0 and 1.1.0.0 entries");
++		const end = changelog.indexOf("\n## 1.0.2.0 - ", start);
++		assert.ok(start >= 0 && end > start, "the CHANGELOG has its 1.2.0.0 and 1.0.2.0 entries");
  		assert.doesNotMatch(changelog.slice(start, end), /\bSetups\b/);
  	});
  });

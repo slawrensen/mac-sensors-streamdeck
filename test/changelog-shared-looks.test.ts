@@ -27,8 +27,8 @@ function v171DialAccentWordsOf(raw: unknown): boolean {
 }
 
 const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const entryStart = changelog.indexOf("\n## 1.8.0.0 - ");
-assert.ok(entryStart >= 0, "the CHANGELOG has a 1.8.0.0 entry");
+const entryStart = changelog.indexOf("\n## 1.2.0.0 - ");
+assert.ok(entryStart >= 0, "the CHANGELOG has a 1.2.0.0 entry");
 const entryEnd = changelog.indexOf("\n## ", entryStart + 1);
 const entry = changelog.slice(entryStart, entryEnd < 0 ? undefined : entryEnd);
 const compatStart = entry.indexOf("\nCompatibility:\n");
@@ -58,8 +58,8 @@ describe("CHANGELOG 1.8.0.0 Compatibility: the shared Background and Words", () 
 	it("Going back to 1.7.1 says what a dial left on Default under a shared look draws", () => {
 		// A dial on Default follows the shared look in 1.8; 1.7.1 reads only the dial's own field.
 		assert.equal(v171DialBackgroundOf(undefined), "theme");
-		const goingBack = bullets.find((b) => b.startsWith("Going back to 1.7.1"));
-		assert.ok(goingBack !== undefined, "a Going back to 1.7.1 bullet");
+		const goingBack = bullets.find((b) => b.startsWith("Going back to 1.0.2"));
+		assert.ok(goingBack !== undefined, "a Going back to 1.0.2 bullet");
 		assert.match(goingBack, /\bdials?\b[^;.]*\b(background|Theme)\b/i, "Going back to 1.7.1 says only that keys draw the theme's background");
 	});
 });
