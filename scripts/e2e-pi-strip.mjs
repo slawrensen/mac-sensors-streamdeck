@@ -2931,11 +2931,12 @@ try {
 			check(`screens (400 px): Tab goes through the row as it reads, Edit last (${wideTabs.tabbed.join(", ")})`, wideTabs.read.at(-1) === "strip-screen-edit" && same(wideTabs.tabbed, wideTabs.read), JSON.stringify(wideTabs));
 
 			// Down to one screen: the row goes, This screen's name and Add a screen return.
+			// With the key a Mac prints as delete, which sends Backspace.
 			for (let k = 6; k > 1; k--) {
 				await b.evaluate(`document.getElementById("strip-screen-select").focus()`);
 				n = edits().length;
-				await b.key("Delete");
-				await b.key("Delete");
+				await b.key("Backspace");
+				await b.key("Backspace");
 				await settled(n + 1);
 				await waitFor(`${k - 1} screens`, () => screenIds().length === k - 1, 3000);
 				await sleep(150);

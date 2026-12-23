@@ -169,7 +169,7 @@
       },
       {
         "before": "screenKeys: \"Left and Right show the screen before or after on the strip, Home and End the first or the last. Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end; F2 renames it; Delete twice removes it.\",",
-        "after": "screenKeys: \"Left and Right show the screen before or after on the strip, Home and End the first or the last. Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end; F2 renames it; Delete twice removes it.\",",
+        "after": "screenKeys: \"Left and Right show the screen before or after on the strip, Home and End the first or the last. Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end; F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.\",",
         "count": 1
       }
     ]

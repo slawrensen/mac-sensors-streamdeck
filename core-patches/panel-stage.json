@@ -192,8 +192,8 @@
         "count": 1
       },
       {
-        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\",",
-        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\",",
+        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
+        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\", rename: \"F2 or fn+F2\", remove: \"Delete\" };",
         "count": 1
       },
       {
@@ -220,6 +220,16 @@
         "before": "HWiNFO",
         "after": "the source",
         "count": 2
+      },
+      {
+        "before": "if (ev.key === \"Delete\") {",
+        "after": "if (model.isDeleteKey(ev)) {",
+        "count": 1
+      },
+      {
+        "before": "Alt+Home Alt+End F2 Delete\"",
+        "after": "Alt+Home Alt+End F2 Delete Backspace\"",
+        "count": 1
       }
     ],
     "pi-model.js": [
@@ -246,6 +256,16 @@
       {
         "before": "\t\treturn `${theme} · ${text} · ${font} · ${accents} · ${units}`;",
         "after": "\t\t// Mac: the face font is fixed (Tahoma Bold), so the summary names it only when a saved document asked for another; otherwise it fits one line at 373 px.\n\t\treturn `${theme} · ${text} · ${accents} · ${units}${font === \"Tahoma\" ? \"\" : ` · ${font}`}`;",
+        "count": 1
+      },
+      {
+        "before": "\tconst nonEmpty = (v) => typeof v === \"string\" && v !== \"\";\n",
+        "after": "\tconst nonEmpty = (v) => typeof v === \"string\" && v !== \"\";\n\n\t/** The key a Mac prints as delete sends Backspace; Delete is its forward\n\t * delete (fn+delete). Backspace with Command, Option or Control is\n\t * another shortcut and removes nothing. */\n\tconst isDeleteKey = (ev) => ev.key === \"Delete\" || (ev.key === \"Backspace\" && !ev.metaKey && !ev.altKey && !ev.ctrlKey);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tisDeleteKey,\n",
         "count": 1
       }
     ],
@@ -528,6 +548,26 @@
         "before": "type=\"button\">Look on Gadget</button>",
         "after": "type=\"button\">Look on the other source</button>",
         "count": 1
+      },
+      {
+        "before": "Alt+Home Alt+End F2 Delete\"",
+        "after": "Alt+Home Alt+End F2 Delete Backspace\"",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete removes it.</p>",
+        "after": "F2 renames it; Delete removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.</p>",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete twice removes it.</p>",
+        "after": "F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.</p>",
+        "count": 1
+      },
+      {
+        "before": "Arrow keys browse, Enter picks,",
+        "after": "Arrow keys browse, Return picks,",
+        "count": 1
       }
     ],
     "sensor-reading.html": [
@@ -610,6 +650,11 @@
         "before": "type=\"button\">Look on Gadget</button>",
         "after": "type=\"button\">Look on the other source</button>",
         "count": 1
+      },
+      {
+        "before": "Arrow keys browse, Enter picks,",
+        "after": "Arrow keys browse, Return picks,",
+        "count": 1
       }
     ],
     "pi-calc.js": [
@@ -670,6 +715,11 @@
       {
         "before": "Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end;",
         "after": "Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end;",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete twice removes it.\"",
+        "after": "F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.\"",
         "count": 1
       }
     ],
@@ -732,8 +782,18 @@
         "count": 1
       },
       {
-        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\",",
-        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\",",
+        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
+        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\", rename: \"F2 or fn+F2\", remove: \"Delete\" };",
+        "count": 1
+      },
+      {
+        "before": "if (ev.key !== \"Delete\" && armedRemove !== null) disarmRemove();",
+        "after": "if (!hw.model.isDeleteKey(ev) && armedRemove !== null) disarmRemove();",
+        "count": 1
+      },
+      {
+        "before": "if (ev.key === \"Delete\") {",
+        "after": "if (hw.model.isDeleteKey(ev)) {",
         "count": 1
       }
     ]

@@ -117,11 +117,23 @@ test('panel hints name the Option key and no Yes/No reading',()=>withStaged((rea
 	}
 	assert.match(read('sensor-reading.html'),/id="display-help" hidden>Spans 0 to 100 for percentages, otherwise the observed range,/);
 	const common=read('pi-common.js');
-	assert.match(common,/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2", remove: "Delete" \};/);
+	assert.match(common,/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2 or fn\+F2", remove: "Delete" \};/);
 	// aria-keyshortcuts keeps the ARIA key name: the Option key is "Alt" there (WAI-ARIA 1.2, aria-keyshortcuts).
-	assert.match(common,/"aria-keyshortcuts", "Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End F2 Delete"/);
+	assert.match(common,/"aria-keyshortcuts", "Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End F2 Delete Backspace"/);
 	// 1.8: the strip's screen tools name the Option key in their tooltips as the rotation tools do.
-	assert.match(read('pi-strip.js'),/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2", remove: "Delete" \};/);
+	assert.match(read('pi-strip.js'),/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2 or fn\+F2", remove: "Delete" \};/);
+}));
+/** The key printed delete on a Mac sends Backspace, and a MacBook has no Home, End or plain F2: the panels take the one and say the others. */
+test('the list keys work and read as a MacBook owner sees them',()=>withStaged((read)=>{
+	const common=read('pi-common.js'),strip=read('pi-strip.js'),dial=read('sensor-dial.html');
+	for(const [name,text] of [['pi-common.js',common],['pi-strip.js',strip]])assert.doesNotMatch(text,/ev\.key [!=]== "Delete"/,`${name} tests the forward delete key alone`);
+	assert.equal(common.split('if (model.isDeleteKey(ev)) {').length-1,1);
+	assert.equal(strip.split('if (hw.model.isDeleteKey(ev)) {').length-1,1);
+	assert.equal(strip.split('if (!hw.model.isDeleteKey(ev) && armedRemove !== null) disarmRemove();').length-1,1,'a second delete must not disarm the removal it confirms');
+	assert.match(dial,/id="strip-screen-select"[^>]* aria-keyshortcuts="[^"]*F2 Delete Backspace"/);
+	const keys='On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.';
+	assert.equal(dial.split(keys).length-1,2);assert.equal(read('pi-strings.js').split(keys).length-1,1);
+	for(const name of ['sensor-reading.html','sensor-dial.html']){assert.match(read(name),/Arrow keys browse, Return picks,/);assert.doesNotMatch(read(name),/Enter picks/);}
 }));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));

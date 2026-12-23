@@ -2741,6 +2741,18 @@ try {
 	await sleep(250);
 	const afterDelete = lastWrite()?.rotationGroups;
 	check("T5: Delete in group 1's list removes group 1's first member and leaves group 2 alone", same(afterDelete?.[0]?.keys, groupsBefore2[0].keys.slice(1)) && same(afterDelete?.[1], groupsBefore2[1]), JSON.stringify(afterDelete));
+	// The key a Mac prints as delete sends Backspace: it removes one too, and
+	// Option with it is another shortcut.
+	await open("dial-configured");
+	const macDelete = structuredClone(sim.settings.rotationKeys);
+	await b.evaluate(`document.querySelector('#rotation-set .hw-set-list').focus()`);
+	await sleep(80);
+	await b.key("Backspace", { alt: true });
+	await sleep(250);
+	const optionDelete = structuredClone(sim.settings.rotationKeys);
+	await b.key("Backspace");
+	await sleep(250);
+	check("T5: the Mac delete key removes the selected reading, and Option with it removes nothing", same(optionDelete, macDelete) && sim.settings.rotationKeys.length === macDelete.length - 1 && sim.writes.length === 1, JSON.stringify({ macDelete, optionDelete, now: sim.settings.rotationKeys }));
 	// One press removes one reading: a held Delete, or Enter held on Remove,
 	// removes only the selected reading, never the ones after it.
 	const holdKey = async (key, on) => {
@@ -3237,7 +3249,7 @@ try {
 		await sleep(250);
 		const toEnd = await b.evaluate(`(() => { const o = document.querySelector('#rotation-set [role="option"][aria-selected="true"]'); const r = o.getBoundingClientRect(); return { key: o.dataset.key, visible: r.top >= 0 && r.bottom <= innerHeight, focus: document.activeElement.matches(".hw-set-list") }; })()`);
 		check("R21: Alt+End moves the selected member to the end of its list in one frame and keeps it in view", same(lastWrite()?.rotationGroups?.[1]?.keys, [K.gpu, K.hot, K.cpuPower]) && sim.writes.length === 1 && toEnd.key === K.cpuPower && toEnd.visible && toEnd.focus, JSON.stringify({ toEnd, n: sim.writes.length, wrote: lastWrite()?.rotationGroups }));
-		check("R37: the lists name their shortcuts, Delete included since the owner checked it on the real app (R52), and the tools' tooltips name theirs with the Mac's Option key", (await b.evaluate(`document.querySelector("#rotation-set .hw-set-list").getAttribute("aria-keyshortcuts")`)) === "Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End F2 Delete" && /\(Option\+Right in the list\)$/.test(await b.evaluate(`document.querySelector('#rotation-set .hw-set-tools button[data-tool="later"]').title`)) && /\(Delete in the list\)$/.test(await b.evaluate(`document.querySelector('#rotation-set .hw-set-tools button[data-tool="remove"]').title`)));
+		check("R37: the lists name their shortcuts, Delete included since the owner checked it on the real app (R52), and the tools' tooltips name theirs with the Mac's Option key", (await b.evaluate(`document.querySelector("#rotation-set .hw-set-list").getAttribute("aria-keyshortcuts")`)) === "Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End F2 Delete Backspace" && /\(F2 or fn\+F2 in the list\)$/.test(await b.evaluate(`document.querySelector('#rotation-set .hw-set-tools button[data-tool="rename"]').title`)) && /\(Option\+Right in the list\)$/.test(await b.evaluate(`document.querySelector('#rotation-set .hw-set-tools button[data-tool="later"]').title`)) && /\(Delete in the list\)$/.test(await b.evaluate(`document.querySelector('#rotation-set .hw-set-tools button[data-tool="remove"]').title`)));
 	}
 
 	// ---- round 3: a list opened by a person comes into view (R17), tile
