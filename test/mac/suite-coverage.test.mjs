@@ -49,7 +49,7 @@ test('a suite:full step that hangs is ended and named, and one that fails or pas
 });
 
 test('every test file is run by npm test, an npm script or the release gate', () => {
-	const runners = `${Object.values(pkg.scripts).join(' ')}\n${read('scripts/qualify.mjs')}`;
+	const runners = `${Object.values(pkg.scripts).join(' ')}\n${read('scripts/qualify.mjs')}\n${read('scripts/docs-browser.mjs')}`;
 	const copied = fs.readdirSync(new URL('../', import.meta.url)).filter((name) => /\.test\.(ts|mjs)$/.test(name));
 	assert.deepEqual(copied.filter((name) => !copiedTests.includes(`test/${name}`)), [], 'a test in test/ that core-sync.json does not list never runs (npm test runs copiedTests)');
 	const own = fs.readdirSync(new URL('.', import.meta.url)).filter((name) => /\.test\.(ts|mjs)$/.test(name));

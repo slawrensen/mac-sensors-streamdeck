@@ -6040,14 +6040,15 @@
     {
       "source": "test/docs-browser.test.mjs",
       "upstreamSha256": "be175831af4104f059d16d5b74bd680c8d09fcb04e05a794810a898590579e98",
-      "reviewedThroughSha256": null,
-      "disposition": "pending",
-      "reason": "Reviewed test by test against test/mac/docs-browser.test.mjs: covered or now extended (fragments below the header, no-JS navigation, viewer focus, search, phone menu, page contents, type size and contrast, route sweep, which now also fails on a failed same-origin request); added through scripts/lib/cdp.mjs as 22 test definitions (build identity, text roles at 360 and 1280 px, home first viewport, wide workspace, branding at 9 widths, narrow navigation labels, no-JS logo and home link, viewer geometry, labels and Close, background-click guard, the Mac search, early-input replay, keyboard choice, phone navigation with search, navigation collapsed before docs.js, page contents at 1440 and 1600 px, assets and search index under the base path, current pages indexable). Not applicable: the legacy edition, the preview host, a theme sample gallery, deep-linked disclosures and boards wider than prose, which the Mac docs do not have. Left: one run with DOCS_TEST_URL against a served build.",
+      "reviewedThroughSha256": "be175831af4104f059d16d5b74bd680c8d09fcb04e05a794810a898590579e98",
+      "disposition": "implemented",
+      "reason": "Reviewed test by test against test/mac/docs-browser.test.mjs: covered or now extended (fragments below the header, no-JS navigation, viewer focus, search, phone menu, page contents, type size and contrast, route sweep, which now also fails on a failed same-origin request); added through scripts/lib/cdp.mjs as 22 test definitions (build identity, text roles at 360 and 1280 px, home first viewport, wide workspace, branding at 9 widths, narrow navigation labels, no-JS logo and home link, viewer geometry, labels and Close, background-click guard, the Mac search, early-input replay, keyboard choice, phone navigation with search, navigation collapsed before docs.js, page contents at 1440 and 1600 px, assets and search index under the base path, current pages indexable). Not applicable: the legacy edition, the preview host, a theme sample gallery, deep-linked disclosures and boards wider than prose, which the Mac docs do not have. All 53 journeys passed on 2026-12-23 against a Jekyll 3.10.0 build of docs/ with the Pages plugins they depend on, served beneath the base path; docs-static.yml now runs them on every docs change.",
       "destinations": [
-        "test/mac/docs-browser.test.mjs"
+        "test/mac/docs-browser.test.mjs",
+        "scripts/docs-browser.mjs"
       ],
       "evidence": [
-        "DOCS_TEST_URL=<served build>/mac-streamdeck/ node --test test/mac/docs-browser.test.mjs"
+        "npm run docs:test:browser -- <Jekyll build folder>"
       ]
     },
     {

@@ -95,6 +95,22 @@ test('native drift fails moved addon bytes without a native source change, even 
 	assert.match(bare.stderr,/tools moved not recorded by both releases/);
 	const first=run('native-drift.mjs',[before]);assert.equal(first.status,0);assert.match(first.stdout,/establishes the baseline/);
 });
+test('the docs browser command serves a build beneath its base path and refuses to run without a site',async t=>{
+	const none=run('docs-browser.mjs',[],root,{DOCS_TEST_URL:''});assert.equal(none.status,1);assert.match(none.stderr,/every journey would be skipped/);
+	const {serveSite,BASE_PATH}=await import(pathToFileURL(path.join(root,'scripts/docs-browser.mjs')).href);
+	const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mac-docs-serve-test-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+	const site=path.join(dir,'site');fs.mkdirSync(site);fs.writeFileSync(path.join(dir,'secret.txt'),'outside');
+	await assert.rejects(serveSite(site),/holds no index\.html/);
+	fs.writeFileSync(path.join(site,'index.html'),'home');fs.writeFileSync(path.join(site,'404.html'),'missing');
+	const served=await serveSite(site);t.after(()=>served.close());
+	assert.equal(new URL(served.url).pathname,BASE_PATH);assert.equal(BASE_PATH,'/mac-streamdeck/');
+	const get=async url=>{const response=await fetch(new URL(url,served.url));return [response.status,await response.text()];};
+	assert.deepEqual(await get(''),[200,'home']);assert.deepEqual(await get('gone.html'),[404,'missing']);
+	assert.deepEqual(await get('/index.html'),[404,'missing'],'nothing answers outside the base path');
+	assert.deepEqual(await get('%2e%2e%2fsecret.txt'),[404,'missing']);
+	// The workflow runs the journeys on the site it just built, so a skip cannot pass for a check.
+	assert.match(fs.readFileSync(path.join(root,'.github/workflows/docs-static.yml'),'utf8'),/run: npm run docs:test:browser -- build\/docs-static$/m);
+});
 test('every ci and release job sets its own timeout, so a hung job cannot bill the 360-minute default',()=>{
 	// Each job is a two-space key, which may carry trailing spaces or a comment; its own keys sit four spaces in.
 	const jobBlocks=text=>text.slice(text.indexOf('\njobs:\n')+7).split(/^(?= {2}[\w-]+:[ \t]*(?:#.*)?$)/m).filter(block=>/^ {2}[\w-]+:[ \t]*(?:#.*)?$/.test(block.split('\n')[0]));
