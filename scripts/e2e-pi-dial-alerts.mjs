@@ -28,7 +28,8 @@ import './lib/no-active-soak.mjs';
 //   stamp     a Warn at or Critical at edit writes alertDisplayUnit in the
 //             same write (the unit the plugin compares them in), an edit on
 //             a °F dial keeps a °C stamp, and with no reading reporting the
-//             number goes alone
+//             number goes alone (its saved key says the unit it is typed in;
+//             a key that does not, a calculated reading's, waits)
 //   gestures  Snooze alerts is offered on every push and touch gesture and
 //             writes exactly that gesture's field
 //   control   the Control key offers both snooze commands and shows its
@@ -272,11 +273,16 @@ try {
 	await typeInto("f-crit", "95");
 	const kept = sim.writes.slice(mark);
 	check("stamp: a Critical at edit keeps the stamped unit, so Warn at keeps its meaning", kept.length === 1 && same(changedKeys(before, kept[0]), ["alertDisplayUnitFor", "critValue"]) && kept[0].alertDisplayUnit === "°C" && kept[0].alertDisplayUnitFor?.crit === "95", JSON.stringify(kept.map((w) => changedKeys(before, w))));
-	await open("dial-configured", { settings: { ...configured, readingKey: "f0099999:0:1000000" } });
+	await open("dial-configured", { settings: { ...configured, readingKey: "mac:v1:smc:Mac17%2C9:54703034:temp.v1" } });
 	await expandAlerts();
 	before = structuredClone(sim.settings);
 	await typeInto("f-warn", "70");
 	check("stamp: with no reading reporting, the edit writes the number alone", same(changedKeys(before, lastWrite() ?? {}), ["warnValue"]), JSON.stringify(changedKeys(before, lastWrite() ?? {})));
+	await open("dial-configured", { settings: { ...configured, readingKey: "calc:gone" } });
+	await expandAlerts();
+	await sleep(200);
+	const unknown = await b.evaluate(`["f-warn", "f-crit", "f-hyst", "f-bar-min", "f-bar-max"].map((id) => document.getElementById(id).disabled)`);
+	check("stamp: with its unit unknown too, the limits and bar ends wait for the reading", unknown.every(Boolean), JSON.stringify(unknown));
 
 	// ---- gestures ----------------------------------------------------------
 	const offered = [];
@@ -338,6 +344,58 @@ try {
 		await b.type("900");
 		await sleep(350);
 		check("Mac units: a limit typed there is the fan's: 900 RPM, as typed", (await tagOf("f-warn")) === "(RPM)" && lastWrite()?.warnValue === "900" && lastWrite()?.alertDisplayUnit === "RPM", `${await tagOf("f-warn")} ${JSON.stringify(lastWrite())}`);
+	}
+
+	// ---- a Mac's own readings: the dial turns while a limit has the caret -----
+	{
+		const snapshot = currentSnapshot();
+		const disk = "mac:v1:system:disk-root-available", fan = snapshot.readings.find((r) => r.unit === "RPM").key, cpu = snapshot.readings.find((r) => r.unit === "°C").key;
+		const other = "mac:v1:computed:Mac16%2C1:cpu-average:temp.v1", other2 = "mac:v1:computed:Mac16%2C1:cpu-hottest:temp.v1";
+		const tagOf = (id) => b.evaluate(`document.querySelector('label[for="${id}"] .hw-unit-tag').textContent`);
+		const line = () => b.evaluate(`document.querySelector('[data-summary="alerts"]').textContent`);
+		/** Focuses `field` on one reading, moves the dial to another, then types. */
+		const turnThenType = async (from, to, field, text) => {
+			await open("dial-configured", { snapshot, settings: { readingKey: from, rotationKeys: [disk, fan, cpu], alertBelow: true } });
+			await expandAlerts();
+			await b.evaluate(`document.getElementById("sec-display").open = true`);
+			sim.pushPreview();
+			await sleep(200);
+			await b.evaluate(`document.getElementById(${JSON.stringify(field)}).focus()`);
+			sim.pushSettings({ ...sim.settings, readingKey: to });
+			sim.pushPreview();
+			await sleep(200);
+			const turned = await tagOf(field);
+			await b.type(text);
+			await sleep(400);
+			return { turned, tag: await tagOf(field), write: lastWrite() ?? {}, line: await line() };
+		};
+		let t = await turnThenType(disk, fan, "f-warn", "900");
+		check("Mac units: with the caret in Warn at, a turn from a disk to a fan names RPM before the next number", t.turned === "(RPM)" && t.tag === "(RPM)", JSON.stringify(t));
+		check("Mac units: and 900 is saved as 900 RPM", t.write.warnValue === "900" && t.write.alertDisplayUnit === "RPM" && /Warn ≤ 900 RPM/.test(t.line), JSON.stringify(t));
+		t = await turnThenType(disk, cpu, "f-crit", "85");
+		check("Mac units: a turn from a disk to a temperature saves 85 °C", t.tag === "(°C)" && t.write.critValue === "85" && t.write.alertDisplayUnit === "°C", JSON.stringify(t));
+		t = await turnThenType(fan, disk, "f-warn", "50");
+		check("Mac units: a turn from a fan to a disk names GB and saves 50 GB", t.turned === "(GB)" && t.write.warnValue === "50000000000" && t.write.alertDisplayUnit === "B" && /Warn ≤ 50 GB/.test(t.line), JSON.stringify(t));
+		t = await turnThenType(fan, disk, "f-bar-max", "1000");
+		check("Mac units: a bar end does the same", t.turned === "(GB)" && t.write.barMax === "1000000000000", JSON.stringify(t));
+		// A disk limit seen from a fan is named by what it is for.
+		await open("dial-configured", { snapshot, settings: { readingKey: fan, rotationKeys: [disk, fan], warnValue: "50000000000", alertBelow: true, alertUnit: "B" } });
+		sim.pushPreview();
+		await sleep(250);
+		check("Mac units: the folded line says a disk limit is for memory and disk readings", /Warn ≤ 50 GB · memory and disk readings only/.test(await line()), await line());
+		// Readings another Mac model saved are not promised back in the list.
+		const rotation = async (rotationKeys) => {
+			await open("dial-configured", { snapshot, settings: { readingKey: disk, rotationKeys } });
+			await b.evaluate(`document.querySelectorAll("details").forEach((d) => { d.open = true; })`);
+			await sleep(200);
+			return b.evaluate(`(() => { const chip = [...document.querySelectorAll(".hw-set-chip.missing")][0]; const set = chip.closest(".hw-set-list").parentElement; return { title: chip.title, note: set.innerText }; })()`);
+		};
+		let r = await rotation([disk, fan, other]);
+		check("Mac names: a rotation reading from another Mac model says so in its tooltip and the note", /Saved on another Mac model \(Mac16,1\)/.test(r.title) && /2 of these 3 readings, in this order\. One reading was saved on another Mac model and is skipped/.test(r.note) && !/until/.test(r.title + r.note), JSON.stringify(r));
+		r = await rotation([disk, other, other2]);
+		check("Mac names: with only one live reading the note promises nothing back", /so rotation does not move\. 2 readings were saved on another Mac model/.test(r.note) && !/until/.test(r.note), JSON.stringify(r));
+		r = await rotation([disk, fan, "mac:v1:system:swap-used"]);
+		check("Mac names: a missing reading of this Mac is still promised back", /until it returns/.test(r.title) && /skipped until this Mac reports it again/.test(r.note), JSON.stringify(r));
 	}
 
 	// ---- reflow ------------------------------------------------------------

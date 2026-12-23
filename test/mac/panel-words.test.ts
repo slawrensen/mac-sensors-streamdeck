@@ -7,7 +7,8 @@ import {computedKey,measurementKey} from '../../src/mac/provider';
 import {catalog,macSensorList,nativeNamed,staged,stagedModels,type CatalogRow} from './sensor-list';
 import type {NativeRow} from '../../src/mac/native-api';
 
-type View={unit:string;factor:number};
+type View={unit:string;factor:number;base?:string};
+type ViewFor=(unit:string|null,key:unknown,numbers:unknown[])=>View;
 type Row={hay:string;words:string[]};
 type Model={
 	isDeleteKey:(ev:unknown)=>boolean;
@@ -18,10 +19,12 @@ type Model={
 	searchMatches:(row:Row,token:string)=>boolean;
 	otherMacOf:(key:string,groups:unknown)=>string|null;
 	savedMacName:(key:string,groups:unknown)=>string|null;
-	alertsSummary:(kind:string,settings:unknown,preview:unknown)=>string;
-	keyAlertTimingSummary:(settings:unknown,preview:unknown)=>string;
+	savedUnitOf:(key:unknown)=>string|null;
+	savedLimitUnits:(kind:string,settings:unknown,unit:unknown,bar?:boolean)=>{stored:string;edited:string}|null;
+	alertsSummary:(kind:string,settings:unknown,preview:unknown,viewFor:ViewFor)=>string;
+	keyAlertTimingSummary:(settings:unknown,preview:unknown,viewFor:ViewFor)=>string;
 };
-type StripModel={FILTER_EXAMPLES:string[];filterExamples:(groups:unknown,options?:{max?:number})=>string[];filterReport:(filter:string,groups:unknown)=>{count:{status:string;drawn:number;sameUnit:number;otherUnits:number}};styleCheck:(...args:unknown[])=>{note:string|null}};
+type StripModel={FILTER_EXAMPLES:string[];filterExamples:(groups:unknown,options?:{max?:number})=>string[];filterReport:(filter:string,groups:unknown)=>{count:{status:string;drawn:number;sameUnit:number;otherUnits:number}};styleCheck:(...args:unknown[])=>{note:string|null};ruleValues:(rule:unknown,first:string,groups:unknown,unit:string)=>number[]};
 const stagedPanels=staged(),models=stagedModels(stagedPanels),model=models.hwModel as Model,strip=models.hwStripModel as StripModel;
 
 /** What a panel's reading search lists for typed text, first row first. */
@@ -124,17 +127,54 @@ test('a typed limit is saved in the reading\'s own unit and shows again as typed
 	for(const text of ['','  ','abc','5 0'])assert.equal(model.limitStored(text,gb),text,'text that is not a number is kept as typed');
 	const celsius=model.limitView('°C',60);for(const text of ['85,5',' 80 ','1e2'])assert.equal(model.limitStored(text,celsius),text,'every other unit is untouched');
 });
-test('the folded Alerts line names limits in the unit they are typed in',()=>{
-	const preview=(unit:string,warn:number|null,crit:number|null,dataUnits='decimal')=>({effective:{dataUnits,alert:{level:'normal',warn,crit,below:true,unit,applies:true,scopeUnit:null}}});
-	assert.equal(model.alertsSummary('key',{},preview('B',50e9,20e9)),'Warn ≤ 50 GB · critical ≤ 20 GB');
-	assert.equal(model.alertsSummary('key',{},preview('B',50*1024**3,null,'binary')),'Warn ≤ 50 GiB');
-	assert.equal(model.alertsSummary('key',{},preview('B',50,null)),'Warn ≤ 50 B','a mistaken 50 never reads as 0');
-	assert.equal(model.alertsSummary('key',{},preview('°C',85,null)),'Warn ≤ 85 °C');
+test('the folded Alerts line names limits in the unit their fields are typed in',()=>{
+	const typedIn=(view:View):ViewFor=>()=>view,gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7),celsius=model.limitView('°C',60);
+	const preview=(unit:string|null,warn:number|null,crit:number|null,more:object={})=>({effective:{dataUnits:'decimal',alert:{level:'normal',warn,crit,below:true,unit,applies:true,scopeUnit:null,...more}}});
+	assert.equal(model.alertsSummary('key',{},preview('B',50e9,20e9),typedIn(gb)),'Warn ≤ 50 GB · critical ≤ 20 GB');
+	assert.equal(model.alertsSummary('key',{},preview('B',50*1024**3,null),typedIn(model.limitView('B',8.56e11,true))),'Warn ≤ 50 GiB');
+	// Never another step than the field's: above it, below it, and with the reading's own fixed unit.
+	assert.equal(model.alertsSummary('key',{},preview('B',1.5e12,999999999),typedIn(gb)),'Warn ≤ 1500 GB · critical ≤ 1 GB');
+	assert.equal(model.alertsSummary('key',{},preview('B',5e8,null),typedIn(gb)),'Warn ≤ 0.5 GB');
+	assert.equal(model.alertsSummary('key',{},preview('B/s',62500,null),typedIn(mbps)),'Warn ≤ 0.5 Mbps');
+	assert.equal(model.alertsSummary('key',{},preview('B',50e9,null),typedIn(model.limitView('B',8.56e11,false,'GiB'))),'Warn ≤ 46.566 GiB');
+	assert.equal(model.alertsSummary('key',{},preview('B',50,0),typedIn(gb)),'Warn ≤ 50 B · critical ≤ 0 GB','a mistaken 50 never reads as 0');
+	assert.equal(model.alertsSummary('key',{},preview('°C',85,null),typedIn(celsius)),'Warn ≤ 85 °C');
+	const asked:unknown[]=[];model.alertsSummary('key',{readingKey:'k',warnValue:'5',critValue:'6'},preview('B',5,6),(...args)=>{asked.push(args);return gb;});
+	assert.deepEqual(asked,[['B','k',['5','6']]]);
+	// No preview yet, and a preview with no reading: the fields' unit all the same.
+	assert.equal(model.alertsSummary('key',{warnValue:'50000000000',alertBelow:true},null,typedIn(gb)),'Warn ≤ 50 GB');
+	assert.equal(model.alertsSummary('key',{},preview(null,50e9,null),typedIn(gb)),'Warn ≤ 50 GB');
+	assert.equal(model.alertsSummary('dial',{},preview('B',50e9,null,{applies:false,scopeUnit:'B'}),typedIn(gb)),'Warn ≤ 50 GB · memory and disk readings only');
+	assert.equal(model.alertsSummary('dial',{},preview('B/s',1.25e7,null,{applies:false,scopeUnit:'B/s'}),typedIn(mbps)),'Warn ≤ 100 Mbps · network and storage rates only');
+	assert.equal(model.alertsSummary('dial',{},preview('°C',85,null,{applies:false,scopeUnit:'°C'}),typedIn(celsius)),'Warn ≤ 85 °C · °C readings only');
 	const own={effective:{...preview('B',null,null).effective,readingAlert:{ruleKey:'k',level:'normal',snoozed:null}}};
-	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'50000000000',below:true,unit:'B'}}},own),'This reading: warn ≤ 50 GB');
-	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'85,5',unit:'°C'}}},own),'This reading: warn ≥ 85,5 °C');
-	assert.match(model.keyAlertTimingSummary({alertHysteresis:'2000000000'},preview('B',50e9,null)),/clears 2 GB back/);
-	assert.match(model.keyAlertTimingSummary({alertHysteresis:'3'},preview('°C',80,null)),/clears 3 back/);
+	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'50000000000',crit:'500000000',below:true,unit:'B'}}},own,typedIn(gb)),'This reading: warn ≤ 50 GB · critical ≤ 0.5 GB');
+	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'85,5',unit:'°C'}}},own,typedIn(celsius)),'This reading: warn ≥ 85,5 °C');
+	assert.match(model.keyAlertTimingSummary({alertHysteresis:'500000000'},preview('B',50e9,null),typedIn(gb)),/clears 0\.5 GB back/);
+	assert.match(model.keyAlertTimingSummary({alertHysteresis:'3'},preview('°C',80,null),typedIn(celsius)),/clears 3 back/);
+});
+test('a saved Mac key says the unit its reading comes in, and limits without an answer use it',async()=>{
+	for(const group of await macSensorList())for(const reading of group.readings)assert.equal(model.savedUnitOf(reading.key),reading.unit,reading.key);
+	for(const key of ['calc:1','f0000300:0:1000000','mac:v1:system:new-thing',undefined,''])assert.equal(model.savedUnitOf(key),null,String(key));
+	const both=(unit:string)=>({stored:unit,edited:unit});
+	assert.deepEqual(model.savedLimitUnits('key',{},'B'),both('B'));
+	assert.deepEqual(model.savedLimitUnits('key',{fahrenheit:true},'°C'),both('°F'));
+	const stamped={fahrenheit:true,warnValue:'80',alertDisplayUnit:'°C',alertDisplayUnitFor:{warn:'80'}};
+	assert.deepEqual(model.savedLimitUnits('key',stamped,'°C'),both('°C'),'numbers stamped in °C stay in it');
+	assert.deepEqual(model.savedLimitUnits('dial',stamped,'°C',true),both('°F'),'a bar end has no stamp');
+	assert.deepEqual(model.savedLimitUnits('dial',{alertUnit:'B'},'RPM'),{stored:'B',edited:'RPM'});
+	assert.deepEqual(model.savedLimitUnits('key',{alertUnit:'B'},'RPM'),both('RPM'),'a key has no scope');
+	assert.equal(model.savedLimitUnits('dial',{alertUnit:'B'},null),null);
+});
+test('a strip Group\'s limits are sized by the readings its rule takes',async()=>{
+	const groups=await macSensorList(),values=(name:string,unit:string)=>groups.filter(group=>group.name===name).flatMap(group=>group.readings.filter(reading=>reading.unit===unit).map(reading=>reading.value));
+	const memory=groups.find(group=>group.name==='Memory')!.readings[0]!.key;
+	assert.ok(values('Memory','B').length>1&&values('Storage','B').length>0);
+	assert.deepEqual(strip.ruleValues({from:'folder',keys:[]},memory,groups,'B'),values('Memory','B'));
+	assert.deepEqual(strip.ruleValues({from:'filter',filter:'*disk*',keys:[]},memory,groups,'B'),values('Storage','B'));
+	assert.deepEqual(strip.ruleValues({from:'list',keys:[memory]},'',groups,'B').length,1);
+	assert.deepEqual(strip.ruleValues({from:'unit',unit:'B',keys:[]},'',groups,'B').length,values('Memory','B').length+values('Storage','B').length);
+	assert.deepEqual(strip.ruleValues({from:'folder',keys:[]},memory,null,'B'),[]);
 });
 
 test('the key a Mac prints as delete removes, and its shortcuts do not',()=>{

@@ -1671,6 +1671,27 @@ try {
 		check("Mac units: an alert band names GB beside its reading and in its fields' names, and is saved in bytes", band.reading === "Disk available (GB)" && band.warn === "50" && band.name === "Band 1: Warn at (GB)" && stored().config.panes[0].bands?.[0]?.warn === 50e9, JSON.stringify({ band, stored: stored().config.panes[0].bands }));
 	}
 
+	// ---- a Mac's own readings: a Group's limits are sized by its own readings ----------
+	{
+		const ram = "mac:v1:system:memory-active", base = currentSnapshot();
+		const like = (key, from, more) => ({ ...base.byKey.get(from), key, ...more });
+		const readings = [...base.readings, like("mac:v1:system:memory-wired", ram, { label: "RAM wired", value: 3e9 }), like("mac:v1:system:disk-root-total", "mac:v1:system:disk-root-available", { label: "Disk total", value: 2e12 })];
+		const fx = sim.fixtures["dial-strip-plus"];
+		await open("dial-strip-plus", { snapshot: { ...base, readings, byKey: new Map(readings.map((r) => [r.key, r])) }, settings: { ...fx.settings, readingKey: ram }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: ram }] }, { op: "set", path: "panes.0.style", value: "group" }, { op: "set", path: "panes.0.group", value: { from: "folder", keys: [], view: "auto" } }] } } });
+		await waitFor("running strip editor", () => visible("strip-edit"), 6000);
+		await b.evaluate(`document.getElementById("sec-stripmore").open = true`);
+		await sleep(100);
+		await b.click("#sp0-band-add");
+		await sleep(150);
+		const n = edits().length;
+		await b.type("12");
+		await b.key("Tab");
+		await settled(n + 1);
+		await sleep(300);
+		const group = await b.evaluate(`(() => { const li = document.querySelector('#sp0-bands li[data-band="limits"]'); return { reading: li.querySelector("select").selectedOptions[0].textContent, warn: li.querySelector("[data-band-warn]").value }; })()`);
+		check("Mac units: a memory Group's limits read in GB beside a 2 TB disk, and 12 is saved as 12 GB", group.reading === "Every reading (GB)" && group.warn === "12" && stored().config.panes[0].group?.limits?.warn === 12e9, JSON.stringify({ group, stored: stored().config.panes[0].group }));
+	}
+
 	// ---- scale: the unit tag, the help line, where the fields show, the stamp ----------
 	{
 		await open("dial-strip-plus");
