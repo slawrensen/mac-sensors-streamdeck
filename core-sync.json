@@ -4411,8 +4411,13 @@
         0
       ],
       "rewrittenSha256": "64aba03f6f92fd8bec0ea443e3f9f604c08b8de9acc2f9aae601f3f9cd0832a9",
-      "patch": null,
-      "postPatchSha256": "64aba03f6f92fd8bec0ea443e3f9f604c08b8de9acc2f9aae601f3f9cd0832a9"
+      "patch": {
+        "path": "core-patches/test__strip-tiles.test.ts.patch",
+        "sha256": "34c86ace68250f06d6b8e529618e1a9b20654b716d7c909a3c6bf425406435fb",
+        "seam": "S5",
+        "reason": "Lay the tiles out in Tahoma alone on a Mac, which never draws Segoe UI, so the layout limits hold for the face a Mac draws."
+      },
+      "postPatchSha256": "a6a111c988d20691d75ca8f0e581f658f2a0786b55f1308ad55afe15c924cb2f"
     },
     {
       "source": "test/strip-values-only.test.ts",

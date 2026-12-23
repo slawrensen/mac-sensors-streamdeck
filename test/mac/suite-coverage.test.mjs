@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { FACE_SUITES, macFaceTests, NOT_ON_MAC, SKIPPED, skipPattern } from '../../scripts/core/mac-suites.mjs';
 import { SUITE_JOBS } from '../../scripts/lib/suite-jobs.mjs';
 import { runJob } from '../../scripts/lib/suite-run.mjs';
 
@@ -46,6 +47,26 @@ test('a suite:full step that hangs is ended and named, and one that fails or pas
 	assert.equal(passed.passed, true);
 	assert.ok(passed.elapsedMs > 0);
 	assert.equal(lines.length, 8);
+});
+
+test('every copied face and strip test runs with the Mac modules or says why not, and no entry outlives its test', () => {
+	const run = macFaceTests(copiedTests);
+	const strips = copiedTests.filter((file) => file.startsWith('test/strip-') && file.endsWith('.test.ts'));
+	assert.ok(strips.length > 25, `only ${strips.length} strip tests`);
+	for (const file of strips) assert.ok(run.includes(file) || NOT_ON_MAC[file], `${file} neither runs nor gives a reason`);
+	for (const [file, reason] of Object.entries(NOT_ON_MAC)) assert.ok(copiedTests.includes(file) && FACE_SUITES.test(file) && reason.length > 20, file);
+	const pattern = new RegExp(skipPattern().slice(1, -1));
+	for (const [file, tests] of Object.entries(SKIPPED)) {
+		assert.ok(run.includes(file), `${file} is not run, so its skips say nothing`);
+		const source = read(file);
+		for (const [name, reason] of Object.entries(tests)) {
+			assert.ok(source.includes(JSON.stringify(name)), `${file} has no test named ${name}`);
+			assert.ok(reason.length > 20, name);
+			assert.match(`A suite ${name}`, pattern);
+			assert.doesNotMatch(`${name} and more`, pattern);
+		}
+	}
+	assert.match(read('scripts/qualify.mjs'), /'test:mac:core'/);
 });
 
 test('every test file is run by npm test, an npm script or the release gate', () => {
