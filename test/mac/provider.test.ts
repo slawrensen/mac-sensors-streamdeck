@@ -178,7 +178,7 @@ test('a source whose read does not return gets one log notice after 15 s of read
 	const r=rig();r.provider.read();await publish(r,'public');await publish(r,'health');r.provider.notices();
 	const seen:string[]=[];
 	for(let at=1100;at<=14_100;at+=1000){r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));if(r.pending.has('health'))await publish(r,'health',packet('health',at));seen.push(...r.provider.notices());}
-	assert.deepEqual(seen,[],'14 reads, 1 s apart, after the request at 100 ms: 15 s have not passed');
+	assert.equal(seen.length,0,'14 reads, 1 s apart, after the request at 100 ms: 15 s have not passed');
 	for(let at=15_100;at<=18_100;at+=1000){r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));if(r.pending.has('health'))await publish(r,'health',packet('health',at));seen.push(...r.provider.notices());}
 	assert.deepEqual(seen,[STUCK],'named once');assert.deepEqual(r.provider.facts().sourceErrors,{},'the addon reported no error, so none is invented');
 	r.provider.close();
