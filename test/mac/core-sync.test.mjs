@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import {fileURLToPath} from 'node:url';
-import { run, digest } from '../../scripts/core/sync.mjs';
+import { pinDrift, run, digest } from '../../scripts/core/sync.mjs';
 function fixture() {
 		const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'mac-sync-test-'));
 		const upstream = path.join(scratch, 'source'), root = path.join(scratch, 'target');
@@ -52,6 +52,17 @@ test('a new upstream file under a covered root fails check until it is recorded'
 		const next=JSON.parse(fs.readFileSync(file));next.notTaken=[{source:'unrelated',sha256:null,reason:'fixture'}];fs.writeFileSync(file,JSON.stringify(next));f.call('check');
 		delete next.coveredRoots;delete next.notTaken;fs.writeFileSync(file,JSON.stringify(next));f.call('check');
 	}finally{f.close();}
+});
+test('a runtime pin that differs from the pinned core needs a reason, and a reason goes when the core catches up',()=>{
+	const lock=versions=>({packages:Object.fromEntries(Object.entries(versions).map(([name,version])=>[`node_modules/${name}`,{version}]))});
+	const manifest={runtimePins:{sdk:'2.1.2',ws:'8.23.4'}};
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.23.4'}),manifest),[]);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.22.0'}),manifest),['ws']);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2'}),manifest),['ws'],'a package the core does not lock is a difference too');
+	const reasoned={...manifest,runtimePinReasons:{ws:'an advisory'}};
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.22.0'}),reasoned),[]);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.23.4'}),reasoned),['ws']);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.23.4'}),{...manifest,runtimePinReasons:{gone:'no pin'}}),['gone']);
 });
 test('unreviewed port A to B survives a later B to C pin with unchanged source',()=>{
 	const f=fixture();try {

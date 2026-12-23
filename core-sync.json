@@ -6537,7 +6537,10 @@
     "@elgato/streamdeck": "2.1.2",
     "@elgato/utils": "0.6.0",
     "tslib": "2.8.1",
-    "ws": "8.21.3"
+    "ws": "8.23.4"
+  },
+  "runtimePinReasons": {
+    "ws": "Ahead of the core's 8.22.0: GHSA-37g9-w4hg-h9qr (unbounded automatic Pong buffering) covers ws >=8.0.0 <8.23.0. @elgato/streamdeck 2.1.2 accepts ^8.19.0."
   },
   "ownedRegions": [
     {
