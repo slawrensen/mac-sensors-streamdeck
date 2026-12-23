@@ -66,8 +66,15 @@ test('the reading search finds memory, network, disk, battery and usage, and the
 	assert.deepEqual(await search('wifi'),['Wi-Fi']);
 	assert.deepEqual(await search('cpu temp fan'),[]);
 });
-test('a search by name lists what it did before, and one letter looks in names alone',async()=>{
-	for(const text of ['cpu','core 1','super','swap','ssd','c','b','w'])assert.deepEqual(await search(text),(await macSensorList()).flatMap(group=>group.readings.filter(reading=>text.split(' ').every(word=>`${group.name} ${reading.label}`.toLowerCase().includes(word))).map(reading=>reading.label)),text);
+test('a search by name lists what names alone gave, and one or two letters look in names alone',async()=>{
+	const groups=await macSensorList(),rows=groups.flatMap(group=>group.readings.map(reading=>({label:reading.label,name:`${group.name} ${reading.label}`.toLowerCase()})));
+	const byName=(text:string)=>rows.filter(row=>text.toLowerCase().split(/\s+/).every(word=>row.name.includes(word))).map(row=>row.label);
+	for(const text of ['cpu','core 1','super','swap','ssd','fan 1','c','b','w'])assert.deepEqual(await search(text),byName(text),text);
+	for(const text of ['in','us','te','se','ra','di','fr','network in','storage re'])assert.deepEqual(await search(text),byName(text),text);
+	// Every reading's own name, typed in full.
+	const wider:string[]=[];
+	for(const {label} of rows)if((await search(label)).join()!==byName(label).join())wider.push(label);
+	assert.deepEqual(wider,[]);
 });
 
 /** The rows one chip lists for a family table, as a panel's sensor list. */
