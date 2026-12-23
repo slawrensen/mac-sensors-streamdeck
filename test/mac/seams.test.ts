@@ -90,7 +90,9 @@ test('explicit rechecks read only while an action is visible',()=>{
 test('a read checks the snapshot and arms expiry once, and a read that throws still ends in its failure',()=>{
 	const calls={current:0,untilExpiry:0};
 	const subject=poller0(()=>({read:()=>snapshot(),current:()=>{calls.current++;return snapshot();},untilExpiry:()=>{calls.untilExpiry++;return null;},age:()=>0,close:()=>{}}));
-	subject.retain();assert.deepEqual(calls,{current:1,untilExpiry:1});subject.checkAgain();assert.deepEqual(calls,{current:2,untilExpiry:2});subject.release();
+	subject.retain();assert.deepEqual(calls,{current:1,untilExpiry:1});subject.checkAgain();assert.deepEqual(calls,{current:2,untilExpiry:2});
+	// A dial reads the interval from the diagnostics on every alert step: that never checks the snapshot again.
+	assert.deepEqual([subject.diagnostics().state,subject.diagnostics().readings,subject.diagnostics().intervalMs],['ok',1,1000]);assert.deepEqual(calls,{current:2,untilExpiry:2});subject.release();
 	const reasons=(poller:MacPoller):string[]=>{const seen:string[]=[];poller.onTick(status=>seen.push(status.state==='unavailable'?status.reason:status.state));poller.retain();poller.release();return seen;};
 	const denied=new HwinfoError('access-denied','Denied');
 	assert.deepEqual(reasons(poller0(()=>({read:()=>{throw denied;},current:()=>{throw denied;},untilExpiry:()=>null,age:()=>null,close:()=>{}}))),['access-denied']);
