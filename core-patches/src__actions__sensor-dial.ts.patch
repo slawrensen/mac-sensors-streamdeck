@@ -1,11 +1,11 @@
-Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels.
+Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face.
 Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
-After: 407a9bec88846d8855cf1f9e825824eba2cdd31a247cb479059b47ad5e90f915
+After: 3b8e22ed79ab0c08082258414a47084378f299e231b00dbc02f6393eb4f3abff
 
 diff --git a/src/actions/sensor-dial.ts b/src/actions/sensor-dial.ts
-index d8888e6..eb79689 100644
+index d8888e6..e2bfb4e 100644
 --- a/src/actions/sensor-dial.ts
 +++ b/src/actions/sensor-dial.ts
 @@ -45,7 +45,7 @@ import { measurementIdentityOf } from "../hwinfo/calculated";
@@ -34,3 +34,11 @@ index d8888e6..eb79689 100644
  		const palette = resolvePalette(config, themeId, null, "normal");
  		return renderDial({ title: problem.title, valueText: problem.value, unitText: "", statsText: "", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
+@@ -1885,6 +1886,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+ 			// An alerting row's value is the alert indicator and stays fixed;
+ 			// custom text never recolors it.
+ 			valueColor: colors.value,
++			...(colors.valueCell === undefined ? {} : { valueCell: colors.valueCell }),
+ 			// The selected two-row band resolves its label on the track like its unit.
+ 			selectedLabelColor: rowText.label,
+ 			unitColor: rowText.unit,

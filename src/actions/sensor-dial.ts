@@ -1886,6 +1886,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
 			// An alerting row's value is the alert indicator and stays fixed;
 			// custom text never recolors it.
 			valueColor: colors.value,
+			...(colors.valueCell === undefined ? {} : { valueCell: colors.valueCell }),
 			// The selected two-row band resolves its label on the track like its unit.
 			selectedLabelColor: rowText.label,
 			unitColor: rowText.unit,

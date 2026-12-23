@@ -199,6 +199,16 @@ function wideUnitShift(units: readonly string[]): number {
 	return Math.max(0, Math.round((WIDE.unitLeft + maxW - WIDE.unitRight) * 10) / 10);
 }
 
+/** An alert field behind one row's number, and the number's color on it. */
+export type ValueCell = { readonly fill: string; readonly value: string };
+/** The field's padding before the number's ink and after its end anchor
+ * (the unit starts 4 px past that). */
+const VALUE_CELL_PAD = { left: 4, right: 2 } as const;
+function valueCellSvg(cell: ValueCell, ink: number, end: number, y: number, h: number): string {
+	const x = ink - VALUE_CELL_PAD.left;
+	return `<rect x="${x.toFixed(1)}" y="${y}" width="${(end + VALUE_CELL_PAD.right - x).toFixed(1)}" height="${h}" rx="3" fill="${cell.fill}"/>`;
+}
+
 export interface OverviewRow {
 	label: string;
 	valueText: string;
@@ -207,8 +217,11 @@ export interface OverviewRow {
 	selected: boolean;
 	/** Fully resolved value color (alert tint already applied by the caller,
 	 * mirroring how the single view passes barColor). Alerts recolor the
-	 * value TEXT only; nothing else on the face tints. */
+	 * value TEXT only; nothing else on the face tints, except where
+	 * valueCell is set. */
 	valueColor: string;
+	/** An alert the value color alone would not show (overviewRowColors). */
+	valueCell?: ValueCell;
 	/** The reading has its own format: whole text, else the first of
 	 * fallback that fits, never cut. */
 	exact?: boolean;
@@ -350,8 +363,10 @@ export function renderDialOverview(opts: DialOverviewOptions): string {
 		// mask books the value at no less than its measured ink: Segoe UI's
 		// booking counts characters, which a wide text value outruns (numbers
 		// book wider already and keep their bytes).
-		const valueInk = isTahoma() ? inkEdges([{ text: row.valueText, fontSize: fit.size, fontWeight: 700, fallbackAdvance12: seeThrough }], "end", valueRight).left : 0;
-		const labelRight = isTahoma() ? valueInk - 1.5 : valueRight - Math.max(wideValueWidth(row.valueText, fit.size), traits.overflowRects ? 0 : estimateKeyTextWidth(row.valueText, fit.size, { fontWeight: 700 })) - WIDE_LABEL_GAP;
+		const ink = inkEdges([{ text: row.valueText, fontSize: fit.size, fontWeight: 700, fallbackAdvance12: seeThrough }], "end", valueRight).left;
+		const cellPad = row.valueCell === undefined ? 0 : VALUE_CELL_PAD.left;
+		const valueInk = isTahoma() ? ink - cellPad : 0;
+		const labelRight = isTahoma() ? valueInk - 1.5 : valueRight - Math.max(wideValueWidth(row.valueText, fit.size), traits.overflowRects ? 0 : estimateKeyTextWidth(row.valueText, fit.size, { fontWeight: 700 })) - WIDE_LABEL_GAP - cellPad;
 		// Both fonts price the label on their measured tables, with no
 		// letter-spacing: the app's QtSvg draws none (measured even at 3 px),
 		// so writing it only made previews wider than the device. Segoe UI's
@@ -372,7 +387,10 @@ export function renderDialOverview(opts: DialOverviewOptions): string {
 			// Over a picture it would be a box, so those faces cut instead.
 			parts.push(`<rect x="${labelRight.toFixed(1)}" y="${bandTop}" width="${(200 - labelRight).toFixed(1)}" height="${g.bandH}" fill="${palette.bg}"/>`);
 		}
-		parts.push(`<text x="${valueRight}" y="${baseline}" text-anchor="end" font-family="${fontFamily()}" font-size="${fit.size}" font-weight="700" fill="${row.valueColor}">${escapeXml(row.valueText)}</text>`);
+		if (row.valueCell !== undefined) {
+			parts.push(valueCellSvg(row.valueCell, ink, valueRight, bandTop + 1, g.bandH - 2));
+		}
+		parts.push(`<text x="${valueRight}" y="${baseline}" text-anchor="end" font-family="${fontFamily()}" font-size="${fit.size}" font-weight="700" fill="${row.valueCell?.value ?? row.valueColor}">${escapeXml(row.valueText)}</text>`);
 		if (row.unitText !== "") {
 			parts.push(`<text x="${unitLeft}" y="${baseline}" text-anchor="start" font-family="${fontFamily()}" font-size="12" font-weight="600" fill="${text.unit}">${escapeXml(row.unitText)}</text>`);
 		}
@@ -389,6 +407,8 @@ export function renderDialOverview(opts: DialOverviewOptions): string {
  * character counts (the engine cannot be asked to measure); the end anchor
  * makes digit alignment exact regardless of estimate error. */
 const TWO_ROW = { tops: [4, 46], height: 40, labelBaseline: 13, valueBaseline: 36 } as const;
+/** A row's alert field: under the label line, inside the selected band. */
+const TWO_ROW_CELL = { y: 16, h: 22 } as const;
 const RIGHT_EDGE = 192;
 const VALUE_UNIT_GAP = 4;
 /** Units are mostly caps (RPM, MHz, W): budget them at caps width. */
@@ -426,6 +446,8 @@ export interface TwoRowRow {
 	selected: boolean;
 	/** Fully resolved value color (alert tint applied by the caller). */
 	valueColor: string;
+	/** An alert the value color alone would not show (overviewRowColors). */
+	valueCell?: ValueCell;
 	/** The reading has its own format: whole text, else the first of
 	 * fallback that fits, never cut. */
 	exact?: boolean;
@@ -547,7 +569,8 @@ export function renderDialTwoRow(opts: DialTwoRowOptions): string {
 		// Tahoma: line two ends a clear gap before THIS row's value ink (the
 		// other row's wider value no longer costs it room), line one by the
 		// slot edge.
-		const rowInk = isTahoma() ? inkEdges([{ text: row.valueText, fontSize: row.size, fontWeight: 700, fallbackAdvance12: seeThrough }], "end", valueEndX).left : valueStartEst;
+		const ink = inkEdges([{ text: row.valueText, fontSize: row.size, fontWeight: 700, fallbackAdvance12: seeThrough }], "end", valueEndX).left;
+		const rowInk = isTahoma() ? ink - (row.valueCell === undefined ? 0 : VALUE_CELL_PAD.left) : valueStartEst;
 		const room2 = isTahoma() ? rowInk - INK_CLEAR_GAP - 12 : valueStartEst - 20;
 		const line1Fits = (line: string): boolean => dialLineFits([{ text: line, fontSize: 13 }], 12);
 		const line2Fits = (line: string): boolean => inkEdges([{ text: line, fontSize: 13, fallbackAdvance12: seeThrough }], "start", 12).right <= rowInk - INK_CLEAR_GAP;
@@ -603,7 +626,10 @@ export function renderDialTwoRow(opts: DialTwoRowOptions): string {
 				`<rect x="${(isTahoma() ? rowInk - 1.5 : valueStartEst - 4).toFixed(1)}" y="${top + 18}" width="${(isTahoma() ? 201.5 - rowInk : 204 - valueStartEst).toFixed(1)}" height="${TWO_ROW.height - 18}" fill="${rowBg}"/>`
 			);
 		}
-		parts.push(`<text x="${valueEndX.toFixed(1)}" y="${top + TWO_ROW.valueBaseline}" text-anchor="end" font-family="${fontFamily()}" font-size="${row.size}" font-weight="700" fill="${row.valueColor}">${escapeXml(row.valueText)}</text>`);
+		if (row.valueCell !== undefined) {
+			parts.push(valueCellSvg(row.valueCell, ink, valueEndX, top + TWO_ROW_CELL.y, TWO_ROW_CELL.h));
+		}
+		parts.push(`<text x="${valueEndX.toFixed(1)}" y="${top + TWO_ROW.valueBaseline}" text-anchor="end" font-family="${fontFamily()}" font-size="${row.size}" font-weight="700" fill="${row.valueCell?.value ?? row.valueColor}">${escapeXml(row.valueText)}</text>`);
 		if (row.unitText !== "") {
 			parts.push(`<text x="${unitX.toFixed(1)}" y="${top + TWO_ROW.valueBaseline}" text-anchor="start" font-family="${fontFamily()}" font-size="13" font-weight="600" fill="${row.unitColor ?? text.unit}">${escapeXml(row.unitText)}</text>`);
 		}

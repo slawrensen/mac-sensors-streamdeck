@@ -465,11 +465,11 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "d2b52fe33802f8f7240255d97ad0ccd517af956582fb2146e3df9a73ed1872b8",
+        "sha256": "43987741a146c3ffbecb34fa8b94b9e3585dc45cdb207d610f62c77305793ef3",
         "seam": "S1/S2/S5",
-        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels."
+        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face."
       },
-      "postPatchSha256": "407a9bec88846d8855cf1f9e825824eba2cdd31a247cb479059b47ad5e90f915"
+      "postPatchSha256": "3b8e22ed79ab0c08082258414a47084378f299e231b00dbc02f6393eb4f3abff"
     },
     {
       "source": "src/actions/sensor-reading.ts",
@@ -1040,8 +1040,13 @@
         0
       ],
       "rewrittenSha256": "5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2",
-      "patch": null,
-      "postPatchSha256": "5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2"
+      "patch": {
+        "path": "core-patches/src__ui__dial-overview.ts.patch",
+        "sha256": "be9262275d8a5288931eb253da8f982253213ed4108c59e2cb9e8ef2dfa8bbc2",
+        "seam": "S5",
+        "reason": "A row whose own number color is too close to the alert color (Ember's amber) gets the alert field behind its number on a Mac."
+      },
+      "postPatchSha256": "7cb3d40465a8e6b805a4aec7abd98ea049a160510aab9ac2c35e23dca514b295"
     },
     {
       "source": "src/ui/dial-renderer.ts",
@@ -1053,8 +1058,13 @@
         0
       ],
       "rewrittenSha256": "98551d1792ac628e89a74fdeb9f8011d7b3ed989b296b25998fe3c35ba39b904",
-      "patch": null,
-      "postPatchSha256": "98551d1792ac628e89a74fdeb9f8011d7b3ed989b296b25998fe3c35ba39b904"
+      "patch": {
+        "path": "core-patches/src__ui__dial-renderer.ts.patch",
+        "sha256": "cb35214e971c4ea5a22cebc90a589ccd093bec8809f369ed6882b49515763fc0",
+        "seam": "S5",
+        "reason": "Draw that alert field behind a two-row or three-row number, clear of the name and the unit."
+      },
+      "postPatchSha256": "dad8e910faf0b4d02f9144cbb856f33d21c4cca9c929bdd67dec52852ea9b874"
     },
     {
       "source": "src/ui/face-font.ts",
@@ -1068,11 +1078,11 @@
       "rewrittenSha256": "189d98bc1e8d4b2336e58aa4a14dc9c0b84042c6903b886c115b43dfdbb16519",
       "patch": {
         "path": "core-patches/src__ui__face-font.ts.patch",
-        "sha256": "3696f1bbc10600d1f783b58a69c7f09091b60e9cd41aedf994a3132f2ab22ca2",
+        "sha256": "ea9d6861e5b40cfae6e9a166212067fde8d6646f3e58ef758bce8a33a82153ce",
         "seam": "S5",
-        "reason": "Mac font profiles do not inherit Windows-only historical ink exceptions"
+        "reason": "Mac font profiles do not inherit Windows-only historical ink exceptions, and one predicate tells the Mac face corrections from the pinned upstream faces."
       },
-      "postPatchSha256": "e03e67b64dc27f2d36ce539f8167c26d3b4690d5efc2ac334131794304acda40"
+      "postPatchSha256": "dcd49bd7d44f9262646681fb7e3f4a214290e489018998de2273daa83455cc0e"
     },
     {
       "source": "src/ui/format.ts",
