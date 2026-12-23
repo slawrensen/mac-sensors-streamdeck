@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {test} from 'node:test';
-import {catalog,macSensorList,staged,stagedModels,type CatalogRow} from './sensor-list';
+import {computedKey,measurementKey} from '../../src/mac/provider';
+import {catalog,macSensorList,nativeNamed,staged,stagedModels,type CatalogRow} from './sensor-list';
+import type {NativeRow} from '../../src/mac/native-api';
 
 type View={unit:string;factor:number};
 type Row={hay:string;words:string[]};
@@ -96,4 +98,22 @@ test('the key a Mac prints as delete removes, and its shortcuts do not',()=>{
 	assert.equal(press('Backspace'),true);assert.equal(press('Delete'),true);
 	for(const held of [{metaKey:true},{altKey:true},{ctrlKey:true}])assert.equal(press('Backspace',held),false);
 	for(const key of ['F2','Home','Enter','d'])assert.equal(press(key),false);
+});
+
+test('a saved reading the list does not have is named by what it measured',async()=>{
+	const groups=await macSensorList();
+	const native=(key:string,kind:string):NativeRow=>({key,label:'',group:'',kind,unit:'',value:0,valid:true,continuousMs:0,wallSeconds:0,error:0,systemCode:0});
+	const smc=(key:string,kind:string,mac:string)=>measurementKey('smc',native(key,kind),mac)!;
+	assert.equal(model.savedMacName(computedKey(native('cpu-average','temperature'),'Mac16,1')!,groups),'CPU average (Mac16,1)');
+	assert.equal(model.savedMacName(smc('F0Ac','fan','Mac16,1'),groups),'Fan speed F0Ac (Mac16,1)');
+	assert.equal(model.savedMacName(smc('Tp04','temperature','Mac17,9'),groups),'Temperature Tp04','this Mac is not named');
+	assert.equal(model.savedMacName(smc('Tp04','temperature','Mac16,1'),null),'Temperature Tp04','no list yet, so no claim about the Mac');
+	assert.equal(model.otherMacOf(smc('Tp04','temperature','Mac16,1'),groups),'Mac16,1');
+	assert.equal(model.otherMacOf(smc('Tp04','temperature','Mac17,9'),groups),null);
+	assert.equal(model.otherMacOf(smc('Tp04','temperature','Mac16,1'),[]),null);
+	assert.equal(model.otherMacOf('mac:v1:system:swap-used',groups),null);
+	for(const key of ['f0000300:0:1000000','calc:1','mac:v1:smc:%E0%A4%A:54703034:temp.v1x','mac:v1:computed:Mac16%2C1:new-thing:temp.v1',''])assert.equal(model.savedMacName(key,groups),null,key);
+	// Every name the provider and the native reader give a system, health or computed reading is the one shown for it.
+	for(const group of groups)for(const reading of group.readings)if(!reading.key.startsWith('mac:v1:smc:'))assert.equal(model.savedMacName(reading.key,groups),reading.label,reading.key);
+	for(const {key,label} of nativeNamed)assert.equal(model.savedMacName(`mac:v1:${/^(battery|ssd)/.test(key)?'health':'system'}:${key}`,groups),label);
 });

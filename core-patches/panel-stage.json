@@ -245,6 +245,26 @@
         "before": "tokens.every((t) => row.hay.includes(t))",
         "after": "tokens.every((t) => model.searchMatches(row, t))",
         "count": 1
+      },
+      {
+        "before": "\t/** A saved key the last snapshot does not list,",
+        "after": "\t/** A name for a saved reading the list does not have: what a Mac key\n\t * measured, or the key itself when it says nothing. */\n\tfunction savedNameOf(key) {\n\t\treturn model.savedMacName(key, tree) ?? key;\n\t}\n\n\t/** A saved key the last snapshot does not list,",
+        "count": 1
+      },
+      {
+        "before": "readingLabelOf(key) ?? key",
+        "after": "readingLabelOf(key) ?? savedNameOf(key)",
+        "count": 2
+      },
+      {
+        "before": "readingLabelOf(k) ?? k",
+        "after": "readingLabelOf(k) ?? savedNameOf(k)",
+        "count": 6
+      },
+      {
+        "before": "label ?? key",
+        "after": "label ?? savedNameOf(key)",
+        "count": 5
       }
     ],
     "pi-model.js": [
@@ -291,6 +311,16 @@
       {
         "before": "\t\tthresholdText,\n",
         "after": "\t\tthresholdText,\n\t\tsearchText,\n\t\tsearchMatches,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "after": "\t// A saved Mac key in words (src/mac/provider.ts measurementKey and\n\t// computedKey), for a reading the sensor list does not have.\n\tconst SAVED_NAMES = {\n\t\t\"computed:cpu-average\": \"CPU average\",\n\t\t\"computed:cpu-hottest\": \"Hottest core\",\n\t\t\"computed:fan-average\": \"Fan average\",\n\t\t\"computed:battery-hottest\": \"Battery hottest\",\n\t\t\"computed:computer-average\": \"Mac average\",\n\t\t\"computed:hottest-sensor\": \"Hottest sensor\",\n\t\t\"health:battery-cycles\": \"Battery cycles\",\n\t\t\"health:battery-health\": \"Battery health\",\n\t\t\"health:ssd-temperature\": \"SSD SMART\",\n\t\t\"system:cpu-total\": \"CPU usage\",\n\t\t\"system:memory-total\": \"RAM total\",\n\t\t\"system:memory-free\": \"RAM free\",\n\t\t\"system:memory-active\": \"RAM active\",\n\t\t\"system:memory-inactive\": \"RAM inactive\",\n\t\t\"system:memory-wired\": \"RAM wired\",\n\t\t\"system:memory-compressed\": \"RAM compr.\",\n\t\t\"system:swap-used\": \"Swap used\",\n\t\t\"system:disk-root-total\": \"Disk total\",\n\t\t\"system:disk-root-available\": \"Disk available\",\n\t\t\"system:network-receive\": \"Network in\",\n\t\t\"system:network-send\": \"Network out\",\n\t\t\"system:storage-read\": \"Storage read\",\n\t\t\"system:storage-write\": \"Storage write\"\n\t};\n\tconst SMC_KINDS = { \"temp.v1\": \"Temperature\", \"voltage.v1\": \"Voltage\", \"rpm.v1\": \"Fan speed\", \"current.v1\": \"Current\", \"power.v1\": \"Power\" };\n\tconst MODEL_KEY = /^mac:v1:(smc|computed):([^:]+):([^:]+):([^:]+)$/;\n\n\t/** The Mac model a saved SMC or computed key was made on, or null. */\n\tfunction macModelOf(key) {\n\t\tconst encoded = typeof key === \"string\" ? MODEL_KEY.exec(key)?.[2] : undefined;\n\t\tif (encoded === undefined) return null;\n\t\ttry {\n\t\t\treturn decodeURIComponent(encoded);\n\t\t} catch {\n\t\t\treturn null;\n\t\t}\n\t}\n\n\t/** The other Mac model a saved key names, or null: also null while no\n\t * listed reading tells which model this Mac is. */\n\tfunction otherMacOf(key, groups) {\n\t\tconst saved = macModelOf(key);\n\t\tif (saved === null || !Array.isArray(groups)) return null;\n\t\tfor (const group of groups) {\n\t\t\tfor (const reading of group.readings) {\n\t\t\t\tconst here = macModelOf(reading.key);\n\t\t\t\tif (here !== null) return here === saved ? null : saved;\n\t\t\t}\n\t\t}\n\t\treturn null;\n\t}\n\n\t/** A saved Mac key in words, what it measured first because a chip cuts\n\t * the end, or null for a key that is not a Mac one. An SMC code is shown\n\t * as it is: no sensor name is guessed from it. */\n\tfunction savedMacName(key, groups) {\n\t\tif (typeof key !== \"string\") return null;\n\t\tconst other = otherMacOf(key, groups);\n\t\tconst from = other === null ? \"\" : ` (${other})`;\n\t\tconst parts = MODEL_KEY.exec(key);\n\t\tif (parts?.[1] === \"smc\") {\n\t\t\tconst code = /^(?:[2-7][0-9a-f]){4}$/.test(parts[3]) ? String.fromCharCode(...parts[3].match(/../g).map((hex) => Number.parseInt(hex, 16))) : null;\n\t\t\treturn code !== null && Object.hasOwn(SMC_KINDS, parts[4]) ? `${SMC_KINDS[parts[4]]} ${code}${from}` : null;\n\t\t}\n\t\tconst id = parts !== null ? `computed:${parts[3]}` : (/^mac:v1:((?:system|health):[a-z0-9-]+)/.exec(key)?.[1] ?? \"\");\n\t\treturn Object.hasOwn(SAVED_NAMES, id) ? `${SAVED_NAMES[id]}${from}` : null;\n\t}\n\n\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\totherMacOf,\n\t\tsavedMacName,\n",
         "count": 1
       }
     ],
@@ -424,6 +454,11 @@
         "before": "HWiNFO's",
         "after": "the source's",
         "count": 3
+      },
+      {
+        "before": "\t\t\t} else if (missing) {\n",
+        "after": "\t\t\t} else if (missing && hwModel.otherMacOf(s.readingKey, tree?.groups) !== null) {\n\t\t\t\t// Its key names another Mac model, so it can never return here.\n\t\t\t\tlines.push(`This reading was saved on another Mac model (${hwModel.otherMacOf(s.readingKey, tree?.groups)}), so this Mac cannot show it. The ${kind === \"dial\" ? \"dial\" : \"key\"} keeps it, with its label and colors, until you pick the matching reading here.`);\n\t\t\t\tactions.push([\"pick\", \"Pick another reading\"]);\n\t\t\t} else if (missing) {\n",
+        "count": 1
       }
     ],
     "pi.css": [
@@ -854,6 +889,11 @@
       {
         "before": "Events · Yes/No or readings with limits",
         "after": "Events · readings with alert bands",
+        "count": 1
+      },
+      {
+        "before": "{ key, label: key, unit: undefined,",
+        "after": "{ key, label: hw.model.savedMacName(key, hw.state.tree?.groups) ?? key, unit: undefined,",
         "count": 1
       }
     ]

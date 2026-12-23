@@ -142,6 +142,9 @@ test('no strip or calculated reading sentence names a Yes/No reading',()=>withSt
 	assert.match(read('pi-strip-model.js'),/`Events marks readings with an alert band: /);
 	assert.doesNotMatch(fs.readFileSync('src/editors/calc-editor.ts','utf8'),/Yes\/No/);
 }));
+test('a reading saved on another Mac model is not promised back',()=>withStaged((read)=>{
+	assert.match(read('pi-shell.js'),/This reading was saved on another Mac model \(\$\{hwModel\.otherMacOf\(s\.readingKey, tree\?\.groups\)\}\), so this Mac cannot show it\./);
+}));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
 	try {
