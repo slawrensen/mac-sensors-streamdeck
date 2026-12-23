@@ -449,7 +449,7 @@
       "scope": "common"
     },
     {
-      "key": "Tp2a",
+      "key": "Tp2b",
       "label": "CPU sensor 1",
       "group": "CPU",
       "type": "temperature",
@@ -460,7 +460,7 @@
       "source": "ismc"
     },
     {
-      "key": "Tp3a",
+      "key": "Tp3b",
       "label": "CPU sensor 2",
       "group": "CPU",
       "type": "temperature",
@@ -471,7 +471,7 @@
       "source": "ismc"
     },
     {
-      "key": "Tp4a",
+      "key": "Tp4b",
       "label": "CPU sensor 3",
       "group": "CPU",
       "type": "temperature",
@@ -482,7 +482,7 @@
       "source": "ismc"
     },
     {
-      "key": "Tp5a",
+      "key": "Tp5b",
       "label": "CPU sensor 4",
       "group": "CPU",
       "type": "temperature",
@@ -493,7 +493,7 @@
       "source": "ismc"
     },
     {
-      "key": "Tp7a",
+      "key": "Tp7b",
       "label": "CPU sensor 5",
       "group": "CPU",
       "type": "temperature",
@@ -504,7 +504,7 @@
       "source": "ismc"
     },
     {
-      "key": "Tp8a",
+      "key": "Tp8b",
       "label": "CPU sensor 6",
       "group": "CPU",
       "type": "temperature",
@@ -515,7 +515,7 @@
       "source": "ismc"
     },
     {
-      "key": "Tp9a",
+      "key": "Tp9b",
       "label": "CPU sensor 7",
       "group": "CPU",
       "type": "temperature",
@@ -526,19 +526,8 @@
       "source": "ismc"
     },
     {
-      "key": "Te0a",
-      "label": "CPU sensor 8",
-      "group": "CPU",
-      "type": "temperature",
-      "scope": "m1",
-      "variants": [
-        "base"
-      ],
-      "source": "ismc"
-    },
-    {
-      "key": "Te3a",
-      "label": "CPU sensor 9",
+      "key": "Te3b",
+      "label": "Eff zone 1",
       "group": "CPU",
       "type": "temperature",
       "scope": "m1",
@@ -1179,27 +1168,53 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m3",
+      "variants": [
+        "base",
+        "max",
+        "ultra"
+      ],
       "sourceLine": 430
     },
     {
-      "key": "Te0P",
+      "key": "Te0H",
+      "label": "Eff core 2",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Te0S",
       "label": "Eff core 3",
       "group": "CPU",
       "type": "temperature",
       "scope": "m3",
       "variants": [
-        "pro",
-        "max",
-        "ultra"
+        "pro"
       ],
+      "sourceLine": 432
+    },
+    {
+      "key": "Te0P",
+      "label": "Eff zone 1",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m3",
       "sourceLine": 431
     },
     {
       "key": "Te0S",
-      "label": "Eff core 4",
+      "label": "Eff zone 2",
       "group": "CPU",
       "type": "temperature",
       "scope": "m3",
+      "variants": [
+        "max",
+        "ultra"
+      ],
       "sourceLine": 432
     },
     {
@@ -1269,7 +1284,7 @@
       "source": "ismc"
     },
     {
-      "key": "Tf24",
+      "key": "Tg05",
       "label": "GPU 1",
       "group": "GPU",
       "type": "temperature",
@@ -1277,10 +1292,10 @@
       "variants": [
         "pro"
       ],
-      "sourceLine": 451
+      "source": "ismc"
     },
     {
-      "key": "Tf28",
+      "key": "Tg0D",
       "label": "GPU 2",
       "group": "GPU",
       "type": "temperature",
@@ -1288,10 +1303,10 @@
       "variants": [
         "pro"
       ],
-      "sourceLine": 452
+      "source": "ismc"
     },
     {
-      "key": "Tf29",
+      "key": "Tg0L",
       "label": "GPU 3",
       "group": "GPU",
       "type": "temperature",
@@ -1299,7 +1314,62 @@
       "variants": [
         "pro"
       ],
-      "sourceLine": 453
+      "source": "ismc"
+    },
+    {
+      "key": "Tg0V",
+      "label": "GPU 4",
+      "group": "GPU",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tg0v",
+      "label": "GPU 5",
+      "group": "GPU",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tg13",
+      "label": "GPU 6",
+      "group": "GPU",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tg1B",
+      "label": "GPU 7",
+      "group": "GPU",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tg1l",
+      "label": "GPU 8",
+      "group": "GPU",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "source": "ismc"
     },
     {
       "key": "Tf14",
@@ -1542,6 +1612,39 @@
       "sourceLine": 445
     },
     {
+      "key": "Tf24",
+      "label": "SoC sensor 1",
+      "group": "System",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "sourceLine": 451
+    },
+    {
+      "key": "Tf28",
+      "label": "SoC sensor 2",
+      "group": "System",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "sourceLine": 452
+    },
+    {
+      "key": "Tf29",
+      "label": "SoC sensor 3",
+      "group": "System",
+      "type": "temperature",
+      "scope": "m3",
+      "variants": [
+        "pro"
+      ],
+      "sourceLine": 453
+    },
+    {
       "key": "Tp01",
       "label": "Perf core 1",
       "group": "CPU",
@@ -1606,9 +1709,8 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m4",
-      "parked": [
-        "pro",
-        "max"
+      "variants": [
+        "base"
       ],
       "sourceLine": 467
     },
@@ -1618,9 +1720,8 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m4",
-      "parked": [
-        "pro",
-        "max"
+      "variants": [
+        "base"
       ],
       "sourceLine": 468
     },
@@ -1630,11 +1731,106 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m4",
+      "variants": [
+        "base"
+      ],
+      "sourceLine": 469
+    },
+    {
+      "key": "Tp0H",
+      "label": "Perf core 5",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "variants": [
+        "pro",
+        "max"
+      ],
       "parked": [
         "pro",
         "max"
       ],
-      "sourceLine": 469
+      "source": "ismc"
+    },
+    {
+      "key": "Tp0L",
+      "label": "Perf core 6",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "variants": [
+        "pro",
+        "max"
+      ],
+      "parked": [
+        "pro",
+        "max"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tp0P",
+      "label": "Perf core 7",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "variants": [
+        "pro",
+        "max"
+      ],
+      "parked": [
+        "pro",
+        "max"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tp0T",
+      "label": "Perf core 8",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "variants": [
+        "pro",
+        "max"
+      ],
+      "parked": [
+        "pro",
+        "max"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tp0X",
+      "label": "Perf core 9",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "variants": [
+        "pro",
+        "max"
+      ],
+      "parked": [
+        "pro",
+        "max"
+      ],
+      "source": "ismc"
+    },
+    {
+      "key": "Tp0b",
+      "label": "Perf core 10",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "variants": [
+        "pro",
+        "max"
+      ],
+      "parked": [
+        "pro",
+        "max"
+      ],
+      "sourceLine": 468
     },
     {
       "key": "Te05",
@@ -2722,36 +2918,36 @@
       "sourceLine": 522
     },
     {
-      "key": "Tp0m",
-      "label": "Perf core 1",
-      "group": "CPU",
-      "type": "temperature",
-      "scope": "m6",
-      "sourceLine": 524
-    },
-    {
-      "key": "Tp0L",
-      "label": "Perf core 2",
-      "group": "CPU",
-      "type": "temperature",
-      "scope": "m6",
-      "sourceLine": 525
-    },
-    {
       "key": "Tp0I",
-      "label": "Perf core 3",
+      "label": "Perf core 1",
       "group": "CPU",
       "type": "temperature",
       "scope": "m6",
       "sourceLine": 526
     },
     {
-      "key": "Tp0d",
+      "key": "Tp0G",
+      "label": "Perf core 2",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m6",
+      "sourceLine": 529
+    },
+    {
+      "key": "Tp05",
+      "label": "Perf core 3",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m6",
+      "sourceLine": 531
+    },
+    {
+      "key": "Tp0m",
       "label": "Perf core 4",
       "group": "CPU",
       "type": "temperature",
       "scope": "m6",
-      "sourceLine": 527
+      "sourceLine": 524
     },
     {
       "key": "Tp0E",
@@ -2762,28 +2958,28 @@
       "sourceLine": 528
     },
     {
-      "key": "Tp0G",
+      "key": "Tp0L",
       "label": "Perf zone 2",
       "group": "CPU",
       "type": "temperature",
       "scope": "m6",
-      "sourceLine": 529
+      "sourceLine": 525
+    },
+    {
+      "key": "Tp0d",
+      "label": "Perf zone 3",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m6",
+      "sourceLine": 527
     },
     {
       "key": "Tp0b",
-      "label": "CPU sensor 1",
+      "label": "Perf zone 4",
       "group": "CPU",
       "type": "temperature",
       "scope": "m6",
       "sourceLine": 530
-    },
-    {
-      "key": "Tp05",
-      "label": "CPU sensor 2",
-      "group": "CPU",
-      "type": "temperature",
-      "scope": "m6",
-      "sourceLine": 531
     },
     {
       "key": "Te07",

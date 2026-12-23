@@ -13,8 +13,9 @@
 #define HWMAC_FAMILY_MINIMUM_C 10.0
 #define HWMAC_FAMILY_MAXIMUM_C 120.0
 /* What an M4 Pro or M4 Max core sensor reads while its core is parked: exactly 40.0, which iSMC's smc/smc.go names GatedTempCelsius and
- * Stats issue 3271 reports on a Mac16,8. The two banks of core sensors take turns, so in the public dumps one bank holds 40.0 or a value
- * below 10 while the other is live. A row whose catalog entry lists the Mac's variant under "parked" withholds exactly this value. */
+ * Stats issue 3271 reports on a Mac16,8. Each of the two banks of core sensors parks on its own, holding 40.0 or a value below 10: in the
+ * public dumps and runs one bank is live under light load, both under heavy load, and at idle both are parked, so the two efficiency rows
+ * are then the only CPU rows. A row whose catalog entry lists the Mac's variant under "parked" withholds exactly this value. */
 #define HWMAC_PARKED_CORE_C 40.0
 /* The SMC's firmware status for a key it does not have. */
 #define HWMAC_SMC_KEY_NOT_FOUND 0x84
