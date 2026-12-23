@@ -2860,8 +2860,13 @@
         0
       ],
       "rewrittenSha256": "0378595083dccf3ce78904adae26326f008c0f95600729dbc57648948cca5cfc",
-      "patch": null,
-      "postPatchSha256": "0378595083dccf3ce78904adae26326f008c0f95600729dbc57648948cca5cfc"
+      "patch": {
+        "path": "core-patches/src__ui__deck-art.ts.patch",
+        "sha256": "241920fb0736d1154738c98af6f91e8db6012732c67c0e08ab466ad6a93dbc3f",
+        "seam": "S2",
+        "reason": "Add the Stream Deck Mini's published panel layout, so Stars, Dusk and Nebula join across its keys."
+      },
+      "postPatchSha256": "a42149765d20e3fd6d4f9ce26ff718e2353891537895df55dc38f804614f018c"
     },
     {
       "source": "src/ui/key-background.ts",
