@@ -483,11 +483,11 @@
       "rewrittenSha256": "ae9d76a9dbdb028b56f921c818c0f1a3e447de383052fb5a52b7428daa3ba96f",
       "patch": {
         "path": "core-patches/src__actions__sensor-reading.ts.patch",
-        "sha256": "4726a0249fd78c84a1b83a827a483cb5f8a578305d13d8188a11e516b549de7e",
-        "seam": "S1/S2",
-        "reason": "Resolve the poller and platform status copy through checked aliases."
+        "sha256": "cffd31dde26f96b75fa7d0260579b090f93d8f0e0f09c6dbe65ee4fdbc66988f",
+        "seam": "S1/S2/S5",
+        "reason": "Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac."
       },
-      "postPatchSha256": "cd6ea59f3e1f6dd0bdb67ebcbca17b2c38f156491ea947d93ea58d98a75ef1df"
+      "postPatchSha256": "5a788af2efb5330159ef04ebece1607c8005162823ced391bc8dc05699764eec"
     },
     {
       "source": "src/clock.ts",
@@ -1135,11 +1135,11 @@
       "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "e93cee712414f89897531e80169f2b0396905b07f29c0c2e1acd41c0035f6745",
+        "sha256": "3d0e09198dece5da535b757719aeb5a3d8a31416686b453228addd8c375cba6a",
         "seam": "S5",
-        "reason": "Use measured Mac ink bounds for labels and quad values, with clearance above quad micro-labels"
+        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A status key's second line reads at 8.27:1."
       },
-      "postPatchSha256": "2daed351d60500068a7c6ac83d053867fb99adb6c6483b2cfaaeac92e1ba2f25"
+      "postPatchSha256": "e9d017308906f0f778e0a560637df711e8a3ddbb2ad43236ed1f1a7902038be8"
     },
     {
       "source": "src/ui/measure.ts",

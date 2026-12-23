@@ -30,6 +30,7 @@ import { buildThemesPayload, forgetPanelFace, handlePiRequest, pushPreviewToPi }
 import { poller, type PollerStatus } from "#platform/poller";
 import { sortedJson } from "../sorted-json";
 import type { Reading, SensorSnapshot } from "../hwinfo/types";
+import { goldenFaces } from "../ui/face-font";
 import { convertUnit, isStatMode, nextStatMode, parseThreshold, readingStatBadge, sharedStatBadge, statValue, type AlertLevel, type DecimalsSetting, type StatMode } from "../ui/format";
 import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
 import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
@@ -1011,7 +1012,10 @@ function keyGauge(settings: ReadingSettings, reading: Reading, fahrenheit: boole
 		crit: limits.crit,
 		alertBelow: limits.below
 	});
-	return { fraction: gauge.fraction, zones: drawnZones(gauge.zones, config.alerts, faceBg) };
+	// An alerting key is already its level's color, so that level's zone would
+	// paint the track away; the track shows there instead.
+	const zones = goldenFaces() ? gauge.zones : gauge.zones.filter((zone) => config.alerts[zone.level].bg !== faceBg);
+	return { fraction: gauge.fraction, zones: drawnZones(zones, config.alerts, faceBg) };
 }
 
 /** The gauge zones' limits in the displayed unit: the legacy pair exactly
