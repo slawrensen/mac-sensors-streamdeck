@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { SUITE_JOBS } from '../../scripts/lib/suite-jobs.mjs';
+import { runJob } from '../../scripts/lib/suite-run.mjs';
 
 const read = (name) => fs.readFileSync(new URL(`../../${name}`, import.meta.url), 'utf8');
 const pkg = JSON.parse(read('package.json'));
@@ -29,6 +30,22 @@ test('every e2e npm script is a suite:full step running the same file and mode',
 
 test('every suite:full step runs a file that exists', () => {
 	for (const job of SUITE_JOBS) assert.ok(fs.existsSync(new URL(`../../${target(job.args).file}`, import.meta.url)), `${job.mode}: ${target(job.args).file} is missing`);
+});
+
+test('a suite:full step that hangs is ended and named, and one that fails or passes says so', async () => {
+	const lines = [];
+	const step = (code, limitMs) => runJob({ mode: 'fixture', args: ['-e', code] }, { limitMs, log: (line) => lines.push(line) });
+	const hung = await step('setInterval(() => {}, 1000)', 500);
+	assert.deepEqual([hung.passed, hung.timedOut], [false, true]);
+	assert.match(lines.at(-1), /fixture ended after its 0\.5 s limit \(/);
+	// A step that ends cleanly on the signal was still ended by the limit.
+	assert.equal((await step("process.on('SIGTERM', () => process.exit(0)); setInterval(() => {}, 1000)", 1500)).passed, false);
+	const failed = await step('process.exit(3)', 30_000);
+	assert.deepEqual([failed.passed, failed.timedOut], [false, undefined]);
+	const passed = await step('', 30_000);
+	assert.equal(passed.passed, true);
+	assert.ok(passed.elapsedMs > 0);
+	assert.equal(lines.length, 8);
 });
 
 test('every test file is run by npm test, an npm script or the release gate', () => {

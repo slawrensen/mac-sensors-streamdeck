@@ -1,8 +1,9 @@
 # Keeps the SHA-pinned actions current by PR, so pins stay a reviewed diff
 # instead of rotting. Actions PRs bump the pinned commit and its version
-# comment together. npm is left out on purpose: runtime dependencies are pinned
-# to the shared core by core-sync.json and `npm run core:check` rejects a bump
-# that does not come through `npm run core:sync`.
+# comment together. npm is left out on purpose: core-sync.json pins the runtime
+# dependencies and `npm run core:check` rejects one that differs from the shared
+# core without a recorded reason. That check does not know about advisories; only
+# Dependabot alerts (a repository setting) report a vulnerable npm version.
 version: 2
 updates:
   - package-ecosystem: github-actions

@@ -3,10 +3,10 @@ import './lib/script-failures.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
 import {processSnapshot,processIdentity,ownedDescendants} from './lib/process-ownership.mjs';
 import {verifyBuild} from './lib/build-evidence.mjs';
 import {SUITE_JOBS} from './lib/suite-jobs.mjs';
+import {runJob} from './lib/suite-run.mjs';
 verifyBuild('build/plugin');verifyBuild('build/test-plugin',true);
 const jobs=SUITE_JOBS;
 const results=[],before=processSnapshot(),root=before.find(row=>row.pid===process.pid);
@@ -18,10 +18,8 @@ let observationError;
 const timer=setInterval(()=>{try{observe();}catch(error){observationError=String(error);}},100);
 try {
 	for(const job of jobs){
-		const child=spawn(process.execPath,job.args,{stdio:'inherit',env:{...process.env,TSX_TSCONFIG_PATH:'tsconfig.mac.json',MACSENSORS_SUITE_BROWSER_ROOT:browserRoot}});
-		observe();
-		const status=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve);});
-		results.push({mode:job.mode,passed:status===0});if(status!==0)break;
+		const result=await runJob(job,{env:{...process.env,TSX_TSCONFIG_PATH:'tsconfig.mac.json',MACSENSORS_SUITE_BROWSER_ROOT:browserRoot},onStart:observe});
+		results.push(result);if(!result.passed)break;
 	}
 }finally{clearInterval(timer);}
 await new Promise(resolve=>setTimeout(resolve,1000));
