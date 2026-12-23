@@ -5,7 +5,7 @@ import { mock, test } from 'node:test';
 import { runtime, environment } from '#platform/runtime';
 import { poller as selected } from '#platform/poller';
 import { MacPoller, parseSourceMode } from '../../src/mac/poller';
-import { MacProvider } from '../../src/mac/provider';
+import { MacProvider, TTL_MS } from '../../src/mac/provider';
 import type { NativeBridge, NativePacket, NativeRow, NativeSource } from '../../src/mac/native-api';
 import { bareReadingKey } from '../../src/detail/detail-settings';
 import { HwinfoError, SensorType, type Reading, type SensorSnapshot } from '../../src/hwinfo/types';
@@ -116,8 +116,10 @@ test('readings that lapse before SMC ever completes are not kept live, whether p
 		clock.now=1100;subject.checkAgain();if(variant==='public rejects')await finish('public','reject');
 		clock.now=40_000;const status=subject.getStatus();
 		assert.equal(status.state,'unavailable',variant);
-		assert.equal(status.state==='unavailable'&&status.reason,variant==='every source had completed'?'no-readable-sensors':'pending',variant);
+		// Reads asked 38.9 s before the rows were found lapsed were out across a sleep: a wait, for the TTL at most.
+		assert.equal(status.state==='unavailable'&&status.reason,'pending',variant);
 		assert.equal(subject.getSeries(memory)?.length,0,`${variant}: a lapsed reading leaves no sparkline behind`);
+		if(variant==='every source had completed'){clock.now=40_000+TTL_MS;subject.checkAgain();const late=subject.getStatus();assert.equal(late.state==='unavailable'&&late.reason,'no-readable-sensors',`${variant}: reads that stay out end the wait`);}
 		subject.release();
 	}
 });
