@@ -1413,7 +1413,7 @@ try {
 		await b.evaluate(`[...document.querySelectorAll("#sp0-series button[data-key]")].at(-1).click()`);
 		await settled(fifthAt + 2);
 		check("immediate: Trend, Area, Lanes, Heat and Events are not offered for four temperatures", same(await b.evaluate(`[...document.getElementById("sp0-style").options].filter((o) => o.disabled).map((o) => o.value)`), ["trend", "area", "lanes", "heat", "events"]));
-		check("immediate: the style labels carry their counts, and Events says why it is not offered", same(await b.evaluate(`[...document.getElementById("sp0-style").options].map((o) => o.textContent)`), ["Trend · up to 3", "Area · up to 3", "Compare · up to 4", "Lanes · up to 3, own scales", "Heat · 1, colored bins", "Group · up to 32, one unit", "Ambient · up to 48", "Meters · one per dial", "Events · Yes/No or readings with limits"]));
+		check("immediate: the style labels carry their counts, and Events says why it is not offered", same(await b.evaluate(`[...document.getElementById("sp0-style").options].map((o) => o.textContent)`), ["Trend · up to 3", "Area · up to 3", "Compare · up to 4", "Lanes · up to 3, own scales", "Heat · 1, colored bins", "Group · up to 32, one unit", "Ambient · up to 48", "Meters · one per dial", "Events · readings with alert bands"]));
 		check("immediate: still no Apply anywhere, and the panel wrote nothing", (await applyAnywhere()).length === 0 && panelWrites() === 1);
 	}
 
@@ -2462,7 +2462,7 @@ try {
 		const trendHelp = await helpLines();
 		check("patterned: the strip starts with the dial's temperature in Trend", same(stored()?.config?.panes?.[0]?.series, [{ key: hot }]) && (await styleOf(0)) === "trend", JSON.stringify(stored()?.config?.panes?.[0]));
 		check("patterned: Meters is offered with its count chip", same(await option("meters"), ["Meters · one per dial", false]));
-		check("patterned: Events is not offered for a temperature with no band, and says why", same(await option("events"), ["Events · Yes/No or readings with limits", true]), JSON.stringify(await option("events")));
+		check("patterned: Events is not offered for a temperature with no band, and says why", same(await option("events"), ["Events · readings with alert bands", true]), JSON.stringify(await option("events")));
 
 		// Two power readings.
 		check("patterned: CPU Package Power ticks", (await tickOne("CPU Package Power")) === true);
@@ -2488,7 +2488,7 @@ try {
 		// Events: a Yes/No reading, on 15 minutes from the same edit.
 		for (const label of ["Core 0 Clock (perf #2/3)", "Total CPU Usage", "GPU Core Load", "AIO Pump", "GPU Power"]) await remove(key(label === "Total CPU Usage" || label === "Core 0 Clock (perf #2/3)" ? 0 : label === "AIO Pump" ? 2 : 1, label));
 		check("patterned: Thermal Throttling (HTC) ticks", (await tickOne("Thermal Throttling (HTC)")) === true);
-		check("patterned: Events is not offered while a power reading has no band", same(await option("events"), ["Events · Yes/No or readings with limits", true]), JSON.stringify(await option("events")));
+		check("patterned: Events is not offered while a power reading has no band", same(await option("events"), ["Events · readings with alert bands", true]), JSON.stringify(await option("events")));
 		await remove(key(0, "CPU Package Power"));
 		check("patterned: with the Yes/No reading alone, Events is offered with its count chip", same(await option("events"), ["Events · up to 4", false]), JSON.stringify(await option("events")));
 		const beforeEvents = edits().length;

@@ -135,6 +135,13 @@ test('the list keys work and read as a MacBook owner sees them',()=>withStaged((
 	assert.equal(dial.split(keys).length-1,2);assert.equal(read('pi-strings.js').split(keys).length-1,1);
 	for(const name of ['sensor-reading.html','sensor-dial.html']){assert.match(read(name),/Arrow keys browse, Return picks,/);assert.doesNotMatch(read(name),/Enter picks/);}
 }));
+/** Specific sentences: the scripts still compare the Yes/No unit in code a Mac never reaches. */
+test('no strip or calculated reading sentence names a Yes/No reading',()=>withStaged((read)=>{
+	for(const name of ['pi-strip.js','pi-strings.js','pi-strip-model.js'])assert.doesNotMatch(read(name),/Events(?: ·| marks)[^\n]*Yes\/No/,name);
+	for(const name of ['pi-strip.js','pi-strings.js'])assert.ok(read(name).includes('Events · readings with alert bands'),name);
+	assert.match(read('pi-strip-model.js'),/`Events marks readings with an alert band: /);
+	assert.doesNotMatch(fs.readFileSync('src/editors/calc-editor.ts','utf8'),/Yes\/No/);
+}));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
 	try {

@@ -721,6 +721,11 @@
         "before": "F2 renames it; Delete twice removes it.\"",
         "after": "F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.\"",
         "count": 1
+      },
+      {
+        "before": "Events · Yes/No or readings with limits",
+        "after": "Events · readings with alert bands",
+        "count": 1
       }
     ],
     "pi-strip-model.js": [
@@ -747,6 +752,11 @@
       {
         "before": ".filter(({ reading }) => reading.unit === \"RPM\" && !used.has(reading.key))",
         "after": ".filter(({ reading }) => reading.unit === \"RPM\" && !used.has(reading.key) && !/\\b(target|min|max|average)\\b/i.test(reading.label)) /* A Mac also lists each fan's target, minimum and maximum speed and Fan average in RPM: Cooling shows only the speeds the fans turn at. */",
+        "count": 1
+      },
+      {
+        "before": "Events marks Yes/No readings and readings with an alert band:",
+        "after": "Events marks readings with an alert band:",
         "count": 1
       }
     ],
@@ -794,6 +804,11 @@
       {
         "before": "if (ev.key === \"Delete\") {",
         "after": "if (hw.model.isDeleteKey(ev)) {",
+        "count": 1
+      },
+      {
+        "before": "Events · Yes/No or readings with limits",
+        "after": "Events · readings with alert bands",
         "count": 1
       }
     ]

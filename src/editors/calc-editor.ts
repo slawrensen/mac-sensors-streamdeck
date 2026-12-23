@@ -117,7 +117,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
 		case "duplicate-input":
 			return "The same reading is picked twice.";
 		case "op-not-allowed":
-			return "This operation does not fit these units: temperatures, clocks, voltages, fan speeds and percentages cannot be summed, and Yes/No readings only take Lowest (all) or Highest (any).";
+			return "This operation does not fit these units: temperatures, clocks, voltages, fan speeds and percentages cannot be summed.";
 		case "self-reference":
 			return "A calculated reading cannot use itself.";
 		case "forward-reference":
