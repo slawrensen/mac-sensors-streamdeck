@@ -36,6 +36,17 @@ test('typed decoders preserve zero, signed and fractional values, and refuse bad
 	for(const type of ['flt ','sp78','fpe2','ui8 ','ui16','ui32','ioft','xxxx'])assert.equal(native.testDecode(type,Buffer.alloc(7)),null);
 	assert.equal(native.testDecode('ioft',Buffer.alloc(4)),null);
 });
+test('the signed fixed point types Intel power keys use decode by their fraction bits, and no other sp or fp type does',()=>{
+	// Values from the VirtualSMC key dumps (Docs/SMCDumps): PSTR sp96 on iMac18,1 beside a flt PDTR of 37.658 W, PCPT sp87 on Macmini8,1, PCPT spa5 on iMacPro1,1.
+	assert.equal(native.testDecode('sp96',Buffer.from([0x09,0x6a])),37.65625);assert.equal(native.testDecode('sp87',Buffer.from([0x01,0x58])),2.6875);assert.equal(native.testDecode('spa5',Buffer.from([0x06,0x90])),52.5);
+	// Every listed type: one in its unit, a negative value and zero. The two hex digits are the integer and fraction bit counts.
+	for(const [type,bits] of [['sp1e',14],['sp3c',12],['sp4b',11],['sp5a',10],['sp69',9],['sp78',8],['sp87',7],['sp96',6],['spa5',5],['spb4',4],['spf0',0]]) {
+		const one=Buffer.alloc(2);one.writeInt16BE(1<<bits);assert.equal(native.testDecode(type,one),1,type);
+		assert.equal(native.testDecode(type,Buffer.from([0xff,0xff])),-1/2**bits,`${type} negative`);assert.equal(native.testDecode(type,Buffer.alloc(2)),0,`${type} zero`);
+		for(const size of [1,3,4])assert.equal(native.testDecode(type,Buffer.alloc(size)),null,`${type} size ${size}`);
+	}
+	for(const type of ['sp2d','sp0f','spe1','fp88','fp79','fpa6','sp7 ','SP78'])assert.equal(native.testDecode(type,Buffer.from([0x10,0x00])),null,type);
+});
 const catalog=JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8'));
 const VARIANT_BITS={base:1,pro:2,max:4,ultra:8},VARIANT_SUFFIX={base:'',pro:' Pro',max:' Max',ultra:' Ultra'};
 /** 55 common, 4 Apple silicon, 26 M5 Pro family (18 CPU and 8 GPU) and 24 measured-model rows. */
