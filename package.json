@@ -21,7 +21,7 @@
     "test:core-sync": "node --test test/mac/core-sync.test.mjs",
     "core:parity": "node scripts/core/parity.mjs",
     "stage:panels": "node scripts/stage-panels.mjs",
-    "build:native": "node scripts/build-native.mjs",
+    "build:native": "node scripts/build-native.mjs && node scripts/native-toolchain.mjs",
     "test:native": "node --expose-gc --test --test-concurrency=1 test/mac/native.test.mjs test/mac/native-package.test.mjs",
     "probe": "tsx --tsconfig tsconfig.mac.json scripts/probe.ts",
     "native:repro": "node scripts/native-repro.mjs",

@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {elgatoCli,pinnedElgatoCliVersion} from './lib/elgato-cli.mjs';
 import {PLUGIN_ROOT,PLUGIN_UUID} from './lib/pack-contract.mjs';
 import {nativeExpectationsFromManifest,validateStaging,validatePack} from './lib/pack-validation.mjs';
+import {verifyBuild} from './lib/build-evidence.mjs';
 import {verifyNativeSources} from './native-source-id.mjs';
 const version=JSON.parse(fs.readFileSync('package.json','utf8')).version,record=JSON.parse(fs.readFileSync('build/native/build-record.json','utf8'));
 // MACSENSORS_NATIVE_MANIFEST names a native manifest (scripts/native-manifest.mjs) the packed readers must match; it must exist when named.
@@ -16,7 +17,8 @@ const expectedNative=manifestPath===undefined?new Map():nativeExpectationsFromMa
 const cli=elgatoCli(process.cwd()),pinned=pinnedElgatoCliVersion(process.cwd());
 if(cli===null)throw new Error('The Elgato CLI is not installed in node_modules; run npm ci');
 if(cli.version!==pinned)throw new Error(`node_modules holds @elgato/cli ${cli.version}, package.json pins ${pinned}; run npm ci`);
-verifyNativeSources(record);validateStaging('build/plugin',record.sourceId);
+// A build older than its sources would pack old text or code under the current version.
+verifyNativeSources(record);verifyBuild('build/plugin');validateStaging('build/plugin',record.sourceId);
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'mac-pack-')),stage=path.join(scratch,PLUGIN_ROOT),output=path.join(scratch,'output');
 try {
 	fs.cpSync('build/plugin',stage,{recursive:true});
