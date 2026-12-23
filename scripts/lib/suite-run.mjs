@@ -1,7 +1,7 @@
 // One suite:full step with a limit of its own: a hung step is named and ended before the CI job limit discards every log.
 import {spawn} from 'node:child_process';
-// The slowest ten-step suite seen on a hosted Intel runner took 11.5 minutes in all, so no single step comes near this.
-export const JOB_LIMIT_MS=15*60_000;
+// pi-panels, the longest step, took 8.6 minutes on an M5 Pro with the processor fully loaded by other work.
+export const JOB_LIMIT_MS=20*60_000;
 const KILL_GRACE_MS=5000;
 /** Ends only the child it started; the suite's process sweep reports anything that child left behind. */
 export async function runJob(job,{limitMs=JOB_LIMIT_MS,env=process.env,onStart=()=>{},log=console.log}={}) {
