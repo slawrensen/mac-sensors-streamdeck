@@ -2,9 +2,12 @@
 // same file (and, for scripts/e2e.mjs, the same mode), so a new suite cannot ship outside the release gate; and every test
 // file is run by npm test, an npm script or the release gate, so a new test cannot sit in test/ without ever running.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
-import { FACE_SUITES, macFaceTests, NOT_ON_MAC, SKIPPED, skipPattern } from '../../scripts/core/mac-suites.mjs';
+import { MAC_DIFFERENCES, macProblems, macTests, NOT_ON_MAC } from '../../scripts/core/mac-suites.mjs';
 import { SUITE_JOBS } from '../../scripts/lib/suite-jobs.mjs';
 import { runJob } from '../../scripts/lib/suite-run.mjs';
 
@@ -49,24 +52,42 @@ test('a suite:full step that hangs is ended and named, and one that fails or pas
 	assert.equal(lines.length, 8);
 });
 
-test('every copied face and strip test runs with the Mac modules or says why not, and no entry outlives its test', () => {
-	const run = macFaceTests(copiedTests);
-	const strips = copiedTests.filter((file) => file.startsWith('test/strip-') && file.endsWith('.test.ts'));
-	assert.ok(strips.length > 25, `only ${strips.length} strip tests`);
-	for (const file of strips) assert.ok(run.includes(file) || NOT_ON_MAC[file], `${file} neither runs nor gives a reason`);
-	for (const [file, reason] of Object.entries(NOT_ON_MAC)) assert.ok(copiedTests.includes(file) && FACE_SUITES.test(file) && reason.length > 20, file);
-	const pattern = new RegExp(skipPattern().slice(1, -1));
-	for (const [file, tests] of Object.entries(SKIPPED)) {
-		assert.ok(run.includes(file), `${file} is not run, so its skips say nothing`);
-		const source = read(file);
-		for (const [name, reason] of Object.entries(tests)) {
-			assert.ok(source.includes(JSON.stringify(name)), `${file} has no test named ${name}`);
-			assert.ok(reason.length > 20, name);
-			assert.match(`A suite ${name}`, pattern);
-			assert.doesNotMatch(`${name} and more`, pattern);
-		}
+test('every copied test runs with the Mac modules or gives a reason', () => {
+	const run = macTests(copiedTests);
+	assert.deepEqual(copiedTests.filter((file) => !run.includes(file) && !NOT_ON_MAC[file]), []);
+	for (const [file, reason] of Object.entries(NOT_ON_MAC)) assert.ok(copiedTests.includes(file) && reason.length > 20, file);
+	for (const [file, tests] of Object.entries(MAC_DIFFERENCES)) {
+		assert.ok(run.includes(file), `${file} is not run, so its entries say nothing`);
+		for (const [name, reason] of Object.entries(tests)) assert.ok(reason.length > 20, `${file}: ${name}`);
 	}
 	assert.match(read('scripts/qualify.mjs'), /'test:mac:core'/);
+});
+
+test('a failure with no entry, and an entry for a passing or missing test, are problems in their own file only', () => {
+	const result = (name, passed, file = 'test/a.test.ts') => ({ file, name, passed });
+	const differences = { 'test/a.test.ts': { 'overview (Void): *': 'generated', whole: 'exact' } };
+	const listed = [result('overview (Void): warn', false), result('overview (Void): crit', false), result('whole', false)];
+	assert.deepEqual(macProblems([...listed, result('other', true)], differences), []);
+	assert.match(macProblems([...listed, result('whole', false, 'test/b.test.ts')], differences).join(), /^test\/b\.test\.ts: "whole" fails .* no entry$/);
+	assert.match(macProblems([...listed, result('the whole', false)], differences).join(), /"the whole" fails .* no entry$/);
+	assert.match(macProblems([...listed, result('overview (Void): calm', true)], differences).join(), /matches "overview \(Void\): calm", which passes/);
+	assert.match(macProblems(listed.slice(0, 2), differences).join(), /the entry "whole" matches no test/);
+});
+
+test('the Mac run of the copied tests reports each result, and a file that ends early as a failure', (t) => {
+	const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mac-core-run-')));
+	t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+	const imports = "import {describe,test} from 'node:test';\n";
+	fs.writeFileSync(path.join(dir, 'a.mjs'), `${imports}describe('suite',()=>{test('good',()=>{});test('bad',()=>{throw new Error('why');});});`);
+	fs.writeFileSync(path.join(dir, 'b.mjs'), `${imports}test('one',()=>{});test('two',()=>process.exit(0));test('three',()=>{});`);
+	fs.writeFileSync(path.join(dir, 'run.mjs'), `import {runTests} from ${JSON.stringify(new URL('../../scripts/core/mac-suites.mjs', import.meta.url).href)};console.log(JSON.stringify(await runTests(['a.mjs','b.mjs'])));`);
+	// A test runner inside a test file runs nothing, so this one is told it is not in one.
+	const child = spawnSync(process.execPath, ['run.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
+	assert.equal(child.status, 0, child.stderr);
+	const results = JSON.parse(child.stdout);
+	assert.deepEqual(results.filter(({ file }) => file === 'a.mjs').map(({ name, passed }) => [name, passed]), [['good', true], ['bad', false]]);
+	assert.match(results.find(({ name }) => name === 'bad').error, /why/);
+	assert.ok(results.some(({ file, passed }) => file === 'b.mjs' && !passed), 'b.mjs ended with exit code 0 before its third test');
 });
 
 test('every test file is run by npm test, an npm script or the release gate', () => {
