@@ -13,7 +13,8 @@ import { describe, it } from "node:test";
 import { parseCalculatedReadings } from "../../src/hwinfo/calculated.ts";
 import { parseHistoryWindow } from "../../src/history/window.ts";
 import { stripGroupOf } from "../../src/strip/settings.ts";
-import { dialBackgroundOf } from "../../src/ui/dial-background.ts";
+import { DIAL_BACKGROUNDS, dialBackgroundOf } from "../../src/ui/dial-background.ts";
+import { keyBackgroundOf } from "../../src/ui/key-background.ts";
 import { resolvePluginDir } from "../../scripts/lib/mock-host.mjs";
 import {
 	abbaOrder,
@@ -212,13 +213,21 @@ describe("workloads", () => {
 		}
 	});
 
+	it("every Background the plugin draws has a key, dial and whole-strip workload", () => {
+		assert.deepEqual(LOOKS, [...DIAL_BACKGROUNDS]);
+		for (const look of LOOKS) {
+			for (const c of buildWorkload(`keys-${look}`, readings).contexts) assert.equal(keyBackgroundOf(c.settings.keyBackground), look);
+			assert.ok(WORKLOADS[`strip-whole-xl${look === "theme" ? "" : `-${look}`}`], look);
+		}
+	});
+
 	it("independent dials carry each look exactly as the dial's reader spells it", () => {
 		for (const look of LOOKS) {
 			for (const c of buildWorkload(`dials-${look}`, readings).contexts) assert.equal(dialBackgroundOf(c.settings.dialBackground), look);
 		}
 	});
 
-	it("the calculated workload stores 32 valid sums of 8 distinct inputs, and a Mac with too few power readings is told so", () => {
+	it("the calculated workload stores 32 valid sums of 8 distinct inputs, averages temperatures on a Mac with too few powers, and refuses a Mac with neither", () => {
 		const w = buildWorkload("calc32", readings);
 		const plan = parseCalculatedReadings(w.globals.calculatedReadings);
 		assert.equal(plan.definitions.length, 32);
@@ -229,7 +238,16 @@ describe("workloads", () => {
 		const base = buildWorkload("calc32-base", readings);
 		assert.equal(base.globals.calculatedReadings, undefined);
 		assert.equal(base.contexts.length, w.contexts.length);
-		assert.throws(() => buildWorkload("calc32", readings.filter((r) => r.unit !== "W").concat(readings.filter((r) => r.unit === "W").slice(0, 7))), /at least 8 power readings/);
+		assert.match(w.description, /sums of 8 power readings/);
+		// The M5 Pro publishes fewer than 8 powers.
+		const fewPowers = readings.filter((r) => r.unit !== "W").concat(readings.filter((r) => r.unit === "W").slice(0, 7));
+		const averages = buildWorkload("calc32", fewPowers);
+		const averaged = parseCalculatedReadings(averages.globals.calculatedReadings);
+		assert.equal(averaged.definitions.length, 32);
+		assert.ok(averaged.rows.every((row) => row.ok), JSON.stringify(averaged.rows.filter((row) => !row.ok)));
+		assert.ok(averaged.definitions.every((def) => def.op === "avg" && def.unit === "°C"));
+		assert.match(averages.description, /averages of 8 temperatures/);
+		assert.throws(() => buildWorkload("calc32", fewPowers.filter((r) => r.unit !== "°C")), /at least 8 power readings or 8 temperatures/);
 	});
 
 	it("trend workloads set the window on keys and two-row dials, and fill it before measuring", () => {

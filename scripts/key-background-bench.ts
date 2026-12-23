@@ -1,4 +1,4 @@
-// Mac port of slawrensen/hwinfo-streamdeck scripts/key-background-bench.ts (1.8), unchanged but for this line and the run command.
+// Mac port of slawrensen/hwinfo-streamdeck scripts/key-background-bench.ts (1.8); the look list is the renderer's own, so a new Background is timed without an edit here.
 /**
  * Key Background payload and renderer cost: for each scenario of the key
  * gallery (scripts/lib/key-gallery.ts) and each look, the bytes the key
@@ -12,6 +12,7 @@
 import { performance } from "node:perf_hooks";
 
 import { composeKeyScenario, KEY_SCENARIOS, seedGallerySeries } from "./lib/key-gallery";
+import { DIAL_BACKGROUNDS as LOOKS } from "../src/ui/dial-background";
 import { setFaceFont } from "../src/ui/face-font";
 import { applyGlobalThemeSettings } from "../src/ui/theme-store";
 
@@ -22,7 +23,6 @@ const option = (name: string, fallback: string): string => {
 };
 const rounds = Number(option("--rounds", "400"));
 const theme = option("--theme", "midnight");
-const LOOKS = ["theme", "glass", "tint", "outline", "clear"] as const;
 
 setFaceFont("tahoma");
 applyGlobalThemeSettings({ theme: "void", typeAccents: "on", textMode: "theme", textFont: "tahoma" });

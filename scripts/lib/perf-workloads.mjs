@@ -19,7 +19,8 @@ export const XL = { id: "devXL", name: "Perf + XL", size: { columns: 9, rows: 4 
 export const PLUS = { id: "devPlus", name: "Perf Plus", size: { columns: 4, rows: 2 }, type: 7 };
 export const BIG = { id: "devBig", name: "Perf Deck", size: { columns: 5, rows: 3 }, type: 0 };
 
-export const LOOKS = ["theme", "glass", "tint", "outline", "clear"];
+/** Every Background (src/ui/dial-background.ts DIAL_BACKGROUNDS; test/mac/perf-tools.test.mjs holds the two equal). */
+export const LOOKS = ["theme", "glass", "tint", "outline", "clear", "stars", "dusk", "nebula"];
 /** Strip groups measure on a 1 minute window so the warm-up fills the
  * graph across every slice: a strip only repaints the slices whose pixels
  * change, so a half-empty window under-states its steady cost. */
@@ -83,27 +84,34 @@ export function stripCopy(name, layout, encoders, look, series) {
 	return { v: 1, id: groupId(name), rev: 1, joined: true, config: { layout, encoders, window: STRIP_WINDOW, background: look, panes } };
 }
 
-/** Power readings of the list (calculated sums hold one unit). */
-function powerReadings(readings) {
-	return readings.filter((r) => r.unit === "W");
+/** The calculated inputs, first choice first: sums of powers as the Windows harness has them, else averages of temperatures, because
+ * temperatures cannot be summed and some Macs publish fewer than 8 powers (an M5 Pro does). */
+const CALC_INPUTS = [
+	{ unit: "W", op: "sum", sensorType: 5, words: "sums of 8 power readings" },
+	{ unit: "°C", op: "avg", sensorType: 1, words: "averages of 8 temperatures" }
+];
+function calcInputs(readings) {
+	for (const kind of CALC_INPUTS) {
+		const pool = readings.filter((r) => r.unit === kind.unit);
+		if (pool.length >= 8) return { ...kind, pool };
+	}
+	throw new RangeError("a calculated workload needs at least 8 power readings or 8 temperatures");
 }
 
 export function calcId(n) {
 	return `calc:${String(n).padStart(22, "A")}`;
 }
 
-/** 32 sums of 8 distinct power readings each (the flat case of
- * scripts/perf-calculated.ts), as stored in globals.calculatedReadings.
- * A Mac with fewer than 8 power readings cannot build it, and says so. */
+/** 32 calculated readings of 8 distinct inputs each (the flat case of
+ * scripts/perf-calculated.ts), as stored in globals.calculatedReadings. */
 export function calculatedRows(readings) {
-	const power = powerReadings(readings);
-	if (power.length < 8) throw new RangeError("a calculated workload needs at least 8 power readings");
+	const { pool, op, unit, sensorType } = calcInputs(readings);
 	return Array.from({ length: 32 }, (_u, d) => ({
 		id: calcId(d),
-		op: "sum",
-		inputs: Array.from({ length: 8 }, (_v, i) => power[(d * 8 + i) % power.length].key),
-		unit: "W",
-		sensorType: 5
+		op,
+		inputs: Array.from({ length: 8 }, (_v, i) => pool[(d * 8 + i) % pool.length].key),
+		unit,
+		sensorType
 	}));
 }
 
@@ -147,6 +155,10 @@ export const WORKLOADS = {
 			};
 		}
 	},
+	...Object.fromEntries(LOOKS.map((look) => [`keys-${look}`, {
+		description: `+ XL: 36 single-reading keys (every third a sparkline), Background ${look} (a build without key Backgrounds draws Theme)`,
+		build: (readings) => ({ devices: [XL], globals: BASE_GLOBALS, contexts: xlKeys(readings, () => (look === "theme" ? {} : { keyBackground: look })) })
+	}])),
 	...Object.fromEntries(LOOKS.map((look) => [`dials-${look}`, {
 		description: `+ XL: six independent dials, Background ${look}`,
 		build: (readings) => ({ devices: [XL], globals: BASE_GLOBALS, contexts: xlDials(readings, look) })
@@ -181,11 +193,13 @@ export const WORKLOADS = {
 		build: (readings) => trendDeck(readings, w)
 	}])),
 	calc32: {
-		description: "+ XL: 32 keys on 32 calculated readings (sums of 8 power readings), 4 plain keys, six dials (a build without calculated readings draws Sensor missing on those keys)",
+		description: "+ XL: 32 keys on 32 calculated readings (sums of 8 power readings, or averages of 8 temperatures on a Mac with fewer powers), 4 plain keys, six dials (a build without calculated readings draws Sensor missing on those keys)",
 		build: (readings) => {
 			const rows = calculatedRows(readings);
 			const plain = movingPick(readings, 4);
 			return {
+				// The report says which inputs this Mac gave it, so figures from two Macs are not read as the same work.
+				description: `+ XL: 32 keys on 32 calculated readings (${calcInputs(readings).words}), 4 plain keys, six dials (a build without calculated readings draws Sensor missing on those keys)`,
 				devices: [XL],
 				globals: { ...BASE_GLOBALS, calculatedReadings: rows },
 				contexts: [
