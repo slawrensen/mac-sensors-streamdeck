@@ -36,14 +36,27 @@ async function inkReach(text:string,size:number):Promise<{reach:number;left:numb
 test('a ring value never touches its ring, whatever its digits',async()=>{
 	for(const text of ['88','100','105','856','777','1820','5779','7777','12345','77777','37.5','412.9','777.7','-77.7']) {
 		const size=ringValueFontSize(text),drawn=await inkReach(text,size),edges=inkEdges([{text,fontSize:size,fontWeight:700}],'middle',72);
-		// inkEdges allows for the renderer's rounding, so it is a little wider; a fallback font would be off by more.
-		assert.ok(Math.abs(drawn.left-edges.left)<2.5&&Math.abs(drawn.right-edges.right)<2.5,`${text} is drawn in Tahoma Bold`);
+		// inkEdges ignores the blank before a leading digit, up to 2.6 px of a 7 at 36 px; a fallback font would miss the right edge.
+		assert.ok(Math.abs(drawn.left-edges.left)<3&&Math.abs(drawn.right-edges.right)<.5,`${text} is drawn in Tahoma Bold`);
 		assert.ok(drawn.reach<RING_INNER,`${text} at ${size} px inks to ${drawn.reach.toFixed(1)}`);
 	}
 });
 test('a ring value changes size with its length, never with its digits, and short values keep theirs',()=>{
 	for(const shapes of [['100','777','856'],['1111','5779'],['10000','77777'],['100.0','412.9']])assert.equal(new Set(shapes.map(ringValueFontSize)).size,1,shapes.join());
 	assert.deepEqual(['7','88','37.5'].map(ringValueFontSize),[44,44,32]);
+	assert.deepEqual(['100','1820','12345','412.9'].map(ringValueFontSize),[36,29,24,26],'no smaller than the arc asks');
+});
+test('a ring draws the next shorter text of a reading whose own format would cross the arc',async()=>{
+	const disk=reading('d','Disk available','B',292596883456,SensorType.Other),face=(value:number,unit:string,decimals:string):{text:string;size:number} => {
+		const svg=compose({readingKey:'d',displayMode:'ring',readingFormats:{d:{unit,decimals}}} as ReadingSettings,ok([{...disk,value}])),match=/<text x="72" y="94"[^>]*font-size="(\d+)"[^>]*>([^<]*)</.exec(svg)!;
+		return {text:match[2]!,size:Number(match[1])};
+	};
+	for(const [value,unit,decimals] of [[292596883456,'MB','2'],[757757570000,'MB','2'],[292596883456,'KB','0'],[292596883456,'KB','1'],[292596883456,'B','0'],[77777777000,'KB','0']] as const){
+		const {text,size}=face(value,unit,decimals),{reach}=await inkReach(text,size);
+		assert.ok(reach<RING_INNER,`${value} in ${unit} draws ${text} at ${size} px, inking to ${reach.toFixed(1)}`);
+	}
+	assert.equal(face(292596883456,'MB','2').text,'292597','the decimals go first');
+	assert.equal(face(29259688345,'MB','2').text,'29259.69','an exact text that clears the arc stays');
 });
 test('a Back tile shows its whole bar, and its ring stays above the return arrow',()=>{
 	const base={label:'CPU usage',valueText:'15',unitText:'%',statBadge:'',palette,returnMark:true};
@@ -102,6 +115,10 @@ test('a three-reading name keeps a clear gap to its number, and none that was wh
 	for(const {name,gap} of tripleGaps(renderTripleKey({rows:[row('GPU proximity','54.8','°C'),row('CPU average','62.4','°C'),row('Fan 1','1820','RPM')],palette})))assert.ok(gap>=6,`${name}: ${gap.toFixed(2)} px`);
 	const [tight]=tripleGaps(renderTripleKey({rows:[row('System total','164','W'),null,null],palette}));
 	assert.equal(tight!.name,'System total','whole at the old gap beats cut at the new one');assert.ok(tight!.gap>=2.7);
+	// The name pays for the gap, the number never does: a whole name may step down to 11 px.
+	const drawn=(label:string,value:string,unit:string):string[] => [.../text-anchor="start"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)<[\s\S]*?text-anchor="end"[^>]*font-size="(\d+)"/.exec(renderTripleKey({rows:[row(label,value,unit),null,null],palette}))!].slice(1);
+	assert.deepEqual(drawn('CPU average','62','°C'),['11','CPU average','18']);
+	assert.deepEqual(drawn('Fan 1','1820','RPM'),['13','Fan 1','18']);
 });
 test('a pinned stat reads as its own word, and a press that changes it never resizes the number',()=>{
 	const line=(value:string,unit:string,badge:string):{size:number;badgeText:string} => {
@@ -114,6 +131,12 @@ test('a pinned stat reads as its own word, and a press that changes it never res
 		for(const [i,badge] of ['MIN','MAX','AVG'].entries())assert.equal(lines[i]!.badgeText,'\u2002'+badge,`${value} ${unit}`);
 		assert.equal(new Set(lines.map(item=>item.size)).size,1);
 	}
+	// Long values and wide units, under names that leave the badge room beside them, nearly do, or do not.
+	const valueLine=(label:string,value:string,unit:string,badge:string):string => /y="56"[^>]*font-size="\d+"[^>]*>.*?<\/text>/.exec(renderDualKey({top:row(label,value,unit,badge),bottom:row('GPU 1','54.8','°C'),palette}))![0].replace(/(MIN|MAX|AVG)(?=<)/,'');
+	for(const label of ['Network out','Fan 1','CPU aver','CPU avera','GPU proxi','RAM active','RAM compr.','Hottest c','Swap used','Disk free'])for(const value of ['7','100','1011','1820','62.4','100.00','12345','100000','123456','1024.00','1234567','-8888.8','12345678','1234567890'])for(const unit of ['','%','°C','RPM','MB/s','MiB/s','KiB/s','kbps','cycles','requests/sec'])
+		assert.equal(new Set(['MIN','MAX','AVG'].map(badge=>valueLine(label,value,unit,badge))).size,1,`${label}: ${value} ${unit}`);
+	assert.ok(line('100000','kbps','MAX').badgeText.startsWith('\u2002'),'the smallest size keeps the space where it fits');
+	assert.equal(line('123456','cycles','MAX').badgeText,'MAX','a line too long even then draws tight');
 });
 test('a status key\'s second line, the one that says what to do, reads at 4.5:1 or better',()=>{
 	const svg=renderStatusKey({icon:'warning',accent:'#E8940D',lines:['No sensor data','copy report']}),fill=/fill="(#[0-9a-f]{6})">copy report</i.exec(svg)?.[1];

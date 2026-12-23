@@ -1135,11 +1135,11 @@
       "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "3d0e09198dece5da535b757719aeb5a3d8a31416686b453228addd8c375cba6a",
+        "sha256": "dba80da7c0a0a7ce3458703456803d0a0d60c645a8e1b40b7aaf19bd75032338",
         "seam": "S5",
         "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A status key's second line reads at 8.27:1."
       },
-      "postPatchSha256": "e9d017308906f0f778e0a560637df711e8a3ddbb2ad43236ed1f1a7902038be8"
+      "postPatchSha256": "92a27e38771996b71212c28a3e71d7f8ac00dad9999f0b25260b9278fe916451"
     },
     {
       "source": "src/ui/measure.ts",

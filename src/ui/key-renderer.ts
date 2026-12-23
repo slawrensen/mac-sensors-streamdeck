@@ -10,7 +10,7 @@
  */
 import type { HistoryView } from "../history/types";
 import { HISTORY_LENGTH } from "../series";
-import { cappedUnit, cutToFit, estimateKeyTextWidth, exactRung, fitLadderBy, fitTextLadder, INK_CLEAR_GAP, inkEdges, inksWithin, legacyLabelSize, truncateLabel, type FittedText, type TextRun } from "./format";
+import { cappedUnit, cutToFit, estimateKeyTextWidth, exactRung, fitLadderBy, fitTextLadder, INK_CLEAR_GAP, inkEdges, inksWithin, legacyLabelSize, STAT_BADGE, truncateLabel, type FittedText, type TextRun } from "./format";
 import type { Measurement } from "./measure";
 import { themeTextColors, type QuadIdentity, type TextColors } from "./text-colors";
 import type { Palette } from "./themes";
@@ -123,11 +123,12 @@ const RING_VALUE_SIZES = [44, 44, 44, 40, 32, 27, 23, 20, 18] as const;
 
 /** The smallest ring value. */
 const RING_VALUE_FLOOR = 16;
-/** Measured ink (Tahoma): digits are 0.727 em tall, a value's outer digits
- * leave at least 0.03 em of their advance blank, and ink stays 1 px clear
- * of the arc's inner edge, which is also the edge of Clear's wider track. */
+/** Measured ink (Tahoma): digits are 0.727 em tall, the digit that reaches
+ * farthest at the top corner (a 7) leaves 0.047 em of its advance blank there,
+ * and ink stays 1 px clear of the arc's inner edge, which is also the edge of
+ * Clear's wider track. */
 const RING_DIGIT_EM = 0.727;
-const RING_SIDE_BLANK_EM = 0.03;
+const RING_SIDE_BLANK_EM = 0.04;
 const RING_INK_RADIUS = RING.r - RING.stroke / 2 - 1;
 
 /** Whether a ring value's top corners stay inside the arc. Decided by its
@@ -216,13 +217,15 @@ function singleValueSize(text: string): number {
  * the size the face draws it at while that keeps it inside the lens (the
  * 1.6.0 tolerance included), else 2 px steps down to 20 on either face
  * font; null when it cannot fit whole at all (the key then draws the next
- * of the reading's texts, singleExactRung). The Ring keeps its own
- * char-count size and needs the lens there.
+ * of the reading's texts, singleExactRung). The Ring keeps its own size and
+ * needs the lens there, and on a Mac the arc too: a text still over the arc
+ * at the ring's floor gives way to the next one.
  */
 export function exactSingleValueSize(text: string, ring: boolean): number | null {
 	const run = (size: number): TextRun[] => [{ text, fontSize: size, fontWeight: 700 }];
 	if (ring) {
 		const size = ringValueFontSize(text);
+		if (!goldenFaces() && !clearsRing(text, size)) return null;
 		return inKeyLens(run(size)) || drawnAs160(run(size)) ? size : null;
 	}
 	let size = valueFontSize(text);
@@ -739,9 +742,13 @@ const BADGED_GAPS = {
 	tight: { unitGap: "", badgeGap: "" }
 } as const;
 type BadgedGaps = (typeof BADGED_GAPS)[keyof typeof BADGED_GAPS];
-/** The widest row badge: a Mac line is fitted for it, so a press that only
- * changes the badge never resizes the value. */
-const WIDEST_BADGE = "MAX";
+/** The badge a row is fitted for: on a Mac the widest one a press can bring,
+ * so a press that only changes the badge never moves or resizes the value. */
+function fittedBadge(badge: string): string {
+	if (goldenFaces()) return badge;
+	const width = (word: string): number => estimateKeyTextWidth(word, DUAL_ROW_BADGE_SIZE, { fontWeight: 700 });
+	return [STAT_BADGE.min, STAT_BADGE.max, STAT_BADGE.avg].map((word) => word.toUpperCase()).reduce((widest, word) => (width(word) > width(widest) ? word : widest), badge);
+}
 function badgedRuns(valueText: string, fit: BadgedLine, badge: string): TextRun[] {
 	return [
 		{ text: valueText, fontSize: fit.size, fontWeight: 700 },
@@ -754,14 +761,15 @@ function badgedValueFit(valueText: string, unitText: string, badge: string): Bad
 	const tier = count <= 4 ? 0 : count <= 6 ? 1 : count <= 9 ? 2 : 3;
 	const start = ([32, 24, 17, 14] as const)[Math.min(3, tier + 1)] as number;
 	const line = (size: number, unit: string, gaps: BadgedGaps): BadgedLine => ({ size, unit, ...gaps });
-	const fits = (fit: BadgedLine, word = badge): boolean => inKeyLens(badgedRuns(valueText, fit, word));
+	const fits = (fit: BadgedLine): boolean => inKeyLens(badgedRuns(valueText, fit, badge));
 	const floor = Math.max(14, start - 4);
 	if (!goldenFaces()) {
-		for (let size = start; size >= floor; size -= 2) {
+		for (let size = start; ; size = Math.max(floor, size - 2)) {
 			for (const gaps of [BADGED_GAPS.spaced, BADGED_GAPS.badge]) {
 				const fit = line(size, unitText, gaps);
-				if (fits(fit, WIDEST_BADGE)) return fit;
+				if (fits(fit)) return fit;
 			}
+			if (size === floor) break;
 		}
 	}
 	const spaced = line(start, unitText, BADGED_GAPS.spaced);
@@ -882,15 +890,15 @@ export function renderDualKey(opts: DualKeyOptions): string {
 	const onValue = rows.map((row, i) => {
 		const fit = plain[i];
 		if (fit === null || fit === undefined || row.statBadge === "") return false;
-		return !(fit.text === row.label && inKeyLens([{ text: row.label, fontSize: fit.fontSize }, { text: inlineGap(DUAL_ROW_BADGE_SIZE) + row.statBadge.toUpperCase(), fontSize: DUAL_ROW_BADGE_SIZE, fontWeight: 700 }]));
+		return !(fit.text === row.label && inKeyLens([{ text: row.label, fontSize: fit.fontSize }, { text: inlineGap(DUAL_ROW_BADGE_SIZE) + fittedBadge(row.statBadge.toUpperCase()), fontSize: DUAL_ROW_BADGE_SIZE, fontWeight: 700 }]));
 	});
-	const badgedFits = rows.map((row, i) => (onValue[i] === true ? badgedValueFit(values[i] as string, row.unitText, row.statBadge.toUpperCase()) : null));
+	const badgedFits = rows.map((row, i) => (onValue[i] === true ? badgedValueFit(values[i] as string, row.unitText, fittedBadge(row.statBadge.toUpperCase())) : null));
 	// A row with its own format never gives up its unit to a badge: where the
 	// badged value line would shorten it, the badge stays on the label line
 	// and the label yields instead.
 	rows.forEach((row, i) => {
 		const fit = badgedFits[i];
-		if (row.exact === true && fit !== null && fit !== undefined && !badgedLineFits(values[i] as string, row.unitText, fit, row.statBadge.toUpperCase())) {
+		if (row.exact === true && fit !== null && fit !== undefined && !badgedLineFits(values[i] as string, row.unitText, fit, fittedBadge(row.statBadge.toUpperCase()))) {
 			onValue[i] = false;
 			badgedFits[i] = null;
 		}
@@ -987,12 +995,15 @@ const TRIPLE_CHUNK_MAX_16_TAHOMA = 94;
 /** Optical gap between a fitted label and its row's value chunk. */
 const TRIPLE_LABEL_GAP = 8;
 /** The gap a Mac label prefers, wider than Tahoma's own word space, so the
- * name and its number read as two things. A name that only fits whole at
- * INK_CLEAR_GAP keeps that gap rather than lose a letter. */
+ * name and its number read as two things. The name pays for it: a whole one
+ * may draw a size smaller, down to TRIPLE_LABEL_WHOLE_MIN, and a cut one may
+ * lose one more letter. A name that only fits whole at INK_CLEAR_GAP keeps
+ * that gap rather than be cut. */
 const TRIPLE_LABEL_CLEAR_GAP = 6;
 /** Whole one step under the ladder's floor beats cut at it: beside "61.0°C"
  * "GPU Temp" draws whole at 11 px where 12 px would cut it.
- * Tahoma only, and only when no ladder size fits the label whole. */
+ * Tahoma only, and only when no ladder size fits the label whole at the gap
+ * being tried: on a Mac that is TRIPLE_LABEL_CLEAR_GAP first. */
 const TRIPLE_LABEL_WHOLE_MIN = 11;
 /** No label renders below this budget: a lone ellipsis is noise, and the
  * band reads cleaner as value-only. */
