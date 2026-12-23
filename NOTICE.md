@@ -1,6 +1,8 @@
 # Third-party notices
 
-The selected SMC measurement names and key associations in native/hwmac/catalog.json are adapted from Stats by Serhiy Mytrovtsiy, Modules/Sensors/values.swift at 0c0e551e199938a92af963c25a15a3ca1aef7764. No fan-control implementation is included.
+The selected SMC measurement names and key associations in native/hwmac/catalog.json are adapted from Stats by Serhiy Mytrovtsiy, Modules/Sensors/values.swift at 0c0e551e199938a92af963c25a15a3ca1aef7764. No fan-control implementation is included. The DC in rail row (PD0R) follows the same file at 69dd02d5816128873f705333731bcd6ba5dc551a.
+
+Which SMC keys the base M1, M2, M3, M4 Pro and Max, base M5 and M6 chips have was checked against the key reports and load runs published in iSMC by Dinko Korunic (github.com/dkorunic/iSMC, GPL-3.0). Those files are evidence only: no table, name or code from iSMC is included. native/hwmac/provenance.json lists each file by hash.
 
 MIT License
 

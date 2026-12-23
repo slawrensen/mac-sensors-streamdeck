@@ -183,5 +183,50 @@
     "notice": "NOTICE.md",
     "fanKeys": "Independent fixed key-name construction; read actual, minimum, maximum and target speed only, never written.",
     "privateDeclarations": "None copied; transport expressed as independently verified byte offsets."
+  },
+  {
+    "repository": "https://github.com/exelban/stats",
+    "commit": "69dd02d5816128873f705333731bcd6ba5dc551a",
+    "path": "Modules/Sensors/values.swift",
+    "adaptedRows": [
+      "PD0R"
+    ],
+    "destination": "native/hwmac/catalog.json",
+    "license": "MIT",
+    "notice": "NOTICE.md",
+    "note": "The key PD0R and its meaning, DC input rail power, from the commit that closed Stats issue 3759. Rows carry \"source\": \"stats-69dd02d5\". The row is never used in place of PSTR: the Stats maintainer says in issue 3813 that the two measure different things."
+  },
+  {
+    "repository": "https://github.com/dkorunic/iSMC",
+    "branch": "master, files as downloaded 2026-12-23",
+    "license": "GPL-3.0",
+    "use": "Evidence only: which SMC keys a chip has and how their values move under load. No table, label text or code is copied; names follow this project's own naming rule, and where a key's core is not established the row is CPU sensor N or SoC sensor N.",
+    "destination": "native/hwmac/catalog.json",
+    "rows": "Rows with \"source\": \"ismc\"; the variant limits and parked lists of older rows rest on the same files.",
+    "evidence": {
+      "internal/reports/report-m1.txt": "df76345dd951ff5167a8a4f8c7b4b134076b967a1cd8b4029466d1f43269c472",
+      "internal/cmd/testdata/m1-mbp13-run.json": "6120dcb8fa099356826b5d136a04cc8b270ffa7213c8fb3675d33404e25f9c36",
+      "internal/reports/report-m2.txt": "9a5cfa90371b0e5f312fb267f31467b8e65620158049eea46dbda5fd278e2e03",
+      "internal/reports/report-m2-pro.txt": "094fa59aca5b01591b7612109b02ec0b91c3d82ebac2f8825d670108215c504c",
+      "internal/reports/report-m2-pro-2.txt": "52f20119410ec6f22f764e2dd092c498df967bbcdba740a9d5da3842c3463bee",
+      "internal/reports/report-m2-max.txt": "72ee013ebfd06e632863814740d566b41c0563aa6ab656df4a32095452338ea1",
+      "internal/reports/report-m3.txt": "8fa9e3d3f5fa55630a1462b652bf55f77ad2fb0419d0403999638465b2fbc477",
+      "internal/reports/report-m3-pro-4.txt": "438b7f06a48f8c02d57f08ae12e9f71fd90dae3550ab20eb0315a710f54bdb56",
+      "internal/reports/report-m3-pro-5.txt": "6ec5627509ed6fcde945d935054cc1de4383bb1fcf7314f57c35e0788c15fea9",
+      "internal/reports/report-m3-max.txt": "4c3b0c3b0f02121ef4f18a94463721aa1f5d34aee0bf9563728998489ad208f7",
+      "internal/reports/report-m3-max-2.txt": "b497959edea7e94663215a4ab9b063e9d308b72f20438691ce76736b4fca1c9d",
+      "internal/cmd/testdata/m3-air-run.json": "04563aa697612e5d9e74c228376234827765941ac76f2c156593ac01df3048c0",
+      "internal/cmd/testdata/m3-pro-run.json": "6c6d1176f82ec50b5388062c8adcb7d397b89d2147f5c3e3dc6654bcecd7a640",
+      "internal/cmd/testdata/m3-pro-2-run.json": "910535cab69407383f475f2b9e8818e4fc6f6736f001962fffd2a14392e8c346",
+      "internal/cmd/testdata/m3-max-run.json": "6ff81f738a94f48ceeb4b32a049d6a1a9c732c49aecc8f5b7593bb14eeb9a4ca",
+      "internal/reports/report-m4-max.txt": "2677e70bfa2278f1b5631ca4d9bbfa03a01e269adc51a6f425a5ecdc3d61a807",
+      "internal/reports/report-m4-pro-3.txt": "112255407ae50980d7bf6c4fb347012928eb2ca4b8b122cd9956280d0effadd3",
+      "internal/reports/report-m4-pro-4.txt": "9c3e504a69153428d7f7b74135a8681450b3dd6bbb1ad78570c8fb0fc2e677b9",
+      "internal/reports/report-m4-pro-5.txt": "1f54ea735b2c1bb6503e1fee2d95f64861d86395ed57906496acf51056621df3",
+      "internal/reports/report-m4-pro-6.txt": "d4a21134874266d4e4b766c95189fb0b5dc3b27551684c88cf5c9517ffaee476",
+      "internal/reports/report-m5.txt": "607dd25c79dd8504cf2ed156aaabf323f45ed62d0a4a781c0c1e9231b3d36239",
+      "internal/reports/report-m5-2.txt": "40e6cc7fe16eefd9c9dba5ff91f826beeb6b3129c59d21e4d33b96afb4ae0434",
+      "internal/cmd/testdata/m6-run.json": "d66460c4de7822b90bb14d995ea95b58c21de30aa23afaf48fff6e96c959a71c"
+    }
   }
 ]
