@@ -383,7 +383,9 @@ export class StripController implements StripPiPort {
 		}
 		const slot = this.registry.slotOf(context);
 		const group = slot === undefined ? undefined : this.groups.get(slot.group.key);
-		if (slot === undefined || group === undefined || slot.group.authority === null) {
+		// The platform's status face hides the panes: input changes nothing
+		// it cannot show.
+		if (slot === undefined || group === undefined || slot.group.authority === null || (stripStatusText?.(this.host.status()) ?? null) !== null) {
 			// Keep the gesture machine honest even when nothing acts on it.
 			const g = this.gestures.get(context) ?? IDLE_GESTURE;
 			this.gestures.set(context, routeGesture(g, gestureInputOf(event), "off").state);
@@ -1412,6 +1414,8 @@ export class StripController implements StripPiPort {
 			for (const m of members) out.set(m.context, problem.rasterSVG ?? this.painted(face, state.deviceId, m.column, m.context));
 			group.lastScene = null;
 			group.scaleOnScreen = [undefined, undefined];
+			// An open panel's preview follows the deck.
+			if (this.panelWatches(group.key)) this.schedulePanelPush();
 			return out;
 		}
 		if (state.health !== "ok" || stored.encoders === null) {

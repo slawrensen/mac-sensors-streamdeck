@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/controller.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes), and draw a push or touch made during a screen wipe when the wipe ends.
+Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends.
 Before: 9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998
-After: c67a8e7f3241f13a163a9e2d2ee046f8629b2143708050c382935ffec97e45a2
+After: 1472fc26087744d52004ae7549bfc7ba2c2f0d04b644a750e4c446d2709b4b71
 
 diff --git a/src/strip/controller.ts b/src/strip/controller.ts
-index 7af1d1e..64d317d 100644
+index 7af1d1e..fdf2e8d 100644
 --- a/src/strip/controller.ts
 +++ b/src/strip/controller.ts
 @@ -61,6 +61,13 @@ import { AggregateBudget, GroupScheduler, MIN_FRAME_MS, systemClock, type FrameM
@@ -22,7 +22,18 @@ index 7af1d1e..64d317d 100644
  
  /** What the controller needs from one visible Sensor Dial (the SDK's
   * DialAction satisfies it). */
-@@ -957,8 +964,11 @@ export class StripController implements StripPiPort {
+@@ -376,7 +383,9 @@ export class StripController implements StripPiPort {
+ 		}
+ 		const slot = this.registry.slotOf(context);
+ 		const group = slot === undefined ? undefined : this.groups.get(slot.group.key);
+-		if (slot === undefined || group === undefined || slot.group.authority === null) {
++		// The platform's status face hides the panes: input changes nothing
++		// it cannot show.
++		if (slot === undefined || group === undefined || slot.group.authority === null || (stripStatusText?.(this.host.status()) ?? null) !== null) {
+ 			// Keep the gesture machine honest even when nothing acts on it.
+ 			const g = this.gestures.get(context) ?? IDLE_GESTURE;
+ 			this.gestures.set(context, routeGesture(g, gestureInputOf(event), "off").state);
+@@ -957,8 +966,11 @@ export class StripController implements StripPiPort {
  		if (wipe.step >= wipe.order.length) {
  			const builtAt = wipe.builtAt;
  			this.endTransition(group);
@@ -36,7 +47,7 @@ index 7af1d1e..64d317d 100644
  		} else {
  			this.afterFrame(group, "view");
  		}
-@@ -1381,8 +1391,10 @@ export class StripController implements StripPiPort {
+@@ -1381,8 +1393,10 @@ export class StripController implements StripPiPort {
  	/** One frame of one group from one snapshot, synchronously. */
  	private renderFrame(group: RuntimeGroup, members: readonly FrameMember[], generation: number): Map<string, string> {
  		const transition = group.transition;
@@ -48,7 +59,7 @@ index 7af1d1e..64d317d 100644
  		const out = new Map<string, string>();
  		const state = this.registry.group(group.key);
  		const authority = state?.authority;
-@@ -1391,6 +1403,17 @@ export class StripController implements StripPiPort {
+@@ -1391,6 +1405,19 @@ export class StripController implements StripPiPort {
  			return out;
  		}
  		const stored = authority.config;
@@ -61,6 +72,8 @@ index 7af1d1e..64d317d 100644
 +			for (const m of members) out.set(m.context, problem.rasterSVG ?? this.painted(face, state.deviceId, m.column, m.context));
 +			group.lastScene = null;
 +			group.scaleOnScreen = [undefined, undefined];
++			// An open panel's preview follows the deck.
++			if (this.panelWatches(group.key)) this.schedulePanelPush();
 +			return out;
 +		}
  		if (state.health !== "ok" || stored.encoders === null) {

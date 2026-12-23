@@ -2535,11 +2535,11 @@
       "rewrittenSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998",
       "patch": {
         "path": "core-patches/src__strip__controller.ts.patch",
-        "sha256": "182815d2b3b38c5f0e500155fd3abfaaf07dab4877c89a8db12f6163ac0b2708",
+        "sha256": "7df4b6ffcbe2522df4d8807434ef43ad1402bdbfb9f4e1d83e31a37741f1f9dc",
         "seam": "S2",
-        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes), and draw a push or touch made during a screen wipe when the wipe ends."
+        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends."
       },
-      "postPatchSha256": "c67a8e7f3241f13a163a9e2d2ee046f8629b2143708050c382935ffec97e45a2"
+      "postPatchSha256": "1472fc26087744d52004ae7549bfc7ba2c2f0d04b644a750e4c446d2709b4b71"
     },
     {
       "source": "src/strip/edits.ts",

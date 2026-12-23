@@ -63,10 +63,11 @@ function rig(device: 'xl' | 'plus', patch: Op[]) {
 	const caps = deriveCapabilities(device === 'plus' ? { type: 7, columns: 4, rows: 2 } : { type: 13, columns: 9, rows: 4 });
 	const settings = new Map<string, Record<string, unknown>>(), history = new HistoryStore({ now: () => clock.t }), panel: JsonValue[] = [];
 	let status: PollerStatus = { state: 'ok', snapshot: snap(SPECS), source: 'mac' };
+	let watching: string | undefined;
 	const host: StripHost = {
 		settingsOf: (context) => settings.get(context), stored: (context, doc) => settings.set(context, doc), claimChanged: () => {}, status: () => status,
 		history: { setInterest: (id, entries, options) => history.setInterest(id, entries, options), dropInterest: (id) => history.dropInterest(id), view: (key, window, width, now, linked) => history.view(key, window, width, now, linked), refused: (key, window) => history.refused(key, window), get revision() { return history.revision; } },
-		panelContext: () => undefined, sendToPanel: (payload) => panel.push(payload)
+		panelContext: () => watching, sendToPanel: (payload) => panel.push(payload)
 	};
 	const ctl = new StripController(host, { clock, capabilities: { get: () => caps }, mintId: () => '0123456789abcdef0123456789abcdef' });
 	const dials = Array.from({ length: encoders }, (_, column) => new Dial(`d${column}`, { id: 'dev' }, column, clock));
@@ -92,7 +93,14 @@ function rig(device: 'xl' | 'plus', patch: Op[]) {
 		},
 		turn(column: number, ticks: number): void { ctl.input(`d${column}`, { kind: 'dialRotate', column, at: clock.t + 1, ticks, pressed: false }); },
 		press(column: number): void { ctl.input(`d${column}`, { kind: 'dialDown', column, at: clock.t }); clock.advance(60); ctl.input(`d${column}`, { kind: 'dialUp', column, at: clock.t }); },
-		text: (): string[] => dials.flatMap((dial) => words(dial.last))
+		text: (): string[] => dials.flatMap((dial) => words(dial.last)),
+		/** The settings panel of one dial opens. */
+		watch(context: string): void { watching = context; },
+		/** The words on each slice of the last strip state sent to the panel. */
+		panelSlices(): string[][] {
+			const state = panel.filter((payload) => (payload as { event?: string }).event === 'stripState').at(-1) as { preview?: { slices?: string[] } } | undefined;
+			return (state?.preview?.slices ?? []).map(words);
+		}
 	};
 }
 
@@ -160,5 +168,30 @@ for (const device of ['xl', 'plus'] as const) {
 		t.clock.advance(MIN_FRAME_MS * (t.dials.length + 3));
 		const paused = t.dials.flatMap((slice) => slice.sent).filter((frame) => frame.at >= start && words(frame.svg).some((word) => /PAUSED/i.test(word))).map((frame) => frame.at - start);
 		assert.ok(paused.length > 0, `PAUSED within ${t.clock.t - start} ms of the turn: ${JSON.stringify(t.text())}`);
+	});
+
+	test(`${device}: an open settings panel's preview follows the deck to the status face`, () => {
+		const t = rig(device, [set('panes.0.series', [{ key: CPU }]), set('window', '1m')]);
+		t.watch('d0');
+		for (let read = 0; read < 5; read++) t.tick();
+		assert.ok(t.panelSlices().flat().includes('CPU Package'), JSON.stringify(t.panelSlices()));
+		const dial = statusDialText(t.down('bridge-failed'))!;
+		t.clock.advance(3000);
+		assert.deepEqual(t.panelSlices(), t.dials.map(() => [dial.title, dial.value]));
+	});
+
+	test(`${device}: a push or touch on the status face changes nothing hidden, so the strip returns live`, () => {
+		const t = rig(device, [set('panes.0.series', [{ key: CPU }]), set('window', '1m')]);
+		for (let read = 0; read < 20; read++) t.tick();
+		const live = t.text();
+		const dial = statusDialText(t.down('no-readable-sensors'))!;
+		t.press(1); t.clock.advance(500);
+		t.ctl.input('d2', { kind: 'touchTap', column: 2, at: t.clock.t, hold: false, tapPos: [100, 50] }); t.clock.advance(500);
+		for (const slice of t.dials) assert.deepEqual(words(slice.last), [dial.title, dial.value]);
+		for (let read = 0; read < 5; read++) t.tick();
+		t.clock.advance(MIN_FRAME_MS * 3);
+		const back = t.text();
+		assert.ok(!back.some((word) => /PAUSED/i.test(word)) && !back.includes('unavailable'), JSON.stringify(back));
+		assert.deepEqual(back.filter((word) => /^[A-Z ]+$/.test(word)), live.filter((word) => /^[A-Z ]+$/.test(word)), 'the same mode words as before the outage');
 	});
 }
