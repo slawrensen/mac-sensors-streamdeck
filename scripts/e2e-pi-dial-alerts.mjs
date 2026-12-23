@@ -41,6 +41,7 @@ import './lib/no-active-soak.mjs';
 // message shapes, not the Stream Deck app's embedded webview.
 import { launch } from "./lib/cdp.mjs";
 import { makeCheck, sleep } from "./lib/e2e-common.mjs";
+import { currentSnapshot } from "./lib/mac-scenes.ts";
 import { FUTURE_BLOB } from "./lib/pi-fixtures.mjs";
 import { startPiSim } from "./lib/pi-sim.mjs";
 
@@ -306,6 +307,38 @@ try {
 	await open("control-reset");
 	const reset = await b.evaluate(`({ note: !document.getElementById("snooze-help").hidden, reach: !document.getElementById("reset-reach").hidden })`);
 	check("control: other commands keep the snooze note hidden", !reset.note && reset.reach, JSON.stringify(reset));
+
+	// ---- a Mac's own readings ------------------------------------------------
+	{
+		const disk = "mac:v1:system:disk-root-available", fan = currentSnapshot().readings.find((r) => r.unit === "RPM").key;
+		const tagOf = (id) => b.evaluate(`document.querySelector('label[for="${id}"] .hw-unit-tag').textContent`);
+		const valueOf = (id) => b.evaluate(`document.getElementById(${JSON.stringify(id)}).value`);
+		await open("dial-configured", { snapshot: currentSnapshot(), settings: { readingKey: disk, rotationKeys: [disk, fan], alertBelow: true } });
+		await expandAlerts();
+		await b.evaluate(`document.getElementById("sec-display").open = true`);
+		await sleep(200);
+		const tags = [];
+		for (const id of ["f-warn", "f-crit", "f-hyst", "f-bar-min", "f-bar-max", "alert-own-warn"]) tags.push(await tagOf(id));
+		check("Mac units: every limit and bar end names the unit the dial shows", tags.every((tag) => tag === "(GB)"), JSON.stringify(tags));
+		await typeInto("f-warn", "50");
+		await typeInto("f-bar-max", "1000");
+		check("Mac units: limits and bar ends are saved in bytes", lastWrite()?.warnValue === "50000000000" && lastWrite()?.barMax === "1000000000000", JSON.stringify(lastWrite()));
+		await b.click("#alert-own");
+		await sleep(300);
+		check("Mac units: separate limits show the copied number in the same unit", (await valueOf("alert-own-warn")) === "50" && lastWrite()?.alertRules?.[disk]?.warn === "50000000000", `${await valueOf("alert-own-warn")} ${JSON.stringify(lastWrite()?.alertRules)}`);
+		await typeInto("alert-own-warn", "20,5");
+		check("Mac units: an edit of them is saved in bytes", lastWrite()?.alertRules?.[disk]?.warn === "20500000000" && lastWrite()?.alertRules?.[disk]?.unit === "B", JSON.stringify(lastWrite()?.alertRules));
+		// Turned to a fan: the disk's limits keep saying GB until one is edited there.
+		await open("dial-configured", { snapshot: currentSnapshot(), settings: { readingKey: fan, rotationKeys: [disk, fan], warnValue: "50000000000", alertBelow: true, alertUnit: "B" } });
+		await expandAlerts();
+		await sleep(200);
+		const away = [await tagOf("f-warn"), await valueOf("f-warn"), await tagOf("alert-own-warn"), sim.writes.length];
+		check("Mac units: on a fan, a disk limit keeps its own unit and opening writes nothing", same(away, ["(GB)", "50", "(RPM)", 0]), JSON.stringify(away));
+		await b.evaluate(`(() => { const i = document.getElementById("f-warn"); i.focus(); i.select(); })()`);
+		await b.type("900");
+		await sleep(350);
+		check("Mac units: a limit typed there is the fan's: 900 RPM, as typed", (await tagOf("f-warn")) === "(RPM)" && lastWrite()?.warnValue === "900" && lastWrite()?.alertDisplayUnit === "RPM", `${await tagOf("f-warn")} ${JSON.stringify(lastWrite())}`);
+	}
 
 	// ---- reflow ------------------------------------------------------------
 	// The auto cycle moves the dial between a reading whose own warn limit

@@ -224,6 +224,7 @@ import { makeCheck, sleep } from "./lib/e2e-common.mjs";
 import { groupSnapshot, keyOf, sampleSnapshot } from "./lib/pi-fixtures.mjs";
 import { GROUP_TURN_PICKS_READING, groupRows, resolveGroup } from "../src/strip/group.ts";
 import { stripPaneOf } from "../src/strip/settings.ts";
+import { currentSnapshot } from "./lib/mac-scenes.ts";
 import { startPiSim } from "./lib/pi-sim.mjs";
 import { PanelFoldMemory } from "../src/panel-folds.ts";
 
@@ -1640,6 +1641,34 @@ try {
 		await b.evaluate(`document.getElementById("sec-stripmore").open = false`);
 		await sleep(50);
 		check("alerts: folded, a Group's limits count as one band", (await foldText()) === "Scale and alerts1 alert band", await foldText());
+	}
+
+	// ---- a Mac's own readings: bands and scale ends typed in the unit the strip shows ----
+	{
+		const disk = "mac:v1:system:disk-root-available";
+		const fx = sim.fixtures["dial-strip-plus"];
+		await open("dial-strip-plus", { snapshot: currentSnapshot(), settings: { ...fx.settings, readingKey: disk }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: disk }] }] } } });
+		await waitFor("running strip editor", () => visible("strip-edit"), 6000);
+		await b.evaluate(`document.getElementById("sec-stripmore").open = true`);
+		await sleep(100);
+		const tag = await b.evaluate(`document.querySelector('label[for="sp0-min"] [data-scale-unit]').textContent`);
+		let n = edits().length;
+		await b.evaluate(`document.getElementById("sp0-min").focus()`);
+		await b.type("500");
+		await b.key("Tab");
+		await settled(n + 1);
+		await sleep(200);
+		const scale = { tag, stored: stored().config.panes[0].scale?.min, shown: await b.evaluate(`document.getElementById("sp0-min").value`) };
+		check("Mac units: Scale from names GB and is saved in bytes", scale.tag === "(GB)" && scale.stored === 500e9 && scale.shown === "500", JSON.stringify(scale));
+		await b.click("#sp0-band-add");
+		await sleep(150);
+		n = edits().length;
+		await b.type("50");
+		await b.key("Tab");
+		await settled(n + 1);
+		await sleep(700);
+		const band = await b.evaluate(`(() => { const li = document.querySelector("#sp0-bands li"); return { reading: li.querySelector("select").selectedOptions[0].textContent, warn: li.querySelector("[data-band-warn]").value, name: li.querySelector("[data-band-warn]").getAttribute("aria-label") }; })()`);
+		check("Mac units: an alert band names GB beside its reading and in its fields' names, and is saved in bytes", band.reading === "Disk available (GB)" && band.warn === "50" && band.name === "Band 1: Warn at (GB)" && stored().config.panes[0].bands?.[0]?.warn === 50e9, JSON.stringify({ band, stored: stored().config.panes[0].bands }));
 	}
 
 	// ---- scale: the unit tag, the help line, where the fields show, the stamp ----------

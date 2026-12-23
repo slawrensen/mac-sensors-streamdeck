@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {test} from 'node:test';
+import {fixedUnitScale,FIXED_DATA_UNITS,formatMeasurement} from '../../src/ui/measure';
 import {computedKey,measurementKey} from '../../src/mac/provider';
 import {catalog,macSensorList,nativeNamed,staged,stagedModels,type CatalogRow} from './sensor-list';
 import type {NativeRow} from '../../src/mac/native-api';
@@ -91,6 +92,42 @@ test('every suggested filter matches real Mac rows, and the one shown in the fie
 	}
 	assert.deepEqual(strip.FILTER_EXAMPLES.filter(example=>!offered.has(example)),[],'an example no Mac is offered');
 	assert.deepEqual(strip.filterExamples(await macSensorList()),['*core*','*gpu*','*fan ?','*super core*']);
+});
+
+test('a limit is typed in the unit the face shows a data reading in',()=>{
+	for(const binary of [false,true])for(const [unit,values] of [['B',[1.5e6,2.4e7,8.56e11,3.2e12,6.8719476736e10]],['B/s',[2e5,1.25e7,3.1e8,4e9]]] as const)for(const value of values){
+		const face=formatMeasurement(value,unit,{decimals:'3',fahrenheit:false,dataUnits:binary?'binary':'decimal'}),view=model.limitView(unit,value,binary);
+		if(value/view.factor<1)continue; // under the smallest offered step, checked below
+		assert.equal(view.unit,face.unitText,`${value} ${unit}`);
+		assert.ok(Math.abs(value/view.factor-Number(face.valueText))<0.001,`${value} ${unit}: ${value/view.factor} against ${face.valueText}`);
+	}
+	// A swap file or a link at rest still offers a step a limit is thought of in.
+	assert.deepEqual([model.limitView('B',0),model.limitView('B/s',900),model.limitView('B/s',900,true)].map(view=>view.unit),['MB','Mbps','MiB/s']);
+	// A reading's own fixed unit wins, at the size the face divides by.
+	for(const fixed of FIXED_DATA_UNITS){const view=model.limitView('B',8.56e11,false,fixed);assert.equal(view.unit,fixed);assert.ok(Math.abs(view.factor*fixedUnitScale('B',fixed)!-1)<1e-12,fixed);}
+	for(const unit of ['°C','°F','RPM','W','%','','cycles'])assert.deepEqual(model.limitView(unit,5e9),{unit,factor:1});
+	assert.deepEqual(model.limitView(null,1),{unit:'',factor:1});
+});
+test('a typed limit is saved in the reading\'s own unit and shows again as typed',()=>{
+	const gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7);
+	assert.equal(model.limitStored('50',gb),'50000000000');assert.equal(model.limitShown('50000000000',gb),'50');assert.equal(model.limitShown('50e9',gb),'50','a limit saved by 1.0.2');
+	assert.equal(model.limitStored('50',mbps),'6250000');
+	for(const view of [gb,mbps,model.limitView('B',8.56e11,true),model.limitView('B/s',1e9,true)])for(const text of ['50','0.1','1.5','99.9','123.456'])assert.equal(model.limitShown(model.limitStored(text,view),view),text,`${text} ${view.unit}`);
+	assert.equal(model.limitStored('70,5',gb),'70500000000');
+	for(const text of ['','  ','abc','5 0'])assert.equal(model.limitStored(text,gb),text,'text that is not a number is kept as typed');
+	const celsius=model.limitView('°C',60);for(const text of ['85,5',' 80 ','1e2'])assert.equal(model.limitStored(text,celsius),text,'every other unit is untouched');
+});
+test('the folded Alerts line names limits in the unit they are typed in',()=>{
+	const preview=(unit:string,warn:number|null,crit:number|null,dataUnits='decimal')=>({effective:{dataUnits,alert:{level:'normal',warn,crit,below:true,unit,applies:true,scopeUnit:null}}});
+	assert.equal(model.alertsSummary('key',{},preview('B',50e9,20e9)),'Warn ≤ 50 GB · critical ≤ 20 GB');
+	assert.equal(model.alertsSummary('key',{},preview('B',50*1024**3,null,'binary')),'Warn ≤ 50 GiB');
+	assert.equal(model.alertsSummary('key',{},preview('B',50,null)),'Warn ≤ 50 B','a mistaken 50 never reads as 0');
+	assert.equal(model.alertsSummary('key',{},preview('°C',85,null)),'Warn ≤ 85 °C');
+	const own={effective:{...preview('B',null,null).effective,readingAlert:{ruleKey:'k',level:'normal',snoozed:null}}};
+	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'50000000000',below:true,unit:'B'}}},own),'This reading: warn ≤ 50 GB');
+	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'85,5',unit:'°C'}}},own),'This reading: warn ≥ 85,5 °C');
+	assert.match(model.keyAlertTimingSummary({alertHysteresis:'2000000000'},preview('B',50e9,null)),/clears 2 GB back/);
+	assert.match(model.keyAlertTimingSummary({alertHysteresis:'3'},preview('°C',80,null)),/clears 3 back/);
 });
 
 test('the key a Mac prints as delete removes, and its shortcuts do not',()=>{

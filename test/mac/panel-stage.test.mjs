@@ -142,6 +142,12 @@ test('no strip or calculated reading sentence names a Yes/No reading',()=>withSt
 	assert.match(read('pi-strip-model.js'),/`Events marks readings with an alert band: /);
 	assert.doesNotMatch(fs.readFileSync('src/editors/calc-editor.ts','utf8'),/Yes\/No/);
 }));
+test('every limit and bar field names its unit and the help says to type in it',()=>withStaged((read)=>{
+	const TAG=/<label for="(f-[a-z-]+)"[^>]*>[^<]+ <span class="hw-unit-tag" data-limit-unit><\/span><\/label>/g;
+	assert.deepEqual([...read('sensor-reading.html').matchAll(TAG)].map(match=>match[1]),['f-warn','f-crit','f-hyst']);
+	assert.deepEqual([...read('sensor-dial.html').matchAll(TAG)].map(match=>match[1]),['f-bar-min','f-bar-max','f-warn','f-crit','f-hyst']);
+	for(const name of ['sensor-reading.html','sensor-dial.html']){assert.match(read(name),/Type each number in the unit beside its name\./);assert.doesNotMatch(read(name),/sensor source's (?:number and )?unit/);}
+}));
 test('a reading saved on another Mac model is not promised back',()=>withStaged((read)=>{
 	assert.match(read('pi-shell.js'),/This reading was saved on another Mac model \(\$\{hwModel\.otherMacOf\(s\.readingKey, tree\?\.groups\)\}\), so this Mac cannot show it\./);
 }));

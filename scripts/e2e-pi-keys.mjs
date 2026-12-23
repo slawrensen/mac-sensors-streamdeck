@@ -18,6 +18,9 @@ import './lib/no-active-soak.mjs';
 //   Timing writes exactly its own field, and a Back tile hides the snooze
 //   choice
 //   every write keeps an unknown future field exactly as stored
+//   on a Mac's own readings, a limit is typed in the unit the key shows (50
+//   beside (GB) is saved as 50 GB in bytes), and "cpu temp" finds the CPU's
+//   temperatures
 //   one press, one action: a held Enter on a detail list arrow or a
 //   section's summary presses once; a double click on a detail list x or
 //   arrow, a section's summary or a checkbox's label
@@ -36,6 +39,7 @@ import './lib/no-active-soak.mjs';
 // message shapes, not the Stream Deck app's embedded webview.
 import { launch } from "./lib/cdp.mjs";
 import { makeCheck, sleep } from "./lib/e2e-common.mjs";
+import { currentSnapshot } from "./lib/mac-scenes.ts";
 import { startPiSim } from "./lib/pi-sim.mjs";
 
 const failures = [];
@@ -427,6 +431,49 @@ try {
 		check("one disabled look: Save, the pager, Make the strip, Add a band, the strip arrows and the screen tools, disabled, wear one look at rest: muted words, a faint edge, no fill, full opacity", looks.length === 6 && looks.every((l) => l.disabled === "true" && l.background === "rgba(0, 0, 0, 0)" && l.opacity === "1" && l.color === l.muted && l.border === l.rule), JSON.stringify(rest));
 		const grays = Object.values(gray);
 		check("one disabled look (forced colors): all 6 wear GrayText for their words and edge", grays.length === 6 && grays.every((g) => g.disabled === "true" && g.color === g.grayText && g.border === g.grayText), JSON.stringify(gray));
+	}
+
+	// ---- a Mac's own readings ------------------------------------------------
+	{
+		const disk = "mac:v1:system:disk-root-available", network = "mac:v1:system:network-receive";
+		const tagOf = (id) => textOf(`label[for="${id}"] [data-limit-unit]`);
+		const mac = { readingKey: disk, secondaryReadingKey: network, keyLayout: "dual", alertBelow: true, futureBlob: FUTURE_BLOB };
+		await open(mac, "key-configured", { snapshot: currentSnapshot() });
+		await sleep(200);
+		check("Mac units: Warn at, Critical at and Clear by name the unit the key shows", same([await tagOf("f-warn"), await tagOf("f-crit"), await tagOf("f-hyst")], ["(GB)", "(GB)", "(GB)"]), await tagOf("f-warn"));
+		await typeInto("#f-warn", "50");
+		check("Mac units: 50 beside (GB) is saved as 50 GB in bytes, stamped, in one write", sim.writes.length === 1 && lastWrite().warnValue === "50000000000" && lastWrite().alertDisplayUnit === "B" && same(lastWrite().alertDisplayUnitFor, { warn: "50000000000" }) && same(lastWrite().futureBlob, FUTURE_BLOB), JSON.stringify(sim.writes));
+		await b.evaluate("document.activeElement.blur()");
+		sim.pushPreview();
+		await sleep(250);
+		check("Mac units: the field still reads 50 and the folded line says 50 GB", (await valueOf("#f-warn")) === "50" && /Warn ≤ 50 GB/.test((await textOf('[data-summary="alerts"]')) ?? ""), `${await valueOf("#f-warn")} / ${await textOf('[data-summary="alerts"]')}`);
+		check("Mac units: a second reading's row names the unit its rate shows in", /\(Mbps\)$/.test((await textOf("#alert-name-1")) ?? ""), await textOf("#alert-name-1"));
+		await typeInto("#f-warn-s1", "100");
+		check("Mac units: 100 Mbps is saved in bytes a second", same(lastWrite().alertRules, { [network]: { warn: "12500000", unit: "B/s" } }), JSON.stringify(lastWrite().alertRules));
+		const saved = structuredClone(sim.settings);
+		await open(saved, "key-configured", { snapshot: currentSnapshot(), globals: { dataUnits: "binary" } });
+		sim.pushPreview();
+		await sleep(300);
+		check("Mac units: with binary units the same limits read in GiB and MiB/s, and opening writes nothing", (await tagOf("f-warn")) === "(GiB)" && Math.abs(Number(await valueOf("#f-warn")) - 50e9 / 1024 ** 3) < 1e-9 && /\(MiB\/s\)$/.test((await textOf("#alert-name-1")) ?? "") && sim.writes.length === 0, `${await tagOf("f-warn")} ${await valueOf("#f-warn")} ${sim.writes.length}`);
+
+		const found = async (text) => {
+			await open({}, "key-configured", { snapshot: currentSnapshot() });
+			await b.evaluate(`document.getElementById("picker-search").focus()`);
+			await b.type(text);
+			await sleep(200);
+			return b.evaluate(`[...document.querySelectorAll("#picker-list .hw-row:not([hidden])")].filter((row) => row.getClientRects().length > 0).map((row) => row.querySelector(".hw-label").textContent)`);
+		};
+		const temps = await found("cpu temp");
+		check('Mac search: "cpu temp" lists the CPU\'s temperatures and not its usage', same(temps, ["Super core 1"]), JSON.stringify(temps));
+		const usage = await found("memory usage");
+		check('Mac search: "memory usage" lists the memory readings', same(usage, ["RAM active"]), JSON.stringify(usage));
+
+		// Saved on another model: this Mac can never report it.
+		await open({ readingKey: "mac:v1:computed:Mac16%2C1:cpu-average:temp.v1" }, "key-configured", { snapshot: currentSnapshot() });
+		sim.pushPreview();
+		await sleep(300);
+		const status = await b.evaluate("document.body.innerText");
+		check("Mac names: a reading saved on another Mac model says so and promises nothing back", /saved on another Mac model \(Mac16,1\)/.test(status) && !/shows again when this Mac reports it/.test(status), status.slice(0, 400));
 	}
 
 	check("no page errors", pageErrors.length === 0, pageErrors.slice(0, 3).join(" | "));
