@@ -145,7 +145,8 @@ describe("the docs name neither", () => {
 	// Stream Deck app's own launch, a debug launch and Windows Task Manager
 	// ending a process are other things.
 	const pages = readdirSync(path.join(ROOT, "docs"), { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== "changelog.md").map((entry) => `docs/${entry.name}`);
-	// Mac (seam S3): the plugin's NOTICE.md is the root one, copied in at build (scripts/assemble.mjs).
+	// The plugin folder's NOTICE.md is the build's copy of NOTICE.md
+	// (scripts/copy-hwsm.mjs), absent from a fresh checkout before a build.
 	for (const file of ["README.md", "SECURITY.md", "NOTICE.md", ...pages]) {
 		it(`${file} never names them`, () => {
 			assert.doesNotMatch(read(file), /Remote PCs?\b|remote PCs?\b|Remote Center|HWiNFO Remote|hwlaunch|Find HWiNFO|app or website|Review in settings|Launcher unavailable|PC offline|\*\*Allow\*\*|Rebind|a-press-can-open|\*\*PC\*\* filter/);

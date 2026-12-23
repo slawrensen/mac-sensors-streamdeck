@@ -2,7 +2,7 @@
   "schema": 1,
   "upstream": {
     "repository": "slawrensen/hwinfo-streamdeck",
-    "commit": "9d2d471e362746bf9314972f6bd9db8157353c01"
+    "commit": "d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad"
   },
   "rewrites": [
     [
@@ -3124,15 +3124,15 @@
     {
       "source": "test/changelog-shared-looks.test.ts",
       "destination": "test/changelog-shared-looks.test.ts",
-      "sourceSha256": "22b11b40e4bed087a67b3cc9a5fb9926320ec7eab8b5898b4c60aae1e1f2009b",
+      "sourceSha256": "ece0dca760c55d881dfa70cbf22933ab5a9a7a266e5193b40db8a82f54e9dfad",
       "rewriteCounts": [
         0,
         0,
         0
       ],
-      "rewrittenSha256": "22b11b40e4bed087a67b3cc9a5fb9926320ec7eab8b5898b4c60aae1e1f2009b",
+      "rewrittenSha256": "ece0dca760c55d881dfa70cbf22933ab5a9a7a266e5193b40db8a82f54e9dfad",
       "patch": null,
-      "postPatchSha256": "22b11b40e4bed087a67b3cc9a5fb9926320ec7eab8b5898b4c60aae1e1f2009b"
+      "postPatchSha256": "ece0dca760c55d881dfa70cbf22933ab5a9a7a266e5193b40db8a82f54e9dfad"
     },
     {
       "source": "test/color-difference.test.ts",
@@ -3698,20 +3698,20 @@
     {
       "source": "test/launch-remote-parked.test.ts",
       "destination": "test/launch-remote-parked.test.ts",
-      "sourceSha256": "0a3999d00c06b7c18513da62d8d1379e5280d94ff175726489384368e2dc6c38",
+      "sourceSha256": "7a76575596a921f44e916b5ad6f43f4b2a46d885a5e61c2e48ab6eafe2c5c369",
       "rewriteCounts": [
-        3,
+        2,
         0,
         0
       ],
-      "rewrittenSha256": "9cebdb19adc0331dce9a0b33ae314cc89764b8255b3d089c294822b28e94f062",
+      "rewrittenSha256": "5cd7cd802d94761f10adae9d008eff8877b9d35aec277573e6565836a0b4b6d2",
       "patch": {
         "path": "core-patches/test__launch-remote-parked.test.ts.patch",
-        "sha256": "abc4fb1b9145fda0c57629a0bc0462b21fdf504f39ed1a74607a158749a8b2c5",
+        "sha256": "f049aaf5fdeaf162f97fbf266e7bffd622393f582a01aef04b7134f60982981b",
         "seam": "S3",
-        "reason": "Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the root NOTICE.md the build copies into the plugin, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0."
+        "reason": "Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0."
       },
-      "postPatchSha256": "8f627437ca35b736be408e8c41d0ac3bb4d1883e3829b0207a57fa33e1b5448c"
+      "postPatchSha256": "ca92daa99a7b3bfdb22ee9e89ce337b9156937ca264da561c7326300c57aa8d1"
     },
     {
       "source": "test/link-editor.test.ts",
@@ -6029,7 +6029,7 @@
     },
     {
       "source": "test/docs-browser.test.mjs",
-      "upstreamSha256": "f3847df5833e1fc026ad9a3c65859d403fece815358375875d6f4395759e1f85",
+      "upstreamSha256": "be175831af4104f059d16d5b74bd680c8d09fcb04e05a794810a898590579e98",
       "reviewedThroughSha256": null,
       "disposition": "pending",
       "reason": "Reviewed test by test against test/mac/docs-browser.test.mjs: covered or now extended (fragments below the header, no-JS navigation, viewer focus, search, phone menu, page contents, type size and contrast, route sweep, which now also fails on a failed same-origin request); added through scripts/lib/cdp.mjs as 22 test definitions (build identity, text roles at 360 and 1280 px, home first viewport, wide workspace, branding at 9 widths, narrow navigation labels, no-JS logo and home link, viewer geometry, labels and Close, background-click guard, the Mac search, early-input replay, keyboard choice, phone navigation with search, navigation collapsed before docs.js, page contents at 1440 and 1600 px, assets and search index under the base path, current pages indexable). Not applicable: the legacy edition, the preview host, a theme sample gallery, deep-linked disclosures and boards wider than prose, which the Mac docs do not have. Left: one run with DOCS_TEST_URL against a served build.",
@@ -6464,7 +6464,7 @@
     },
     {
       "source": "scripts/lib/authenticode-windows.mjs",
-      "sha256": "9aecb9fc4d7a9f43c355c6ba74dffb212184589e606999129cd6cc74b9506ffe",
+      "sha256": "265cca6a41a2928cb497fd04aae9d479a48d8e05673592f8f611706169ca08c1",
       "reason": "Windows only: Get-AuthenticodeSignature and signtool trust checks."
     },
     {
@@ -6484,7 +6484,7 @@
     },
     {
       "source": "scripts/signing-structure-selftest.mjs",
-      "sha256": "6650351efd0a5dc780d435d80beb9fa927fc6749ddd2a3976a34153757e681bc",
+      "sha256": "ef0f21653895fe2d063042c6fdf318748c472624ccd0b607dd0cb7d894a004ce",
       "reason": "Windows only: signtool with a throwaway certificate on a Windows runner."
     },
     {
@@ -6511,6 +6511,11 @@
       "source": "scripts/lib/perf-catalog.mjs",
       "sha256": "8fa1b3b8238141ae0de9084ae8034232336f80d76470f16fdf431d0cec0d2b4a",
       "reason": "Windows only: it writes the Shared Memory layout for the fake producer. A Mac perf subject reads this Mac through its own addon, and its inventory comes from the plugin's sensor tree."
+    },
+    {
+      "source": "scripts/docs-gallery-images.mjs",
+      "sha256": "1e4978d3915450f4a8e68f0e9b36030f1a9c0af01f71878d059fb62bcbcf4e61",
+      "reason": "Builds the Windows docs site's display gallery from its own captures; the Mac docs draw their boards with scripts/docs-assets.mjs."
     }
   ],
   "coveredRoots": [

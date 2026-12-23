@@ -1,11 +1,11 @@
-Source: slawrensen/hwinfo-streamdeck/test/launch-remote-parked.test.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Source: slawrensen/hwinfo-streamdeck/test/launch-remote-parked.test.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S3
-Reason: Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the root NOTICE.md the build copies into the plugin, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0.
-Before: 9cebdb19adc0331dce9a0b33ae314cc89764b8255b3d089c294822b28e94f062
-After: 8f627437ca35b736be408e8c41d0ac3bb4d1883e3829b0207a57fa33e1b5448c
+Reason: Mac identity and layout: the Mac's native scripts, suite:full's job list in scripts/lib/suite-jobs.mjs, the manifest staged from scripts/stage-manifest.ts in the Mac's own words with no REALiX, and the 1.8 port's changelog entries as Mac 1.2.0.0 after 1.1.0.0.
+Before: 5cd7cd802d94761f10adae9d008eff8877b9d35aec277573e6565836a0b4b6d2
+After: ca92daa99a7b3bfdb22ee9e89ce337b9156937ca264da561c7326300c57aa8d1
 
 diff --git a/test/launch-remote-parked.test.ts b/test/launch-remote-parked.test.ts
-index cdfe10e..53d7586 100644
+index 05704e3..6459972 100644
 --- a/test/launch-remote-parked.test.ts
 +++ b/test/launch-remote-parked.test.ts
 @@ -26,6 +26,7 @@ import { SensorType, type Reading, type SensorSnapshot } from "../src/hwinfo/typ
@@ -36,16 +36,7 @@ index cdfe10e..53d7586 100644
  		assert.doesNotMatch(read("AGENTS.md"), /e2e:launch|e2e:remote|e2e:pi-remote|hwlaunch|Remote PCs|pi-remote/);
  	});
  
-@@ -142,25 +145,28 @@ describe("the docs name neither", () => {
- 	// Stream Deck app's own launch, a debug launch and Windows Task Manager
- 	// ending a process are other things.
- 	const pages = readdirSync(path.join(ROOT, "docs"), { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== "changelog.md").map((entry) => `docs/${entry.name}`);
--	for (const file of ["README.md", "SECURITY.md", "NOTICE.md", "com.lawrensen.mac.sdPlugin/NOTICE.md", ...pages]) {
-+	// Mac (seam S3): the plugin's NOTICE.md is the root one, copied in at build (scripts/assemble.mjs).
-+	for (const file of ["README.md", "SECURITY.md", "NOTICE.md", ...pages]) {
- 		it(`${file} never names them`, () => {
- 			assert.doesNotMatch(read(file), /Remote PCs?\b|remote PCs?\b|Remote Center|HWiNFO Remote|hwlaunch|Find HWiNFO|app or website|Review in settings|Launcher unavailable|PC offline|\*\*Allow\*\*|Rebind|a-press-can-open|\*\*PC\*\* filter/);
- 		});
+@@ -151,18 +154,20 @@ describe("the docs name neither", () => {
  	}
  
  	it("the manifest Description says what a key press opens now, and stays long enough", () => {

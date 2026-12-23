@@ -2,7 +2,7 @@
  * The 1.8.0.0 CHANGELOG Compatibility section against the shared looks code
  * (src/ui/shared-looks.ts, Advanced, Shared defaults, "Use it everywhere").
  *
- * The section says settings are append-only and what going back to 1.7.1
+ * The section says 1.8 only adds settings, and what going back to 1.7.1
  * draws. "Use it everywhere" removes a dial's own dialBackground and
  * dialAccentWords, two fields 1.7.1 reads (bb4aede src/actions/sensor-dial.ts
  * lines 156 and 164, read through dialBackgroundOf and dialAccentWordsOf,
@@ -43,7 +43,7 @@ const bullets = compat
 const compatText = bullets.join(" ");
 
 describe("CHANGELOG 1.8.0.0 Compatibility: the shared Background and Words", () => {
-	it("Use it everywhere removes a 1.7.1 dial field, and the section that says settings are append-only says so", () => {
+	it("Use it everywhere removes a 1.7.1 dial field, and the section that says 1.8 only adds settings says so", () => {
 		const v171Dial = { readingKey: "0:0:1", dialBackground: "tint", dialAccentWords: true };
 		const after = staleLooksReset(v171Dial, "dial", 1);
 		assert.ok(after !== undefined, "the reset writes this dial");
@@ -51,8 +51,8 @@ describe("CHANGELOG 1.8.0.0 Compatibility: the shared Background and Words", () 
 		assert.equal(v171DialBackgroundOf(v171Dial.dialBackground), "tint");
 		assert.equal(v171DialBackgroundOf(after.dialBackground), "theme", "1.7.1 draws Theme after the reset");
 		assert.equal(v171DialAccentWordsOf(after.dialAccentWords), false, "1.7.1 draws plain words after the reset");
-		assert.match(compatText, /append-only/);
-		assert.match(compatText, /Use it everywhere[^.]*removes fields/, "Compatibility says settings are append-only and never says Use it everywhere removes fields");
+		assert.match(compatText, /only adds settings/);
+		assert.match(compatText, /Use it everywhere[^.]*removes fields/, "Compatibility says 1.8 only adds settings and never says Use it everywhere removes fields");
 	});
 
 	it("Going back to 1.7.1 says what a dial left on Default under a shared look draws", () => {
