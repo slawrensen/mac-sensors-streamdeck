@@ -436,12 +436,13 @@ test('live battery charge matches pmset, and a Mac without a battery has no batt
 	if(internal[2]!=='discharging')assert.equal(empty.valid,false);if(internal[2]==='discharging')assert.equal(full.valid,false);
 	for(const item of [empty,full])if(!item.valid)assert.deepEqual([Number.isNaN(item.value),item.code],[true,'HWMAC_VALUE'],item.key);
 });
-test('on the qualified Mac17,9 a warm system counter read stays a small part of the 25 ms acquisition budget',async()=>{
+test('on the qualified Mac17,9 a warm system counter read stays a small part of the 25 ms acquisition budget',async t=>{
 	// With GPU usage and the disk image check added, 200 warm reads took a median of 0.63 to 0.69 ms there, against 0.46 to 0.54 ms for 1.1.0.
 	const PUBLIC_P50_LIMIT_MS=3,READS=21;const session=production.open(),durations=[];let model='';
 	try{await session.read('public');for(let i=0;i<READS;i++){const packet=await session.read('public');model=packet.model;durations.push(packet.durationMs);await new Promise(resolve=>setTimeout(resolve,20));}}finally{session.close();}
-	if(model!=='Mac17,9')return;
-	const median=[...durations].sort((a,b)=>a-b)[Math.floor(READS/2)];assert.ok(median<=PUBLIC_P50_LIMIT_MS,`median ${median} ms`);
+	const median=[...durations].sort((a,b)=>a-b)[Math.floor(READS/2)];t.diagnostic(`${model}: public read median ${median.toFixed(3)} ms over ${READS} reads`);
+	if(model!=='Mac17,9'){t.skip(`the ${PUBLIC_P50_LIMIT_MS} ms limit was measured on Mac17,9; this is ${model}`);return;}
+	assert.ok(median<=PUBLIC_P50_LIMIT_MS,`median ${median} ms`);
 });
 test('type tags, arguments and idempotent close fail closed',()=>{
 	const session=native.open();
@@ -484,13 +485,14 @@ test('the production health source names only public battery and drive rows and 
 	assert.ok(value('battery-health')>0&&value('battery-health')<=200,String(value('battery-health')));
 	assert.ok(value('ssd-temperature')>=10&&value('ssd-temperature')<=120,String(value('ssd-temperature')));
 });
-test('on the qualified Mac17,9 a health read stays a small part of the 25 ms acquisition budget',async()=>{
+test('on the qualified Mac17,9 a health read stays a small part of the 25 ms acquisition budget',async t=>{
 	// The drive is found among block storage devices; matching the SMART property over the whole registry took 2 to 9 ms there.
 	// Reads are spaced as the provider spaces them (at least 1.5 s apart, shortened here): back-to-back reads are faster than real ones.
 	const HEALTH_P50_LIMIT_MS=3,READS=11,SPACING_MS=200;const session=production.open(),durations=[];let model='';
 	try{for(let i=0;i<READS;i++){const packet=await session.read('health');model=packet.model;durations.push(packet.durationMs);await new Promise(resolve=>setTimeout(resolve,SPACING_MS));}}finally{session.close();}
-	if(model!=='Mac17,9')return;
-	const median=[...durations].sort((a,b)=>a-b)[Math.floor(READS/2)];assert.ok(median<=HEALTH_P50_LIMIT_MS,`median ${median} ms`);
+	const median=[...durations].sort((a,b)=>a-b)[Math.floor(READS/2)];t.diagnostic(`${model}: health read median ${median.toFixed(3)} ms over ${READS} reads`);
+	if(model!=='Mac17,9'){t.skip(`the ${HEALTH_P50_LIMIT_MS} ms limit was measured on Mac17,9; this is ${model}`);return;}
+	assert.ok(median<=HEALTH_P50_LIMIT_MS,`median ${median} ms`);
 });
 test('a delayed successful response retains its acquisition age',async()=>{
 	reset();native.configure({smc:{delayMs:150}});const session=native.open();const before=native.now(),packet=await session.read('smc');session.close();
