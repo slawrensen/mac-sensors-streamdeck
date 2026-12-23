@@ -226,7 +226,16 @@
       "internal/reports/report-m4-pro-6.txt": "d4a21134874266d4e4b766c95189fb0b5dc3b27551684c88cf5c9517ffaee476",
       "internal/reports/report-m5.txt": "607dd25c79dd8504cf2ed156aaabf323f45ed62d0a4a781c0c1e9231b3d36239",
       "internal/reports/report-m5-2.txt": "40e6cc7fe16eefd9c9dba5ff91f826beeb6b3129c59d21e4d33b96afb4ae0434",
-      "internal/cmd/testdata/m6-run.json": "d66460c4de7822b90bb14d995ea95b58c21de30aa23afaf48fff6e96c959a71c"
+      "internal/cmd/testdata/m6-run.json": "d66460c4de7822b90bb14d995ea95b58c21de30aa23afaf48fff6e96c959a71c",
+      "internal/reports/report-m1-pro-4.txt": "9573025376ac65c90f544d458f6bf40e135970e5643d0ebfff2b7757bfcd7b29",
+      "internal/reports/report-m3-pro.txt": "3c53740a58a45bdeb5760577d429010a789475a7226be6ccc124738ae4b6e711",
+      "internal/reports/report-m3-pro-2.txt": "0f4f4f4721bd2e0060ca4c6a280a05fccb14fc3fa6103c78a558ffae6c1c7941",
+      "internal/reports/report-m3-pro-3.txt": "e318e5e259c8a93c36a175046cfe5e5bc5828bec2865bf0f46acf1190c472454",
+      "internal/cmd/testdata/m3-max-2-run.json": "961e9b43bb51d0c93b3ee3783c21732b28dc97ea14f5de15f332cb11f255ca39",
+      "internal/cmd/testdata/m4-pro-run.json": "b452e44ad18fafa4123b3360bcdbde677d72be541525f9aa403e952e45bfdb0a",
+      "internal/cmd/testdata/m4-max-run.json": "9ec97545bf206649930da5195cfaa6ce58bed6019c263faa4abddbed0764e94d",
+      "internal/reports/report-m4-9.txt": "01403c42f75a21b05c8f60673fdccee3dfc323a8b3321cd5c9492f3ea90a7d4f",
+      "internal/reports/report-m6-2.txt": "f15e3ec752277becd587d9e3c7e24b09cfe1d8a238acaca0a71cd88a394b9244"
     }
   }
 ]
