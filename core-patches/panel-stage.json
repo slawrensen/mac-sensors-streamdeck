@@ -641,6 +641,16 @@
         "before": "\tflex: 1 1 90px;\n\twidth: auto;",
         "after": "\tflex: 1 1 86px;\n\twidth: auto;",
         "count": 1
+      },
+      {
+        "before": ".hw-field select,\n.hw-field input[type=\"text\"],\n",
+        "after": ".hw-field select,\n.hw-calc-input select,\n.hw-field input[type=\"text\"],\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-field select:hover,\n",
+        "after": ".hw-field select:hover,\n.hw-calc-input select:hover,\n",
+        "count": 1
       }
     ],
     "sensor-dial.html": [

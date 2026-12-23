@@ -148,6 +148,10 @@ test('every limit and bar field names its unit and the help says to type in it',
 	assert.deepEqual([...read('sensor-dial.html').matchAll(TAG)].map(match=>match[1]),['f-bar-min','f-bar-max','f-warn','f-crit','f-hyst']);
 	for(const name of ['sensor-reading.html','sensor-dial.html']){assert.match(read(name),/Type each number in the unit beside its name\./);assert.doesNotMatch(read(name),/sensor source's (?:number and )?unit/);}
 }));
+test('the reading menus of a calculated reading wear the shared field style',()=>withStaged((read)=>{
+	assert.match(read('pi.css'),/\.hw-field select,\n\.hw-calc-input select,\n\.hw-field input\[type="text"\],/);
+	assert.match(read('pi.css'),/\.hw-field select:hover,\n\.hw-calc-input select:hover,/);
+}));
 test('a reading saved on another Mac model is not promised back',()=>withStaged((read)=>{
 	assert.match(read('pi-shell.js'),/This reading was saved on another Mac model \(\$\{hwModel\.otherMacOf\(s\.readingKey, tree\?\.groups\)\}\), so this Mac cannot show it\./);
 }));
