@@ -230,6 +230,21 @@
         "before": "Alt+Home Alt+End F2 Delete\"",
         "after": "Alt+Home Alt+End F2 Delete Backspace\"",
         "count": 1
+      },
+      {
+        "before": "hay: `${groupLower} ${reading.label.toLowerCase()}`, tick",
+        "after": "...model.searchText(group.name, reading), tick",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\tconst groupLower = group.name.toLowerCase();\n",
+        "after": "",
+        "count": 1
+      },
+      {
+        "before": "tokens.every((t) => row.hay.includes(t))",
+        "after": "tokens.every((t) => model.searchMatches(row, t))",
+        "count": 1
       }
     ],
     "pi-model.js": [
@@ -266,6 +281,16 @@
       {
         "before": "\t\tthresholdText,\n",
         "after": "\t\tthresholdText,\n\t\tisDeleteKey,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "after": "\t// What a person types for a kind of reading. A Mac label names the part\n\t// (\"CPU average\", \"SSD\"), never the kind, so \"cpu temp\" needs these. They\n\t// match from their start; the group name and the label match anywhere.\n\tconst TYPE_WORDS = {\n\t\t1: \"temperature temps celsius degrees heat thermal\",\n\t\t2: \"voltage volts\",\n\t\t3: \"fan speed rpm cooling\",\n\t\t4: \"current amps amperes\",\n\t\t5: \"power watts wattage\",\n\t\t6: \"clock frequency\",\n\t\t7: \"usage load utilization percent\"\n\t};\n\tconst GROUP_WORDS = { CPU: \"processor\", GPU: \"graphics\", Memory: \"ram\", Storage: \"disk drive\", Network: \"internet\" };\n\tconst UNIT_WORDS = { \"%\": \"percent\", B: \"usage size space\", \"B/s\": \"speed rate bandwidth\" };\n\tconst KEY_WORDS = {\n\t\t\"mac:v1:system:network-receive\": \"download received\",\n\t\t\"mac:v1:system:network-send\": \"upload sent\",\n\t\t\"mac:v1:system:disk-root-available\": \"free\",\n\t\t\"mac:v1:system:disk-root-total\": \"capacity\"\n\t};\n\n\t/** What a search looks in for one row: `hay` anywhere, `words` from\n\t * their start. */\n\tfunction searchText(groupName, reading) {\n\t\tconst label = reading.label.toLowerCase();\n\t\tconst own = (table, name) => (Object.hasOwn(table, name) ? table[name] : \"\");\n\t\tconst words = [own(TYPE_WORDS, reading.type), own(GROUP_WORDS, groupName), own(UNIT_WORDS, reading.unit), own(KEY_WORDS, reading.key), typeof reading.unit === \"string\" ? reading.unit.toLowerCase() : \"\", label.includes(\"-\") ? label.replaceAll(\"-\", \"\") : \"\"];\n\t\treturn { hay: `${groupName.toLowerCase()} ${label}`, words: words.join(\" \").split(\" \").filter(nonEmpty) };\n\t}\n\n\t/** Whether a row matches one typed word. A single letter is on its way to\n\t * a word, so it looks in the names alone. */\n\tfunction searchMatches(row, token) {\n\t\treturn row.hay.includes(token) || (token.length > 1 && row.words.some((word) => word.startsWith(token)));\n\t}\n\n\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tsearchText,\n\t\tsearchMatches,\n",
         "count": 1
       }
     ],
@@ -568,6 +593,11 @@
         "before": "Arrow keys browse, Enter picks,",
         "after": "Arrow keys browse, Return picks,",
         "count": 1
+      },
+      {
+        "before": "placeholder=\"*gpu*temp*\"",
+        "after": "placeholder=\"*gpu*\"",
+        "count": 2
       }
     ],
     "sensor-reading.html": [
@@ -654,6 +684,11 @@
       {
         "before": "Arrow keys browse, Enter picks,",
         "after": "Arrow keys browse, Return picks,",
+        "count": 1
+      },
+      {
+        "before": "Type part of a reading or sensor name.",
+        "after": "Type part of a name, or a kind such as temperature, fan or power.",
         "count": 1
       }
     ],
@@ -757,6 +792,16 @@
       {
         "before": "Events marks Yes/No readings and readings with an alert band:",
         "after": "Events marks readings with an alert band:",
+        "count": 1
+      },
+      {
+        "before": "const FILTER_EXAMPLES = [\"*core ? clock*|*core ?? clock*\", \"*gpu*temp*\", \"*core*(ccd*\", \"*vrm*\", \"*ccd*tdie*\", \"*p-core*clock*\", \"*e-core*clock*\", \"*core*temp*\", \"*cpu*temp*\", \"*gpu*clock*\", \"*dimm*temp*\", \"*fan*\"];",
+        "after": "const FILTER_EXAMPLES = [\"*core*\", \"*gpu*\", \"*fan ?\", \"*super core*\", \"*perf core*\", \"*eff core*\", \"*cpu sensor*\", \"*network*\"];",
+        "count": 1
+      },
+      {
+        "before": "\t * that starts with a word (\"GPU*temp*\") misses \"dGPU [#0]: ...\". */",
+        "after": "\t * that starts with a label (\"Super core*\") misses \"CPU Super core 1\". */",
         "count": 1
       }
     ],
