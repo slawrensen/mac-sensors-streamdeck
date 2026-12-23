@@ -1,0 +1,41 @@
+Source: slawrensen/hwinfo-streamdeck/src/ui/reading-format.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: Print a Mac's memory and swap as macOS does under Decimal (steps of 1024 named KB, MB and GB), and Battery cycles as a whole count under Auto.
+Before: b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03
+After: 0881eefa568b6df13bc309050dd1a1a1e7e9397541434aa15e4dda1bc510c113
+
+diff --git a/src/ui/reading-format.ts b/src/ui/reading-format.ts
+index daac112..3efedf5 100644
+--- a/src/ui/reading-format.ts
++++ b/src/ui/reading-format.ts
+@@ -134,6 +134,15 @@ export function readingFormatOf(raw: unknown, reading: Pick<Reading, "key" | "li
+ 	return readingFormatEntryOf(raw, reading)?.format;
+ }
+ 
++/** The saved keys of a Mac's RAM and swap readings (native/hwmac/collectors.c). */
++const MAC_MEMORY_KEY = /^mac:v1:system:(?:memory|swap)-/;
++
++/** Whether macOS counts this reading in steps of 1024 (measure.ts
++ * DataUnitsBasis). */
++export function isMacMemory(reading: Pick<Reading, "key" | "linkedKeys">): boolean {
++	return MAC_MEMORY_KEY.test(reading.key) || (reading.linkedKeys?.some((key) => MAC_MEMORY_KEY.test(key)) ?? false);
++}
++
+ /**
+  * One reading's measurement options: `base` itself (the same object, so a
+  * face with no format for this reading takes exactly the path it took
+@@ -141,9 +150,12 @@ export function readingFormatOf(raw: unknown, reading: Pick<Reading, "key" | "li
+  * unit while the reading's own unit takes it, and `exact` set, which tells
+  * the renderers to keep the text as formatted where it fits, never cut:
+  * past that, the same unit with no decimals, then compact
+- * (measure.ts exactFallback).
++ * (measure.ts exactFallback). Under Decimal a Mac's memory first takes the
++ * basis macOS shows it in; a unit set for the reading, and Binary, stay as
++ * chosen.
+  */
+-export function measureFor(base: MeasureOptions, raw: unknown, reading: Pick<Reading, "key" | "linkedKeys" | "unit">): MeasureOptions {
++export function measureFor(deck: MeasureOptions, raw: unknown, reading: Pick<Reading, "key" | "linkedKeys" | "unit">): MeasureOptions {
++	const base: MeasureOptions = deck.dataUnits === "decimal" && isMacMemory(reading) ? { ...deck, dataUnits: "memory" } : deck;
+ 	const format = readingFormatOf(raw, reading);
+ 	if (format === undefined) {
+ 		return base;

@@ -895,11 +895,11 @@
       "rewrittenSha256": "8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330",
       "patch": {
         "path": "core-patches/src__pi-protocol.ts.patch",
-        "sha256": "b3eae652049424157d31d8f240518a349a3116a062251aee94217bca316df0f1",
+        "sha256": "4e803c5919cf90b7ab6286eac485179ce2f859bdcc7e35c36c0f50132d2840a6",
         "seam": "S1/S2",
-        "reason": "Expose Mac catalog revisions and an explicit manual refresh flag; retain upstream payloads and cadence by default."
+        "reason": "Expose Mac catalog revisions and an explicit manual refresh flag; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does."
       },
-      "postPatchSha256": "3872b3fc8dfa1fda6d0266482467fdbf028e33bf3c334c22ba1ff7b38174f538"
+      "postPatchSha256": "25224277e04331c73eabc03fc35d4fae0a94064356108bfeea165819e6b2e2aa"
     },
     {
       "source": "src/plugin.ts",
@@ -1141,8 +1141,13 @@
         0
       ],
       "rewrittenSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34",
-      "patch": null,
-      "postPatchSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34"
+      "patch": {
+        "path": "core-patches/src__ui__measure.ts.patch",
+        "sha256": "cdd5d8d322595b0d82f2b5ba4299aa116d0e278e184bb16464ec9b457ac52195",
+        "seam": "S2",
+        "reason": "Print a Mac's memory and swap as macOS does under Decimal (steps of 1024 named KB, MB and GB), and Battery cycles as a whole count under Auto."
+      },
+      "postPatchSha256": "9e3742439e517dfc1f94bd5551248b3e9aee08cbb45befa2dbdb473ff303dcc6"
     },
     {
       "source": "src/ui/sensor-value-color.ts",
@@ -2271,11 +2276,11 @@
       "rewrittenSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106",
       "patch": {
         "path": "core-patches/src__editors__calc-editor.ts.patch",
-        "sha256": "8eec2a0d11b4879139447215df11b4537d1bf3338f4b352dabc2e7d228ead5f9",
+        "sha256": "680995eca93fa9ec1ecba2b05dd34cb2322beb9d85390f72663a14d3c411e5b5",
         "seam": "S2",
-        "reason": "A missing input's message names the sensor list and this Mac, because a Mac user sees it in Calculated readings."
+        "reason": "A missing input's message names the sensor list and this Mac, because a Mac user sees it in Calculated readings. Inputs show a Mac's memory as its key does."
       },
-      "postPatchSha256": "dd2fad20950910bbc75d5f3a21197bea599c3b9c7fbe3097fb56888c3bd3f9d4"
+      "postPatchSha256": "5d91f7f74fa3bf534f741e824b14d4743568074d043abfe6795a9b96d4fc1780"
     },
     {
       "source": "src/editors/editor-runtime.ts",
@@ -2728,8 +2733,13 @@
         0
       ],
       "rewrittenSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c",
-      "patch": null,
-      "postPatchSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c"
+      "patch": {
+        "path": "core-patches/src__strip__scale.ts.patch",
+        "sha256": "9c08e9900e4b18dd934333c921fe7ec7c3a3a39f22b28e1e0e9ef48f817ef0b1",
+        "seam": "S2",
+        "reason": "Scales over a Mac's memory count in the steps its values print in."
+      },
+      "postPatchSha256": "944d50dcdaef888ec5012dccd27c944f300849a4d7cfc478edcf043a0f10f747"
     },
     {
       "source": "src/strip/scene.ts",
@@ -2741,8 +2751,13 @@
         0
       ],
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
-      "patch": null,
-      "postPatchSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a"
+      "patch": {
+        "path": "core-patches/src__strip__scene.ts.patch",
+        "sha256": "b6fef121c06c338d1569686c6de9226cedbcad3fb81c4f37147f8e097dc1c2e8",
+        "seam": "S2",
+        "reason": "A Mac's memory, its limits and its scales print as on a key, and limits on Battery cycles as whole counts."
+      },
+      "postPatchSha256": "dc9c990c107a3849fa27ebb17cc8e86ccd67808846ada1db1c5b65c2a69a3277"
     },
     {
       "source": "src/strip/scheduler.ts",
@@ -2884,8 +2899,13 @@
         0
       ],
       "rewrittenSha256": "b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03",
-      "patch": null,
-      "postPatchSha256": "b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03"
+      "patch": {
+        "path": "core-patches/src__ui__reading-format.ts.patch",
+        "sha256": "46259848475c00de7ae72fd81ab29383351b3b3b0d293d5410a3883a78688f44",
+        "seam": "S2",
+        "reason": "Print a Mac's memory and swap as macOS does under Decimal (steps of 1024 named KB, MB and GB), and Battery cycles as a whole count under Auto."
+      },
+      "postPatchSha256": "0881eefa568b6df13bc309050dd1a1a1e7e9397541434aa15e4dda1bc510c113"
     },
     {
       "source": "src/ui/shared-looks.ts",

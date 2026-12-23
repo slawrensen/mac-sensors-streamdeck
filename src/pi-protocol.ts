@@ -450,7 +450,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
 				byIndex.set(reading.sensorIndex, group);
 				groups.push(group);
 			}
-			const m = formatMeasurement(reading.value, reading.unit, treeOpts);
+			const m = formatMeasurement(reading.value, reading.unit, measureFor(treeOpts, undefined, reading));
 			const units = fixedUnitsFor(reading.unit);
 			group.readings.push({
 				key: reading.key,

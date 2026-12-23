@@ -1,0 +1,103 @@
+Source: slawrensen/hwinfo-streamdeck/src/ui/measure.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: Print a Mac's memory and swap as macOS does under Decimal (steps of 1024 named KB, MB and GB), and Battery cycles as a whole count under Auto.
+Before: 5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34
+After: 9e3742439e517dfc1f94bd5551248b3e9aee08cbb45befa2dbdb473ff303dcc6
+
+diff --git a/src/ui/measure.ts b/src/ui/measure.ts
+index fa4d5e1..5a423b8 100644
+--- a/src/ui/measure.ts
++++ b/src/ui/measure.ts
+@@ -28,6 +28,13 @@ import { bandPrecision, convertUnit, fixed, formatCompactValue, formatQuadValue,
+  * rates keep the label as written under both: their basis is not verified. */
+ export type DataUnitsPref = "decimal" | "binary";
+ 
++/** How one reading's data prints: the deck preference, or "memory", what
++ * Decimal means for a Mac's RAM and swap (reading-format.ts measureFor).
++ * macOS counts those in steps of 1024 and calls the steps KB, MB and GB:
++ * hw.memsize 68719476736 is "64 GB" in About This Mac and Activity Monitor,
++ * while disks and network rates count in steps of 1000. */
++export type DataUnitsBasis = DataUnitsPref | "memory";
++
+ export function parseDataUnitsPref(raw: unknown): DataUnitsPref {
+ 	return raw === "binary" ? "binary" : "decimal";
+ }
+@@ -97,10 +104,10 @@ export function binaryBytesBase(unit: string, data: DataUnit): number {
+ }
+ 
+ /** The bytes (or bytes or bits per second) one unit of a data reading
+- * stands for under the deck preference: Binary reads byte amounts as
+- * 1024-based (binaryBytesBase); everything else as labelled. */
+-export function dataBaseOf(unit: string, data: DataUnit, pref: DataUnitsPref): number {
+-	return pref === "binary" ? binaryBytesBase(unit, data) : data.toBase;
++ * stands for under the deck preference: Binary and a Mac's memory read byte
++ * amounts as 1024-based (binaryBytesBase); everything else as labelled. */
++export function dataBaseOf(unit: string, data: DataUnit, pref: DataUnitsBasis): number {
++	return pref !== "decimal" ? binaryBytesBase(unit, data) : data.toBase;
+ }
+ 
+ const DECIMAL_BYTES = ["B", "KB", "MB", "GB", "TB"] as const;
+@@ -109,9 +116,9 @@ const DECIMAL_BIT_RATES = ["bps", "kbps", "Mbps", "Gbps", "Tbps"] as const;
+ const BINARY_BYTE_RATES = ["B/s", "KiB/s", "MiB/s", "GiB/s", "TiB/s"] as const;
+ 
+ /** The canonical value and display ladder one kind+preference resolves to. */
+-function dataDisplay(baseValue: number, kind: DataKind, pref: DataUnitsPref): { canonical: number; ladder: readonly string[]; base: number } {
++function dataDisplay(baseValue: number, kind: DataKind, pref: DataUnitsBasis): { canonical: number; ladder: readonly string[]; base: number } {
+ 	if (kind === "bytes") {
+-		return pref === "binary" ? { canonical: baseValue, ladder: BINARY_BYTES, base: 1024 } : { canonical: baseValue, ladder: DECIMAL_BYTES, base: 1000 };
++		return pref === "binary" ? { canonical: baseValue, ladder: BINARY_BYTES, base: 1024 } : { canonical: baseValue, ladder: DECIMAL_BYTES, base: pref === "memory" ? 1024 : 1000 };
+ 	}
+ 	if (pref === "binary") {
+ 		return { canonical: kind === "bitRate" ? baseValue / 8 : baseValue, ladder: BINARY_BYTE_RATES, base: 1024 };
+@@ -166,6 +173,15 @@ function zeroBytes(canonical: number, data: DataUnit, ladder: readonly string[],
+ 	return canonical === 0 && data.kind === "bytes" && decimals === "auto" ? { valueText: "0", unitText: ladder[0] as string } : null;
+ }
+ 
++/** Units that count whole things: Auto prints them without decimals, since
++ * a battery has had 94 cycles, never "94.0". Set decimals still apply. */
++const COUNT_UNITS: ReadonlySet<string> = new Set(["cycles"]);
++
++/** The decimals a plain (not data) number in this unit prints with. */
++export function decimalsFor(unit: string, decimals: DecimalsSetting): DecimalsSetting {
++	return decimals === "auto" && COUNT_UNITS.has(unit) ? "0" : decimals;
++}
++
+ /** The unit both sources give HWiNFO's boolean readings. */
+ const BOOLEAN_UNIT = "Yes/No";
+ 
+@@ -217,7 +233,7 @@ function fixedUnitFactor(unit: FixedDataUnit): number {
+ export type MeasureOptions = {
+ 	decimals: DecimalsSetting;
+ 	fahrenheit: boolean;
+-	dataUnits: DataUnitsPref;
++	dataUnits: DataUnitsBasis;
+ 	/** A reading's own fixed byte unit (resolved by measureFor, set only for
+ 	 * a byte reading whose unit takes it): the value shows in exactly this
+ 	 * unit at every size. Absent keeps the tier the deck preference picks. */
+@@ -296,7 +312,7 @@ export function formatMeasurement(value: number, unit: string, opts: MeasureOpti
+ 		return pinned;
+ 	}
+ 	if (data === null || !Number.isFinite(converted.value)) {
+-		return { valueText: formatValue(converted.value, opts.decimals), unitText: converted.unit };
++		return { valueText: formatValue(converted.value, decimalsFor(converted.unit, opts.decimals)), unitText: converted.unit };
+ 	}
+ 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
+ 	// A finite reading can still overflow once normalized (AX44): it gets the
+@@ -383,7 +399,7 @@ export function formatQuadMeasurement(value: number, unit: string, opts: Measure
+ 	const converted = convertUnit(value, unit, opts.fahrenheit);
+ 	const data = parseDataUnit(converted.unit);
+ 	if (data === null || !Number.isFinite(converted.value)) {
+-		return { valueText: formatQuadValue(converted.value, opts.decimals), unitText: converted.unit };
++		return { valueText: formatQuadValue(converted.value, decimalsFor(converted.unit, opts.decimals)), unitText: converted.unit };
+ 	}
+ 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
+ 	if (!Number.isFinite(canonical)) {
+@@ -410,7 +426,7 @@ export function formatStat(value: number, unit: string, opts: MeasureOptions): s
+ 		return word.valueText;
+ 	}
+ 	if (!isDataUnit(unit)) {
+-		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, opts.decimals);
++		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, decimalsFor(unit, opts.decimals));
+ 	}
+ 	const m = formatMeasurement(value, unit, opts);
+ 	return `${m.valueText}${m.unitText}`;

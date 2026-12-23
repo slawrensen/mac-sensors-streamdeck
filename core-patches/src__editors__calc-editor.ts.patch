@@ -1,14 +1,22 @@
-Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A missing input's message names the sensor list and this Mac, because a Mac user sees it in Calculated readings.
+Reason: A missing input's message names the sensor list and this Mac, because a Mac user sees it in Calculated readings. Inputs show a Mac's memory as its key does.
 Before: c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106
-After: dd2fad20950910bbc75d5f3a21197bea599c3b9c7fbe3097fb56888c3bd3f9d4
+After: 5d91f7f74fa3bf534f741e824b14d4743568074d043abfe6795a9b96d4fc1780
 
 diff --git a/src/editors/calc-editor.ts b/src/editors/calc-editor.ts
-index 6005c24..7102b1d 100644
+index 6005c24..7c08749 100644
 --- a/src/editors/calc-editor.ts
 +++ b/src/editors/calc-editor.ts
-@@ -140,7 +140,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
+@@ -39,6 +39,7 @@ import {
+ import type { Reading, SensorSnapshot } from "../hwinfo/types";
+ import type { PollerStatus } from "../poller";
+ import { formatMeasurement, type DataUnitsPref } from "../ui/measure";
++import { measureFor } from "../ui/reading-format";
+ 
+ /** What a person is editing: no id, no unit (the plugin reads both). */
+ export type CalcDraft = { readonly op: CalculatedOp; readonly inputs: readonly string[]; readonly percent: boolean; readonly label: string };
+@@ -140,7 +141,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
  		case "referenced":
  			return `${detail.dependentLabel ?? "Another calculated reading"} uses this one. Delete or change that one first.`;
  		case "input-missing":
@@ -17,3 +25,12 @@ index 6005c24..7102b1d 100644
  		case "input-ambiguous":
  			return "Two inputs are the same measurement (a linked pair, or one reading counted twice).";
  		case "label":
+@@ -282,7 +283,7 @@ export class CalcEditor {
+ 
+ 	private format(reading: Reading | undefined): { display: string; unit: string } {
+ 		if (reading === undefined) return { display: "", unit: "" };
+-		const m = formatMeasurement(reading.value, reading.unit, { decimals: "auto", fahrenheit: false, dataUnits: this.deps.dataUnits() });
++		const m = formatMeasurement(reading.value, reading.unit, measureFor({ decimals: "auto", fahrenheit: false, dataUnits: this.deps.dataUnits() }, undefined, reading));
+ 		return { display: `${m.valueText} ${m.unitText}`.trim(), unit: reading.unit };
+ 	}
+ 
