@@ -178,9 +178,12 @@ function zeroBytes(canonical: number, data: DataUnit, ladder: readonly string[],
  * its battery's minutes are whole too. Set decimals still apply. */
 const COUNT_UNITS: ReadonlySet<string> = new Set(["cycles", "level", "min"]);
 
-/** The decimals a plain (not data) number in this unit prints with. */
-export function decimalsFor(unit: string, decimals: DecimalsSetting): DecimalsSetting {
-	return decimals === "auto" && COUNT_UNITS.has(unit) ? "0" : decimals;
+/** The decimals a plain (not data) number in this unit prints with. An
+ * average between two pressure levels keeps its decimals: 1.33 rounded to 1
+ * would read as Normal's own number. */
+export function decimalsFor(unit: string, decimals: DecimalsSetting, value: number): DecimalsSetting {
+	const whole = unit !== PRESSURE_UNIT || Number.isInteger(value);
+	return decimals === "auto" && COUNT_UNITS.has(unit) && whole ? "0" : decimals;
 }
 
 /** The unit both sources give HWiNFO's boolean readings. */
@@ -189,7 +192,10 @@ const BOOLEAN_UNIT = "Yes/No";
 /** A Mac's RAM pressure level and the words macOS has for its three values
  * (dispatch/source.h DISPATCH_MEMORYPRESSURE_NORMAL 1, _WARN 2, _CRITICAL 4).
  * Like Yes/No, only the text changes: limits still compare the number. */
-const PRESSURE_UNIT = "level";
+export const PRESSURE_UNIT = "level";
+/** The range every bar and scale of it spans: 0 to Critical, so Normal is a
+ * quarter and Warning half whatever the session has seen. */
+export const PRESSURE_RANGE = { lo: 0, hi: 4 } as const;
 const PRESSURE_WORDS: Readonly<Record<number, string>> = { 1: "Normal", 2: "Warning", 4: "Critical" };
 /** The same words where a four-reading key has room for about five letters. */
 const QUAD_PRESSURE_WORDS: typeof PRESSURE_WORDS = { ...PRESSURE_WORDS, 2: "Warn", 4: "Crit" };
@@ -330,7 +336,7 @@ export function formatMeasurement(value: number, unit: string, opts: MeasureOpti
 		return pinned;
 	}
 	if (data === null || !Number.isFinite(converted.value)) {
-		return { valueText: formatValue(converted.value, decimalsFor(converted.unit, opts.decimals)), unitText: converted.unit };
+		return { valueText: formatValue(converted.value, decimalsFor(converted.unit, opts.decimals, converted.value)), unitText: converted.unit };
 	}
 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
 	// A finite reading can still overflow once normalized (AX44): it gets the
@@ -403,21 +409,21 @@ export function exactStatTexts(value: number, unit: string, opts: MeasureOptions
 /** The quad-cell variant: same tiering, value aimed at the quad glyph
  * budget. A value that only fits with its own magnitude suffix (a negative
  * near a binary tier edge, "-1010") promotes a tier instead. A reading with
- * its own format keeps its full text (formatMeasurement): the quad renderer
+ * its own format keeps its full number (formatMeasurement): the quad renderer
  * fits it by size, and drops its decimals only when no size it allows
  * holds it (exactFallback). */
 export function formatQuadMeasurement(value: number, unit: string, opts: MeasureOptions): Measurement {
-	if (opts.exact === true) {
-		return formatMeasurement(value, unit, opts);
-	}
 	const word = booleanMeasurement(value, unit, QUAD_PRESSURE_WORDS);
 	if (word !== null) {
 		return word;
 	}
+	if (opts.exact === true) {
+		return formatMeasurement(value, unit, opts);
+	}
 	const converted = convertUnit(value, unit, opts.fahrenheit);
 	const data = parseDataUnit(converted.unit);
 	if (data === null || !Number.isFinite(converted.value)) {
-		return { valueText: formatQuadValue(converted.value, decimalsFor(converted.unit, opts.decimals)), unitText: converted.unit };
+		return { valueText: formatQuadValue(converted.value, decimalsFor(converted.unit, opts.decimals, converted.value)), unitText: converted.unit };
 	}
 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
 	if (!Number.isFinite(canonical)) {
@@ -444,7 +450,7 @@ export function formatStat(value: number, unit: string, opts: MeasureOptions): s
 		return word.valueText;
 	}
 	if (!isDataUnit(unit)) {
-		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, decimalsFor(unit, opts.decimals));
+		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, decimalsFor(unit, opts.decimals, value));
 	}
 	const m = formatMeasurement(value, unit, opts);
 	return `${m.valueText}${m.unitText}`;

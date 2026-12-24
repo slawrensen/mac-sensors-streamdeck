@@ -465,11 +465,11 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "ab5aee9ee64b89d3f030482c61c309f4f22a620666f05048640cfa47f8443c0c",
+        "sha256": "106378eefe8eaf9fa3c02816a1131734cf62fcb975e77a2bee0b8124c667e2c9",
         "seam": "S1/S2/S5",
-        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it."
+        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. Pass a row's alert field to the face, and RAM pressure's unit to its bar."
       },
-      "postPatchSha256": "b79ee83a2e10458ce2367218b6185962c4af88779e63e54f2032d90efa35e5e7"
+      "postPatchSha256": "5038c947f27288b2eb27cb6368dc490da6edfdd3796e55060cdcdd8ac3752dc4"
     },
     {
       "source": "src/actions/sensor-reading.ts",
@@ -1099,8 +1099,13 @@
         0
       ],
       "rewrittenSha256": "2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104",
-      "patch": null,
-      "postPatchSha256": "2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104"
+      "patch": {
+        "path": "core-patches/src__ui__format.ts.patch",
+        "sha256": "403d46bd8aff91542c526cc17e423906a9118abe3b3b5708f9fc933171ec12d6",
+        "seam": "S5",
+        "reason": "The units cycles and level of a Mac's readings stay whole on the rows that shorten a long unit."
+      },
+      "postPatchSha256": "930d0acb6cd905b52a94846313d8ea8855c31ae910d0b8f5b03f68c391b90b58"
     },
     {
       "source": "src/ui/gauge.ts",
@@ -1112,8 +1117,13 @@
         0
       ],
       "rewrittenSha256": "84795d11dd8b221663082181676f579989ad5689941ff2c9ad521d4f87c26e33",
-      "patch": null,
-      "postPatchSha256": "84795d11dd8b221663082181676f579989ad5689941ff2c9ad521d4f87c26e33"
+      "patch": {
+        "path": "core-patches/src__ui__gauge.ts.patch",
+        "sha256": "6883de37e40df708c3e7ccbc89d0c0c146456491cf354bc30e33e835681aa77f",
+        "seam": "S2",
+        "reason": "A Mac's RAM pressure has a known range, so its bars and rings run from 0 to 4 whatever the session has seen."
+      },
+      "postPatchSha256": "b145281eb08b190ce3c15c501583690b4ed9cfc67db2852c1558ee9e9cab12c9"
     },
     {
       "source": "src/ui/key-layout.ts",
@@ -1140,11 +1150,11 @@
       "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "dba80da7c0a0a7ce3458703456803d0a0d60c645a8e1b40b7aaf19bd75032338",
+        "sha256": "51f9ea5a0cda7eb1fee1cba83791e14045f6e31e1d9cca54b1372cbd834ecea9",
         "seam": "S5",
-        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A status key's second line reads at 8.27:1."
+        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A word in a ring keeps 4 px to the arc, and one on a four-reading key fits as any cell does. A status key's second line reads at 8.27:1."
       },
-      "postPatchSha256": "92a27e38771996b71212c28a3e71d7f8ac00dad9999f0b25260b9278fe916451"
+      "postPatchSha256": "a3ab632ec849e80d5527e854d1fdedab71a7e2765f50e74c7ee4f0a406926301"
     },
     {
       "source": "src/ui/measure.ts",
@@ -1158,11 +1168,11 @@
       "rewrittenSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34",
       "patch": {
         "path": "core-patches/src__ui__measure.ts.patch",
-        "sha256": "2637ce68b8ca51a0871059fac63dbe7a3f5dbba03045a9ce1084b051b8f5fa0a",
+        "sha256": "605be7106484cf391b361090f047f672dcd8c4aabba42a6b12d5f2ccee3c122a",
         "seam": "S2",
-        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words."
+        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, short ones on a four-reading key, with its range of 0 to 4 and the decimals of an average between two levels."
       },
-      "postPatchSha256": "5d6cf284ac94d10b5793fccfa076e83c8cf398f753ed10c72251b33759ab3690"
+      "postPatchSha256": "c00c9ba5208122a34430df583286ed5a67298ff3d0fdd45fe75b1a4abbef4bf6"
     },
     {
       "source": "src/ui/sensor-value-color.ts",
@@ -2697,11 +2707,11 @@
       "rewrittenSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d",
       "patch": {
         "path": "core-patches/src__strip__meters.ts.patch",
-        "sha256": "650b4a44fab0287fc6d583b0399ed3ec1074988d494e87cabf700df569ef02f6",
+        "sha256": "9c6e6cca5a72af51389db37bf6f345615c19610fd02eb775957e09c51c5c08ef",
         "seam": "S2",
-        "reason": "On a Mac a typed scale end shared by memory and a disk prints as the same number on each meter, as Trend prints it."
+        "reason": "On a Mac a typed scale end shared by memory and a disk prints as the same number on each meter, as Trend prints it. RAM pressure's words sit clear of the limit ticks and the bar, and a limit on the scale's top colors the end label instead of printing twice."
       },
-      "postPatchSha256": "bdc5f39360720d7efa042e2bec2d0c7a34e3181b0f0e0847405a1b5a41978757"
+      "postPatchSha256": "1585853d5069bce9cdd8cdf67834040cb7a1473d3d19afcf182636f1cd126432"
     },
     {
       "source": "src/strip/patterned.ts",
@@ -2780,11 +2790,11 @@
       "rewrittenSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c",
       "patch": {
         "path": "core-patches/src__strip__scale.ts.patch",
-        "sha256": "41e8c8493b103642c2c0c6b454b269a1a02e99751e68b1b250e8bffb7b94d113",
+        "sha256": "37a657a4815b2932ea777410b2317e823cc548b2d6c222d23853a3eae688afff",
         "seam": "S2",
-        "reason": "Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading."
+        "reason": "Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading, and a scale of RAM pressure runs from 0 to 4 with nothing for the dial to turn and prints a typed end as typed."
       },
-      "postPatchSha256": "7382056cedc9debbbec017c00e4ba325c9dbeeea01098c7a22d3370ac53a9f48"
+      "postPatchSha256": "3a28b075792049bb482f1b884649c63593a7613453698b01ab72c02fc15158c8"
     },
     {
       "source": "src/strip/scene.ts",
@@ -2798,11 +2808,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "66fad871b82b82c48367522b0b0b817b076dc7bb5a1a380176750082fcf73e99",
+        "sha256": "f0ced6f12a4ee482504b48da6bb47247c9f8c253e9c8cb644bbc78d495403931",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found. A Mac's memory, its limits and its scales print as on a key, a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws."
+        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found. A Mac's memory, its limits and its scales print as on a key, a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4 with room over it for a limit on its top, a limit between two levels keeps its decimals, and a min and max in words carry no unit."
       },
-      "postPatchSha256": "533a13d3b53025f34cdfe1ba2f535fb07f2bf595e8133eec64a16c255791c048"
+      "postPatchSha256": "0405117c05bed03841e5b0109f1d2884f4a02d4366c54eb935f4f9128a8a1964"
     },
     {
       "source": "src/strip/scheduler.ts",

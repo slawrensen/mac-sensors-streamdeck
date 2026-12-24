@@ -35,6 +35,7 @@
  * its number at the foot of that room, under its line.
  */
 import { estimateKeyTextWidth, inkSpan } from "../ui/format";
+import { PRESSURE_UNIT } from "../ui/measure";
 import { mixToward, readableValueColor } from "../ui/text-colors";
 import { besideOf, SLICE_W, spreadCells, type PaneExtent, type SpreadCell } from "./geometry";
 import { endText } from "./scale";
@@ -74,6 +75,11 @@ const METER_SCREEN_SIZE = 11;
  * scale's ends ("warn 1200" on a 0 to 3000 meter). */
 export const METER_SCALE_SIZE = 12;
 export const METER_VALUE_BASELINE = 56;
+/** A RAM pressure word's largest size and its baseline: the g of Warning
+ * hangs below the line, where digits never reach, and at 43 px on 56 it ran
+ * into the limit ticks and the bar. One size and line for the three words. */
+export const METER_WORD_MAX = 36;
+export const METER_WORD_BASELINE = 52;
 export const METER_UNIT_SIZE = 14;
 export const METER_BAR_Y = 63;
 export const METER_BAR_H = 8;
@@ -271,19 +277,22 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
 		if (text.value !== undefined) {
 			const inkEnd = valueRight - (unitW === 0 ? 0 : unitW + UNIT_GAP);
 			const room = inkEnd - (cell.slotX0 + METER_PAD);
+			const pressure = d.unit === PRESSURE_UNIT;
+			const largest = pressure ? Math.min(size, METER_WORD_MAX) : size;
+			const baseline = pressure ? METER_WORD_BASELINE : METER_VALUE_BASELINE;
 			// Never cut: a reading with its own format takes the first of its
 			// shorter texts that fits (its last at the floor), any other value
 			// the lone mark.
 			const own = [text.value, ...(text.fallback ?? [])];
-			const shown = own.find((t) => valueSizeOf(t, room, size) !== null);
-			const fitted = shown === undefined ? null : valueSizeOf(shown, room, size);
+			const shown = own.find((t) => valueSizeOf(t, room, largest) !== null);
+			const fitted = shown === undefined ? null : valueSizeOf(shown, room, largest);
 			const valueText = shown ?? (text.fallback === undefined ? READOUT_OVERFLOW : (own[own.length - 1] as string));
 			const valueSize = fitted ?? METER_VALUE_MIN;
 			const color = level !== null ? b.alertColors[level] : clear ? t0.value : readableValueColor(d.color, b.look.surface);
-			if (text.unit !== "") b.inkText(valueRight, METER_VALUE_BASELINE, "end", METER_UNIT_SIZE, 600, t0.unit, text.unit);
+			if (text.unit !== "") b.inkText(valueRight, baseline, "end", METER_UNIT_SIZE, 600, t0.unit, text.unit);
 			const span = inkSpan([{ text: valueText, fontSize: valueSize, fontWeight: 700 }]);
 			const end = inkEnd + Math.max(0, span.advance - span.right);
-			b.inkText(end, METER_VALUE_BASELINE, "end", valueSize, 700, color, valueText);
+			b.inkText(end, baseline, "end", valueSize, 700, color, valueText);
 		} else {
 			b.inkText(valueRight, METER_VALUE_BASELINE, "end", 18, 600, t0.unit, text.word ?? "no data");
 		}
@@ -333,17 +342,24 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
 		const loPrim = b.inkText(left, METER_SCALE_BASELINE, "start", METER_SCALE_SIZE, 600, scale.cue.lo ?? t0.unit, scale.loText);
 		const hiPrim = b.inkText(offSeam(right, inkWidth(scale.hiText, METER_SCALE_SIZE, 600), seamsIn(cell.x0, cell.x1), cell.x1 + METER_PAD / 2), METER_SCALE_BASELINE, "end", METER_SCALE_SIZE, 600, scale.cue.hi ?? t0.unit, scale.hiText);
 		const free = { lo: (loPrim?.bx1 ?? left) + 4, hi: (hiPrim?.bx0 ?? right) - 4 };
-		const ticks = bands.filter(({ edge }) => Number.isFinite(edge)).map(({ band, edge }) => ({ band, x: Math.min(right - 2, Math.max(left, xOf(edge) - 1)) })).sort((a, c) => a.x - c.x);
+		const ticks = bands.filter(({ edge }) => Number.isFinite(edge)).map(({ band, edge }) => ({ band, edge, x: Math.min(right - 2, Math.max(left, xOf(edge) - 1)) })).sort((a, c) => a.x - c.x);
 		for (const { band, x } of ticks) {
 			if (clear) backs.add(`fill="${b.look.palette.track}"`, x - 1, METER_LIMIT_Y - 1, 4, METER_LIMIT_H + 2);
 			bars.add(fillOf(b.alertColors[band.level]), x, METER_LIMIT_Y, 2, METER_LIMIT_H);
 		}
 		if (ticks.length > 0) {
 			const GAP = 6;
-			const minX = (ticks[0] as { x: number }).x;
-			const maxX = (ticks[ticks.length - 1] as { x: number }).x + 2;
+			const limits = ticks.map(({ band, edge, x }) => ({ x, color: b.alertColors[band.level], level: band.level, number: b.limitText(bandEdge(band, upward), d.unit, d), onTop: xOf(edge) === right }));
 			for (const named of [true, false]) {
-				const parts = ticks.map(({ band }) => ({ color: b.alertColors[band.level], text: `${named ? `${band.level} ` : ""}${b.limitText(bandEdge(band, upward), d.unit, d)}` }));
+				// Alone, the number of a limit on the scale's top is the top's
+				// own label, in the limit's color under its tick, never twice.
+				const top = named ? undefined : limits.find((l) => l.onTop && l.number === scale.hiText);
+				if (top !== undefined && hiPrim !== undefined && scale.cue.hi === undefined) b.prims[b.prims.indexOf(hiPrim)] = { ...hiPrim, fill: top.color };
+				const parts = limits.filter((l) => l !== top).map((l) => ({ x: l.x, color: l.color, text: named ? `${l.level} ${l.number}` : l.number }));
+				const first = parts[0];
+				if (first === undefined) break;
+				const minX = first.x;
+				const maxX = (parts[parts.length - 1] ?? first).x + 2;
 				const widths = parts.map((p) => b.widthOf(p.text, METER_SCALE_SIZE, 600));
 				const total = widths.reduce((a, w) => a + w, 0) + GAP * (parts.length - 1);
 				// Beside the ticks where that clears the scale's ends and every

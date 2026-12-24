@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it.
+Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. Pass a row's alert field to the face, and RAM pressure's unit to its bar.
 Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
-After: b79ee83a2e10458ce2367218b6185962c4af88779e63e54f2032d90efa35e5e7
+After: 5038c947f27288b2eb27cb6368dc490da6edfdd3796e55060cdcdd8ac3752dc4
 
 diff --git a/src/actions/sensor-dial.ts b/src/actions/sensor-dial.ts
-index d8888e6..9a00ee6 100644
+index d8888e6..059c7bd 100644
 --- a/src/actions/sensor-dial.ts
 +++ b/src/actions/sensor-dial.ts
 @@ -45,9 +45,9 @@ import { measurementIdentityOf } from "../hwinfo/calculated";
@@ -30,7 +30,8 @@ index d8888e6..9a00ee6 100644
  import { convertUnit, dedupeSharedLabelPrefix, nextStatMode, parseThreshold, STAT_BADGE, thresholdsApplyTo, type DecimalsSetting, type StatMode } from "../ui/format";
  import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
  import { nonEmptyKey } from "../ui/key-layout";
- import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
+-import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
++import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, PRESSURE_UNIT, type MeasureOptions } from "../ui/measure";
  import { measureFor } from "../ui/reading-format";
 -import { statusDialText } from "../ui/state-screens";
 +import { restingReading, statusDialText } from "#platform/status";
@@ -147,7 +148,16 @@ index d8888e6..9a00ee6 100644
  		return renderDial({ title: t("dial.missing.title"), valueText: t("dial.missing.value"), unitText: "", statsText: t("dial.missing.hint"), fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
  
-@@ -1828,6 +1853,8 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1702,6 +1727,8 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
+ 		manualMin: scoped ? parseThreshold(settings.barMin) : undefined,
+ 		manualMax: scoped ? parseThreshold(settings.barMax) : undefined,
+ 		evidence: { min, max },
++		// The bar keeps the session range in every other unit.
++		...(reading.unit === PRESSURE_UNIT ? { unit: PRESSURE_UNIT } : {}),
+ 		warn,
+ 		crit,
+ 		alertBelow: own ? limits?.below === true : settings.alertBelow === true
+@@ -1828,6 +1855,8 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  	const window = rowCount === 2 ? dialHistoryWindowOf(settings) : undefined;
  	const baseOpts = measureOptionsFrom(settings);
  	const optsOf = (member: Reading): MeasureOptions => measureFor(baseOpts, settings.readingFormats, member);
@@ -156,7 +166,7 @@ index d8888e6..9a00ee6 100644
  	const stepList = stepListOf(settings, reading.key, rotationGroupsOf(settings.rotationGroups), snapshot);
  	// A set whose members are all absent from the snapshot (sensor asleep)
  	// still has a live selection to show; never render an empty face.
-@@ -1885,6 +1912,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1885,6 +1914,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// An alerting row's value is the alert indicator and stays fixed;
  			// custom text never recolors it.
  			valueColor: colors.value,
@@ -164,7 +174,7 @@ index d8888e6..9a00ee6 100644
  			// The selected two-row band resolves its label on the track like its unit.
  			selectedLabelColor: rowText.label,
  			unitColor: rowText.unit,
-@@ -1892,11 +1920,16 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1892,11 +1922,16 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// poller's series store, which syncRowSeries keeps subscribed; a
  			// Trend window draws from the history store instead (the series
  			// stays the fallback when the budget refuses the window).
@@ -182,7 +192,7 @@ index d8888e6..9a00ee6 100644
  	const stats = state.stats.get(reading.key) ?? { min: reading.value, max: reading.value, sum: reading.value, count: 1 };
  	// The footer's stats are the reading on the dial's, in its own format.
  	const measureOpts = optsOf(reading);
-@@ -1905,7 +1938,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1905,7 +1940,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  	const badge = STAT_BADGE[state.statMode];
  	// One tag slot: pinned wins, then paused, then the stat badge; "session"
  	// fills the quiet default, but yields to the shared-prefix context.
@@ -191,7 +201,7 @@ index d8888e6..9a00ee6 100644
  	const tags = [badge, stateTag].filter((part) => part !== "").join(" · ");
  	const overlay = state.overlay;
  	const overlayActive = overlay !== null && overlay.until > monotonicNow();
-@@ -1927,19 +1960,19 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1927,19 +1962,19 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			const lines = statPairs(stats, reading.unit, measureOpts).flatMap(([min, max]) => [[`▼${min}`, `▲${max}`, tags, context].filter((part) => part !== "").join(" "), `▼${min} ▲${max}`]);
  			return lines.find(footerFits) ?? (lines[lines.length - 1] as string);
  		};

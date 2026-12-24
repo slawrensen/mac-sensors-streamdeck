@@ -64,7 +64,7 @@ import { goldenFaces, isTahoma } from "../ui/face-font";
 import { convertUnit, cutToFit, estimateKeyTextWidth, formatValue, inkEdges } from "../ui/format";
 import { flatPaint, GLASS_INK_OPACITY, GLASS_OPACITY, TINT_OPACITY } from "../ui/glass";
 import { escapeXml, fontFamily } from "../ui/key-renderer";
-import { decimalsFor, exactFallback, formatMeasurement, formatStat, isDataUnit, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
+import { decimalsFor, exactFallback, formatMeasurement, formatStat, isDataUnit, PRESSURE_UNIT, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
 import { isMacMemory, measureFor } from "../ui/reading-format";
 import { ciede2000 } from "../ui/color-difference";
 import { appliedTextMode, contrastRatio, mixToward, noDimmerThan, readableColorAtHue, readableValueColor, type TextColors, type TextSettings } from "../ui/text-colors";
@@ -78,7 +78,7 @@ import { GROUP_BAND_OPACITY, GROUP_BAR_OPACITY, GROUP_BOTTOM, GROUP_NAMED_LINES,
 import { ambientPane, ambientPlotOf, everyReadingStopped } from "./ambient";
 import { tileShapeOf, tilesPane } from "./tiles";
 import { activePanes, drawnSeries, isRuleStyle, isValuesOnly, paneWindowOf, seriesLimitsOf, type StripConfigV1, type StripGapMode, type StripPaneV1, type StripStyle } from "./settings";
-import { autoTarget, candidateScales, endText, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleUnit, type ScaleView, type TypedEnds } from "./scale";
+import { autoTarget, candidateScales, endText, FIXED_KINDS, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleUnit, type ScaleView, type TypedEnds } from "./scale";
 import { eventsStyle } from "./events";
 import { fillStyle } from "./fill";
 import { metersStyle } from "./meters";
@@ -103,6 +103,9 @@ const BADGE_SIZE = 15;
 /** The px the bottom row's words stay clear of its badge. */
 const ROW_BADGE_GAP = 10;
 const SMALL_SIZE = 11;
+/** The room over a limit on the scale's top (SceneBuilder.mapOf): the band
+ * shows over the 2 px line of a reading at that limit. */
+const TOP_LIMIT_ROOM_PX = 5;
 /** The rows and sizes above, for the tests and the boards. */
 export const STRIP_ROWS = { topBaseline: TOP_BASELINE, bottomBaseline: BOTTOM_BASELINE, plotTop: PLOT_TOP, plotBottom: PLOT_BOTTOM, label: LABEL_SIZE, value: VALUE_SIZE, row: ROW_SIZE, badge: BADGE_SIZE, scale: 13, swatch: 10, chip: 10 } as const;
 /**
@@ -1152,7 +1155,8 @@ export class SceneBuilder {
 		if (!f.pane.overlays.minmax || draw === undefined) return undefined;
 		const e = extentOf(draw.bins);
 		if (e === null) return undefined;
-		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && draw.displayUnit !== "" ? ` ${draw.displayUnit}` : "";
+		// A word (Critical, Yes) carries no unit.
+		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && this.formatOf(draw, e.hi).unitText !== "" ? ` ${draw.displayUnit}` : "";
 		return `min ${this.statOf(draw, e.lo)} · max ${this.statOf(draw, e.hi)}${unitSuffix}`;
 	}
 
@@ -1341,6 +1345,15 @@ export class SceneBuilder {
 		return { ...(hi === undefined ? {} : { hi: colorOf(hi) }), ...(lo === undefined ? {} : { lo: colorOf(lo) }) };
 	}
 
+	/** Where a scale draws on a line graph. RAM pressure's Critical is the
+	 * scale's own top, so a limit there gets room over it for its band; the
+	 * scale and its printed ends stay as they are. */
+	mapOf(f: PaneFrame, draws: readonly SeriesDraw[], s: DrawnScale, top: number, bottom: number): YMap {
+		const { lo, hi } = s.held;
+		const onTop = s.view.unit === PRESSURE_UNIT && f.input.bands.some((b) => b.from === hi && draws.some((d) => d.input.key === b.readingKey));
+		return { lo, hi: onTop ? hi + ((hi - lo) * TOP_LIMIT_ROOM_PX) / (bottom - top - TOP_LIMIT_ROOM_PX) : hi, top, bottom };
+	}
+
 	/** A value tick's y on a plot, on a whole pixel row so a gridline never
 	 * blurs over two (`value` in the ticks' units). */
 	tickY(map: YMap, st: ScaleTicks, value: number): number {
@@ -1518,7 +1531,10 @@ export class SceneBuilder {
 			const edgeY = upward ? span.bottom - 1 : span.top;
 			this.rect(edgeLayer, f.plot.x0, edgeY, f.plot.x1 - f.plot.x0, 1, `fill="${color}"`);
 			if (labels !== undefined && band.label !== "") {
-				const y = upward ? Math.max(span.top + SMALL_SIZE, edgeY - 2) : Math.min(span.bottom - 2, edgeY + SMALL_SIZE + 1);
+				// The room over a limit on RAM pressure's top (mapOf) is too short
+				// for its label, which goes under its line.
+				const onTop = draw.unit === PRESSURE_UNIT && upward && edgeY <= map.top + TOP_LIMIT_ROOM_PX;
+				const y = upward && !onTop ? Math.max(span.top + SMALL_SIZE, edgeY - 2) : Math.min(onTop ? map.bottom : span.bottom - 2, edgeY + SMALL_SIZE + 1);
 				// The other side of its edge line, for a label the rows' bands
 				// keep off its own side.
 				const alt = upward ? edgeY + SMALL_SIZE + 1 : edgeY - 2;
@@ -1873,7 +1889,8 @@ export class SceneBuilder {
 		// unit, and no scale is ever shared across units.
 		const units = [...new Set(drawable.map((d) => d.unit))];
 		// A graph of one reading takes the scale dial (a pressed turn) while
-		// no typed end owns its scale and it is not a Yes/No reading.
+		// no typed end owns its scale and its range is not fixed (Yes/No, RAM
+		// pressure).
 		const dialPane = (style === "trend" || style === "area") && draws.length === 1;
 		const bands: UnitBand[] = unitBands(Math.max(1, units.length)).map((g, i) => {
 			const unit = units[i] ?? "";
@@ -1883,8 +1900,8 @@ export class SceneBuilder {
 			// for readings in its unit is kept as typed.
 			const kept = members.length === 0 ? undefined : this.typedEnds(unit, i === 0);
 			const fixedUnit = this.fixedUnitOf(members);
-			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && scaleKindOf(unit) !== "yesno", ...(fixedUnit === undefined ? {} : { fixedUnit }) });
-			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : { lo: scale.held.lo, hi: scale.held.hi, top: g.top, bottom: g.bottom }, scale };
+			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && !FIXED_KINDS.has(scaleKindOf(unit)), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
+			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : this.mapOf(f, members, scale, g.top, g.bottom), scale };
 		});
 		void fahrenheit;
 		const bandOf = (d: SeriesDraw): UnitBand | undefined => bands.find((b) => b.unit === d.unit);
@@ -2166,7 +2183,7 @@ export class SceneBuilder {
 			const scale = d.input.state === "missing" ? null : this.scaleFor(`l:${d.input.key}`, d.unit, this.needOf([d]), axes ? 3 : 6, { ...(kept === undefined ? {} : { kept }), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
 			const ticks = axes ? (scale?.st ?? null) : null;
 			if (scale !== null) {
-				const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top: plotTop, bottom: plotBottom };
+				const map = this.mapOf(f, [d], scale, plotTop, plotBottom);
 				if (ticks !== null) this.laneGrid(f, map, ticks);
 				this.bands(f, d, map);
 				this.prims.push(...linePrims(d.runs, f.plot, map, d.color, 2, "marks", this.backing(2)));
@@ -2273,7 +2290,7 @@ export class SceneBuilder {
 		// zero kind's headroom keeps the top step for what is high.
 		const kept = d === undefined ? undefined : this.typedEnds(d.unit, true);
 		const heatUnit = d === undefined ? undefined : this.fixedUnitOf([d]);
-		const drawn = d === undefined ? null : this.scaleFor("heat", d.unit, extent, HEAT_TICKS, { ...(kept === undefined ? {} : { kept }), dial: kept === undefined && scaleKindOf(d.unit) !== "yesno", ...(heatUnit === undefined ? {} : { fixedUnit: heatUnit }) });
+		const drawn = d === undefined ? null : this.scaleFor("heat", d.unit, extent, HEAT_TICKS, { ...(kept === undefined ? {} : { kept }), dial: kept === undefined && !FIXED_KINDS.has(scaleKindOf(d.unit)), ...(heatUnit === undefined ? {} : { fixedUnit: heatUnit }) });
 		const scale = drawn === null ? null : { lo: drawn.held.lo, hi: drawn.held.hi };
 		const color = d?.color ?? t.value;
 		const steps = Array.from({ length: HEAT_STEPS }, (_, k) => mixToward(color, this.look.surface, 0.85 * (1 - k / (HEAT_STEPS - 1))));
@@ -2614,7 +2631,7 @@ export class SceneBuilder {
 		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
 		this.baseline(f, GROUP_BOTTOM + 1);
 		if (scale === null) return;
-		const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top, bottom: GROUP_BOTTOM };
+		const map = this.mapOf(f, draws, scale, top, GROUP_BOTTOM);
 		const leadDraw = draws[lead];
 		this.groupLimits(f, leadDraw ?? draws[0], map);
 		const ordered = [...draws.filter((d) => d.index !== lead), ...(leadDraw === undefined ? [] : [leadDraw])];
@@ -2942,7 +2959,7 @@ export class SceneBuilder {
 		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
 		this.baseline(f, GROUP_BOTTOM + 1);
 		if (scale === null) return;
-		const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top, bottom: GROUP_BOTTOM };
+		const map = this.mapOf(f, draws, scale, top, GROUP_BOTTOM);
 		const leadDraw = draws[lead];
 		this.groupLimits(f, leadDraw ?? draws[0], map);
 		const buckets = f.plot.buckets;
@@ -3509,7 +3526,7 @@ export function renderLogical(scene: LogicalScene): string {
  * already in the displayed unit, so it is never converted again here).
  */
 function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
-	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals));
+	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals, value));
 }
 
 /** The measure the strip's limits of one reading print with: the strip's

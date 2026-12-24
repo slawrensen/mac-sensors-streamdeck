@@ -61,7 +61,7 @@ import { alertTrackFill } from "../ui/alert-track";
 import { convertUnit, dedupeSharedLabelPrefix, nextStatMode, parseThreshold, STAT_BADGE, thresholdsApplyTo, type DecimalsSetting, type StatMode } from "../ui/format";
 import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
 import { nonEmptyKey } from "../ui/key-layout";
-import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
+import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, PRESSURE_UNIT, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
 import { restingReading, statusDialText } from "#platform/status";
 import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
@@ -1727,6 +1727,8 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
 		manualMin: scoped ? parseThreshold(settings.barMin) : undefined,
 		manualMax: scoped ? parseThreshold(settings.barMax) : undefined,
 		evidence: { min, max },
+		// The bar keeps the session range in every other unit.
+		...(reading.unit === PRESSURE_UNIT ? { unit: PRESSURE_UNIT } : {}),
 		warn,
 		crit,
 		alertBelow: own ? limits?.below === true : settings.alertBelow === true

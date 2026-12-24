@@ -8,6 +8,7 @@
  * which keeps value, bounds and thresholds in one domain). Magnitude
  * compaction never happens here: gauges and alerts work on real numbers.
  */
+import { PRESSURE_RANGE, PRESSURE_UNIT } from "./measure";
 import { mixToward } from "./text-colors";
 
 export type GaugeZoneLevel = "warn" | "crit";
@@ -26,8 +27,8 @@ export type GaugeInput = {
 	evidence?: { min: number; max: number };
 	/** Display unit; "%" fixes the automatic range to 0..100, and "Yes/No"
 	 * (HWiNFO's boolean readings), or "" with 0..1 evidence, fixes it to
-	 * 0..1. Omit to keep bounds purely evidence-based (the dial's
-	 * established behavior). */
+	 * 0..1; "level" (a Mac's RAM pressure) fixes it to 0..4. Omit to keep
+	 * bounds purely evidence-based (the dial's established behavior). */
 	unit?: string;
 	warn?: number;
 	crit?: number;
@@ -77,7 +78,7 @@ export function computeGauge(input: GaugeInput): Gauge {
 	const manualMin = finiteOr(input.manualMin, NaN);
 	const manualMax = finiteOr(input.manualMax, NaN);
 
-	// Automatic bounds: fixed domains for percent and boolean readings, else
+	// Automatic bounds: fixed domains for percent, boolean and pressure readings, else
 	// the values actually visited (evidence unioned with the live value).
 	let evMin = Number.POSITIVE_INFINITY;
 	let evMax = Number.NEGATIVE_INFINITY;
@@ -97,6 +98,9 @@ export function computeGauge(input: GaugeInput): Gauge {
 	} else if (input.unit === "Yes/No" || (input.unit === "" && evMin >= 0 && evMax <= 1)) {
 		autoLo = 0;
 		autoHi = 1;
+	} else if (input.unit === PRESSURE_UNIT) {
+		autoLo = Math.min(PRESSURE_RANGE.lo, evMin);
+		autoHi = Math.max(PRESSURE_RANGE.hi, evMax);
 	}
 
 	// Each manual side wins on its own; automatic sides expand to cover the

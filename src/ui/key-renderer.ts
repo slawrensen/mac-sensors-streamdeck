@@ -130,6 +130,9 @@ const RING_VALUE_FLOOR = 16;
 const RING_DIGIT_EM = 0.727;
 const RING_SIDE_BLANK_EM = 0.04;
 const RING_INK_RADIUS = RING.r - RING.stroke / 2 - 1;
+/** The room between a word's ink and the arc's inner edge, in px: 2 px on a
+ * 72 px key, so Warning and a dark alert arc never read as one shape. */
+const RING_WORD_CLEARANCE = 4;
 
 /** Whether a ring value's top corners stay inside the arc. Decided by its
  * advance, which is the same for every digit, so a live value keeps one size
@@ -139,11 +142,20 @@ function clearsRing(text: string, size: number): boolean {
 	return Math.hypot(halfWidth, RING_VALUE_Y - RING_DIGIT_EM * size - RING.cy) <= RING_INK_RADIUS;
 }
 
+/** Whether a word stays RING_WORD_CLEARANCE off the arc at both ends: it
+ * comes nearest at the ring's middle, where clearsRing never looks. */
+function wordClearsRing(text: string, size: number): boolean {
+	const room = RING.r - RING.stroke / 2 - RING_WORD_CLEARANCE;
+	const ink = inkEdges([{ text, fontSize: size, fontWeight: 700 }], "middle", RING.cx);
+	return ink.left >= RING.cx - room && ink.right <= RING.cx + room;
+}
+
 export function ringValueFontSize(text: string): number {
 	const count = Array.from(text).length;
 	let size: number = count >= 9 ? RING_VALUE_FLOOR : (RING_VALUE_SIZES[count] as number);
 	if (!goldenFaces()) {
-		while (size > RING_VALUE_FLOOR && !clearsRing(text, size)) size -= 1;
+		const word = !/\d/.test(text);
+		while (size > RING_VALUE_FLOOR && !(clearsRing(text, size) && (!word || wordClearsRing(text, size)))) size -= 1;
 	}
 	return size;
 }
@@ -1383,8 +1395,9 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
 		face.structure(snoozeBandSvg(opts.snoozeBand));
 	}
 	// Cells with their own format: their text and size by quadExactRung,
-	// the ones drawing their exact text at one shared size.
-	const picks = opts.cells.map((cell) => (cell !== null && cell !== undefined && cell.exact === true ? quadExactRung([{ valueText: cell.valueText, unitText: cell.unitText }, ...(cell.fallback ?? [])], labeled) : null));
+	// the ones drawing their exact text at one shared size. A word (Crit,
+	// Yes) has no decimals to keep and fits as any other cell does.
+	const picks = opts.cells.map((cell) => (cell !== null && cell !== undefined && cell.exact === true && !/^[A-Za-z]/.test(cell.valueText) ? quadExactRung([{ valueText: cell.valueText, unitText: cell.unitText }, ...(cell.fallback ?? [])], labeled) : null));
 	const drawnSizes = quadExactCellSizes(picks);
 	for (let i = 0; i < 4; i++) {
 		const cell = opts.cells[i] ?? null;
