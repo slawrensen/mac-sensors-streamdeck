@@ -68,6 +68,25 @@ test('a three-row key drops a word from a name before it drops the number',()=>{
 	assert.deepEqual(rowLabels([row('Fan 1 target','RPM',1820),row('Fan 2 target','RPM',1840),row('CPU usage','%',58)]),['Fan 1','Fan 2','CPU usage']);
 	assert.deepEqual(rowLabels([row('Time to empty','min',312),row('Time to full','min',120),row('Battery charge','%',100)]),['To empty','To full','Charge']);
 });
+/** The four labels of a labeled four-reading key. */
+const cellLabels=(rows:readonly Row[],settings:object={}):string[]=>[...keyFace('quad',rows,{quadLabels:true,...settings}).matchAll(/y="(?:22|94)" text-anchor="middle"[^>]*>([^<]*)</g)].map(match=>match[1]!);
+test('small labels on a four-reading key keep the number of a numbered reading',()=>{
+	const temps=(...names:string[]):Row[]=>names.map(name=>row(name,'°C',50));
+	const usage=(...cores:number[]):Row[]=>cores.map(core=>row(`Core ${core} usage`,'%',50));
+	assert.deepEqual(cellLabels(usage(1,2,10,18)),['C1','C2','C10','C18']);
+	assert.deepEqual(cellLabels(temps('Perf core 1','Perf core 12','Super core 6','GPU 2')),['P1','P12','S6','GPU2']);
+	assert.deepEqual(cellLabels(temps('Hottest core','CPU average','SSD','RAM 1')),['HOTT','CPU','SSD','RAM1']);
+	// One label never stands for two readings, and none of them is left without its number for a pair that shares it.
+	assert.deepEqual(cellLabels([...usage(12),...temps('CPU sensor 12','GPU 1','SSD')]),['CORE','CPU','GPU1','SSD'],'C12 is neither');
+	assert.deepEqual(cellLabels(temps('Perf core 1','Perf zone 1','Super core 1','Super zone 1')),['PC1','PZ1','SC1','SZ1']);
+	assert.deepEqual(cellLabels([...usage(12,11),...temps('CPU sensor 12','CPU sensor 11')]),['C12','C11','CS12','CS11']);
+	assert.deepEqual(cellLabels([...usage(12),row('CPU usage','%',50),...temps('CPU sensor 12','SSD')]),['CORE','CPU','CS12','SSD']);
+	assert.deepEqual(cellLabels([row('Fan 1','RPM',1820),row('Fan 1 target','RPM',1820),row('Fan 2','RPM',1820),row('Fan 2 target','RPM',1820)]),['FAN','FAN','FAN','FAN'],'as before, not one F1 for two');
+	// A typed label is drawn as typed, and a reading that would repeat it steps aside.
+	assert.deepEqual(cellLabels(usage(1,2,3,4),{label:'mine',secondaryLabel:'C3'}),['MINE','C3','CORE','C4']);
+	assert.deepEqual(cellLabels([{...usage(1)[0]!,key:'calc:AAAAAAAAAAAAAAAAAAAAAA',label:'Best 2 cores'},...usage(2,3,4)]),['BEST','C2','C3','C4'],'a calculated reading is named by the person');
+	assert.deepEqual(cellLabels([usage(1)[0]!,usage(1)[0]!,...usage(2,3)]),['C1','C1','C2','C3'],'one reading in two cells keeps its label in both');
+});
 test('a label the person typed keeps every word it has room for and is only ever cut',()=>{
 	const rows=[10,11,12].map(core=>row(`Core ${core} usage`,'%',45.6));
 	assert.deepEqual(rowLabels(rows,{label:'Core 10 usage'}).map(label=>label.endsWith('…')),[true,false,false],'typed as the reading is named');
