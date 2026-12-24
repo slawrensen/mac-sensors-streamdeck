@@ -275,6 +275,8 @@ export class MacProvider implements SnapshotProvider {
 	private readonly completed=new Set<NativeSource>();
 	/** How the saved keys begin whose value is one read away, and since when: the counter readings from the start and after every lost baseline (a sleep, a failed read, a changed set of interfaces), and every system reading once its read outlived a sleep. */
 	private readonly waits=new Map<string,number>();
+	/** When a source's last row expired with no read of its own hung: its readings are on their way with the next answer, not missing. */
+	private readonly lapses=new Map<NativeSource,number>();
 	private observation=0;
 	private valueRevision=0;
 	private freshnessRevision=0;
@@ -302,7 +304,11 @@ export class MacProvider implements SnapshotProvider {
 		if(!Number.isFinite(now))return;
 		for(const [source,{at}] of this.resting)if(now-at>=TTL_MS||now<at)this.rest(source,new Map(),at);
 		if(!this.rows.size)return;
-		for(const [key,item] of this.rows)if(now-item.row.continuousMs>=TTL_MS||now<item.row.continuousMs){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
+		const lost=new Set<NativeSource>();
+		for(const [key,item] of this.rows)if(now-item.row.continuousMs>=TTL_MS||now<item.row.continuousMs){this.rows.delete(key);lost.add(item.source);this.dirty=true;this.catalogDirty=true;}
+		for(const item of this.rows.values())lost.delete(item.source);
+		// A read asked less than TTL_MS ago and still out was hung while the Mac was awake: that source stopped.
+		for(const source of lost)if(!(this.pending.has(source)&&now-(this.requestedAt.get(source)??-Infinity)<TTL_MS))this.lapses.set(source,now);
 		if(!this.rows.size)this.lapsedAt=now;
 	}
 	/**
@@ -322,7 +328,7 @@ export class MacProvider implements SnapshotProvider {
 		}
 		return open;
 	}
-	private removeSource(source:NativeSource):void {this.rest(source,new Map(),0);for(const [key,item] of this.rows)if(item.source===source){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}}
+	private removeSource(source:NativeSource):void {this.lapses.delete(source);this.rest(source,new Map(),0);for(const [key,item] of this.rows)if(item.source===source){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}}
 	private accept(source:NativeSource,packet:NativePacket):void {
 		if(this.closed)return;
 		this.completed.add(source);
@@ -332,7 +338,8 @@ export class MacProvider implements SnapshotProvider {
 		const now=this.native.now();
 		// A read that settles after a long sleep can land before current() has expired the rows it would continue: expire them first, so a gap always starts a new session.
 		this.expire(now);
-		if(packet.source!==source||packet.error!==0||!Number.isFinite(now)||!Number.isFinite(packet.continuousMs)||packet.continuousMs>now||now-packet.continuousMs>=TTL_MS||packet.rows.length>128){this.removeSource(source);if(source==='public')this.losePublic(packet.source===source&&packet.error===0&&now-packet.continuousMs>=TTL_MS?now:null);if(source==='smc')this.factsValue.smcKeys={answered:'',absent:'',withheld:''};this.notice(`${source} readings unavailable; other sources continue.`);return;}
+		if(packet.source!==source||packet.error!==0||!Number.isFinite(now)||!Number.isFinite(packet.continuousMs)||packet.continuousMs>now||now-packet.continuousMs>=TTL_MS||packet.rows.length>128){this.removeSource(source);if(source==='public')this.losePublic(packet.source===source&&packet.error===0&&now-packet.continuousMs>=TTL_MS?now:null);if(source==='smc')this.factsValue.smcKeys={answered:'',absent:'',withheld:''};if(packet.source===source&&packet.error===0&&now-packet.continuousMs>=TTL_MS)this.lapses.set(source,now);this.notice(`${source} readings unavailable; other sources continue.`);return;}
+		this.lapses.delete(source);
 		if(source==='public'){this.fontKnown=true;this.fontAvailable=packet.fontAvailable===true;}
 		if(source==='public'&&packet.rows.some(row=>row.key==='gpu-usage'&&row.valid&&row.value>0))gpuSeenBusy=true;
 		const rows=[...(gpuSeenBusy?packet.rows:packet.rows.filter(row=>row.key!=='gpu-usage')),...(source==='public'?counterRows(this.previousPublic,packet):[])];
@@ -475,7 +482,7 @@ export class MacProvider implements SnapshotProvider {
 	/** How the saved keys begin whose value can still be on its way: for TTL_MS after the start, or after its wait began, at most, so a source that never answers does not hold a face. */
 	private awaiting(now:number):string[] {
 		const unanswered=now-this.startedAt<TTL_MS?NATIVE_SOURCES.filter(source=>!this.completed.has(source)):[];
-		return [...unanswered.flatMap(source=>SOURCE_KEY_STARTS[source]),...[...this.waits].filter(([,since])=>now-since<TTL_MS).map(([start])=>start)];
+		return [...new Set([...unanswered.flatMap(source=>SOURCE_KEY_STARTS[source]),...[...this.lapses].filter(([,since])=>now-since<TTL_MS).flatMap(([source])=>SOURCE_KEY_STARTS[source]),...[...this.waits].filter(([,since])=>now-since<TTL_MS).map(([start])=>start)])];
 	}
 	private rebuild():void {
 		const awaiting=this.awaiting(this.native.now());

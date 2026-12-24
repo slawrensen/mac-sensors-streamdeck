@@ -262,6 +262,22 @@ test('rows that lapsed across a sleep are pending whoever asks first, until the 
 	await publish(r,'smc',smcAt(r,31));assert.equal(r.provider.current()?.readings.length,1,'a read that settles with a current row ends the wait');
 	r.provider.close();
 });
+test('after a long sleep the readings of a source still out are waited for, and those of one that stopped while awake are not',async()=>{
+	const smcAwaited=(r:ReturnType<typeof rig>):boolean=>r.provider.current()!.awaiting?.includes('mac:v1:smc:')??false;
+	const start=async():Promise<ReturnType<typeof rig>>=>{const r=rig();r.provider.read();for(const source of ['public','smc','health'] as const)await publish(r,source);return r;};
+	// The system counters answer first after the wake; the temperatures take their time.
+	let r=await start();r.clock.now=60_100;r.provider.read();await publish(r,'public');
+	assert.ok(!r.provider.current()!.byKey.has(smcKey));assert.equal(smcAwaited(r),true,'the read asked after the wake is out');
+	await publish(r,'smc',smcAt(r,31));assert.equal(smcAwaited(r),false);assert.ok(r.provider.current()!.byKey.has(smcKey));
+	// A read asked before the sleep settles after it, too old to show: the next one brings the reading.
+	r.clock.now=61_100;r.provider.read();const old=packet('smc',61_100);r.clock.now=121_100;await publish(r,'smc',old);await publish(r,'public');
+	assert.equal(smcAwaited(r),true);r.clock.now=121_100+TTL_MS;await assert.doesNotReject(async()=>{r.provider.read();await publish(r,'public');});assert.equal(smcAwaited(r),false,'15 s at most');r.provider.close();
+	// A read that fails after the wake is an answer.
+	r=await start();r.clock.now=60_100;r.provider.read();await publish(r,'public');await publish(r,'smc',{...packet('smc',60_100),error:12});assert.equal(smcAwaited(r),false);r.provider.close();
+	// Awake, one read hangs and its rows run out: the source stopped.
+	r=await start();for(let at=1100;at<=100+TTL_MS;at+=1000){r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));}
+	assert.ok(!r.provider.current()!.byKey.has(smcKey));assert.equal(smcAwaited(r),false);r.provider.close();
+});
 test('sources that stop answering while the Mac is awake go from their last values to no readable sensors, with no wait between',async()=>{
 	for(const intervalMs of [1000,5000]) {
 		const r=rig();await readSmc(r,100,30);
@@ -655,7 +671,7 @@ test('counters are waited for after every lost baseline: a sleep, a failed read,
 	at+=1000;r.clock.now=at;r.provider.read();const old=taken(at,'2');asleep+=60_000;at+=60_000;r.clock.now=at;await publish(r,'public',old);await publish(r,'smc',packet('smc',at));
 	assert.deepEqual(r.provider.current()!.awaiting,['mac:v1:system:']);at+=1000;waits(await read(at,'2'),'the read after it');at+=1000;live(await read(at,'2'),'and the next');
 	// A source that then stops answering holds no face past 15 s.
-	asleep+=5000;at+=6000;waits(await read(at,'2'),'a last sleep');r.provider.read();r.clock.now=at+TTL_MS-1;assert.deepEqual(r.provider.current()!.awaiting,COUNTERS);
+	asleep+=5000;at+=6000;waits(await read(at,'2'),'a last sleep');r.clock.now=at+1000;r.provider.read();r.clock.now=at+TTL_MS-1;assert.deepEqual(r.provider.current()!.awaiting,COUNTERS);
 	await publish(r,'smc',packet('smc',at+TTL_MS-1));r.clock.now=at+TTL_MS;assert.equal(r.provider.current()!.awaiting,undefined);r.provider.close();
 });
 test('a computed reading rests when its missing inputs all rest, and stays missing when one is absent, failed or out of range',async()=>{
