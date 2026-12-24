@@ -272,6 +272,20 @@ test('after a long sleep the readings of a source still out are waited for, and 
 	// A read asked before the sleep settles after it, too old to show: the next one brings the reading.
 	r.clock.now=61_100;r.provider.read();const old=packet('smc',61_100);r.clock.now=121_100;await publish(r,'smc',old);await publish(r,'public');
 	assert.equal(smcAwaited(r),true);r.clock.now=121_100+TTL_MS;await assert.doesNotReject(async()=>{r.provider.read();await publish(r,'public');});assert.equal(smcAwaited(r),false,'15 s at most');r.provider.close();
+	// The counters answer first after each wake; `asleep` is what the awake clock missed.
+	const woke=(at:number,asleep:number):NativePacket=>({...packet('public',at),awakeMs:at-asleep});
+	// Two sleeps with one temperature read out across both.
+	r=await start();r.clock.now=60_100;r.provider.read();await publish(r,'public',woke(60_100,59_000));assert.equal(smcAwaited(r),true);
+	r.clock.now=121_100;r.provider.read();await publish(r,'public',woke(121_100,119_000));assert.equal(smcAwaited(r),true,'a second sleep starts the wait again');r.provider.close();
+	// Asleep before the first temperature read ever answered.
+	r=rig();r.provider.read();await publish(r,'public');await publish(r,'health');r.clock.now=60_100;r.provider.read();await publish(r,'public',woke(60_100,59_000));assert.equal(smcAwaited(r),true);r.provider.close();
+	// A sleep a little shorter than the 15 s, with the read asked just before it.
+	r=await start();r.clock.now=1050;r.provider.read();await publish(r,'public',packet('public',1050));r.clock.now=15_600;r.provider.read();await publish(r,'public',woke(15_600,14_500));
+	assert.ok(!r.provider.current()!.byKey.has(smcKey));assert.equal(smcAwaited(r),true);r.provider.close();
+	// Asleep in the middle of a temperature read: the packet is fresh, the row it read first is not.
+	r=await start();r.clock.now=1100;r.provider.read();r.clock.now=61_100;const halfway=smcAt(r,31);halfway.rows=halfway.rows.map(row=>({...row,continuousMs:1100}));
+	await publish(r,'public',woke(61_100,60_000));await publish(r,'smc',halfway);assert.ok(!r.provider.current()!.byKey.has(smcKey));assert.equal(smcAwaited(r),true,'the next read brings it');
+	r.clock.now=62_100;r.provider.read();await publish(r,'smc',smcAt(r,31));assert.equal(smcAwaited(r),false);r.provider.close();
 	// A read that fails after the wake is an answer.
 	r=await start();r.clock.now=60_100;r.provider.read();await publish(r,'public');await publish(r,'smc',{...packet('smc',60_100),error:12});assert.equal(smcAwaited(r),false);r.provider.close();
 	// Awake, one read hangs and its rows run out: the source stopped.

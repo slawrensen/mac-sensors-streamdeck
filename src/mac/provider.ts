@@ -354,6 +354,8 @@ export class MacProvider implements SnapshotProvider {
 		const accepted=new Map<string,Accepted>(),inputs=new Map<string,NativeRow>();
 		const computed=(from:ReadonlyMap<string,NativeRow>):NativeRow[]=>computedRows(packet.model,packet.chip,from,Boolean(packet.table),packet.tableMeasured===true);
 		for(let index=0;index<rows.length;index++){const key=keys[index];if(key&&counts.get(key)===1)this.admit(key,rows[index]!,source,now,false,index,accepted);}
+		// The Mac slept in the middle of this read: what it read before the sleep is too old to show, and the next read brings it.
+		if(rows.some(row=>row.valid&&now-row.continuousMs>=TTL_MS))this.lapses.set(source,now);
 		// Computed readings see only what this packet just had accepted, never a row kept from an earlier read.
 		if(source==='smc'){
 			for(const item of accepted.values())inputs.set(item.row.key,item.row);
@@ -405,8 +407,10 @@ export class MacProvider implements SnapshotProvider {
 	}
 	/** Makes `packet` the counter baseline. Counters it reads but gives no rate for had no usable baseline, so the next read brings them: they are waited for, not missing. A packet that lost the baseline itself starts that wait again, so a Mac that sleeps after every single read never runs it out; counters that give no rate for another reason keep the time their wait began. */
 	private countFrom(packet:NativePacket,keys:readonly (string|null)[],now:number):void {
-		const first=this.previousPublic===null,lost=this.previousPublic===null||asleepMs(this.previousPublic,packet)>AWAKE_CLOCK_DRIFT_MS,valid=[packet.cpuValid,packet.networkValid,packet.storageValid];
+		const first=this.previousPublic===null,slept=this.previousPublic!==null&&asleepMs(this.previousPublic,packet)>AWAKE_CLOCK_DRIFT_MS,lost=first||slept,valid=[packet.cpuValid,packet.networkValid,packet.storageValid];
 		this.previousPublic=packet;
+		// The Mac slept since the last public read: a source with a read still out and nothing to show waits for that read, however old it is.
+		if(slept)for(const source of this.pending)if(source!=='public'&&![...this.rows.values()].some(item=>item.source===source))this.lapses.set(source,now);
 		for(const start of SOURCE_KEY_STARTS.public)this.waits.delete(start);
 		COUNTER_KEY_STARTS.forEach((start,index)=>{
 			if(!valid[index]&&!first||keys.some(key=>key?.startsWith(start)))this.waits.delete(start);
