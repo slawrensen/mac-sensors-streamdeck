@@ -1,14 +1,13 @@
 /** Independent acquisition policy behind the shared action/poller seam. */
 import { EventEmitter } from 'node:events';
 import streamDeck from '@elgato/streamdeck';
-import { HwinfoError, type SensorSnapshot } from '../hwinfo/types';
-import { liveKeyOf } from '../hwinfo/reading-links';
+import { HwinfoError, type Reading, type SensorSnapshot } from '../hwinfo/types';
 import { pushSample } from '../series';
 import {trace,traceEnabled} from '../recorder';
 import type { PollerStatus, SourceMode } from '../poller';
 import { monotonicNow } from '../clock';
 import { HistoryStore, type HistoryTick } from '../history/store';
-import { calculatedReadingsSignature, NO_CALCULATED_READINGS, parseCalculatedReadings, withCalculatedReadings, type CalculatedPlan } from '../hwinfo/calculated';
+import { calculatedInfoOf, calculatedReadingsSignature, measurementIdentityOf, NO_CALCULATED_READINGS, parseCalculatedReadings, withCalculatedReadings, type CalculatedPlan } from '../hwinfo/calculated';
 import { setMemoryCalculations } from '../ui/reading-format';
 import { ReadingCatalog } from '../hwinfo/link-pairing';
 import type { SnapshotSource } from '../hwinfo/provider';
@@ -70,6 +69,27 @@ export function sourceObservations(snapshot: SensorSnapshot): Array<{ source: st
 		return { source, rows: rows.length, observation: Math.max(0, ...rows.map(reading => reading.observationRevision ?? 0)), acquired: rows.length ? Math.min(...rows.map(reading => reading.observationTime ?? 0)) : null };
 	});
 }
+/**
+ * The snapshot with its calculated readings, each carrying the observation of its newest input: the graphs and the statistics
+ * then sample it only when something it is made from was read again, never because another source was. A calculated input is
+ * listed, and so stamped, before the calculation that names it.
+ */
+function calculatedSnapshot(raw: SensorSnapshot, plan: CalculatedPlan): SensorSnapshot {
+	const snapshot = withCalculatedReadings(raw, plan);
+	if (snapshot === raw) return raw;
+	const byKey = new Map(snapshot.byKey);
+	const readings = snapshot.readings.map((reading) => {
+		const info = calculatedInfoOf(reading);
+		if (info === undefined) return reading;
+		const inputs = info.inputs.map((key) => byKey.get(key));
+		const stamped: Reading = { ...reading, observationRevision: Math.max(0, ...inputs.map((input) => input?.observationRevision ?? 0)), observationTime: Math.max(0, ...inputs.map((input) => input?.observationTime ?? 0)) };
+		byKey.set(reading.key, stamped);
+		return stamped;
+	});
+	return { ...snapshot, readings, byKey };
+}
+/** What a sparkline's samples are of. A changed calculation keeps its key but not its measurement. */
+const seriesIdentity = (reading: Reading): string => `${measurementIdentityOf(reading)}|${reading.type}|${reading.unit}`;
 export class MacPoller extends EventEmitter {
 	private readonly logger = streamDeck.logger.createScope('MacSensors');
 	private provider: MacSnapshotProvider | null = null;
@@ -116,9 +136,15 @@ export class MacPoller extends EventEmitter {
 		// Ahead of the republish below, which every face formats at once.
 		setMemoryCalculations(plan.definitions);
 		if (this.lastRaw === null || this.status.state === 'unavailable') return;
-		const snapshot = withCalculatedReadings(this.lastRaw, plan);
+		const snapshot = calculatedSnapshot(this.lastRaw, plan);
 		this.status = { state: 'ok', source: 'mac', snapshot };
-		for (const [key, ring] of this.series) { const reading = snapshot.byKey.get(key); if (!reading || !Number.isFinite(reading.value)) { ring.length = 0; this.observations.delete(key); } }
+		for (const [key, ring] of this.series) {
+			const reading = snapshot.byKey.get(key);
+			if (!reading || !Number.isFinite(reading.value)) { ring.length = 0; this.observations.delete(key); continue; }
+			// A changed calculation starts its graph over. The held read is marked as seen, so it adds no sample of its own.
+			const identity = seriesIdentity(reading);
+			if (this.observations.get(key)?.startsWith(identity + '|') === false) { ring.length = 0; this.observations.set(key, `${identity}|${reading.observationRevision ?? 0}|${reading.observationTime ?? 0}`); }
+		}
 		this.history.realign(snapshot, 'mac');
 		if (this.refs) this.emit('tick', this.status);
 	}
@@ -188,7 +214,7 @@ export class MacPoller extends EventEmitter {
 	private accept(raw: SensorSnapshot): void {
 		if (!raw.readings.length) throw new HwinfoError('no-readable-sensors', 'No readable sensors were found.');
 		this.lastRaw = raw;
-		const snapshot = withCalculatedReadings(raw, this.calculated);
+		const snapshot = calculatedSnapshot(raw, this.calculated);
 		this.status = { state: 'ok', source: 'mac', snapshot };
 		if (traceEnabled()) {
 			const revision = Math.max(0, ...snapshot.readings.map(reading => reading.observationRevision ?? 0));
@@ -197,14 +223,10 @@ export class MacPoller extends EventEmitter {
 				trace({ event: 'sourceObservation', note: JSON.stringify({ catalog: snapshot.catalogRevision, sources: sourceObservations(snapshot) }) });
 			}
 		}
-		// A reading with no revision of its own (a calculated reading) follows the read's newest, so it samples when its inputs do.
-		const readRevision = Math.max(0, ...raw.readings.map(reading => reading.observationRevision ?? 0));
-		const readTime = Math.max(0, ...raw.readings.map(reading => reading.observationTime ?? 0));
 		for (const [key, ring] of this.series) {
 			const reading = snapshot.byKey.get(key);
 			if (!reading || !Number.isFinite(reading.value)) { ring.length = 0; this.observations.delete(key); continue; }
-			const identity = `${liveKeyOf(reading)}|${reading.type}|${reading.unit}`;
-			const revision = reading.observationRevision ?? readRevision, time = reading.observationTime ?? readTime;
+			const identity = seriesIdentity(reading), revision = reading.observationRevision ?? 0, time = reading.observationTime ?? 0;
 			const observed = `${identity}|${revision}|${time}`;
 			const previous = this.observations.get(key);
 			if (previous && !previous.startsWith(identity + '|')) ring.length = 0;
@@ -237,14 +259,14 @@ export class MacPoller extends EventEmitter {
 		this.armExpiry();
 		if (emit && this.refs) this.emit('tick', this.status);
 	}
-	/** This publication as the history store sees it: ok with evidence for each reading whose own observation revision moved (a calculated reading follows the read's newest, as its sparkline does); how old that evidence already was comes from the provider's own clock. */
+	/** This publication as the history store sees it: ok with evidence for each reading whose own observation revision moved (a calculated reading carries its newest input's); how old that evidence already was comes from the provider's own clock. */
 	private historyTick(): HistoryTick {
 		const at = monotonicNow();
 		if (this.status.state === 'unavailable') { if (this.status.reason === 'pending') return { kind: 'skipped', at }; this.historyRevisions.clear(); return { kind: 'unavailable', at }; }
 		if (this.status.state !== 'ok' || this.lastRaw === null) return { kind: 'skipped', at };
-		const readRevision = Math.max(0, ...this.lastRaw.readings.map(reading => reading.observationRevision ?? 0)), fresh = new Set<string>();
+		const fresh = new Set<string>();
 		for (const reading of this.status.snapshot.readings) {
-			const revision = reading.observationRevision ?? readRevision;
+			const revision = reading.observationRevision ?? 0;
 			if (revision > (this.historyRevisions.get(reading.key) ?? -1)) { fresh.add(reading.key); this.historyRevisions.set(reading.key, revision); }
 		}
 		const evidence = fresh.size > 0;

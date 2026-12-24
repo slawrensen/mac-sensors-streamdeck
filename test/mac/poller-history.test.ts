@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
+import { SessionStatsStore } from '../../src/stats';
 import { MacPoller } from '../../src/mac/poller';
 import { HwinfoError, SensorType, type Reading, type SensorSnapshot } from '../../src/hwinfo/types';
 import type { PollerStatus } from '../../src/poller';
@@ -179,6 +180,56 @@ test('a calculated reading is published from the held read at once, with no read
 	w.tickAt(101_000);
 	assert.equal(w.poller.history.view(CALC, '1m', 60, mono)?.cols.n, 1, 'the calculated reading samples with its inputs at the next read');
 	w.poller.release();
+});
+
+/** A provider double with two SMC readings on one revision and memory on its own; every publication has a new time. */
+function mixed(): { poller: MacPoller; at: (smc: number, mem: number, values?: [number, number]) => SensorSnapshot } {
+	let smcRevision = 1, memRevision = 1, time = 1, temperatures: [number, number] = [40, 60];
+	const reading = (key: string, unit: string, value: number, revision: number): Reading => ({ key, type: unit === 'B' ? SensorType.Other : SensorType.Temperature, sensorIndex: 0, id: 0, label: key, unit, value, valueMin: value, valueMax: value, valueAvg: value, observationRevision: revision, observationTime: revision });
+	const snapshot = (): SensorSnapshot => {
+		const readings = [reading(SMC, '°C', temperatures[0], smcRevision), reading(SMC2, '°C', temperatures[1], smcRevision), reading(MEM, 'B', 1e9 + memRevision, memRevision)];
+		return { pollTime: time, version: 1, revision: 1, valueRevision: time, catalogRevision: 1, sensors: [], readings, byKey: new Map(readings.map((item) => [item.key, item])) };
+	};
+	const poller = new MacPoller(() => ({ read: () => snapshot(), current: () => snapshot(), untilExpiry: () => null, age: () => 0, close: () => {} }), 0);
+	return { poller, at: (smc, mem, values = temperatures) => {
+		smcRevision = smc; memRevision = mem; temperatures = values; time++; mono += 1000; poller.checkAgain();
+		const status = poller.getStatus(); assert.equal(status.state, 'ok'); return (status as Extract<PollerStatus, { state: 'ok' }>).snapshot;
+	} };
+}
+const NESTED = 'calc:BBBBBBBBBBBBBBBBBBBBBA';
+const calculation = (id: string, op: string, inputs: string[]): object => ({ id, op, inputs, unit: '°C', sensorType: SensorType.Temperature });
+
+test('a calculated reading samples only when one of its own inputs was read again, in its graphs and its statistics', () => {
+	const m = mixed(), stats = new SessionStatsStore(), keys = [CALC, NESTED];
+	m.poller.setCalculatedReadings([calculation(CALC, 'max', [SMC, SMC2]), calculation(NESTED, 'avg', [CALC, SMC])]);
+	m.poller.history.setInterest('test', keys.map((savedKey) => ({ savedKey, window: '1m' as const })));
+	for (const key of keys) m.poller.subscribeSeries(key);
+	m.poller.retain();
+	const count = (snapshot: SensorSnapshot): number[] => keys.flatMap((key) => {
+		stats.observe(snapshot.byKey.get(key)!, snapshot, 'mac');
+		return [m.poller.getSeries(key)!.length, m.poller.history.view(key, '1m', WIDTH_PX, mono)!.cols.n, stats.get(key)!.count];
+	});
+	assert.deepEqual(count(m.at(2, 2)), [2, 2, 1, 2, 2, 1]);
+	assert.deepEqual(count(m.at(2, 3)), [2, 2, 1, 2, 2, 1], 'only memory was read again');
+	assert.deepEqual(count(m.at(2, 4)), [2, 2, 1, 2, 2, 1]);
+	assert.deepEqual(count(m.at(5, 5)), [3, 3, 2, 3, 3, 2], 'the temperatures were read again');
+	m.poller.release();
+});
+
+test('a changed calculation starts its sparkline over at once, with no sample of its own; a new name does not', () => {
+	const m = mixed();
+	m.poller.setCalculatedReadings([calculation(CALC, 'max', [SMC, SMC2])]);
+	m.poller.subscribeSeries(CALC); m.poller.retain(); m.at(2, 2);
+	assert.deepEqual(m.poller.getSeries(CALC), [60, 60]);
+	m.poller.setCalculatedReadings([{ ...calculation(CALC, 'max', [SMC, SMC2]), label: 'Hotter' }]);
+	assert.deepEqual(m.poller.getSeries(CALC), [60, 60]);
+	m.poller.setCalculatedReadings([calculation(CALC, 'min', [SMC, SMC2])]);
+	assert.deepEqual(m.poller.getSeries(CALC), []);
+	m.poller.getStatus();
+	assert.deepEqual(m.poller.getSeries(CALC), [], 'the held read adds nothing');
+	m.at(3, 3);
+	assert.deepEqual(m.poller.getSeries(CALC), [40]);
+	m.poller.release();
 });
 
 test('a unit change on the same key empties its sparkline', () => {
