@@ -1193,7 +1193,7 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
 			// The default variant's value IS the cell color; the labeled one
 			// keeps its micro-label in the alert token and moves the value.
 			const color = givesWay !== undefined && !labeled ? givesWay : (alertColor ?? quadIdentityColor(colors[i] as QuadIdentity, labeled, textSettings, text, identitySurface));
-			return quadCell(readings[i], customLabels[i], snapshot.resting?.get(key), labeled, mode, slotMeasure(measureOpts, settings, readings[i]), color, labeled ? givesWay : undefined);
+			return quadCell(readings[i], customLabels[i], snapshot.resting?.get(key)?.name, labeled, mode, slotMeasure(measureOpts, settings, readings[i]), color, labeled ? givesWay : undefined);
 		}),
 		labels: labeled,
 		sharedBadge: sharedStatBadge(readings, mode),

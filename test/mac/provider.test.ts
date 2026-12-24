@@ -514,7 +514,8 @@ function batteryPacket(at:number,empty:number|null,full:number|null):NativePacke
 	const next=healthPacket(at,[...HEALTH_ROWS,['battery-charge','Battery charge','Battery','percent','%',76],['battery-time-to-empty','Time to empty','Battery','minutes','min',empty??0],['battery-time-to-full','Time to full','Battery','minutes','min',full??0]]);
 	next.rows=next.rows.map(row=>(row.key==='battery-time-to-empty'&&empty===null)||(row.key==='battery-time-to-full'&&full===null)?without(row):row);return next;
 }
-const restingOf=(snapshot:SensorSnapshot|null):[string,string][]=>[...snapshot?.resting??[]];
+/** What rests of the sensors themselves, or of the computed readings, in list order. */
+const restingOf=(snapshot:SensorSnapshot|null,computed=false):[string,string][]=>[...snapshot?.resting??[]].filter(([key])=>key.startsWith('mac:v1:computed:')===computed).map(([key,place])=>[key,place.name]);
 async function readRest(r:ReturnType<typeof rig>,at:number,smc:NativePacket,health:NativePacket|null=null):Promise<SensorSnapshot> {
 	r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));await publish(r,'smc',smc);if(health)await publish(r,'health',health);return r.provider.current()!;
 }
@@ -571,6 +572,20 @@ test('nothing rests once its source fails, rejects, stops answering or closes, a
 	provider.read();out.get('public')!.resolve(packet('public'));out.get('smc')!.resolve(corePacket(100,parkedCore(100)));await settle();
 	assert.deepEqual(restingOf(provider.current()),[[PARKED,'Perf core 3']]);
 	clock.now=200;provider.read();out.get('smc')!.reject(new Error('fixture'));await settle();assert.deepEqual(restingOf(provider.current()),[]);provider.close();
+});
+test('a resting reading knows its own place in the list and its sensor, and has none while that sensor lists nothing',async()=>{
+	const r=rig();const live=await readRest(r,100,corePacket(100,labelled('Tp0a','Perf core 3','CPU',40,100)),batteryPacket(100,116,60));
+	const placeOf=(key:string):[number,string|undefined]=>{const at=live.readings.findIndex(reading=>reading.key===key);return [at,live.sensors[live.readings[at]!.sensorIndex]?.name];};
+	const next=100+HEALTH_MIN_SPACING_MS,snapshot=await readRest(r,next,corePacket(next,parkedCore(next)),batteryPacket(next,null,60));
+	// The parked core and the battery time left the list; the whole-Mac readings need two temperatures and rest with the core, after both.
+	const place=(key:string):[number,string|undefined]=>{const rest=snapshot.resting!.get(key)!;return [rest.at,snapshot.sensors[rest.sensorIndex]?.name];};
+	assert.deepEqual(place(PARKED),placeOf(PARKED));const empty=placeOf(TO_EMPTY);assert.deepEqual(place(TO_EMPTY),[empty[0]-1,empty[1]]);
+	assert.equal(snapshot.readings[place(TO_EMPTY)[0]-1]!.label,'Battery charge');assert.equal(snapshot.readings[place(TO_EMPTY)[0]]!.key,TO_FULL);
+	// Alone in its group: no sensor of this snapshot is its own.
+	const lone=healthPacket(next+HEALTH_MIN_SPACING_MS,[['battery-time-to-empty','Time to empty','Battery','minutes','min',0]]);lone.rows=lone.rows.map(row=>without(row));
+	const alone=await readRest(r,next+HEALTH_MIN_SPACING_MS,corePacket(next+HEALTH_MIN_SPACING_MS,parkedCore(next)),lone);
+	assert.equal(alone.resting!.get(TO_EMPTY)!.sensorIndex,-1);assert.equal(alone.sensors.some(sensor=>sensor.name==='Battery'),false,'no empty sensor is listed for it');
+	r.provider.close();
 });
 // Reading order: the picker, a dial with no rotation set and a detail page in source mode list readings in snapshot order.
 type OrderedRow={key:string;label:string;group:string;type:string;scope:string;variants?:string[]};

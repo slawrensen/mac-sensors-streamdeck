@@ -277,7 +277,7 @@ export function composeChunkFace(state: DeviceDetailState, keys: readonly string
 		});
 	}
 	const labeled = spec === undefined ? true : spec.cellLabels;
-	const micros = chunkMicroLabels(readings.map((reading, i) => reading?.label ?? snapshot.resting?.get(keys[i] as string)));
+	const micros = chunkMicroLabels(readings.map((reading, i) => reading?.label ?? snapshot.resting?.get(keys[i] as string)?.name));
 	return renderQuadKey({
 		cells: readings.slice(0, 4).map((reading, i): QuadKeyCell => {
 			// A moved automatic hue keeps its contrast correction; an existing

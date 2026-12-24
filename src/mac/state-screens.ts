@@ -33,7 +33,7 @@ const BATTERY_TIME: Record<string, string> = {
 };
 /** Null for a reading that is live, absent or unknown, so only a reading the provider vouches for is told to wait. `shown` is the headline of a face that is all at rest; without it the reading is one dash among others. */
 export function restingReading(snapshot: Snapshot | undefined, key: string | undefined): RestingReading | null {
-	const name = key === undefined ? undefined : snapshot?.resting?.get(key);
+	const name = key === undefined ? undefined : snapshot?.resting?.get(key)?.name;
 	if (key === undefined || name === undefined) return null;
 	const why = Object.hasOwn(BATTERY_TIME, key) ? BATTERY_TIME[key] : undefined;
 	return {

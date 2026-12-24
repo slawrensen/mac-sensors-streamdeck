@@ -1,17 +1,19 @@
 Source: slawrensen/hwinfo-streamdeck/src/ui/dial-overview.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
-Seam: S5
-Reason: A row whose own number color is too close to the alert color (Ember's amber) gets the alert field behind its number on a Mac.
+Seam: S2/S5
+Reason: A row whose own number color is too close to the alert color (Ember's amber) gets the alert field behind its number on a Mac. A multi-row face keeps the row of a selected reading with no value right now.
 Before: 5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2
-After: 7cb3d40465a8e6b805a4aec7abd98ea049a160510aab9ac2c35e23dca514b295
+After: b8dc3a6f7d51a7828ce2e78081e17eabfb72134f93375cf39797f190485f51a2
 
 diff --git a/src/ui/dial-overview.ts b/src/ui/dial-overview.ts
-index cd98c0d..8281bab 100644
+index cd98c0d..e63a035 100644
 --- a/src/ui/dial-overview.ts
 +++ b/src/ui/dial-overview.ts
-@@ -4,8 +4,11 @@ import type { AlertLevel } from "../alerts/types";
+@@ -3,9 +3,12 @@ import { parseAlertConfig, type AlertSettings } from "../alerts/rules";
+ import type { AlertLevel } from "../alerts/types";
  import { resolveControls, schemeCanSwitchGroups } from "../controls";
  import type { Reading, SensorSnapshot } from "../hwinfo/types";
- import { groupReadings, rotationReadings, type RotationGroup } from "../rotation";
+-import { groupReadings, rotationReadings, type RotationGroup } from "../rotation";
++import { groupReadings, rotationGroupsOf, rotationReadings, withRestingPlace, type RotationGroup } from "../rotation";
 +import { barNeedsAlertTrack } from "./alert-track";
 +import { goldenFaces } from "./face-font";
  import { sensorValueColor } from "./sensor-value-color";
@@ -20,7 +22,24 @@ index cd98c0d..8281bab 100644
  import { alertValueColor, type Palette, type ThemesConfig } from "./themes";
  
  /** Settings are untyped JSON: anything but an array of usable strings
-@@ -36,7 +39,11 @@ export function stepListOf(settings: Parameters<typeof resolveControls>[0] & { r
+@@ -31,12 +34,28 @@ export function stepListOf(settings: Parameters<typeof resolveControls>[0] & { r
+ 	return rotationReadings(rotationKeysOf(settings), key, snapshot);
+ }
+ 
++/** What a multi-row face lays out while its selection rests: the snapshot with
++ * that row back in its place, and the row. Null when the dial shows one
++ * reading, or the selection has no live row beside it: then the one resting
++ * face says it all. */
++export function restingRowsOf(settings: Parameters<typeof stepListOf>[0] & { dialView?: unknown; rotationGroups?: unknown }, key: string, snapshot: SensorSnapshot): { snapshot: SensorSnapshot; row: Reading } | null {
++	const placed = withRestingPlace(snapshot, key);
++	const row = placed.byKey.get(key);
++	if (placed === snapshot || row === undefined || dialViewOf(settings) === "single") return null;
++	const list = stepListOf(settings, key, rotationGroupsOf(settings.rotationGroups), placed);
++	return list.length > 1 && list.includes(row) ? { snapshot: placed, row } : null;
++}
++
+ /** The actual row surface and numeric precedence, shared with Live value.
+  * Alerts depend on the live reading, even when the face shows a session stat.
   * `level` is the row's shown alert level from the dial's alert store (after
   * dwell, recovery and snooze); without it the row's rule is read from its
   * live value alone (the legacy pair under alertUnit, or the reading's own
@@ -33,7 +52,7 @@ index cd98c0d..8281bab 100644
  export function overviewRowColors(options: {
  	settings: AlertSettings & { sensorValueColors?: unknown; readingColors?: unknown; fahrenheit?: boolean };
  	reading: Reading;
-@@ -49,14 +56,17 @@ export function overviewRowColors(options: {
+@@ -49,14 +68,17 @@ export function overviewRowColors(options: {
  	themeId: string;
  	typeAccents: boolean;
  	textSettings: TextSettings;

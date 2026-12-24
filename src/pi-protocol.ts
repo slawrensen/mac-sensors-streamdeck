@@ -24,7 +24,7 @@ import type { SensorSnapshot } from "./hwinfo/types";
 import { poller, type PollerStatus } from "#platform/poller";
 import { resolveControls, schemeCanSwitchGroups } from "./controls";
 import { overviewWindow, rotationGroupsOf } from "./rotation";
-import { dialViewOf, overviewRowColors, stepListOf } from "./ui/dial-overview";
+import { dialViewOf, overviewRowColors, restingRowsOf, stepListOf } from "./ui/dial-overview";
 import { alertLevel, convertUnit, parseThreshold, thresholdsApplyTo, type DecimalsSetting } from "./ui/format";
 import { drawnKeyLayout } from "./ui/key-layout";
 import { formatMeasurement, formatStat, type MeasureOptions } from "./ui/measure";
@@ -474,7 +474,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
 	if (status.state !== "unavailable") {
 		payload.source = status.source;
 		if (status.snapshot.catalogRevision !== undefined) payload.catalogRevision = status.snapshot.catalogRevision;
-		if (status.snapshot.resting !== undefined && status.snapshot.resting.size > 0) payload.resting = Object.fromEntries(status.snapshot.resting);
+		if (status.snapshot.resting !== undefined && status.snapshot.resting.size > 0) payload.resting = Object.fromEntries([...status.snapshot.resting].map(([key, { name }]) => [key, name]));
 	}
 	return payload;
 }
@@ -532,7 +532,8 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
 		if (resting !== null) {
 			const kind = extras.kind ?? "key";
 			const drawn = kind === "dial" ? [readingKey] : referencedSlotKeys(settings).filter((key) => key !== undefined);
-			const wholeFace = drawn.every((key) => status.snapshot.resting?.has(key) === true);
+			// A multi-row dial keeps its rows and gives this one a dash.
+			const wholeFace = kind === "dial" ? restingRowsOf(settings, readingKey, status.snapshot) === null : drawn.every((key) => status.snapshot.resting?.has(key) === true);
 			payload.resting = { name: resting.name, hint: resting.hint(kind, wholeFace ? missingReadingScreen(status.snapshot, drawn).lines[0] : undefined) };
 		}
 		return payload;

@@ -2,10 +2,10 @@ Source: slawrensen/hwinfo-streamdeck/src/detail/detail-faces.ts@d2d5305bcdc6864b
 Seam: S1/S2
 Reason: Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair.
 Before: 0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638
-After: 1387d0a6eca9d85f4ea00fa3007784e28bb4c7df4925474121f1dd2abc6b7e8a
+After: 61729a854aa56d49f1015535790738c29bbcf48a39882dd3e47d0c1b62756778
 
 diff --git a/src/detail/detail-faces.ts b/src/detail/detail-faces.ts
-index d301071..dfc330d 100644
+index d301071..73522b3 100644
 --- a/src/detail/detail-faces.ts
 +++ b/src/detail/detail-faces.ts
 @@ -11,7 +11,7 @@
@@ -80,7 +80,7 @@ index d301071..dfc330d 100644
  	}
  	const labeled = spec === undefined ? true : spec.cellLabels;
 -	const micros = chunkMicroLabels(readings.map((reading) => reading?.label));
-+	const micros = chunkMicroLabels(readings.map((reading, i) => reading?.label ?? snapshot.resting?.get(keys[i] as string)));
++	const micros = chunkMicroLabels(readings.map((reading, i) => reading?.label ?? snapshot.resting?.get(keys[i] as string)?.name));
  	return renderQuadKey({
  		cells: readings.slice(0, 4).map((reading, i): QuadKeyCell => {
  			// A moved automatic hue keeps its contrast correction; an existing

@@ -465,11 +465,11 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "31bddfc7941571fd4dc7cc40f0d2d9b3f093b52c5615829d6187244e578fed0c",
+        "sha256": "ab5aee9ee64b89d3f030482c61c309f4f22a620666f05048640cfa47f8443c0c",
         "seam": "S1/S2/S5",
-        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and asks for no repair."
+        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it."
       },
-      "postPatchSha256": "5961de197a45870c080a938bfdb7ffd24b3a98f2139ed020492ec44421c0b3bf"
+      "postPatchSha256": "b79ee83a2e10458ce2367218b6185962c4af88779e63e54f2032d90efa35e5e7"
     },
     {
       "source": "src/actions/sensor-reading.ts",
@@ -483,11 +483,11 @@
       "rewrittenSha256": "ae9d76a9dbdb028b56f921c818c0f1a3e447de383052fb5a52b7428daa3ba96f",
       "patch": {
         "path": "core-patches/src__actions__sensor-reading.ts.patch",
-        "sha256": "43763250f6a3a3ab8d7d097ec32e0081a0fb5e964fa2e8f13d28f9d69eae518d",
+        "sha256": "c86eaf59298e6326e5db1b73e3e782f612cac5c4e54f2d211aff9b156a015aa9",
         "seam": "S1/S2/S5",
         "reason": "Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac. A reading with no value right now keeps its own name and asks for no repair."
       },
-      "postPatchSha256": "e6610b1f15f6d3b7f6077ecef49513c5c28ffdb5d7da6faab916fe374da35744"
+      "postPatchSha256": "5c02d91d595bb2f9a170c67377f78ccd494d07a5fc466f4a3c88db663d8cf1b6"
     },
     {
       "source": "src/clock.ts",
@@ -558,11 +558,11 @@
       "rewrittenSha256": "0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638",
       "patch": {
         "path": "core-patches/src__detail__detail-faces.ts.patch",
-        "sha256": "f62277458dddf1d2641a1c7d59f6ccd2410f1db90dd2c5f9609db693e4504482",
+        "sha256": "32de51637fe75b764da98e3572ea3e97d5b05f6749b554ea0912943d5531e3fd",
         "seam": "S1/S2",
         "reason": "Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair."
       },
-      "postPatchSha256": "1387d0a6eca9d85f4ea00fa3007784e28bb4c7df4925474121f1dd2abc6b7e8a"
+      "postPatchSha256": "61729a854aa56d49f1015535790738c29bbcf48a39882dd3e47d0c1b62756778"
     },
     {
       "source": "src/detail/detail-group.ts",
@@ -851,11 +851,11 @@
       "rewrittenSha256": "8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27",
       "patch": {
         "path": "core-patches/src__hwinfo__types.ts.patch",
-        "sha256": "6c7fc2880e09c5142c6f8e15d92d9fa57db27b88f4bb6e2b1a0429d7fc92d77e",
+        "sha256": "953859f36aa4acb1a3ca72a8cbf0c0189514cd76ac621e9f68c9a55de8c3f67a",
         "seam": "S1/S2",
-        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision and the optional names of readings with no value right now without changing upstream snapshots."
+        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision and the optional names and places of readings with no value right now without changing upstream snapshots."
       },
-      "postPatchSha256": "4327605951a58b2f02ff720cf5900ddbd3e9c9a8d046c871169eb85a6964dddb"
+      "postPatchSha256": "3243b8a0592de63912ecc52c05f2d717bbf2ab8d22dc6936c923415075dcadb9"
     },
     {
       "source": "src/panel-folds.ts",
@@ -895,11 +895,11 @@
       "rewrittenSha256": "8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330",
       "patch": {
         "path": "core-patches/src__pi-protocol.ts.patch",
-        "sha256": "9f6197a2d2fd5d86b8b3cb1c18a9607c88f3f69090351efd7e0599910ecd94d1",
+        "sha256": "fc289dbe96b26871e69911e947c44ce92b3578977fea0f0d312a9019ee2d962e",
         "seam": "S1/S2",
         "reason": "Expose Mac catalog revisions, an explicit manual refresh flag and the readings with no value right now; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does."
       },
-      "postPatchSha256": "9b982ce1922ccf850ef933c8a02229fedfa4ea8ef1187fd89e384d65d262f805"
+      "postPatchSha256": "b798b75e0eda90bb2446a226ad20cdf3dace9e6211d6c06883966a4b55bec896"
     },
     {
       "source": "src/plugin.ts",
@@ -965,8 +965,13 @@
         0
       ],
       "rewrittenSha256": "77d1436f203a1ec5e061933a39cedd052610f0ff9aa4d07e2b93d4a0464a97c9",
-      "patch": null,
-      "postPatchSha256": "77d1436f203a1ec5e061933a39cedd052610f0ff9aa4d07e2b93d4a0464a97c9"
+      "patch": {
+        "path": "core-patches/src__rotation.ts.patch",
+        "sha256": "785fbc8fc3c1d17d375e00907f2f12572f2951e2e613eeeab2f10fcd480479d9",
+        "seam": "S2",
+        "reason": "Hold the place of a selected reading with no value right now and step off it in the direction turned; a missing one, and every other step, is as before."
+      },
+      "postPatchSha256": "d3a7abd53d8c5331443c197ec13ad88b5f91f10e59977f4fe6193bce707a6bfb"
     },
     {
       "source": "src/series.ts",
@@ -1042,11 +1047,11 @@
       "rewrittenSha256": "5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2",
       "patch": {
         "path": "core-patches/src__ui__dial-overview.ts.patch",
-        "sha256": "be9262275d8a5288931eb253da8f982253213ed4108c59e2cb9e8ef2dfa8bbc2",
-        "seam": "S5",
-        "reason": "A row whose own number color is too close to the alert color (Ember's amber) gets the alert field behind its number on a Mac."
+        "sha256": "6548d3cb1cce9788d0de7c847a1cb5d94c52be00346b6369647dc53b56a4bd6e",
+        "seam": "S2/S5",
+        "reason": "A row whose own number color is too close to the alert color (Ember's amber) gets the alert field behind its number on a Mac. A multi-row face keeps the row of a selected reading with no value right now."
       },
-      "postPatchSha256": "7cb3d40465a8e6b805a4aec7abd98ea049a160510aab9ac2c35e23dca514b295"
+      "postPatchSha256": "b8dc3a6f7d51a7828ce2e78081e17eabfb72134f93375cf39797f190485f51a2"
     },
     {
       "source": "src/ui/dial-renderer.ts",
@@ -2273,11 +2278,11 @@
       "rewrittenSha256": "0f49c13dfe9c9c41fa22aaeb0d85661c3f5fd72afbbad95b87b07df20e4702ca",
       "patch": {
         "path": "core-patches/src__detail__placement.ts.patch",
-        "sha256": "c072a25db3058d04931ae025d62189913b10787a64a6b443730cf3acefb8dbd6",
+        "sha256": "87c8a5a01b89881154e5d5d2564231f6c32e4c55b02e3ca4fdc760ac3fe7cbc3",
         "seam": "S2",
         "reason": "The page layout editor names a reading with no value right now where it says Sensor missing for one that is gone."
       },
-      "postPatchSha256": "cbb085661a0cfd4ff39bc94fd3ccc3387473b3ed3a4f31dd0d07bec99a51c14c"
+      "postPatchSha256": "fe51dcf147c54efd43f6814425a3b4655a2e1bf22af99352934b141558bd658e"
     },
     {
       "source": "src/editors/calc-editor.ts",
@@ -2560,11 +2565,11 @@
       "rewrittenSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998",
       "patch": {
         "path": "core-patches/src__strip__controller.ts.patch",
-        "sha256": "2687d9771fd7d250c63e6b2b4e45d7551b8c66691772711c2c314c1898e647a3",
+        "sha256": "ae847ec527226780aa8880bfba9dc30ef1db8633d2b8ec16c8ac8040018d0e7c",
         "seam": "S2",
         "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. Remember the name of a reading with no value right now."
       },
-      "postPatchSha256": "6e937bcf97344bb64d81e4b77612780bf540e3e25cd3f94f015aeed6ca2aeb93"
+      "postPatchSha256": "111bdfa9d100f9f27638f4bd595c88c09d37f00d17ccb0e79e45bf0f0eb539e1"
     },
     {
       "source": "src/strip/edits.ts",

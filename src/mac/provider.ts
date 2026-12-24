@@ -1,4 +1,4 @@
-import { SensorType, type Reading, type SensorSnapshot, type SensorSource } from '../hwinfo/types';
+import { SensorType, type Reading, type RestingPlace, type SensorSnapshot, type SensorSource } from '../hwinfo/types';
 import type { SnapshotProvider } from '../hwinfo/provider';
 import { NATIVE_SOURCES, type NativeBridge, type NativePacket, type NativeRow, type NativeSession, type NativeSource } from './native-api';
 import { constants } from 'node:os';
@@ -162,9 +162,11 @@ interface Session { min: number; max: number; mean: number; count: number; }
  * in that packet, which is catalog order for SMC rows (the native reader walks native/hwmac/catalog.json in order), or in the computed list.
  */
 interface Accepted { row: NativeRow; reading: Reading; source: NativeSource; session: Session; computed: boolean; order: number; }
+/** A row its read has but got no value for: what an Accepted row needs to be named and put in its place in the list. */
+interface RestingRow { label:string; group:string; order:number; computed:boolean; }
 /** Inside a group the list reads system counters, then computed readings, then the SMC in catalog order, then battery and drive health. */
 const SOURCE_ORDER={public:0,computed:1,smc:2,health:3} as const;
-const listOrder=(item:Accepted):number=>SOURCE_ORDER[item.computed?'computed':item.source];
+const listOrder=(item:Pick<Accepted,'computed'|'source'>):number=>SOURCE_ORDER[item.computed?'computed':item.source];
 export interface ProviderFacts { model:string;chip:string;cpu:string;cores:string;smcTable:string;smcTableEvidence:SmcTableEvidence;smcKeys:SmcKeyFacts;appleSilicon:boolean|null;translation:'native'|'translated'|'unknown';translationError:number;sourceRows:Record<NativeSource,number>;computedRows:number; sourceErrors:Partial<Record<NativeSource,{code:string;operation:string;systemCode:number}>>; }
 export function encodeModel(model:string): string | null {
 	if(!model||model.length>128||[...model].some(character=>character.charCodeAt(0)<32||character.charCodeAt(0)===127)||Buffer.from(model,'utf8').toString('utf8')!==model)return null;
@@ -232,8 +234,8 @@ export class MacProvider implements SnapshotProvider {
 	private readonly startedAt:number;
 	private closed=false;
 	private readonly rows=new Map<string,Accepted>();
-	/** Per source, the readings its newest read has but got no value for, as saved key to label, and when it was read: they rest as long as a row of that read would live. */
-	private readonly resting=new Map<NativeSource,{at:number;names:ReadonlyMap<string,string>}>();
+	/** Per source, the readings its newest read has but got no value for, by saved key, and when it was read: they rest as long as a row of that read would live. */
+	private readonly resting=new Map<NativeSource,{at:number;rows:ReadonlyMap<string,RestingRow>}>();
 	private readonly pending=new Set<NativeSource>();
 	private readonly retries=new Map<NativeSource,NodeJS.Timeout>();
 	private readonly seenNotices=new Set<string>();
@@ -280,10 +282,10 @@ export class MacProvider implements SnapshotProvider {
 	notices():string[]{const messages=this.noticesQueue;this.noticesQueue=[];return messages;}
 	private notice(message:string):void {if(this.seenNotices.has(message))return;if(this.seenNotices.size>=32)return;this.seenNotices.add(message);this.noticesQueue.push(message);}
 	/** Replaces what rests in one source, and publishes only when that changes what a face or the panel's list says. */
-	private rest(source:NativeSource,names:ReadonlyMap<string,string>,at:number):void {
-		const before=this.resting.get(source)?.names??new Map<string,string>();
-		if(names.size)this.resting.set(source,{at,names});else this.resting.delete(source);
-		if(before.size!==names.size||[...names].some(([key,name])=>before.get(key)!==name)){this.dirty=true;this.catalogDirty=true;}
+	private rest(source:NativeSource,rows:ReadonlyMap<string,RestingRow>,at:number):void {
+		const before=this.resting.get(source)?.rows??new Map<string,RestingRow>();
+		if(rows.size)this.resting.set(source,{at,rows});else this.resting.delete(source);
+		if(before.size!==rows.size||[...rows].some(([key,row])=>before.get(key)?.label!==row.label)){this.dirty=true;this.catalogDirty=true;}
 	}
 	/** Removes every row past the TTL, or acquired after `now`, and what rests by the same rule. The moment that leaves no row is the lapse awaitingLapse() counts from. */
 	private expire(now:number):void {
@@ -332,23 +334,26 @@ export class MacProvider implements SnapshotProvider {
 		const keys=rows.map(row=>measurementKey(source,row,packet.model));
 		const counts=new Map<string,number>();
 		for(const key of keys)if(key)counts.set(key,(counts.get(key)??0)+1);
-		const accepted=new Map<string,Accepted>();
+		const accepted=new Map<string,Accepted>(),inputs=new Map<string,NativeRow>();
+		const computed=(from:ReadonlyMap<string,NativeRow>):NativeRow[]=>computedRows(packet.model,packet.chip,from,Boolean(packet.table),packet.tableMeasured===true);
 		for(let index=0;index<rows.length;index++){const key=keys[index];if(key&&counts.get(key)===1)this.admit(key,rows[index]!,source,now,false,index,accepted);}
 		// Computed readings see only what this packet just had accepted, never a row kept from an earlier read.
 		if(source==='smc'){
-			const inputs=new Map<string,NativeRow>();for(const item of accepted.values())inputs.set(item.row.key,item.row);
-			computedRows(packet.model,packet.chip,inputs,Boolean(packet.table),packet.tableMeasured===true).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key)this.admit(key,row,source,now,true,index,accepted);});
+			for(const item of accepted.values())inputs.set(item.row.key,item.row);
+			computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key)this.admit(key,row,source,now,true,index,accepted);});
 		}
 		for(const [key,item] of this.rows)if(item.source===source&&!accepted.has(key)){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
 		for(const [key,item] of accepted)this.rows.set(key,item);
 		if(this.rows.size)this.lapsedAt=null;
-		const resting=new Map<string,string>();
+		const resting=new Map<string,RestingRow>();
 		for(let index=0;index<packet.rows.length;index++) {
 			const row=packet.rows[index]!,key=keys[index];
 			if(!key||accepted.has(key))continue;
 			const refused=!row.valid&&row.error===NATIVE_REFUSED_ERROR;
 			// An estimate admit() refused as past MAX_ESTIMATE_MINUTES is no estimate either.
-			if(source==='smc'?refused:source==='health'&&RESTING_HEALTH_KEYS.has(row.key)&&(refused||row.valid))resting.set(key,row.label);
+			if(source==='smc'?refused:source==='health'&&RESTING_HEALTH_KEYS.has(row.key)&&(refused||row.valid)){
+				resting.set(key,{label:row.label,group:row.group,order:index,computed:false});
+			}
 		}
 		this.rest(source,resting,packet.continuousMs);
 		const evidence:SmcTableEvidence=packet.tableMeasured===true?'measured':packet.table?'source':'none';
@@ -438,14 +443,19 @@ export class MacProvider implements SnapshotProvider {
 		this.factsValue.sourceRows={public:0,smc:0,health:0};this.factsValue.computedRows=0;for(const item of this.rows.values())if(item.computed)this.factsValue.computedRows++;else this.factsValue.sourceRows[item.source]++;
 		this.report(this.facts());
 		if(this.dirty){this.valueRevision++;this.dirty=false;}
-		const groupOf=(item:Accepted):string=>Object.hasOwn(GROUPS,item.row.group)?item.row.group:'System';
-		const groups=[...new Set([...this.rows.values()].map(groupOf))].sort((a,b)=>GROUPS[a]!-GROUPS[b]!);
+		const groupOf=(group:string):string=>Object.hasOwn(GROUPS,group)?group:'System';
+		const groups=[...new Set([...this.rows.values()].map(item=>groupOf(item.row.group)))].sort((a,b)=>GROUPS[a]!-GROUPS[b]!);
 		const sensors:SensorSource[]=groups.map((name,index)=>({index,id:GROUPS[name]!,instance:0,name}));
 		// Group, then source, then the row's own order, so numbered rows read 1, 2, 3; the identity only breaks a tie it never has.
-		const ordered=[...this.rows.values()].map(item=>({item,sensorIndex:groups.indexOf(groupOf(item))})).sort((a,b)=>a.sensorIndex-b.sensorIndex||listOrder(a.item)-listOrder(b.item)||a.item.order-b.item.order||a.item.reading.key.localeCompare(b.item.reading.key));
-		const readings:Reading[]=ordered.map(({item,sensorIndex})=>({...item.reading,sensorIndex}));
+		// A resting reading is sorted with them, so a dial on it knows its own place, and is listed apart.
+		const ordered=[
+			...[...this.rows].map(([key,item])=>({key,group:groupOf(item.row.group),rank:listOrder(item),order:item.order,reading:item.reading,label:item.reading.label})),
+			...[...this.resting].flatMap(([source,{rows}])=>[...rows].map(([key,row])=>({key,group:groupOf(row.group),rank:listOrder({source,computed:row.computed}),order:row.order,reading:null,label:row.label})))
+		].sort((a,b)=>GROUPS[a.group]!-GROUPS[b.group]!||a.rank-b.rank||a.order-b.order||a.key.localeCompare(b.key));
+		const readings:Reading[]=[],resting=new Map<string,RestingPlace>();
+		for(const item of ordered){const sensorIndex=groups.indexOf(item.group);if(item.reading)readings.push({...item.reading,sensorIndex});else resting.set(item.key,{name:item.label,sensorIndex,at:readings.length});}
 		let latest:Accepted|undefined;for(const item of this.rows.values())if(!latest||item.row.continuousMs>latest.row.continuousMs)latest=item;
-		this.snapshot={catalogRevision:this.catalogRevision,pollTime:latest?.row.wallSeconds??0,valueRevision:this.valueRevision,freshnessRevision:this.freshnessRevision,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(reading=>[reading.key,reading])),resting:new Map([...this.resting.values()].flatMap(item=>[...item.names]))};
+		this.snapshot={catalogRevision:this.catalogRevision,pollTime:latest?.row.wallSeconds??0,valueRevision:this.valueRevision,freshnessRevision:this.freshnessRevision,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(reading=>[reading.key,reading])),resting};
 	}
 	current():SensorSnapshot|null {
 		if(this.closed)throw new MacSensorError('pending',PENDING_MESSAGE);

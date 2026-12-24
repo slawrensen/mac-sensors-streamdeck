@@ -1362,7 +1362,7 @@ export class StripController implements StripPiPort {
 			const panes = config.layout === "whole" ? screensOf(config) : activePanes(config);
 			const keys = [...panes.flatMap((pane) => pane.series.map((s) => s.key)), ...group.groupFrames.flatMap((frame) => frame?.keys ?? [])];
 			for (const key of keys) {
-				const label = status.snapshot.byKey.get(key)?.label ?? status.snapshot.resting?.get(key);
+				const label = status.snapshot.byKey.get(key)?.label ?? status.snapshot.resting?.get(key)?.name;
 				if (label === undefined || this.labels.get(key) === label) continue;
 				this.labels.delete(key);
 				this.labels.set(key, label);
