@@ -75,9 +75,9 @@ The graph takes the strip's full height. On a Trend, Area, Compare or Heat graph
 
 ### Scale
 
-An automatic scale spans at least 5 °C or 0.05 V, or 2 % of the reading. It starts at zero for power, fan speed, current and data, and runs 0 to 100 for a percentage. It grows at once when a reading leaves it and narrows once the readings have fit in half of it for 10 seconds.
+An automatic scale spans at least 5 °C or 0.05 V, or 2 % of the reading. It starts at zero for power, fan speed, current and data, and runs 0 to 100 for a percentage and 0 to 4 for **RAM pressure**. It grows at once when a reading leaves it and narrows once the readings have fit in half of it for 10 seconds.
 
-**Scale from** and **Scale to** fix either end for readings in the unit shown beside them, such as (°C), (GB) or (Mbps). Type the number in that unit. A blank end follows the readings. A later **°F** switch converts a typed end, and a reading past it colors it.
+**Scale from** and **Scale to** fix either end for readings in the unit shown beside them, such as (°C), (GB) or (Mbps). Type the number in that unit. A blank end follows the readings. When a graph mixes memory and disks, a typed (GB) end counts in steps of 1000, as disks do. A later **°F** switch converts a typed end, and a reading past it colors it.
 
 Readings in more than one unit on a Trend, Area or Compare graph draw in stacked bands, one per unit.
 
@@ -88,7 +88,7 @@ Readings in more than one unit on a Trend, Area or Compare graph draw in stacked
 - **Large values on the left**: the first dial slot shows the values, and the graph takes the rest of the width.
 - **Large values only**: no graph, so the **Graph** list goes while it is on. Up to two readings per dial slot draw, spread across the pane. With **Time span** on, each has a line of its window beside its number where the cell leaves room, otherwise under it.
 
-A value that is stale, missing or not a number shows that word instead of digits. A value inside an alert band takes the alert color.
+A reading without a current value shows a word instead of digits: **stale**, **not found**, **no value**, or **no estimate** for **Time to empty** and **Time to full**. A value inside an alert band takes the alert color.
 
 ### Show on the graph, bands and looks
 
@@ -107,7 +107,7 @@ A value that is stale, missing or not a number shows that word instead of digits
 - **A custom list**: the readings you tick, up to 128.
 - **Every reading in a unit**: every reading in the unit picked in **Unit**.
 
-A Group draws one unit, the one with the most readings, and says how many it left out (**8 in other units left out**). It draws at most 32 and says so (**32 of 48 shown**). A reading this Mac stops reporting keeps its place and counts as **not found**.
+A Group draws one unit, the one with the most readings, and says how many it left out (**8 in other units left out**). It draws at most 32 and says so (**32 of 48 shown**). A reading this Mac stops reporting keeps its place and counts as **not found**, and one with nothing to show right now counts as **with no value** (**2 with no value**).
 
 **View** sets how they draw. **Auto** draws a named line each up to 4 readings, a highlighted line over muted lines for 5 to 8, and **Rows** from 9. It never picks **Tiles**.
 
@@ -116,7 +116,7 @@ A Group draws one unit, the one with the most readings, and says how many it lef
 - **Spread**: the group's lowest to highest reading at each moment as a band, with its median and the highlighted reading as lines.
 - [**Tiles**](#tiles): a small history graph per reading.
 
-On every view but Tiles, with **Current value** on, the first dial slot shows one reading in large digits: the one you highlight, or else the group's highest (its lowest when the limits say lower is worse). **Alert bands** set one warn and critical pair for every reading of the group.
+On every view but Tiles, with **Current value** on, the first dial slot shows one reading in large digits: the one you highlight, or else the group's highest (its lowest when the limits say lower is worse). **Alert bands** set one warn and critical pair for every reading of the group. For memory readings the pair and the scale count in GB of 1024 steps, as macOS does; with a disk in the group they count in steps of 1000.
 
 A Group keeps history for the window it shows, from its own share of the plugin's memory (768 KiB, about 106 readings of 5 or 15 minutes), and keeps recording for 16 minutes after the graph leaves the screen while the plugin is reading sensors. No Mac source keeps past readings, so a reading the plugin was not already recording fills in from the right edge. A full share says so (**history full: 28 of 32**).
 
@@ -128,11 +128,11 @@ Each reading, **Core 1 usage** and up included, takes one tile, with its name at
 
 | Mark | What it shows |
 | --- | --- |
-| Top left | The reading's name, with **Names** on |
+| Top left | The reading's name, with **Names** on. A name with no room shortens but keeps its number: **Perf core 12** reads Perf 12 or P12 |
 | Top right | The value, with **Current value** on |
 | Border and small tab | The highlighted reading |
 | Bar along the bottom and an outline | Past a limit from **Alert bands**: 3 px tall for warn, 6 px for critical |
-| Dashed and empty | A reading this Mac no longer reports |
+| Dashed and empty | A reading this Mac no longer reports, or one with no value right now |
 
 Words are placed by tile size, labels, dial edges and the scale's widest number, not by the value. A narrow tile shrinks its value, then drops its name, then its value.
 
@@ -195,7 +195,7 @@ A dial in a strip controls the graph it draws (in **Equal split**, the half it s
 
 On a **Whole strip** with two or more screens, the last dial's plain turn moves between screens instead, on every graph, live or inspecting ([Screens](#screens)).
 
-On a Trend, Area or Heat graph of one reading, with no **Scale from** or **Scale to** typed, a pressed turn widens or narrows the scale for as long as the plugin runs, and a long touch or long push goes back to the automatic scale. The dial's hint ends in **pressed: scale**.
+On a Trend, Area or Heat graph of one reading, with no **Scale from** or **Scale to** typed, a pressed turn widens or narrows the scale for as long as the plugin runs, and a long touch or long push goes back to the automatic scale. The dial's hint ends in **pressed: scale**. On **RAM pressure** the scale stays 0 to 4 and a pressed turn does nothing.
 
 On a **Group** graph a turn picks the reading (past the first, back to the group's highest) and a pressed turn does what a turn does above. A touch on Rows or Now highlights the reading under your finger, and on the first dial slot goes back to the group's highest. A long touch goes back to the group's highest, and to live. On **Tiles** a touch on any dial inspects, a long touch clears the highlight, and a turn past the first reading leaves nothing highlighted.
 
@@ -217,7 +217,7 @@ A strip keeps its own unit and decimals for each of its readings, as a key or a 
 
 ## Status messages in a strip
 
-When no sensor data arrives, every dial of the strip shows the same two-line message a dial of its own would, for example **Bridge failed** and **reopen Stream Deck**. The graphs come back with the next successful read. [Status screens](status-screens.html) lists each message and what to do.
+A single reading without a value keeps its place and its name, with **no value**, **no estimate** or **not found** beside it. When no sensor data arrives, every dial of the strip shows the same two-line message a dial of its own would, for example **Bridge failed** and **reopen Stream Deck**. The graphs come back with the next successful read. [Status screens](status-screens.html) lists each message and what to do.
 
 While the plugin is only starting to read, or the Mac has just woken, the graphs stay and show **unavailable** in place of values. Without Tahoma Bold, every dial shows the fixed **Tahoma needed** picture. The panel's preview shows the same message as the strip.
 

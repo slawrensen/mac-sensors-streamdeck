@@ -75,7 +75,7 @@ Removing a group that holds readings, and a merge that would drop a group name o
 How groups behave:
 
 - Groups take effect once two of them hold readings; until then rotation runs as one flat list. A reading belongs to the first group that holds it.
-- The active group is wherever the reading on the dial lives. A group jump moves it, and so do a Sensor Control key and an alert interrupt. On a preset that can switch groups, turn after any of those and you step inside the group you landed in. A group whose readings are all missing is skipped by the jump.
+- The active group is wherever the reading on the dial lives. A group jump moves it, and so do a Sensor Control key and an alert interrupt. On a preset that can switch groups, turn after any of those and you step inside the group you landed in. A group in which no reading has a value right now is skipped by the jump.
 - On those presets, the auto cycle steps inside the active group and the overviews list it. With **Auto cycle jumps to a critical reading** ticked, the cycle still watches every group: a critical reading anywhere in the set pulls the cycle to it.
 - A plain turn stays inside a group only when the dial has a gesture that can switch groups. Legacy has none, so on Legacy a plain turn, the auto cycle and the overviews treat all groups as one list, in group order. A Sensor Control group jump still lands in the next group, but turns then keep stepping through that one list, past the group's last reading into the following group. On Custom, assign **Switch sensor or group** to a turn and the boundaries engage; assign it nowhere and the dial keeps one flat list, so no group can become unreachable.
 - The [Sensor Control key](#the-sensor-control-key-action)'s **Next sensor or group** and **Previous sensor or group** honor your groups on every preset.
@@ -146,7 +146,7 @@ Targeting is explicit. Give a dial a **Link ID** (in its **Controls** section) a
 
 - The command fires when you release the key, once per press, under the settings the press started with. Changing the key's settings while it is held cancels that press.
 - For a moment after the release, the key shows its icon with a small tick when the command reached at least one matching dial (a pinned dial still counts as reached), and the Stream Deck alert triangle when none matched. A command this version does not know also shows the alert triangle.
-- The four selection commands (next and previous reading, next and previous sensor or group) need the target dial on screen on a connected deck. They work with **Ignore turns** on, but not on a pinned dial or one whose saved reading is missing.
+- The four selection commands (next and previous reading, next and previous sensor or group) need the target dial on screen on a connected deck. They work with **Ignore turns** on, but not on a pinned dial or one whose saved reading is missing. A dial that shows **No value now** or **No estimate** moves on.
 - The stat, pause, pin, reset and snooze commands also reach a dial parked off screen inside the same 30-minute window that keeps its pause and pin. The tick means the command matched a dial, not that anything changed on screen.
 - Pause and pin have one-way commands, so repeating **Pause auto cycle** in a Multi Action does not toggle the state back.
 

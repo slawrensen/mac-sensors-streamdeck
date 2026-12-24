@@ -24,7 +24,7 @@ New readings:
 
 - **GPU usage**, on a Mac with one graphics processor that reports it. It joins the list after its first value above 0. Another app that polls GPU usage can make it read low or 0.
 - **RAM used**, **RAM usage** in percent, and **RAM pressure**, which shows **Normal**, **Warning** or **Critical**. For alerts its number is 1, 2 or 4: set **Warn at** to 2 and **Critical at** to 4.
-- **Battery charge**, **Time to empty** on battery power and **Time to full** while charging. A time shows **Sensor missing** while macOS has no estimate.
+- **Battery charge**, **Time to empty** on battery power and **Time to full** while charging. While macOS has no estimate, the key keeps the reading's name and shows **No estimate**.
 - **Busiest core**, and **Core 1 usage** and up, one for each logical CPU on a Mac with up to 64.
 - **Battery gauge** on Mac17,9 with the M5 Pro, **Battery hottest** on the 18-core one, and **DC in rail** on Apple silicon Mac computers that have that sensor.
 
@@ -34,17 +34,20 @@ Corrected readings:
 - Base M1: no core temperature, **CPU average** or **Hottest core** could show, because 1.0.2 asked for the M1 Pro's sensors. It now has **CPU sensor 1** to **7** and **Eff zone 1**. It has no GPU or RAM temperature.
 - M3 and M3 Pro: the twelve performance cores in 1.0.2 do not exist on these chips. They now have **CPU sensor** rows (8 on M3, 12 on M3 Pro) and GPU temperatures from the chip's own GPU sensors.
 - M3 Max: the twelve performance cores in 1.0.2 were other sensors on the chip that warm less than the cores. They are now **SoC sensor 1** to **12**, and the cores are **CPU sensor 1** to **12**. **CPU average** and **Hottest core** read higher under load. M3 Ultra uses the same table, and I know of no public dump of one.
-- M4 Pro and M4 Max: a parked core's placeholder, 40.0 °C, showed as its temperature and counted in **CPU average**, and CPU performance core 6 read about 10 °C above the others. They now have **Perf core 1** to **10** and **CPU sensor 1** to **10**, and a parked core shows **Sensor missing**. Use **CPU average** or **Hottest core** for a key that should always read.
+- M4 Pro and M4 Max: a parked core's placeholder, 40.0 °C, showed as its temperature and counted in **CPU average**, and CPU performance core 6 read about 10 °C above the others. They now have **Perf core 1** to **10** and **CPU sensor 1** to **10**, and a parked core shows **No value now**. Use **CPU average** or **Hottest core** for a key that should always read.
 - M2, base M5 and M6: some sensors have new names that say which cores they sit on, and M2 and base M5 gain **Eff zone** readings.
 - A 15-core M5 Pro is no longer treated as the 18-core one I measured. Its **CPU average** and **Hottest core** cover the core and **Super zone** sensors that answer.
 - Memory and swap count the way macOS shows them: **RAM total** on a 64 GB Mac reads 64.0 GB, not 68.7 GB. Disks keep steps of 1000.
 - **RAM free**, **active**, **inactive**, **wired** and **compr.** appear on macOS 13.5 to 15 and 26.0 to 26.4, where 1.0.2 left them out. I have not run it on those versions.
 - **Storage read** and **Storage write** no longer count a mounted disk image on top of the drive that holds it.
-- **System total** no longer shows 0 W on a Mac that does not report it. On Intel Mac computers, more power sensors can be read (from public dumps, not tried on one).
+- **System total** and **DC in power** no longer show 0 W on a Mac whose SMC reports them as 0; a key on either shows **No value now**. On Intel Mac computers, more power sensors can be read (from public dumps, not tried on one).
 
 Fixes and easier settings:
 
+- When this Mac has a reading but nothing usable to show, the key or dial keeps the reading's name and shows **No value now**, and a turn or the auto cycle moves a dial past it. Before, it showed **Sensor missing** and held the dial. **Sensor missing** now means that this Mac does not report the reading or that its last read failed.
+- CPU usage and the network and storage rates show **Reading sensors** for the first quarter second after reading starts, instead of **Sensor missing**.
 - Every reading name fits whole on a key at its smallest label size, such as **Perf core 12**, **Network in** and **Disk available**. **Wi-Fi** and **SSD** replace Airport and NAND. Readings are listed by group and in number order.
+- A long name on a three-reading key becomes a shorter whole name where one fits, such as Perf 12. The small labels on a four-reading key keep a reading's number, so an existing key can read FAN1 where it read FAN.
 - Limits for memory, disks and rates are typed in the unit beside the field name. For **Disk available**, type 50 beside **(GB)** instead of 50000000000. Limits you saved keep their meaning.
 - The **Reading** search knows kinds of readings: `cpu temp`, `watt`, `download` and `battery time` all find something.
 - After a sleep longer than 15 seconds, keys and dials show **Reading sensors** until a new read returns, instead of **No sensor data**.

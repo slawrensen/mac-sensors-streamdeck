@@ -17,6 +17,7 @@ Start with the exact text on your key, dial or settings panel header. Mac Sensor
 | Source error | [Collect the evidence](#keys-show-source-error) |
 | Needs macOS | [Check the runtime](#keys-show-needs-macos) |
 | Sensor missing / pick again, or Sensor missing / waiting on a dial | [Check the saved reading](#keys-show-sensor-missing) |
+| No value now, or No estimate, under the reading's name | [Nothing to fix](#a-reading-shows-no-value-now-or-no-estimate) |
 | Access denied, Not updating | [Report it](#keys-show-access-denied-or-not-updating) |
 | Pick a sensor, or Mac Sensors / rotate to pick on a dial | [Pick a reading](getting-started.html) |
 | Saved reading not found (settings panel header) | [Check the saved reading](#keys-show-sensor-missing) |
@@ -43,6 +44,8 @@ When a key cannot show a current reading, it shows a two-line status screen. Dia
 | **Needs macOS** / check requirements | Needs macOS / check requirements | The Node runtime that started the plugin is not macOS on arm64 or x86_64. |
 | **Pick a sensor** / in settings | Mac Sensors / rotate to pick | No reading selected yet. |
 | **Sensor missing** / pick again | Sensor missing / waiting | The selected reading is not reported right now. |
+| The name, **No value now** | The name, No value now / waiting for a value | This Mac has the reading, but no usable value for it right now. |
+| The name, **No estimate** | The name, No estimate / waiting for macOS | macOS has no battery time to give right now. |
 
 [Status screens](status-screens.html) has the panel sentence and buttons for each screen.
 
@@ -120,13 +123,25 @@ A reading is selected, but this Mac does not report it right now. The saved iden
 Causes, most lasting first:
 
 1. **This Mac does not have that reading.** An SMC reading's identity includes the Mac model, so a selection saved on another model, or copied in a configuration document from another Mac, is missing here. The settings panel then names that Mac model, for example `Mac16,1`. On a chip other than the measured M5 Pro, a few sensors saved with 1.0.2 are gone too: [Keys saved with 1.0.2 on another chip](data-sources.html#keys-saved-with-102-on-another-chip) says which one to pick instead. An SMC key that this model does not have is never reported. See [Data sources](data-sources.html#reading-identity).
-2. **Its last read failed, was withheld or has not returned.** When the SMC read fails, the SMC readings drop out while the system counters keep working. When a system counter read fails after an earlier one succeeded, the system readings drop out and the SMC readings keep working. If no system counter read has succeeded since reading started, keys show **Source error**, or **Source busy** while a read is still out after 15 seconds, because the font has not been checked yet. A value outside its accepted range is withheld. When a read has not returned for 15 seconds, the plugin log says so and names the source; quit and reopen the Stream Deck app if it stays. Whether a restart clears a stuck hardware call has not been tested.
-3. **The reading only exists some of the time.** **Time to empty** shows only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** or **CPU sensor** drops out while the chip parks it; pick **CPU average** or **Hottest core** instead. On an M3 Pro the GPU temperatures drop out while the GPU is powered down.
-4. **It is a worked-out reading waiting for its pair.** CPU usage and the transfer rates show this for about a quarter second after reading starts, and for one read after a sleep. See [Counter rebaseline](data-sources.html#counter-rebaseline).
+2. **Its last read failed or has not returned.** When the SMC read fails, the SMC readings drop out while the system counters keep working. When a system counter read fails after an earlier one succeeded, the system readings drop out and the SMC readings keep working. If no system counter read has succeeded since reading started, keys show **Source error**, or **Source busy** while a read is still out after 15 seconds, because the font has not been checked yet. When a read has not returned for 15 seconds, the plugin log says so and names the source; quit and reopen the Stream Deck app if it stays. Whether a restart clears a stuck hardware call has not been tested.
+3. **It is a worked-out reading waiting for its pair.** CPU usage and the transfer rates show this for one read after a sleep. For the first quarter second after reading starts they show **Reading sensors** instead. See [Counter rebaseline](data-sources.html#counter-rebaseline).
 
-The settings panel tells this apart from a source problem. Its header says **Saved reading not found**, and the message under it says the key keeps the saved reading with its label and colors and shows it again when this Mac reports it, with **Reload sensor list** and **Pick another reading** buttons. For a reading saved on another Mac model it says that this Mac cannot show it, and offers **Pick another reading** only.
+The settings panel tells this apart from a source problem. Its header shows the reading's name with **Saved reading not found**, and the message under it says the key keeps the saved reading with its label and colors and shows it again when this Mac reports it, with **Reload sensor list** and **Pick another reading** buttons. For a reading saved on another Mac model it says that this Mac cannot show it, and offers **Pick another reading** only.
 
 **Fix:** for a temporary cause, wait; the reading returns by itself under the same identity. If the reading is gone for good, choose **Pick another reading** and select one from the list on this Mac. A dial shows **Sensor missing** / **waiting** and ignores turns while the reading is gone, so a dropout cannot move it off your saved pick.
+
+## A reading shows No value now or No estimate
+
+Nothing is wrong. This Mac has the reading, but nothing usable to show at the moment. The key or dial keeps the reading's name, and the number shows again as soon as there is one. The usual cases:
+
+- **Time to empty** and **Time to full** show **No estimate** while macOS has none. The first has a number only on battery power, the second only while charging.
+- On an M4 Pro or M4 Max a single **Perf core** or **CPU sensor** has no value while the chip parks that core. Pick **CPU average** or **Hottest core** for a key that should always read.
+- On an M3 Pro the GPU temperatures have no value while the GPU is powered down.
+- **GPU usage** has no value until macOS first reports it above 0. On a Mac Studio with the M5 Ultra it can stay that way.
+- **System total** and **DC in power** have no value on a Mac that reports them as 0 W, and it can stay that way too. Pick **DC in rail** there if the list has it.
+- A calculated reading has no value while one of its inputs has none.
+
+Turning a dial or its auto cycle moves on from such a reading and skips it until it has a value.
 
 ## Keys show Access denied or Not updating
 
@@ -159,8 +174,8 @@ The **Reading** list shows the readings of the latest read, grouped by CPU, GPU,
 
 Available readings depend on the Mac model and macOS version:
 
-- **GPU usage** appears after its first value above 0, so give the GPU something to draw. A Mac where no graphics accelerator reports it, or more than one does, has no such reading. A Mac Studio with the M5 Ultra reports 0 under load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)), so it gets none.
-- **System total** and **DC in power** are missing on a Mac Studio with the M5 Ultra, where the SMC reports both as 0. Pick **DC in rail** there ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)).
+- **GPU usage** appears after its first value above 0, so give the GPU something to draw. A Mac where no graphics accelerator reports it, or more than one does, has no such reading. A Mac Studio with the M5 Ultra reports 0 under load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)), so it is not in the list there, and a key saved on it shows **No value now**.
+- **System total** and **DC in power** are not in the list on a Mac Studio with the M5 Ultra, where the SMC reports both as 0. A key saved on one shows **No value now**. Pick **DC in rail** there ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)).
 - **Battery charge**, **Battery cycles**, **Battery health** and the two time estimates need an internal battery.
 - The SMC table lists 326 rows. Every Mac is asked for 55 common rows, Mac computers with Apple silicon for 5 more, a Mac with an Apple M1 to M6 or A18 Pro chip for its chip's 8 to 36 rows, and the Mac17,9 with the t6050 chip for 24 more. Keys that the SMC on this Mac does not have are left out. On the measured M5 Pro, 68 of 110 answer.
 - **RAM free**, **RAM active**, **RAM inactive**, **RAM wired** and **RAM compr.** were missing in 1.0.2 on macOS 13.5 to 15 and 26.0 to 26.4. From 1.2.0 the plugin asks for them in a form those versions answer; I have not run it on one of them.
@@ -203,7 +218,7 @@ Check these first:
 6. **A strip that shows a status message.** While every dial of a joined strip shows **No sensor data** or another status, there is nothing to alert on, and turning, pushing or touching those dials does nothing. The strip comes back as it was with the next read that works.
 7. **What an alert changes.** A dial stays in its theme: only the range bar's fill, or an overview row's value, turns amber or red. A key checks the live value even while it shows **MIN**, **MAX** or **AVG**, so a maximum past a limit does not color the key. See [Alerts on a dial](sensor-dial.html#alerts-on-a-dial).
 
-A blank field turns that level off, and a decimal comma such as `70,5` is accepted. No alert shows while a status screen or **Sensor missing** shows. See [Thresholds and alerts](thresholds.html) and [Warn at and Critical at](sensor-reading.html#warn-at-and-critical-at).
+A blank field turns that level off, and a decimal comma such as `70,5` is accepted. No alert shows while a status screen, **Sensor missing** or **No value now** shows. See [Thresholds and alerts](thresholds.html) and [Warn at and Critical at](sensor-reading.html#warn-at-and-critical-at).
 
 ## Detail view problems
 

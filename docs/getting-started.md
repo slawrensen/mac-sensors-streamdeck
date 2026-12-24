@@ -47,7 +47,7 @@ The key shows a number and unit, and the settings header shows **Live · Mac sen
 
 A press cycles current, min, max and avg. Min, max and avg for each reading cover the reads since the plugin last started reading sensors, and start over after a gap in that reading ([Value shown](sensor-reading.html#value-shown-stat-mode)). Dials keep their own local session statistics.
 
-If you see **Tahoma needed**, **Reading sensors**, **No sensor data**, **Sensor missing** or **Bridge failed**, find the exact message in [Status screens](status-screens.html) or [Troubleshooting](troubleshooting.html).
+If you see **Tahoma needed**, **Reading sensors**, **No sensor data**, **Sensor missing** or **Bridge failed**, find the exact message in [Status screens](status-screens.html) or [Troubleshooting](troubleshooting.html). **No value now** or **No estimate** under a reading's name needs nothing from you.
 
 ## Where to go next
 

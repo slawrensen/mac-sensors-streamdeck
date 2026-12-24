@@ -48,7 +48,7 @@ Keys without a saved **A press** choice keep cycling current, MIN, MAX and AVG, 
 
 **Every reading from this reading's sensor** lists the other readings in the opener's sensor group (CPU, GPU, Memory, Storage, Network, Battery, Fans or System), in the order the reading picker lists them. The opener's own reading appears on Back and is left out of the list and its count. The list follows what this Mac reports: readings that appear or disappear change it while the page is open.
 
-**A custom list** uses the readings and the order you choose, with individual tile sizes, labels and colors. Add readings with the **Add readings** search under **Details list**: *Tick readings to add or remove them.* A listed reading that is the opener's own reading is not given a tile, because the Back tile shows it; the editor marks it **(Back tile)**. A listed reading this Mac does not report right now keeps its place, and its tile shows **Sensor missing**. The list holds up to 128 readings.
+**A custom list** uses the readings and the order you choose, with individual tile sizes, labels and colors. Add readings with the **Add readings** search under **Details list**: *Tick readings to add or remove them.* A listed reading that is the opener's own reading is not given a tile, because the Back tile shows it; the editor marks it **(Back tile)**. A listed reading this Mac does not report right now keeps its place, and its tile shows **Sensor missing**; one with no value right now keeps its name over **No value now**. The list holds up to 128 readings.
 
 **Readings matching a filter** matches the sensor group name and the reading label together, across every group. Matches update with each read. The panel shows a live count, such as *Matches 12 readings right now.*, and the pattern becomes the page title unless you set **Title tile text**. See [Filter patterns](#filter-patterns).
 
@@ -114,7 +114,7 @@ On a detail page opened from any other group's key, that key then shows a blank 
 What counts:
 
 - The group is the one the opener key's own reading belongs to (CPU, GPU, Memory, Storage, Network, Battery, Fans or System, or **Calculated (plugin)** for a calculated reading), in every **Details list** mode. A filter detail page opened from a CPU temperature key counts as a CPU detail page, whatever the filter lists. The plugin records the group by its name.
-- If the opener key's own reading is missing when the page opens, a limited key stays blank until the reading comes back.
+- If the opener key's own reading is missing or has no value when the page opens, a limited key stays blank until the reading comes back.
 - Only this plugin's Sensor Reading keys can be limited. Keys from other plugins and the Stream Deck app's own actions on the detail page show on every detail page, because a plugin cannot hide another plugin's key. The Back tile is never limited.
 
 ## Configuring the Back tile
