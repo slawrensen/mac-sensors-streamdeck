@@ -16,9 +16,9 @@ jobs:
           - os: macos-26-intel
             arch: x64
     runs-on: ${{ matrix.os }}
-    # Green Intel runs took 12 to 25 minutes with a ten-step suite:full; it now
-    # has 19 steps. The step limits below name the step that hung.
-    timeout-minutes: 60
+    # A green 1.2.0 Intel run took 51 minutes. The step limits below name the
+    # step that hung; this one leaves room for all of them.
+    timeout-minutes: 110
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
@@ -46,8 +46,10 @@ jobs:
         run: npm run core:check -- --release
       - run: npm ci --ignore-scripts
         timeout-minutes: 10
+      # 1.2.0 on hosted Intel: 24 minutes on a fast runner, more than 30 on a
+      # slow one, most of it the unit stage.
       - name: Software qualification
-        timeout-minutes: 30
+        timeout-minutes: 50
         env:
           MACSENSORS_UPSTREAM_DIR: ${{ github.workspace }}/upstream
         run: npm run release:validate -- --out release/ci-qualification
