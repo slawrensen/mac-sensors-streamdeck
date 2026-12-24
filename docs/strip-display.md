@@ -128,7 +128,7 @@ Each reading, **Core 1 usage** and up included, takes one tile, with its name at
 
 | Mark | What it shows |
 | --- | --- |
-| Top left | The reading's name, with **Names** on. A name with no room shortens but keeps its number: **Perf core 12** reads Perf 12 or P12 |
+| Top left | The reading's name, with **Names** on. A name with no room shortens but keeps its number: **Perf core 12** reads Perf 12 or P12. **Battery hottest** reads B hottest where **Hottest core** and **Battery** are there too |
 | Top right | The value, with **Current value** on |
 | Border and small tab | The highlighted reading |
 | Bar along the bottom and an outline | Past a limit from **Alert bands**: 3 px tall for warn, 6 px for critical |

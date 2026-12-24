@@ -990,9 +990,9 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], 
 		return rungs[Math.min(k, rungs.length - 1)] ?? "";
 	};
 	let level = -1;
-	/** Per tile, its own short name where no one form keeps the tiles apart
-	 * ("Total", "Used", "Swap" of the memory); "" leaves a tile unnamed. */
-	let own: Map<Tile, string> | null = null;
+	/** The name of each tile that has one of its own, where no one form keeps
+	 * the tiles apart ("Used" and "Swap" of the memory). */
+	let own: ReadonlyMap<Tile, string> | null = null;
 	const named = wide && showName ? tiles.filter((t) => shape.cores[t.column] === null) : [];
 	if (named.length > 0) {
 		const depth = Math.max(...named.map((t) => rungsOf(t).length));
@@ -1000,19 +1000,38 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], 
 			const able = named.filter((t) => withName(t, rungsOf(t), v, FREE) !== null);
 			if (able.length === 0) continue;
 			for (let k = 0; k < depth && level < 0; k++) if (able.every((t) => withName(t, [rungAt(t, k)], v, FREE) !== null)) level = k;
-			// Where that form reads the same on two readings, each tile takes one
-			// only it has, from that form on or, failing that, the one before it;
-			// where no form fits them all, a tile without one stays unnamed
-			// rather than repeat another's.
+			// Where that form reads the same on two readings, those tiles alone
+			// take one only they have, from that form on or, failing that, the one
+			// before it, and the rest keep the form; every tile takes its own only
+			// where that still repeats a name, or where no form fits them all.
 			if (level < 0 || new Set(able.map((t) => rungAt(t, level))).size < new Set(able.map((t) => rungAt(t, 0))).size) {
 				const from = (k: number): Map<Tile, string> => apartNames(able.map((t) => ({ tile: t, rungs: rungsOf(t).slice(Math.max(0, k)).filter((rung) => withName(t, [rung], v, FREE) !== null) })));
 				let names = from(level);
 				if (names.size < able.length) names = from(level - 1);
-				if (names.size === able.length || level < 0) own = names;
+				if (level < 0) own = names;
+				else if (names.size === able.length) {
+					const formed = able.map((t) => rungAt(t, level));
+					const mixed = new Map(able.map((t, i) => [t, formed.filter((name) => name === formed[i]).length > 1 ? (names.get(t) as string) : (formed[i] as string)]));
+					own = new Set(mixed.values()).size === able.length ? mixed : names;
+				}
 			}
 			break;
 		}
 	}
+
+	/** How many tiles without a name of their own could be read as each form. */
+	const unnamed = new Map<string, number>();
+	if (own !== null) for (const t of named) if (!own.has(t)) for (const rung of rungsOf(t)) unnamed.set(rung, (unnamed.get(rung) ?? 0) + 1);
+	const shown = new Set(own?.values());
+	/** A tile's names to try: its own, else the shared form (its own forms
+	 * where none is shared), and beside tiles with names of their own only
+	 * one that no other tile shows or could be read as. */
+	const namesOf = (t: Tile): readonly string[] => {
+		const mine = own?.get(t);
+		if (mine !== undefined) return [mine];
+		const rungs = level < 0 ? rungsOf(t) : [rungAt(t, level)];
+		return own === null ? rungs : rungs.filter((rung) => !shown.has(rung) && unnamed.get(rung) === 1);
+	};
 
 	// A core column's later tiles keep their values on the side of each seam
 	// through it that its first tile's value took, and at its size or less.
@@ -1058,7 +1077,7 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], 
 		} else {
 			// The name: the core's number as HWiNFO prints it on every tile of
 			// its column, else the reading's own name on each tile, shortened.
-			const rungs = !showName ? [] : cored !== null ? [String(cored)] : own !== null ? [own.get(t) ?? ""] : level < 0 ? rungsOf(t) : [rungAt(t, level)];
+			const rungs = !showName ? [] : cored !== null ? [String(cored)] : namesOf(t);
 			const from = sizeFrom.get(t.column) ?? (t.slots >= STACK_OF_FOUR ? 1 : 0);
 			choice = choose(t, rungs, side, from);
 			if (choice.value === null && side !== FREE) choice = choose(t, rungs, FREE, from);

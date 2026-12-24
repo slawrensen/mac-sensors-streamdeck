@@ -16,6 +16,7 @@ import {buildStripScene,renderLogical} from '../../src/strip/scene';
 import {stripConfigOf} from '../../src/strip/settings';
 import {effectiveTextSettings,parseTextSettings} from '../../src/ui/text-colors';
 import {drawStrip,snapshotOf} from './strip-rig';
+import {inkSpan} from '../../src/ui/format';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 import {loadThemes} from '../../src/ui/themes';
 applyGlobalThemeSettings({theme:'void',typeAccents:'off'});
@@ -161,6 +162,12 @@ test('a joined strip asks to wait for a reading that is still on its way, as a d
 		for(const pane of [{series:[{key:EMPTY}],...filter({from:'folder'})},filter({from:'filter',filter:'Time to empty'}),filter({from:'unit',unit:'min'})]) {
 			assert.match(drawn({style,...pane},waiting).join('|'),/unavailable/,style);assert.doesNotMatch(drawn({style,...pane},none).join('|'),/unavailable/,style);
 		}
+	}
+	// Beside a frame the word shrinks to its column, so on the last dial it ends inside the strip.
+	const four=['CPU usage','Busiest core','GPU usage','Core 1 usage'].map((label,at)=>({key:`k:${label}`,label,unit:'%',value:20+at}));
+	for(const meterLook of ['full','liquid'])for(const [next,word] of [[{awaiting:['k:']},'please wait'],[{},'not found']] as const) {
+		const slice=drawStrip(four,{style:'meters',meterLook,series:four.map(({key})=>({key}))},4,{...snapshotOf([],9),...next}).slices[3]!,at=new RegExp(`<text x="([\\d.]+)"[^>]*font-size="([\\d.]+)"[^>]*>${word}<`).exec(slice);
+		assert.ok(at,`${meterLook}: ${word}`);assert.ok(Number(at[1])+inkSpan([{text:word,fontSize:Number(at[2]),fontWeight:600}]).right<=200,`${meterLook}: ${word} ends inside the dial`);
 	}
 	// After a wake its line is still there: the scale of its unit stays, with the word in place of the value.
 	const before=[{key:LIVE,label:'Battery charge',unit:'%',value:76},{key:EMPTY,label:'Time to empty',unit:'min',value:300}],awake={...snapshotOf(before.slice(0,1),9),awaiting:waiting.snapshot.awaiting!};

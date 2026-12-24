@@ -483,8 +483,10 @@ const UNIT_WORDS = /^(temp|temperature|usage|load|power|speed|clock|freq|frequen
  * unit already says ("CPU Pkg Temp" with °C reads "CPU Pkg"); without
  * its leading word ("Hot Spot"), unless only a unit word is left or
  * another reading's name starts so ("Hottest" of "Battery hottest" beside
- * "Hottest core"); its first word. A shortened form starts with a capital
- * where the name does. A numbered name keeps its number and what tells it from its
+ * "Hottest core"); its first word, unless that is another reading's name or
+ * all of it but its number ("Battery" beside "Battery 2"); where both are
+ * taken, its first letter and the rest ("B hottest"). A shortened form
+ * starts with a capital where the name does. A numbered name keeps its number and what tells it from its
  * peers instead of those last two (numberedRungs), and a leading word goes
  * only when what is left still names something (saysLittle). Duplicates,
  * whatever their case, and empty rungs are left out. `peers` are the names of every reading in the same
@@ -634,11 +636,20 @@ function readingRungs(name: string, peers: readonly string[], onKey = false): st
 	} else if (!onKey) {
 		// "GPU Hot Spot" reads "Hot Spot" before plain "GPU"; "GPU Temp" never
 		// becomes a bare "Temp"; "Hottest core" reads "Hottest", unless a
-		// "Hottest sensor" is there too.
+		// "Hottest sensor" is there too. Neither is another reading's name:
+		// "Battery hottest" is no "Hottest" beside "Hottest core", no "Battery"
+		// beside "Battery" or "Battery 2", and "B hottest" beside both.
+		const same = (a: string | undefined, b: string | undefined): boolean => a?.toLowerCase() === b?.toLowerCase();
 		const rest = shared === 0 ? own.slice(1) : [];
-		const lone = !others.some((w) => w[0]?.toLowerCase() === own[0]?.toLowerCase());
-		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest)) && !others.some((w) => rest.every((word, k) => word.toLowerCase() === w[k]?.toLowerCase()))) out.push(rest.join(" "));
-		if (own.length > 0) out.push(own[0] as string);
+		const lone = !others.some((w) => same(w[0], own[0]));
+		const restTaken = others.some((w) => rest.every((word, k) => same(word, w[k])));
+		const firstTaken = others.some((w) => same(w[0], own[0]) && (w.length === 1 || (w.length === 2 && WHOLE_NUMBER.test(w[1] as string))));
+		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest))) {
+			const initial = (own[0] as string).charAt(0);
+			if (!restTaken) out.push(rest.join(" "));
+			else if (firstTaken && !others.some((w) => same(w[0]?.charAt(0), initial) && same(w.slice(1).join(" "), rest.join(" ")))) out.push(`${initial} ${rest.join(" ")}`);
+		}
+		if (own.length > 0 && !firstTaken) out.push(own[0] as string);
 	}
 	// A name that lost its leading words starts as the whole one does.
 	const capital = /^[A-Z]/.test(shortWords[0] ?? "");

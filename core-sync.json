@@ -2624,11 +2624,11 @@
       "rewrittenSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1",
       "patch": {
         "path": "core-patches/src__strip__fill.ts.patch",
-        "sha256": "77b025c911bb5c6192d6fb12e7a13596dee0dd603b7ade859036135c56f6f03c",
+        "sha256": "922708d243fff41543934304ca1d8be607e0889e64ac60021203b41ca5e4723e",
         "seam": "S2",
-        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap, and a typed scale end shared by memory and a disk prints as the same number on each. A reading that never gave a value prints no scale under its word."
+        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap, and a typed scale end shared by memory and a disk prints as the same number on each. A reading that never gave a value prints no scale under its word, and that word shrinks to its column (please wait on the last dial)."
       },
-      "postPatchSha256": "53a1769d1ed990833a7ef0ca929764b52dda2a30bc9b10194587cfdd2fc83ea7"
+      "postPatchSha256": "7969955966553935b1c7b6f317533c4a35d02175742f42bf9c2cce5ad25d839f"
     },
     {
       "source": "src/strip/frame.ts",
@@ -2769,11 +2769,11 @@
       "rewrittenSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0",
       "patch": {
         "path": "core-patches/src__strip__readout.ts.patch",
-        "sha256": "c9bf42f9208d69c6549eb1197cfa4f929143419be145b76263db8618daaafb43",
+        "sha256": "55dcc639eceb1a0e6d0200f44a4eea1da2a9d2f7d9413dd032da9f8cdc5c649f",
         "seam": "S2",
-        "reason": "Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time), and a key's rows keep the words their readings share (Perf 12, never a bare 12) and the word that says what a reading is (Swap for Swap used), unless the whole key is one family (Active, Wired; Voltage, Current, Power) or a cut would leave only that family's words. On a strip a shortened name starts with a capital where the whole one does, and is never the word another reading there starts with (Battery, not Hottest, beside Hottest core)."
+        "reason": "Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time), and a key's rows keep the words their readings share (Perf 12, never a bare 12) and the word that says what a reading is (Swap for Swap used), unless the whole key is one family (Active, Wired; Voltage, Current, Power) or a cut would leave only that family's words. On a strip a shortened name starts with a capital where the whole one does, and is never the word another reading there starts with (Battery, not Hottest, beside Hottest core) nor another reading's own name (B hottest beside Hottest core and Battery)."
       },
-      "postPatchSha256": "1a3bef6630dcdc95bc2e41523eb1423d3b60b69f0722d1273414b70998cdd8cf"
+      "postPatchSha256": "ca37bb5c39c107792e1c05f7cb545a0c6bee2909cabc23154548d56f568bf493"
     },
     {
       "source": "src/strip/registry.ts",
@@ -2888,11 +2888,11 @@
       "rewrittenSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997",
       "patch": {
         "path": "core-patches/src__strip__tiles.ts.patch",
-        "sha256": "4fc12772c4e92b62b4a44147186e1ac9d40c62e34b72aaaa4f4c66896ed5c3df",
+        "sha256": "fb321c7f40a96f758ed0ba7df40e4e94f80ee178a19c879deec71e2211a1b324",
         "seam": "S2",
-        "reason": "On a Mac a value beside a slice seam starts where its own ink does, so two digits stay inside their tile's outline. Tiles whose shortened names would read alike each take a name of their own (Total, Used and Swap of the memory), and one with none stays unnamed."
+        "reason": "On a Mac a value beside a slice seam starts where its own ink does, so two digits stay inside their tile's outline. Tiles share one form of their names; those that would read alike in it each take a name of their own (Used and Swap of the memory), and where no form fits them all a tile goes unnamed rather than repeat another's name."
       },
-      "postPatchSha256": "63796b0f23f24166bc007b6b9f57cf8bfbd0ea0f95e352e5707e664c8ce5deff"
+      "postPatchSha256": "41b87db712fa5666cba99236fe710546c1304a8cb9047f7b5a4cd11729e69786"
     },
     {
       "source": "src/ui/alert-track.ts",

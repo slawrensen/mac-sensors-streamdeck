@@ -1,14 +1,14 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/readout.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time), and a key's rows keep the words their readings share (Perf 12, never a bare 12) and the word that says what a reading is (Swap for Swap used), unless the whole key is one family (Active, Wired; Voltage, Current, Power) or a cut would leave only that family's words. On a strip a shortened name starts with a capital where the whole one does, and is never the word another reading there starts with (Battery, not Hottest, beside Hottest core).
+Reason: Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time), and a key's rows keep the words their readings share (Perf 12, never a bare 12) and the word that says what a reading is (Swap for Swap used), unless the whole key is one family (Active, Wired; Voltage, Current, Power) or a cut would leave only that family's words. On a strip a shortened name starts with a capital where the whole one does, and is never the word another reading there starts with (Battery, not Hottest, beside Hottest core) nor another reading's own name (B hottest beside Hottest core and Battery).
 Before: c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0
-After: 1a3bef6630dcdc95bc2e41523eb1423d3b60b69f0722d1273414b70998cdd8cf
+After: ca37bb5c39c107792e1c05f7cb545a0c6bee2909cabc23154548d56f568bf493
 
 diff --git a/src/strip/readout.ts b/src/strip/readout.ts
-index 18a62de..f91b1ce 100644
+index 18a62de..8e2b973 100644
 --- a/src/strip/readout.ts
 +++ b/src/strip/readout.ts
-@@ -481,14 +481,58 @@ const UNIT_WORDS = /^(temp|temperature|usage|load|power|speed|clock|freq|frequen
+@@ -481,14 +481,60 @@ const UNIT_WORDS = /^(temp|temperature|usage|load|power|speed|clock|freq|frequen
   * words every reading of the pane shares (e.g. "GPU"
   * across "GPU Temperature" and "GPU Hot Spot"); without a last word the
   * unit already says ("CPU Pkg Temp" with °C reads "CPU Pkg"); without
@@ -17,8 +17,10 @@ index 18a62de..f91b1ce 100644
 - * every reading in the same pane, this one included.
 + * its leading word ("Hot Spot"), unless only a unit word is left or
 + * another reading's name starts so ("Hottest" of "Battery hottest" beside
-+ * "Hottest core"); its first word. A shortened form starts with a capital
-+ * where the name does. A numbered name keeps its number and what tells it from its
++ * "Hottest core"); its first word, unless that is another reading's name or
++ * all of it but its number ("Battery" beside "Battery 2"); where both are
++ * taken, its first letter and the rest ("B hottest"). A shortened form
++ * starts with a capital where the name does. A numbered name keeps its number and what tells it from its
 + * peers instead of those last two (numberedRungs), and a leading word goes
 + * only when what is left still names something (saysLittle). Duplicates,
 + * whatever their case, and empty rungs are left out. `peers` are the names of every reading in the same
@@ -70,7 +72,7 @@ index 18a62de..f91b1ce 100644
  /** Words that join others and never end a shortened name. */
  const JOINING_WORDS = /^(and|or|of|with|for|in|on|at|to|the|a|&|\+|·|-|\||\/|,)$/i;
  
-@@ -512,17 +556,61 @@ export function phraseRungs(name: string): string[] {
+@@ -512,17 +558,61 @@ export function phraseRungs(name: string): string[] {
  	return out.filter((rung, i) => rung !== "" && out.indexOf(rung) === i);
  }
  
@@ -140,7 +142,7 @@ index 18a62de..f91b1ce 100644
  		const cap = Math.min(...peerWords.map((w) => w.length)) - 1;
  		const first = peerWords[0] as string[];
  		while (shared < cap && peerWords.every((w) => (w[shared] as string).toLowerCase() === (first[shared] as string).toLowerCase())) shared++;
-@@ -532,7 +620,6 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
+@@ -532,7 +622,6 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
  	// Words every reading of the pane ends with ("Effective Clock" across
  	// "Core 0 T0" to "Core 1 T1") go before any leading word: first without
  	// them, then also without the leading words every reading shares.
@@ -148,7 +150,7 @@ index 18a62de..f91b1ce 100644
  	if (sharedTail > 0 && sharedTail < shortWords.length) {
  		out.push(shortWords.slice(0, -sharedTail).join(" "));
  		if (shared > 0 && shared + sharedTail < shortWords.length) out.push(shortWords.slice(shared, -sharedTail).join(" "));
-@@ -540,10 +627,22 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
+@@ -540,10 +629,31 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
  	const own = shortWords.slice(shared);
  	out.push(own.join(" "));
  	if (own.length > 1 && UNIT_WORDS.test(own[own.length - 1] as string)) out.push(own.slice(0, -1).join(" "));
@@ -165,11 +167,20 @@ index 18a62de..f91b1ce 100644
 +	} else if (!onKey) {
 +		// "GPU Hot Spot" reads "Hot Spot" before plain "GPU"; "GPU Temp" never
 +		// becomes a bare "Temp"; "Hottest core" reads "Hottest", unless a
-+		// "Hottest sensor" is there too.
++		// "Hottest sensor" is there too. Neither is another reading's name:
++		// "Battery hottest" is no "Hottest" beside "Hottest core", no "Battery"
++		// beside "Battery" or "Battery 2", and "B hottest" beside both.
++		const same = (a: string | undefined, b: string | undefined): boolean => a?.toLowerCase() === b?.toLowerCase();
 +		const rest = shared === 0 ? own.slice(1) : [];
-+		const lone = !others.some((w) => w[0]?.toLowerCase() === own[0]?.toLowerCase());
-+		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest)) && !others.some((w) => rest.every((word, k) => word.toLowerCase() === w[k]?.toLowerCase()))) out.push(rest.join(" "));
-+		if (own.length > 0) out.push(own[0] as string);
++		const lone = !others.some((w) => same(w[0], own[0]));
++		const restTaken = others.some((w) => rest.every((word, k) => same(word, w[k])));
++		const firstTaken = others.some((w) => same(w[0], own[0]) && (w.length === 1 || (w.length === 2 && WHOLE_NUMBER.test(w[1] as string))));
++		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest))) {
++			const initial = (own[0] as string).charAt(0);
++			if (!restTaken) out.push(rest.join(" "));
++			else if (firstTaken && !others.some((w) => same(w[0]?.charAt(0), initial) && same(w.slice(1).join(" "), rest.join(" ")))) out.push(`${initial} ${rest.join(" ")}`);
++		}
++		if (own.length > 0 && !firstTaken) out.push(own[0] as string);
 +	}
 +	// A name that lost its leading words starts as the whole one does.
 +	const capital = /^[A-Z]/.test(shortWords[0] ?? "");
