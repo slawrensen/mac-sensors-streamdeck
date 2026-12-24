@@ -2309,7 +2309,8 @@ export class SceneBuilder {
 			}
 			const hit = bandsNative.filter((b) => (upward ? v >= b.from && v < b.to : v > b.from && v <= b.to));
 			const level = hit.some((b) => b.level === "crit") ? "crit" : hit.length > 0 ? "warn" : null;
-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1));
+			// A counter that has only read 0 has a scale with no height: its cells take the lowest step.
+			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1)) : 0;
 			// The cell keeps its numeric color; an alerting cell adds a cap in the
 			// alert color, so the scale stays readable through an alert.
 			this.rect("base", x, top, f.plot.bucketPx, PLOT_BOTTOM - top, `fill="${steps[k]}"`);

@@ -101,6 +101,12 @@ test('a joined strip names the resting reading and says it has no value, where a
 		assert.deepEqual(calm.some(word=>/no estimate/.test(word)),gone.some(word=>/not found/.test(word)),`${style}: ${calm.join('|')} / ${gone.join('|')}`);
 	}
 });
+test('a heat graph of a counter that has only read 0 paints real colors',()=>{
+	for(const [unit,label] of [['min','Time to empty'],['cycles','Battery cycles'],['RPM','Fan 1']] as const) {
+		const row={key:`k:${unit}`,label,unit,value:0},svg=drawStrip([row],{style:'heat',series:[{key:row.key}]},4).slices.join('');
+		assert.ok(svg.includes('<rect')&&!/undefined|NaN/.test(svg),label);
+	}
+});
 test('a meter prints no scale for a reading that never gave a value, and keeps the one its history gives',()=>{
 	for(const meterLook of ['thin','full','liquid'])for(const [status,word] of [[rest,'no estimate'],[none,'not found']] as const) {
 		const said=drawn({style:'meters',meterLook,series:[{key:EMPTY}]},status);

@@ -2818,11 +2818,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "404ff08ffad606a2e52cd264a9b34257048788b20cecb7468f7c488cece2ed04",
+        "sha256": "54a4f2977266e87cb5a416983e875707f00a22f73baa80550d63ba2c0bffda21",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found. One whose value is still on its way says \"please wait\" and is not counted as not found."
+        "reason": "A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found. One whose value is still on its way says \"please wait\" and is not counted as not found. A heat graph of a counter that has only read 0 paints its lowest step."
       },
-      "postPatchSha256": "603a5db1bbdc31f66e57d5f315c1a81a5903caa8dff933cf305474793eabd9c5"
+      "postPatchSha256": "1601ca03b2475172232fb1be7c570eac7d2df7244d8aa35a0a4b8a164e616826"
     },
     {
       "source": "src/strip/scheduler.ts",
