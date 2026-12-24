@@ -10,12 +10,15 @@ const STATUS='expects the upstream status words; test/mac/state-screens.test.ts 
 const SIZES='pins sizes and cuts chosen with the upstream font measurements';
 const POLLER='drives the upstream poller module, which a Mac action does not read';
 const LOWER='expects the label at y=20; the Mac draws it at y=22 for its lens margin (test/mac/lens-fit.test.ts)';
+const FIELD='reads a row number\'s color against the look behind it; a Mac draws the number on an alert field where the alert color alone would not show (Ember\'s amber), and test/mac/faces.test.ts holds every word to 4.5:1 on what is behind it';
 const SEGOE='expects or measures Segoe UI, which a Mac never draws';
 /** Whole files, where a list would say nothing: format-legacy compares recorded faces, and 264 of its 495 tests fail with the Mac measurements. */
 export const NOT_ON_MAC={'test/format-legacy.test.ts':GOLDEN};
 /** Tests that fail with the Mac modules, by name; * stands for a generated part. */
 export const MAC_DIFFERENCES={
-	'test/back-face.test.ts':{'status screens keep the hook on every layout\'s degraded face':STATUS},
+	'test/back-face.test.ts':{
+		'status screens keep the hook on every layout\'s degraded face':STATUS,
+		'a Bar or sparkline strip gets a left mask under the hook; plain faces do not':'expects a mask over the bar\'s first fifth; a Mac starts the bar right of the arrow, so a low reading stays visible (test/mac/faces.test.ts)'},
 	'test/detail-faces.test.ts':{
 		'stays operable through unavailable data and a missing primary':STATUS,
 		'an empty slot is just the themed face; unavailable shows the status art':STATUS,
@@ -25,6 +28,10 @@ export const MAC_DIFFERENCES={
 		'Stars and Nebula keep their pinned bytes, whatever Dusk draws':GOLDEN,
 		'draw exactly the pinned SVG (Stars, Dusk and Nebula x every theme x key layouts, dial views and a strip slice, at fixed places on a + XL)':GOLDEN},
 	'test/dial-background.test.ts':{
+		'built-in text keeps 4.5:1 on the hardest panel (on the band for the selected two-row row), in Theme and Dim; Custom stays exact':FIELD,
+		'rings dark themes in black and Paper in its background; built-in text keeps 4.5:1 against the ring':FIELD,
+		'every word keeps 4.5:1 on its look\'s guaranteed surface (Glass\'s hardest panel and band, the Tint and Outline edge), in Theme and Dimmed text, with type accents on and off':FIELD,
+		'keeps the alert expression: the bar fill in the single view, the value color in an overview, resolved on the look\'s surface':FIELD,
 		'cuts a two-row second line to the room the value leaves, in both fonts':SEGOE,
 		'draw exactly the pinned SVG (Glass, Tint, Outline and Clear; every view and a status face; Tahoma and Segoe UI; a dark and a light theme; accent words on the three looks that take them)':GOLDEN},
 	'test/dial-sensor-colors.test.ts':{
@@ -130,6 +137,7 @@ export const MAC_DIFFERENCES={
 		'past the floor the label ellipsizes at the widest fitting prefix':SIZES,
 		'a wide 16-char label no longer overflows the 120px band: it ellipsizes':SIZES,
 		'badge sits in the shared-badge gap between title and number: bg rect 47,38 50x14, caps on 48':SIZES,
+		'ring value sizes step down to keep the widest text inside the inner chord':'pins sizes by length alone; a Mac draws a value smaller where its corner would touch the arc (test/mac/faces.test.ts)',
 		'a mid-width bottom label lands on the ladder\'s interior 15px step':SIZES,
 		'a row badge takes its width from the label\'s band: the label yields, the badge stays whole':SIZES,
 		'both rows keep their own badges, even when they match; neither value shrinks':SIZES,
@@ -143,6 +151,7 @@ export const MAC_DIFFERENCES={
 		'peer labels stay within one visible step: short labels cap at the smallest fitted peer + 2':SIZES,
 		'interior ladder steps hold: a single-row face lands on 15, 14 and 13':SIZES,
 		'the shared value ladder\'s interior 16px step holds':SIZES,
+		'a long label yields to its own row\'s value chunk and ellipsizes':'expects one more letter; a Mac keeps a 6 px gap between a cut name and its number (test/mac/faces.test.ts)',
 		'a bg mask draws after the label and before the chunk (paint-order clipping)':SIZES,
 		'keeps the value whole and shortens only a unit that would leave the band':'prices the value at the upstream size; a Mac draws it smaller, with its unit inside the lens'},
 	'test/measure.test.ts':{
