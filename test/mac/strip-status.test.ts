@@ -210,6 +210,22 @@ test('a scale starts over on round ends when an edited calculated reading become
 	} finally { setMemoryCalculations([]); }
 });
 
+test('a scale starts over on round ends when the disk beside a memory reading leaves the sensor list', () => {
+	const key = KEY['Larger']!, both: Spec[] = [...SPECS, { sensor: 'Disk', label: 'Disk', unit: 'B', value: 61e9 }];
+	const disk = snap(both).readings.find((reading) => reading.label === 'Disk')!.key;
+	setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used', 'mac:v1:system:swap-used'] }]);
+	try {
+		for (const pane of [[set('panes.0.series', [{ key }, { key: disk }])], [set('panes.0.style', 'group'), set('panes.0.group', { from: 'list', keys: [key, disk], view: 'now' })]]) {
+			const r = rig('plus', [...pane, set('panes.0.overlays.axes', true)]);
+			const ends = (): string[] => r.text().filter((word) => /^[\d.]+GB$/.test(word));
+			r.tick(1000, both); r.tick(1000, both);
+			assert.ok(ends().includes('100GB'), JSON.stringify(r.text()));
+			r.tick(); r.clock.advance(MIN_FRAME_MS * 3);
+			assert.ok(ends().includes('100GB') && ends().every((word) => /^\d+GB$/.test(word)), JSON.stringify(r.text()));
+		}
+	} finally { setMemoryCalculations([]); }
+});
+
 test('a Group of memory with a deleted reading keeps its limit in memory GB while readings start again', () => {
 	const key = KEY['Larger']!, deleted = `calc:${'G'.repeat(21)}A`;
 	setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used'] }]);

@@ -2550,11 +2550,11 @@
       "rewrittenSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998",
       "patch": {
         "path": "core-patches/src__strip__controller.ts.patch",
-        "sha256": "9e68d791eb34275514200114cc09fbbbe7eb69f409cf1bb45f4ff0345b5ec76f",
+        "sha256": "cff9ae5a5decf677d511c8e51ac72a306a1c2c982add8c8482e172a02e42efbc",
         "seam": "S2",
-        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. A held scale starts over when an edited calculated reading becomes a Mac's memory, or stops being it."
+        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. A held scale starts over when an edited calculated reading becomes a Mac's memory, or stops being it, and when a disk beside memory is no longer found."
       },
-      "postPatchSha256": "ed698e095c80cba5b34042be5a6b954ab8ca5e9b949fc8ef59e58228f65a6232"
+      "postPatchSha256": "e12a2d43135772f403cea90d79ce4c0677186f13c06ed7b10aab324b3a61d529"
     },
     {
       "source": "src/strip/edits.ts",
