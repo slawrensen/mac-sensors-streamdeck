@@ -36,8 +36,9 @@ function scene(now:number,pane:object,encoders:4|6=4,others:readonly [string,str
 	const series=rows.map(([id,name,unit,value])=>({key:id,name,unit,state:'ok' as const,current:value,history:makeView({windowMs:WINDOW_MS[config.window],widthPx,unit,type:SensorType.Other,value:f=>unit==='level'&&f<.5?1:value})}));
 	const alertColors=stripAlertColors(themes.alertValues,palette,config.background);
 	const input:StripSceneInput={config,encoders,palette,text:{mode:'theme',color:undefined,dimSecondary:false},alertColors,dataUnits:'decimal',panes:[{series,bands:stripBandsFor(config.panes[0],series,measure),view:{mode:'live'},highlight:0}]};
-	const texts=buildStripScene(input).prims.filter(prim=>prim.k==='text') as unknown as {text:string;x:number;y:number;size:number;fill:string}[];
-	return {texts,all:texts.map(prim=>prim.text).join(' | '),alertColors};
+	const prims=buildStripScene(input).prims,texts=prims.filter(prim=>prim.k==='text') as unknown as {text:string;x:number;y:number;size:number;fill:string}[];
+	const rects=prims.filter(prim=>prim.k==='rect') as unknown as {y:number;h:number;w:number;paint:string}[];
+	return {texts,rects,all:texts.map(prim=>prim.text).join(' | '),alertColors};
 }
 const LIMITS={bands:[{key:PRESSURE,warn:2,crit:4,unit:'level'}]};
 const FOUR:[string,string,string,number][]=[1,2,3].map(n=>[`t${n}`,`Core ${n}`,'°C',61.3]);
@@ -149,4 +150,22 @@ test('a word in a ring keeps 4 px to the arc; numbers keep their sizes',()=>{
 		assert.ok(ink.left>=35&&ink.right<=109,`${word} inks ${ink.left} to ${ink.right}`);
 	}
 	assert.deepEqual(['100','1820','12345'].map(ringValueFontSize),[36,29,24]);
+});
+test('Critical at 4 draws its red limit on every line graph, with its label clear of the line',()=>{
+	const line=(view:ReturnType<typeof scene>,color:string)=>view.rects.filter(rect=>rect.h===1&&rect.w>150&&rect.paint===`fill="${color}"`);
+	for(const encoders of [4,6] as const)for(const level of [1,2,4])for(const pane of [{style:'trend'},{style:'area'},{style:'trend',overlays:{axes:true}},{style:'trend',scale:{max:4}}]) {
+		const view=scene(level,{...LIMITS,...pane},encoders),at=`${JSON.stringify(pane)} ${level} on ${encoders}: ${view.all}`;
+		const [limit]=line(view,view.alertColors.crit),label=view.texts.find(prim=>prim.text==='crit 4 level');
+		assert.ok(limit&&label,at);
+		assert.ok(limit.y>=8,`the band shows over the line: ${limit.y}, ${at}`);
+		assert.ok(label.y-label.size>=limit.y+1,`the label is under the line: ${label.y}, ${at}`);
+		assert.match(view.all,/^4 level \| 0 \|/,'the ends keep their numbers');
+	}
+	const other:[string,string,string,number][]=[[USAGE,'RAM usage','%',61]];
+	for(const style of ['compare','lanes'])for(const encoders of [4,6] as const) {
+		const view=scene(4,{style,...LIMITS},encoders,other);
+		assert.equal(line(view,view.alertColors.crit).length,1,style);
+	}
+	const plain=scene(4,{style:'trend'});
+	assert.equal(line(plain,plain.alertColors.crit).length,0,'no limit, no red');
 });

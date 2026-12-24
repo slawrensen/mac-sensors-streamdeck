@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4, a limit between two levels keeps its decimals, and a min and max in words carry no unit.
+Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4 with room over it for a limit on its top, a limit between two levels keeps its decimals, and a min and max in words carry no unit.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 1360cf2839da26eaac312cb17f707b782d351301514d156a942ed949a8d46528
+After: ab0f694be9e95964f3cda374666ab7d67d434dd20ae797cf0a1eb01649e2952e
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..572dcf8 100644
+index ed62ea5..afcaa4d 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -19,7 +19,7 @@ index ed62ea5..572dcf8 100644
  import { escapeXml, fontFamily } from "../ui/key-renderer";
 -import { exactFallback, formatMeasurement, formatStat, isDataUnit, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
 -import { measureFor } from "../ui/reading-format";
-+import { decimalsFor, exactFallback, formatMeasurement, formatStat, isDataUnit, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
++import { decimalsFor, exactFallback, formatMeasurement, formatStat, isDataUnit, PRESSURE_UNIT, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
 +import { isMacMemory, measureFor } from "../ui/reading-format";
  import { ciede2000 } from "../ui/color-difference";
  import { appliedTextMode, contrastRatio, mixToward, noDimmerThan, readableColorAtHue, readableValueColor, type TextColors, type TextSettings } from "../ui/text-colors";
@@ -33,7 +33,17 @@ index ed62ea5..572dcf8 100644
  import { eventsStyle } from "./events";
  import { fillStyle } from "./fill";
  import { metersStyle } from "./meters";
-@@ -834,10 +834,11 @@ export class SceneBuilder {
+@@ -103,6 +103,9 @@ const BADGE_SIZE = 15;
+ /** The px the bottom row's words stay clear of its badge. */
+ const ROW_BADGE_GAP = 10;
+ const SMALL_SIZE = 11;
++/** The room over a limit on the scale's top (SceneBuilder.mapOf): the band
++ * shows over the 2 px line of a reading at that limit. */
++const TOP_LIMIT_ROOM_PX = 5;
+ /** The rows and sizes above, for the tests and the boards. */
+ export const STRIP_ROWS = { topBaseline: TOP_BASELINE, bottomBaseline: BOTTOM_BASELINE, plotTop: PLOT_TOP, plotBottom: PLOT_BOTTOM, label: LABEL_SIZE, value: VALUE_SIZE, row: ROW_SIZE, badge: BADGE_SIZE, scale: 13, swatch: 10, chip: 10 } as const;
+ /**
+@@ -834,10 +837,11 @@ export class SceneBuilder {
  	 * deck's Data units, with the reading's own unit and decimals over them
  	 * when the strip keeps a format for it (measureFor: the same rules as a
  	 * key's or a dial's). The strip's measure itself when it keeps none, so
@@ -47,7 +57,7 @@ index ed62ea5..572dcf8 100644
  		const id = `${d.input.key}\u0000${d.unit}`;
  		let m = this.measures.get(id);
  		if (m === undefined) {
-@@ -868,16 +869,19 @@ export class SceneBuilder {
+@@ -868,16 +872,19 @@ export class SceneBuilder {
  	}
  
  	/** The fixed unit a scale over these readings prints in: the one every
@@ -71,7 +81,7 @@ index ed62ea5..572dcf8 100644
  	}
  
  	// The measures this module's own styles use, for the styles drawn in
-@@ -1123,7 +1127,8 @@ export class SceneBuilder {
+@@ -1123,7 +1130,8 @@ export class SceneBuilder {
  		if (!f.pane.overlays.minmax || draw === undefined) return undefined;
  		const e = extentOf(draw.bins);
  		if (e === null) return undefined;
@@ -81,7 +91,7 @@ index ed62ea5..572dcf8 100644
  		return `min ${this.statOf(draw, e.lo)} · max ${this.statOf(draw, e.hi)}${unitSuffix}`;
  	}
  
-@@ -1257,7 +1262,7 @@ export class SceneBuilder {
+@@ -1257,7 +1265,7 @@ export class SceneBuilder {
  	 * to draw: no reading observed and not both ends typed (a scale typed
  	 * at both ends draws before its first value).
  	 */
@@ -90,7 +100,35 @@ index ed62ea5..572dcf8 100644
  		// A scale whose readings print in one fixed unit prints in it too.
  		const view = scaleView(unit, this.measure, opts.fixedUnit);
  		const kept = opts.kept;
-@@ -1699,7 +1704,9 @@ export class SceneBuilder {
+@@ -1312,6 +1320,15 @@ export class SceneBuilder {
+ 		return { ...(hi === undefined ? {} : { hi: colorOf(hi) }), ...(lo === undefined ? {} : { lo: colorOf(lo) }) };
+ 	}
+ 
++	/** Where a scale draws on a line graph. RAM pressure's Critical is the
++	 * scale's own top, so a limit there gets room over it for its band; the
++	 * scale and its printed ends stay as they are. */
++	mapOf(f: PaneFrame, draws: readonly SeriesDraw[], s: DrawnScale, top: number, bottom: number): YMap {
++		const { lo, hi } = s.held;
++		const onTop = s.view.unit === PRESSURE_UNIT && f.input.bands.some((b) => b.from === hi && draws.some((d) => d.input.key === b.readingKey));
++		return { lo, hi: onTop ? hi + ((hi - lo) * TOP_LIMIT_ROOM_PX) / (bottom - top - TOP_LIMIT_ROOM_PX) : hi, top, bottom };
++	}
++
+ 	/** A value tick's y on a plot, on a whole pixel row so a gridline never
+ 	 * blurs over two (`value` in the ticks' units). */
+ 	tickY(map: YMap, st: ScaleTicks, value: number): number {
+@@ -1489,7 +1506,10 @@ export class SceneBuilder {
+ 			const edgeY = upward ? span.bottom - 1 : span.top;
+ 			this.rect(edgeLayer, f.plot.x0, edgeY, f.plot.x1 - f.plot.x0, 1, `fill="${color}"`);
+ 			if (labels !== undefined && band.label !== "") {
+-				const y = upward ? Math.max(span.top + SMALL_SIZE, edgeY - 2) : Math.min(span.bottom - 2, edgeY + SMALL_SIZE + 1);
++				// The room over a limit on RAM pressure's top (mapOf) is too short
++				// for its label, which goes under its line.
++				const onTop = draw.unit === PRESSURE_UNIT && upward && edgeY <= map.top + TOP_LIMIT_ROOM_PX;
++				const y = upward && !onTop ? Math.max(span.top + SMALL_SIZE, edgeY - 2) : Math.min(onTop ? map.bottom : span.bottom - 2, edgeY + SMALL_SIZE + 1);
+ 				// The other side of its edge line, for a label the rows' bands
+ 				// keep off its own side.
+ 				const alt = upward ? edgeY + SMALL_SIZE + 1 : edgeY - 2;
+@@ -1699,7 +1719,9 @@ export class SceneBuilder {
  		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
  		const items = base.map((item, i) => {
  			const d = shown[i] as SeriesDraw;
@@ -101,7 +139,7 @@ index ed62ea5..572dcf8 100644
  		});
  		if (shown.length > columns.length) {
  			this.readoutStacks(f, shown, items, values, extent, columns, present);
-@@ -1842,7 +1849,8 @@ export class SceneBuilder {
+@@ -1842,7 +1864,8 @@ export class SceneBuilder {
  		// unit, and no scale is ever shared across units.
  		const units = [...new Set(drawable.map((d) => d.unit))];
  		// A graph of one reading takes the scale dial (a pressed turn) while
@@ -111,16 +149,27 @@ index ed62ea5..572dcf8 100644
  		const dialPane = (style === "trend" || style === "area") && draws.length === 1;
  		const bands: UnitBand[] = unitBands(Math.max(1, units.length)).map((g, i) => {
  			const unit = units[i] ?? "";
-@@ -1852,7 +1860,7 @@ export class SceneBuilder {
+@@ -1852,8 +1875,8 @@ export class SceneBuilder {
  			// for readings in its unit is kept as typed.
  			const kept = members.length === 0 ? undefined : this.typedEnds(unit, i === 0);
  			const fixedUnit = this.fixedUnitOf(members);
 -			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && scaleKindOf(unit) !== "yesno", ...(fixedUnit === undefined ? {} : { fixedUnit }) });
+-			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : { lo: scale.held.lo, hi: scale.held.hi, top: g.top, bottom: g.bottom }, scale };
 +			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && !FIXED_KINDS.has(scaleKindOf(unit)), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
- 			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : { lo: scale.held.lo, hi: scale.held.hi, top: g.top, bottom: g.bottom }, scale };
++			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : this.mapOf(f, members, scale, g.top, g.bottom), scale };
  		});
  		void fahrenheit;
-@@ -2242,7 +2250,7 @@ export class SceneBuilder {
+ 		const bandOf = (d: SeriesDraw): UnitBand | undefined => bands.find((b) => b.unit === d.unit);
+@@ -2135,7 +2158,7 @@ export class SceneBuilder {
+ 			const scale = d.input.state === "missing" ? null : this.scaleFor(`l:${d.input.key}`, d.unit, this.needOf([d]), axes ? 3 : 6, { ...(kept === undefined ? {} : { kept }), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
+ 			const ticks = axes ? (scale?.st ?? null) : null;
+ 			if (scale !== null) {
+-				const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top: plotTop, bottom: plotBottom };
++				const map = this.mapOf(f, [d], scale, plotTop, plotBottom);
+ 				if (ticks !== null) this.laneGrid(f, map, ticks);
+ 				this.bands(f, d, map);
+ 				this.prims.push(...linePrims(d.runs, f.plot, map, d.color, 2, "marks", this.backing(2)));
+@@ -2242,7 +2265,7 @@ export class SceneBuilder {
  		// zero kind's headroom keeps the top step for what is high.
  		const kept = d === undefined ? undefined : this.typedEnds(d.unit, true);
  		const heatUnit = d === undefined ? undefined : this.fixedUnitOf([d]);
@@ -129,7 +178,25 @@ index ed62ea5..572dcf8 100644
  		const scale = drawn === null ? null : { lo: drawn.held.lo, hi: drawn.held.hi };
  		const color = d?.color ?? t.value;
  		const steps = Array.from({ length: HEAT_STEPS }, (_, k) => mixToward(color, this.look.surface, 0.85 * (1 - k / (HEAT_STEPS - 1))));
-@@ -3479,7 +3487,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -2584,7 +2607,7 @@ export class SceneBuilder {
+ 		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
+ 		this.baseline(f, GROUP_BOTTOM + 1);
+ 		if (scale === null) return;
+-		const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top, bottom: GROUP_BOTTOM };
++		const map = this.mapOf(f, draws, scale, top, GROUP_BOTTOM);
+ 		const leadDraw = draws[lead];
+ 		this.groupLimits(f, leadDraw ?? draws[0], map);
+ 		const ordered = [...draws.filter((d) => d.index !== lead), ...(leadDraw === undefined ? [] : [leadDraw])];
+@@ -2912,7 +2935,7 @@ export class SceneBuilder {
+ 		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
+ 		this.baseline(f, GROUP_BOTTOM + 1);
+ 		if (scale === null) return;
+-		const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top, bottom: GROUP_BOTTOM };
++		const map = this.mapOf(f, draws, scale, top, GROUP_BOTTOM);
+ 		const leadDraw = draws[lead];
+ 		this.groupLimits(f, leadDraw ?? draws[0], map);
+ 		const buckets = f.plot.buckets;
+@@ -3479,7 +3502,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -138,7 +205,7 @@ index ed62ea5..572dcf8 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3495,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3510,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
@@ -147,7 +214,7 @@ index ed62ea5..572dcf8 100644
  }
  
  /**
-@@ -3585,6 +3593,15 @@ function usualReach(displayUnit: string): readonly number[] {
+@@ -3585,6 +3608,15 @@ function usualReach(displayUnit: string): readonly number[] {
  	return [99.9, 999];
  }
  
