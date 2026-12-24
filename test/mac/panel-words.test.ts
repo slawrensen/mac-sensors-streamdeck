@@ -65,6 +65,7 @@ test('the reading search finds memory, network, disk, battery and usage, and the
 	const cores=Array.from({length:18},(_,i)=>`Core ${i+1} usage`);
 	assert.deepEqual(await search('cpu load'),['CPU usage','Busiest core',...cores]);
 	assert.deepEqual(await search('gpu load'),['GPU usage']);
+	for(const words of ['memory load','ram load','ram utilization'])assert.deepEqual(await search(words),['RAM usage'],words);
 	assert.deepEqual(await search('battery time'),['Time to empty','Time to full']);
 	assert.deepEqual(await search('memory usage'),['RAM usage']);
 	assert.deepEqual(await search('memory used'),['RAM used','Swap used']);
