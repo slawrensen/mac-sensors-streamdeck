@@ -1,6 +1,6 @@
 Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. Pass a row's alert field to the face, and RAM pressure's unit to its bar.
+Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it.
 Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
 After: 5038c947f27288b2eb27cb6368dc490da6edfdd3796e55060cdcdd8ac3752dc4
 

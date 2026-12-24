@@ -465,9 +465,9 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "106378eefe8eaf9fa3c02816a1131734cf62fcb975e77a2bee0b8124c667e2c9",
+        "sha256": "0238e326d1a02ce0beaaf5904c83627b52bb9cd49df3507734da1c6fd68d064b",
         "seam": "S1/S2/S5",
-        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. Pass a row's alert field to the face, and RAM pressure's unit to its bar."
+        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it."
       },
       "postPatchSha256": "5038c947f27288b2eb27cb6368dc490da6edfdd3796e55060cdcdd8ac3752dc4"
     },
@@ -2813,9 +2813,9 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "f0ced6f12a4ee482504b48da6bb47247c9f8c253e9c8cb644bbc78d495403931",
+        "sha256": "22481df70584f062bf6ade0eb784f6c4f5dac0af812e22f1df97645648f6635e",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found. A Mac's memory, its limits and its scales print as on a key, a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4 with room over it for a limit on its top, a limit between two levels keeps its decimals, and a min and max in words carry no unit."
+        "reason": "A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found."
       },
       "postPatchSha256": "0405117c05bed03841e5b0109f1d2884f4a02d4366c54eb935f4f9128a8a1964"
     },
