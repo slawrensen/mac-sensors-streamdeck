@@ -103,11 +103,11 @@ try {
 		label: document.getElementById("alert-own-label").textContent,
 		checked: document.getElementById("alert-own").checked,
 		disabled: document.getElementById("alert-own").disabled,
-		fields: ["alert-own-warn", "alert-own-crit", "alert-own-hyst", "alert-own-below"].map((id) => document.getElementById(id).disabled),
+		fields: ["alert-own-warn", "alert-own-crit", "alert-own-hyst", "alert-own-below"].map((id) => document.getElementById(id).disabled && document.getElementById(id).getClientRects().length === 0),
 		timing: document.querySelector('[data-summary="alert-timing"]').textContent
 	}))()`);
 	check("observe: the box names the reading on the dial", shown.label === "Separate limits for GPU Temperature", shown.label);
-	check("observe: no limits of its own yet; the box can be ticked; its fields wait", !shown.checked && !shown.disabled && shown.fields.every(Boolean), JSON.stringify(shown));
+	check("observe: no limits of its own yet; the box can be ticked; its fields wait out of sight", !shown.checked && !shown.disabled && shown.fields.every(Boolean), JSON.stringify(shown));
 	check("observe: the Timing line says what runs", shown.timing === "Alerts show at once · snooze 15 min", shown.timing);
 	check("observe: opening and expanding write nothing", sim.writes.length === 0 && sim.globalWrites.length === 0, JSON.stringify(writes()));
 
@@ -154,6 +154,13 @@ try {
 	await b.click("#alert-own");
 	await sleep(300);
 	check("capture: limits that do not cover the reading are not copied", same(lastWrite()?.alertRules, { [gpu]: { unit: "°C" } }), JSON.stringify(lastWrite()?.alertRules));
+	// Mac: the "Its ..." fields show with the box ticked and go with it, while no other reading the dial turns to has limits of its own.
+	const ownShown = () => b.evaluate(`["alert-own-warn", "alert-own-crit", "alert-own-below", "alert-own-hyst"].map((id) => document.getElementById(id).getClientRects().length > 0)`);
+	const ticked = await ownShown();
+	await b.click("#alert-own");
+	await sleep(300);
+	const cleared = await ownShown();
+	check("Mac fields: its four fields show once the box is ticked and go when it is cleared", ticked.every(Boolean) && !cleared.some(Boolean), JSON.stringify({ ticked, cleared }));
 
 	// A dial limit stored as a number (a configuration document can carry
 	// one; the runtime reads it): the tick copies it as text, so the tick

@@ -116,7 +116,7 @@ Text and accents are separate. **Text color** changes numbers, labels and units.
 
 ## Text font
 
-Faces use Tahoma Bold. **Advanced → Shared defaults** shows **Text font: Tahoma Bold**, and there is no second font to choose. A different font choice saved in the shared settings, for example by a configuration document, is kept and not used: the line under **Text font: Tahoma Bold** then reads *Tahoma Bold is used. Your saved font setting is kept.* and the folded summary says *Tahoma (saved font kept)*.
+Faces use Tahoma Bold, and there is no second font to choose. A different font choice saved in the shared settings, for example by a configuration document, is kept and not used: **Advanced → Shared defaults** then shows **Text font: Tahoma Bold** with the line *Tahoma Bold is used. Your saved font setting is kept.* and the folded summary says *Tahoma (saved font kept)*.
 
 Tahoma Bold ships with macOS. The plugin asks macOS for the font named Tahoma-Bold on each read of the system counters. If that font does not resolve, keys show **Tahoma needed** / Open Font Book from a pre-rendered image, and dials show a matching setup image, instead of drawing readings in a substitute font. Install Tahoma Bold in Font Book, then choose **Check again**. See [Tahoma Bold prerequisite](installation.html#tahoma-bold-prerequisite).
 

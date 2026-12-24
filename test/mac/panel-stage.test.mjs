@@ -52,10 +52,48 @@ test('Read every has its own help directly under its select, and the select poin
 		assert.match(text,/<p class="hw-help" id="poll-help">Every reading key and dial updates from one shared read at this interval\. Changing it clears sparkline history\.[^<]*<\/p>/,name);
 	}
 }));
-test('the fixed text font line uses the field label style, not a bare paragraph',()=>withStaged((read)=>{
+test('Sensor Control lists every command the copied panel has, in four groups',()=>withStaged((read)=>{
+	const OPTION=/<option value="(\w+)">([^<]*)<\/option>/g,menu=(text)=>/<select id="f-command"[\s\S]*?<\/select>/.exec(text)[0];
+	const panel=read('control.html'),copied=new Map([...menu(fs.readFileSync('com.lawrensen.mac.sdPlugin/ui/control.html','utf8')).matchAll(OPTION)].map(([,value,label])=>[value,label]));
+	const groups=[...menu(panel).matchAll(/<optgroup label="([^"]+)">([\s\S]*?)<\/optgroup>/g)].map(([,name,body])=>[name,[...body.matchAll(OPTION)].map(([,value,label])=>[value,label])]);
+	assert.deepEqual(groups.map(([name])=>name),['Readings','Statistics','Alerts','Strip']);
+	const listed=groups.flatMap(([,options])=>options);
+	assert.equal(listed.length,copied.size);assert.equal(listed[0][0],'next');assert.deepEqual(new Set(listed.map(([value])=>value)),new Set(copied.keys()));
+	// Inside the Strip group a label drops the prefix; the panel header, which stands alone, keeps it.
+	for(const [name,options] of groups)for(const [value,label] of options)assert.equal(name==='Strip'?`strip: ${label.toLowerCase()}`:label,name==='Strip'?copied.get(value).toLowerCase():copied.get(value));
+	assert.doesNotMatch(panel,/G-key/);
+}));
+test('the reset menu of a dial has its own row, and says what Every dial, everywhere reaches as the control panel does',()=>withStaged((read)=>{
+	const HELP=/<p class="hw-help" id="reset-help"(?: hidden)?>([^<]*)<\/p>/,dial=read('sensor-dial.html');
+	assert.match(dial,/<div class="hw-field">\s*<label for="f-reset">A stats reset clears<\/label>\s*<select id="f-reset"[^>]* aria-describedby="reset-help">/);
+	assert.match(dial,/<\/p>\s*<\/div>\s*<div class="hw-field">\s*<label for="f-reset">/,'no pair around it');
+	assert.equal(HELP.exec(dial)?.[1],HELP.exec(read('control.html'))[1]);
+}));
+test('Clear by says what it does, in the same words on a key and a dial',()=>withStaged((read)=>{
+	const LINE='An alert stays until the value is back by the Clear by amount.',key=read('sensor-reading.html'),dial=read('sensor-dial.html');
+	assert.ok(key.includes(`<p class="hw-help" id="clear-help">${LINE}</p>`));
+	assert.match(dial,new RegExp(`id="timing-help"[^>]*>${LINE.replaceAll('.','\\.')} Snooze with`));
+	const field=(text)=>/<input id="f-hyst"[^>]*>/.exec(text)[0];
+	assert.match(field(key),/aria-describedby="clear-help /);assert.match(field(dial),/aria-describedby="timing-help /);
+	for(const text of [key,dial])assert.match(field(text),/placeholder="0 \(at the limit\)" data-l10n-placeholder="pi\.timing\.zeroAtLimitPlaceholder"/);
+}));
+test('the panel style names Mac fonts alone',()=>withStaged((read)=>{
+	const css=read('pi.css'),font=(name)=>new RegExp(`--hw-${name}: ([^;]*);`).exec(css)[1];
+	assert.equal(font('font'),'system-ui, -apple-system, "Helvetica Neue", sans-serif');assert.equal(font('mono'),'ui-monospace, Menlo, monospace');
+	assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/Segoe UI|Consolas|Cascadia|Arial/);
+}));
+test('the page layout help and notes share a place, and the calculated preview hides its empty value line',()=>withStaged((read)=>{
+	const css=read('pi.css'),key=read('sensor-reading.html');
+	assert.match(key,/<div class="hw-layout-foot">\s*<div class="hw-layout-notes" id="layout-note"[\s\S]*?<\/div>\s*<p class="hw-help" id="layout-help">[^<]*<\/p>\s*<\/div>/,'the help and the notes share one place');
+	assert.match(css,/\.hw-layout-foot > \* \{\n\tgrid-area: 1 \/ 1;/);
+	// A value on its way keeps its line, so only a message without one hides it.
+	assert.match(css,/\.hw-calc-preview:has\(> #calc-preview-message:not\(:empty\)\) > \.hw-calc-value:empty \{\n\tdisplay: none;/);
+	assert.match(css,/\.hw-note-line \{\n\tmin-height: 1lh;/);
+}));
+test('the text font line waits hidden for a saved font, and uses the field label style',()=>withStaged((read)=>{
 	for(const name of ['sensor-reading.html','sensor-dial.html']) {
 		const text=read(name);
-		assert.match(text,/<div class="hw-field"><div class="hw-label">Text font: Tahoma Bold<\/div><p class="hw-help" id="mac-font-status">Saved font settings are kept\.<\/p><\/div>/,name);
+		assert.match(text,/<div class="hw-field" id="mac-font" hidden><div class="hw-label">Text font: Tahoma Bold<\/div><p class="hw-help">Tahoma Bold is used\. Your saved font setting is kept\.<\/p><\/div>/,name);
 		assert.doesNotMatch(text,/<p>Text font/,name);
 	}
 	assert.match(read('pi.css'),/\.hw-field > label,\n\.hw-label \{/);

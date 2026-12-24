@@ -165,7 +165,7 @@ The **Reading** list shows the readings of the latest read, grouped by CPU, GPU,
 *Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 1. **A status screen is showing.** The message under the panel header names the cause, with **Check again** and **Sensor setup**. Fix that first.
-2. **The search is too narrow.** The list then says `No readings match "…"` with your text. Every word you type has to match the group, the name or the kind of reading: `cpu temp` lists the CPU temperatures, `watt` the power readings and `download` finds **Network in**. Type fewer words, or clear the search box.
+2. **The search is too narrow.** The list then says `No readings match "…"` with your text. Every word you type has to match the group, the name or the kind of reading: `cpu temp` lists the CPU temperatures, `watt` the power readings and `download` finds **Network in**. Every name Mac Sensors 1.0.2 gave a reading on my M5 Pro still finds it: `network send` lists **Network out**, and `nand` lists **SSD** and **SSD SMART**. These TG Pro names work too: `Highest CPU`, `Charge Cycle Count` and `SSD (NAND I/O)`. Its `Left Side` and `Right Side` find nothing, so type `fan`. Type fewer words, or clear the search box.
 3. **The list has not loaded.** The reload button beside the search box ("Reload the sensor list") reloads the list from the latest read. **Check again** asks for a new read.
 4. **The reading is not offered on any Mac.** CPU and GPU clocks, CPU and GPU power on Apple silicon, and HID temperatures never appear. See [Data sources](data-sources.html#smc-readings).
 

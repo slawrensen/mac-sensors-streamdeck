@@ -3929,8 +3929,30 @@ try {
 	{
 		// Mac has no selectable Windows source. Legacy source settings remain saved.
 		await open("key-configured", { globals: {...sim.fixtures["key-configured"].globals, source:"gadget", textFont:"segoe-ui"} });
-		const macControls=await b.evaluate(`({source:document.getElementById("shared-source"),font:document.getElementById("shared-text-font"),note:document.getElementById("mac-font-status")?.textContent,status:document.getElementById("reading-status").textContent})`);
+		const macControls=await b.evaluate(`({source:document.getElementById("shared-source"),font:document.getElementById("shared-text-font"),note:document.getElementById("mac-font").hidden?"":document.getElementById("mac-font").textContent,status:document.getElementById("reading-status").textContent})`);
 		check("Mac controls: legacy source and font are kept without selectors",macControls.source===null&&macControls.font===null&&/saved font setting is kept/.test(macControls.note)&&sim.writes.length===0&&sim.globalWrites.length===0,JSON.stringify(macControls));
+		const fontLineHidden = [];
+		for (const fixture of ["key-configured", "dial-configured"]) for (const textFont of [undefined, "tahoma"]) {
+			await open(fixture, { globals: { ...sim.fixtures[fixture].globals, textFont } });
+			fontLineHidden.push(await b.evaluate(`document.getElementById("mac-font").hidden`));
+		}
+		check("Mac controls: the font line shows only for another saved font", fontLineHidden.every(Boolean), JSON.stringify(fontLineHidden));
+		// Mac: at the app's 378 px the two longest menus show their longest choice whole. 24 px holds the menu's own inset and arrow.
+		await b.viewport(378, 900, 1);
+		const menuRoom = [];
+		for (const [fixture, section, id] of [["key-configured", "sec-reading", "f-layout"], ["dial-configured", "sec-interaction", "f-reset"]]) {
+			await open(fixture);
+			await b.evaluate(`document.getElementById("${section}").open = true`);
+			await sleep(150);
+			menuRoom.push(await b.evaluate(`(() => { const s = document.getElementById("${id}"), cs = getComputedStyle(s), c = document.createElement("canvas").getContext("2d"); c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; return { id: s.id, room: Math.floor(s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 24), widest: Math.ceil(Math.max(...[...s.options].map((o) => c.measureText(o.text).width))) }; })()`));
+		}
+		const resetHelp = () => b.evaluate(`document.getElementById("reset-help").getClientRects().length > 0`);
+		const resetBefore = await resetHelp();
+		await b.evaluate(`(() => { const s = document.getElementById("f-reset"); s.value = "all"; s.dispatchEvent(new Event("change")); })()`);
+		await sleep(200);
+		check("Mac reset: a dial says what Every dial, everywhere reaches once it is chosen", !resetBefore && (await resetHelp()) && lastWrite()?.resetScope === "all", JSON.stringify({ resetBefore, scope: lastWrite()?.resetScope }));
+		await b.viewport(400, 900, 1);
+		check("Mac widths: Readings on this key and A stats reset clears show their longest choice whole at 378 px", menuRoom.every((m) => m.room > 0 && m.widest <= m.room), JSON.stringify(menuRoom));
 		// R20: Check again (was Retry now) answers even when nothing changed.
 		await open("key-unavailable");
 		const before = await b.evaluate(`({ label: document.querySelector('#reading-status [data-status-action="retry"]')?.textContent ?? null, ack: document.querySelector("#reading-status .hw-status-ack")?.textContent ?? null })`);
@@ -4053,7 +4075,7 @@ try {
 	// keeps the theme it resolved (Forest here, from the panel before). A
 	// value this version does not offer still shows as kept.
 	{
-		// Mac: Text font and Data source are fixed lines on a Mac (one font, one sensor source), so they have no select to check.
+		// Mac: one font and one sensor source, so Text font and Data source have no select to check.
 		const SHARED = { "shared-theme": "theme", "shared-text": "textMode", "shared-accents": "typeAccents", "shared-units": "dataUnits", "shared-poll": "pollIntervalMs" };
 		const DRAWN = { "shared-theme": "Forest", "shared-text": "Theme text", "shared-accents": "By sensor type", "shared-units": "Decimal (KB, MB, GB; rates in Mbps)", "shared-poll": "1 second" }; // Mac: one shared read every 1000 ms by default (src/mac/poller.ts POLL_INTERVAL_DEFAULT_MS)
 		const shownShared = () => b.evaluate(`Object.fromEntries(${JSON.stringify(Object.keys(SHARED))}.map((id) => { const s = document.getElementById(id); return [id, { shown: s.selectedOptions[0]?.textContent ?? null, kept: s.querySelectorAll("option[data-unknown]").length }]; }))`);

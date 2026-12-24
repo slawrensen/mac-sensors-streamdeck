@@ -182,7 +182,7 @@ A theme picked on the key wins. Changing the shared theme affects only keys and 
 
 ### Can I choose another font?
 
-No. Faces use Tahoma Bold, and the panel shows **Text font: Tahoma Bold**. A font choice saved in a configuration document stays in the document and is not used.
+No. Faces use Tahoma Bold. A font choice saved in a configuration document stays in the document and is not used; the panel then shows **Text font: Tahoma Bold** under **Advanced → Shared defaults**.
 
 ## Privacy
 

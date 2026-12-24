@@ -12,7 +12,7 @@ New on keys, dials and the touch strip:
 - Each reading on a key or dial can have its own limits, with **Alert after**, **Clear by** and **Snooze lasts**. Limits keep the unit they were typed in, so a later switch to **°F** converts them.
 - **Advanced → Calculated readings**: the sum, average, lowest or highest of 2 to 8 readings, or the difference or ratio of two.
 - **Unit and decimals per reading**: a reading keeps its own unit and decimals wherever it shows.
-- A **Sensor Control** key can **Snooze alerts**, **End alert snooze** and drive a strip: its screens, its time window, the highlighted reading and **Strip: inspect (pause the view)**.
+- A **Sensor Control** key can **Snooze alerts**, **End alert snooze** and drive a strip: its screens, its time window, the highlighted reading and **Inspect (pause the view)**.
 - **Page layout** keeps chosen cells of a detail page empty, and detail filters take `|`: `cpu | fan` lists every reading either pattern matches.
 
 New readings:

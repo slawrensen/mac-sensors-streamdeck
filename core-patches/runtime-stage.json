@@ -129,7 +129,7 @@
       },
       {
         "before": "snoozeWithA: \"Snooze with a Custom gesture or an HWiNFO Control key.\",",
-        "after": "snoozeWithA: \"Snooze with a Custom gesture or a Sensor Control key.\",",
+        "after": "snoozeWithA: \"An alert stays until the value is back by the Clear by amount. Snooze with a Custom gesture or a Sensor Control key.\",",
         "count": 1
       },
       {
