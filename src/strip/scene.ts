@@ -200,6 +200,9 @@ export type StripSeriesInput = {
 	/** The history budget refused this window: no line can draw, and the
 	 * strip names the reading "no history room" instead. */
 	readonly noRoom?: true;
+	/** Only on a "missing" series, and only when the platform knows the
+	 * reading is at rest: the word drawn in place of "not found". */
+	readonly resting?: string;
 };
 
 /**
@@ -629,7 +632,7 @@ export type SeriesDraw = {
 };
 
 function statusWord(s: StripSeriesInput, bins: Bins): string | undefined {
-	if (s.state === "missing") return "not found";
+	if (s.state === "missing") return s.resting ?? "not found";
 	if (s.state === "unavailable") return "unavailable";
 	if (s.state === "stale") return "stale";
 	if (s.noRoom === true && bins.n === 0) return noHistoryRoom();
@@ -904,6 +907,15 @@ export class SceneBuilder {
 	/** A series' status word ("stale", "not found", "no data"), if any. */
 	statusOf(d: SeriesDraw): string | undefined {
 		return statusWord(d.input, d.bins);
+	}
+
+	/** What a rule pane says of the readings it keeps with no value: how
+	 * many are at rest, apart from how many are not found. */
+	goneNotes(series: readonly StripSeriesInput[]): string[] {
+		const gone = series.filter((s) => s.state === "missing");
+		const resting = gone.filter((s) => s.resting !== undefined).length;
+		const missing = gone.length - resting;
+		return [...(missing > 0 ? [t("strip.group.notFound", { count: missing })] : []), ...(resting > 0 ? [`${resting} with no value`] : [])];
 	}
 
 	/** A limit as text, as the band labels write it ("85.0", "12.1GB"), in
@@ -2513,8 +2525,7 @@ export class SceneBuilder {
 		if (thread !== undefined) parts.push(thread);
 		if (info.sameUnit > n) parts.push(t("strip.group.shown", { shown: n, total: info.sameUnit }));
 		if (info.otherUnits > 0) parts.push(t("strip.group.otherUnits", { count: info.otherUnits }));
-		const missing = draws.filter((d) => d.input.state === "missing").length;
-		if (missing > 0) parts.push(t("strip.group.notFound", { count: missing }));
+		parts.push(...this.goneNotes(draws.map((d) => d.input)));
 		if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: n - info.refused, total: n }));
 		const cursor = this.cursorNote(f);
 		if (cursor !== undefined) parts.push(cursor);

@@ -76,6 +76,9 @@ export interface Reading {
 export interface SensorSnapshot {
 	/** Optional catalog membership/label revision for independently completing sources. */
 	readonly catalogRevision?: number;
+	/** Saved keys of readings this Mac has but which give no value right now, with each reading's own name: at rest, not
+	 * missing. Absent from a provider that cannot tell. A key in here is never in {@link SensorSnapshot.byKey}. */
+	readonly resting?: ReadonlyMap<string, string>;
 	/** Rendering invalidation for changed explicit provider links. */
 	readonly bindingRevision?: number;
 	/** Gadget readings withheld because their names are incomplete, or

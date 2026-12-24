@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face.
+Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and asks for no repair.
 Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
-After: 3b8e22ed79ab0c08082258414a47084378f299e231b00dbc02f6393eb4f3abff
+After: 5961de197a45870c080a938bfdb7ffd24b3a98f2139ed020492ec44421c0b3bf
 
 diff --git a/src/actions/sensor-dial.ts b/src/actions/sensor-dial.ts
-index d8888e6..e2bfb4e 100644
+index d8888e6..5c802aa 100644
 --- a/src/actions/sensor-dial.ts
 +++ b/src/actions/sensor-dial.ts
 @@ -45,7 +45,7 @@ import { measurementIdentityOf } from "../hwinfo/calculated";
@@ -22,7 +22,7 @@ index d8888e6..e2bfb4e 100644
  import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
  import { measureFor } from "../ui/reading-format";
 -import { statusDialText } from "../ui/state-screens";
-+import { statusDialText } from "#platform/status";
++import { restingReading, statusDialText } from "#platform/status";
  import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
  import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
  import { classifyTypeAccent, loadThemes, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
@@ -34,7 +34,20 @@ index d8888e6..e2bfb4e 100644
  		const palette = resolvePalette(config, themeId, null, "normal");
  		return renderDial({ title: problem.title, valueText: problem.value, unitText: "", statsText: "", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
-@@ -1885,6 +1886,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1657,6 +1658,12 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
+ 		// Turns are ignored here on purpose (see advance): the saved selection
+ 		// survives a transient HWiNFO outage instead of being rotated away.
+ 		const palette = resolvePalette(config, themeId, null, "normal");
++		// A reading at rest keeps the name the live face gives it.
++		const resting = restingReading(snapshot, settings.readingKey);
++		if (resting !== null) {
++			const title = customLabelOf(settings) ?? readingNameOf(rotationNamesOf(settings), { key: settings.readingKey }) ?? resting.name;
++			return renderDial({ title, valueText: resting.lines[0], unitText: "", statsText: resting.lines[1], fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
++		}
+ 		return renderDial({ title: t("dial.missing.title"), valueText: t("dial.missing.value"), unitText: "", statsText: t("dial.missing.hint"), fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
+ 	}
+ 
+@@ -1885,6 +1892,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// An alerting row's value is the alert indicator and stays fixed;
  			// custom text never recolors it.
  			valueColor: colors.value,

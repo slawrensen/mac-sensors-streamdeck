@@ -502,6 +502,76 @@ test('a failed, missing or expired health read removes only health readings',asy
 	r.clock.now=3300+TTL_MS;assert.equal(r.provider.current(),null,'health rows expire on the same TTL as every other reading');
 	r.provider.close();
 });
+// Readings at rest: this Mac has them, but they give no value right now (SensorSnapshot.resting, saved key to own name).
+const TO_EMPTY='mac:v1:health:battery-time-to-empty:minutes.v1',TO_FULL='mac:v1:health:battery-time-to-full:minutes.v1',PARKED='mac:v1:smc:Mac16%2C8:54703061:temp.v1';
+/** A row the native reader returned with no value: 13 is a value it read and refused (native/hwmac/collectors.c). */
+const without=(row:NativeRow,error=13,more:Partial<NativeRow>={}):NativeRow=>({...row,value:NaN,valid:false,continuousMs:0,wallSeconds:0,error,...more});
+/** An SMC packet of a Mac on a chip family table: one core that answers and one row under test. */
+function corePacket(at:number,row:NativeRow):NativePacket {const next=packet('smc',at);next.model='Mac16,8';next.chip='t6040';next.cpu='Apple M4 Pro';next.table='m4';next.tableMeasured=false;next.rows=[labelled('Tp01','Perf core 1','CPU',50,at),row];return next;}
+const parkedCore=(at:number):NativeRow=>without(labelled('Tp0a','Perf core 3','CPU',40,at));
+/** The health rows of a MacBook, with the minutes of each battery time or null where macOS gives none. */
+function batteryPacket(at:number,empty:number|null,full:number|null):NativePacket {
+	const next=healthPacket(at,[...HEALTH_ROWS,['battery-charge','Battery charge','Battery','percent','%',76],['battery-time-to-empty','Time to empty','Battery','minutes','min',empty??0],['battery-time-to-full','Time to full','Battery','minutes','min',full??0]]);
+	next.rows=next.rows.map(row=>(row.key==='battery-time-to-empty'&&empty===null)||(row.key==='battery-time-to-full'&&full===null)?without(row):row);return next;
+}
+const restingOf=(snapshot:SensorSnapshot|null):[string,string][]=>[...snapshot?.resting??[]];
+async function readRest(r:ReturnType<typeof rig>,at:number,smc:NativePacket,health:NativePacket|null=null):Promise<SensorSnapshot> {
+	r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));await publish(r,'smc',smc);if(health)await publish(r,'health',health);return r.provider.current()!;
+}
+test('a core whose value was read and refused rests under its own name; an absent key, a failed read and an out of range value do not',async()=>{
+	const r=rig(),core=labelled('Tp0a','Perf core 3','CPU',40,100);
+	let snapshot=await readRest(r,100,corePacket(100,core));assert.equal(snapshot.byKey.get(PARKED)?.value,40);assert.deepEqual(restingOf(snapshot),[]);
+	const live=snapshot;snapshot=await readRest(r,200,corePacket(200,parkedCore(200)));
+	assert.deepEqual([snapshot.byKey.has(PARKED),restingOf(snapshot)],[false,[[PARKED,'Perf core 3']]]);
+	assert.ok(snapshot.catalogRevision!>live.catalogRevision!&&snapshot.valueRevision!>live.valueRevision!,'a panel asks for its list again and a face draws again');
+	const resting=snapshot;snapshot=await readRest(r,300,corePacket(300,parkedCore(300)));
+	assert.deepEqual([snapshot.catalogRevision,restingOf(snapshot)],[resting.catalogRevision,restingOf(resting)],'a reading that stays at rest asks no panel for its list again');
+	const gone:[string,NativeRow][]=[
+		['absent on this SMC',without(core,5,{firmwareCode:0x84,operation:'smc.keyInfo'})],['another firmware status',without(core,5,{firmwareCode:0x85,operation:'smc.readKey'})],
+		['a failed call',without(core,3)],['a bad key description',without(core,2)],['a value past the kind range',{...core,value:151,continuousMs:400}]
+	];
+	let at=400;for(const [name,row] of gone){
+		await readRest(r,at,corePacket(at,parkedCore(at)));at+=100;const next=await readRest(r,at,corePacket(at,row));at+=100;
+		assert.deepEqual([next.byKey.has(PARKED),restingOf(next)],[false,[]],name);assert.ok(next.valueRevision!>resting.valueRevision!,name);
+	}
+	assert.equal((await readRest(r,at,corePacket(at,{...core,continuousMs:at}))).byKey.get(PARKED)?.value,40,'it is live again with its next value');
+	r.provider.close();
+});
+test('the battery times rest while macOS gives no estimate, and only on a Mac with a battery',async()=>{
+	const r=rig(),smc=(at:number):NativePacket=>corePacket(at,labelled('Tp0a','Perf core 3','CPU',45,at));
+	const step=(at:number,health:NativePacket):Promise<SensorSnapshot>=>readRest(r,at,smc(at),health),spaced=(n:number):number=>100+n*HEALTH_MIN_SPACING_MS;
+	assert.deepEqual(restingOf(await step(spaced(0),batteryPacket(spaced(0),null,42))),[[TO_EMPTY,'Time to empty']],'charging');
+	assert.deepEqual(restingOf(await step(spaced(1),batteryPacket(spaced(1),116,null))),[[TO_FULL,'Time to full']],'on battery');
+	assert.deepEqual(restingOf(await step(spaced(2),batteryPacket(spaced(2),null,null))),[[TO_EMPTY,'Time to empty'],[TO_FULL,'Time to full']],'plugged in and held, or still working it out');
+	assert.deepEqual(restingOf(await step(spaced(3),batteryPacket(spaced(3),6001,60))),[[TO_EMPTY,'Time to empty']],'an estimate past 100 hours is no estimate');
+	// The other health rows have a value at all times: one without it is missing, as before.
+	const cycles=batteryPacket(spaced(4),116,60);cycles.rows=cycles.rows.map(row=>row.key==='battery-cycles'||row.key==='battery-charge'?without(row):row);
+	const other=await step(spaced(4),cycles);assert.deepEqual([other.byKey.has(CYCLES),restingOf(other)],[false,[]]);
+	// A desktop: the reader adds no battery row, so a key saved from a MacBook stays missing.
+	assert.deepEqual(restingOf(await step(spaced(5),healthPacket(spaced(5),[HEALTH_ROWS[2]!]))),[]);
+	r.provider.close();
+});
+test('nothing rests once its source fails, rejects, stops answering or closes, and the other source keeps its own',async()=>{
+	const failed=rig();await readRest(failed,100,corePacket(100,parkedCore(100)),batteryPacket(100,null,60));
+	const later=100+HEALTH_MIN_SPACING_MS,health=batteryPacket(later,null,60);health.error=12;
+	assert.deepEqual(restingOf(await readRest(failed,later,corePacket(later,parkedCore(later)),health)),[[PARKED,'Perf core 3']],'a failed health read');
+	const smc=corePacket(later+HEALTH_MIN_SPACING_MS,parkedCore(100));smc.error=10;
+	assert.deepEqual(restingOf(await readRest(failed,later+HEALTH_MIN_SPACING_MS,smc,batteryPacket(later+HEALTH_MIN_SPACING_MS,null,60))),[[TO_EMPTY,'Time to empty']],'a failed SMC read');
+	failed.provider.close();
+	// SMC stops answering while the other sources go on: what rested expires with the rows of its last read.
+	const quiet=rig();await readRest(quiet,100,corePacket(100,parkedCore(100)),batteryPacket(100,null,60));
+	const stop=TTL_MS-1000;quiet.clock.now=stop;quiet.provider.read();await publish(quiet,'public',packet('public',stop));await publish(quiet,'health',batteryPacket(stop,null,60));
+	quiet.clock.now=99+TTL_MS;assert.deepEqual(restingOf(quiet.provider.current()).map(([key])=>key).sort(),[TO_EMPTY,PARKED].sort());assert.equal(quiet.provider.untilExpiry(),1);
+	const before=quiet.provider.current()!;quiet.clock.now=100+TTL_MS;const after=quiet.provider.current()!;
+	assert.deepEqual(restingOf(after),[[TO_EMPTY,'Time to empty']]);assert.ok(after.catalogRevision!>before.catalogRevision!);
+	quiet.provider.close();
+	// A read that rejects clears its source too.
+	const clock={now:100},out=new Map<NativeSource,{resolve:(value:NativePacket)=>void;reject:(error:Error)=>void}>();
+	const provider=new MacProvider({getBuildInfo:()=>({protocol:1,napi:8,version:'test',sourceId:'test',arch:process.arch,platform:'darwin',testHooks:true}),now:()=>clock.now,open:()=>({read:(source)=>new Promise((resolve,reject)=>out.set(source,{resolve,reject})),close:()=>{}})},()=>{});
+	provider.read();out.get('public')!.resolve(packet('public'));out.get('smc')!.resolve(corePacket(100,parkedCore(100)));await settle();
+	assert.deepEqual(restingOf(provider.current()),[[PARKED,'Perf core 3']]);
+	clock.now=200;provider.read();out.get('smc')!.reject(new Error('fixture'));await settle();assert.deepEqual(restingOf(provider.current()),[]);provider.close();
+});
 // Reading order: the picker, a dial with no rotation set and a detail page in source mode list readings in snapshot order.
 type OrderedRow={key:string;label:string;group:string;type:string;scope:string;variants?:string[]};
 const UNIT_OF:Record<string,string>={temperature:'°C',fan:'RPM',voltage:'V',current:'A',power:'W'};

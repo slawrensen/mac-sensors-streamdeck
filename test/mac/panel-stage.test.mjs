@@ -163,6 +163,33 @@ test('a reading saved on another Mac model is not promised back',()=>withStaged(
 	assert.deepEqual({...rotationCounts(['live','other1','other2','gone'])},{total:4,live:1,missing:3,foreign:2});
 	assert.equal(foreignNote(0),'');assert.match(foreignNote(1),/^ One reading was saved on another Mac model and is skipped: remove it, or tick/);assert.match(foreignNote(2),/^ 2 readings were saved .* are skipped: remove them,/);
 }));
+test('a reading at rest gets its own hint and no repair; a missing one keeps the repair it had',()=>withStaged((read)=>{
+	const shell=read('pi-shell.js'),between=(start,end)=>{const from=shell.indexOf(start),to=shell.indexOf(end,from);assert.ok(from>=0&&to>from,start);return shell.slice(from,to);};
+	// The shell's own decisions, run on their own: which state line the header shows, and what the status block says and offers.
+	const code=`${between('\tconst atRest = ',';\n')};${between('\tconst stripJoined = ',';\n')};${between('\tfunction dataState() {','\n\t}\n')}\n}
+		${between('\tfunction renderStatus() {','\t\trenderSourceNow(p);')}return {tone,lines,actions:actions.map(([action])=>action)};}`;
+	const EMPTY='mac:v1:health:battery-time-to-empty:minutes.v1',rest={name:'Time to empty',hint:'The key shows "No estimate".'};
+	const shows=(kind,more)=>{
+		const state={preview:{state:'ok',missing:true,...more},settings:{readingKey:EMPTY},tree:{state:'ok',groups:[{}]},globals:{},connectedAt:0};
+		return JSON.parse(vm.runInNewContext(`(()=>{${code};return JSON.stringify({head:dataState(),status:renderStatus()});})()`,{state,kind,isDoc:(value)=>typeof value==='object'&&value!==null,hwModel:{otherMacOf:()=>null},pairAction:()=>null,document:{getElementById:()=>({})}}));
+	};
+	for(const kind of ['key','dial'])assert.deepEqual(shows(kind,{resting:rest}),{head:{text:'No value right now',tone:'muted'},status:{tone:'info',lines:[rest.hint],actions:[]}},kind);
+	const missing=shows('key',{});assert.deepEqual(missing.head,{text:'Saved reading not found',tone:'warn'});assert.deepEqual([missing.status.tone,missing.status.actions],['warn',['retry','pick']]);
+	assert.match(missing.status.lines[0],/^The key keeps the saved reading with its label and colors\. This Mac does not report it right now/);
+	// A dial in a strip draws its slice, so its own reading says nothing there, at rest or missing.
+	const joined={strip:{status:'joined'}};assert.deepEqual(shows('dial',{resting:rest,...joined}),shows('dial',joined));
+	const model={};model.self=model;vm.runInNewContext(read('pi-model.js'),model);
+	const summary=(preview,settings={})=>model.hwModel.readingSummary('key',{readingKey:EMPTY,...settings},{state:'ok',missing:true,...preview},()=>null);
+	assert.deepEqual([summary({resting:rest}),summary({resting:rest},{label:'Left'}),summary({})],['Time to empty · no value right now','Left · no value right now','Saved reading not found on this Mac']);
+	const common=read('pi-common.js');
+	assert.match(common,/searchEl\.placeholder = `\$\{treeResting\[selectedKey\]\} \(no value now\)`;/);
+	// Rotation and detail chips: the pill, the tooltip and the name of a reading at rest, and those of a missing one.
+	const lift=(start,end)=>{const from=common.indexOf(start),to=common.indexOf(end,from);assert.ok(from>=0&&to>from,start);return common.slice(from,to+end.length);};
+	const chip=JSON.parse(vm.runInNewContext(`(()=>{${lift('\tfunction savedNameOf(key) {','\n\t}\n')}${lift('\tconst missingTitleOf = ','\n\t};\n')}${lift('\tfunction missingPill(key) {','\n\t}\n')}
+		return JSON.stringify(['rests','gone'].map((key)=>[missingPill(key).textContent,missingTitleOf(key),savedNameOf(key)]));})()`,{treeResting:{rests:'Perf core 3'},tree:{},model:{otherMacOf:()=>null,savedMacName:()=>null},document:{createElement:()=>({})}}));
+	assert.deepEqual(chip,[['no value','No value right now: keeps its place, is skipped, and comes back by itself','Perf core 3'],['missing',"Not in the sensor source's current list: keeps its place and is skipped until it returns",'gone']]);
+	assert.match(common,/"Nothing moves the dial while its reading has no value; it moves again when the value is back\."/);
+}));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
 	try {

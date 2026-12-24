@@ -1,0 +1,44 @@
+Source: slawrensen/hwinfo-streamdeck/src/strip/frame.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: Give a pane the name and the status word of a reading with no value right now.
+Before: d61c97750b1e81200e51676d7066313b3c025738a521c8b80b2c4f73078055c5
+After: b2d99830f6711e890910736557c7eea27b17ef105bf456190893fbe91fb61a6f
+
+diff --git a/src/strip/frame.ts b/src/strip/frame.ts
+index 00db8dd..20998bd 100644
+--- a/src/strip/frame.ts
++++ b/src/strip/frame.ts
+@@ -8,6 +8,7 @@
+  *   missing reading is "missing", a stale source is "stale", no source is
+  *   "unavailable". Only a live, finite value is passed as the current
+  *   value; everything else draws a status word, never a plausible number.
++ *   A missing reading the platform calls resting carries its own word.
+  * - History is asked for at one aligned time per pane, derived from the
+  *   frame time, so every series in a pane shares one time domain and a
+  *   frame with nothing new is byte-identical to the last one.
+@@ -22,6 +23,7 @@ import { withArtSky, type ArtSky } from "../ui/deck-art";
+ import type { DialBackground } from "../ui/dial-background";
+ import { dialAccentWordsFor, dialBackgroundFor, stripSkyFor } from "../ui/shared-looks";
+ import type { TextSettings } from "../ui/text-colors";
++import { restingReading } from "#platform/status";
+ import { effectiveTextFor, effectiveThemeFor, getDataUnits } from "../ui/theme-store";
+ import { loadThemes, resolvePalette, type Palette } from "../ui/themes";
+ import { DEFAULT_BUCKET_PX, type BucketPx, type StripEncoders } from "./geometry";
+@@ -138,7 +140,8 @@ export function paneSeriesInputs(config: StripConfigV1, encoders: StripEncoders,
+ 	// list.
+ 	const drawn = isRuleStyle(pane.style) ? (groupKeys ?? groupFrameOf(pane, status).keys).map((key) => ({ key, name: undefined })) : drawnSeries(pane);
+ 	const readings = drawn.map((s) => (status.state === "unavailable" ? undefined : status.snapshot.byKey.get(s.key)));
+-	const names = drawn.map((s, i) => s.name ?? readings[i]?.label ?? sources.labelOf?.(s.key) ?? "");
++	const resting = drawn.map((s, i) => (status.state === "unavailable" || readings[i] !== undefined ? null : restingReading(status.snapshot, s.key)));
++	const names = drawn.map((s, i) => s.name ?? readings[i]?.label ?? resting[i]?.name ?? sources.labelOf?.(s.key) ?? "");
+ 	// A Tiles pane's history is asked at its tiles' time grid, which its
+ 	// readings' labels lay out.
+ 	const width = historyWidthFor(config, encoders, paneIndex, bucketPx, tileGridFor(pane, names));
+@@ -158,6 +161,7 @@ export function paneSeriesInputs(config: StripConfigV1, encoders: StripEncoders,
+ 			state,
+ 			...(history === undefined ? {} : { history }),
+ 			...(noRoom ? { noRoom: true as const } : {}),
++			...(resting[i] == null ? {} : { resting: resting[i].word }),
+ 			...(state === "ok" && typeof value === "number" && Number.isFinite(value) ? { current: value } : {})
+ 		};
+ 	});

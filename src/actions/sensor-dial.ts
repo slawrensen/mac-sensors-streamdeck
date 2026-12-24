@@ -63,7 +63,7 @@ import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
 import { nonEmptyKey } from "../ui/key-layout";
 import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
-import { statusDialText } from "#platform/status";
+import { restingReading, statusDialText } from "#platform/status";
 import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
 import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
 import { classifyTypeAccent, loadThemes, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
@@ -1658,6 +1658,12 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
 		// Turns are ignored here on purpose (see advance): the saved selection
 		// survives a transient HWiNFO outage instead of being rotated away.
 		const palette = resolvePalette(config, themeId, null, "normal");
+		// A reading at rest keeps the name the live face gives it.
+		const resting = restingReading(snapshot, settings.readingKey);
+		if (resting !== null) {
+			const title = customLabelOf(settings) ?? readingNameOf(rotationNamesOf(settings), { key: settings.readingKey }) ?? resting.name;
+			return renderDial({ title, valueText: resting.lines[0], unitText: "", statsText: resting.lines[1], fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
+		}
 		return renderDial({ title: t("dial.missing.title"), valueText: t("dial.missing.value"), unitText: "", statsText: t("dial.missing.hint"), fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
 	}
 

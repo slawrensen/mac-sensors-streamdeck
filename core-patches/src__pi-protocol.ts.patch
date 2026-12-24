@@ -1,13 +1,22 @@
 Source: slawrensen/hwinfo-streamdeck/src/pi-protocol.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2
-Reason: Expose Mac catalog revisions and an explicit manual refresh flag; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does.
+Reason: Expose Mac catalog revisions, an explicit manual refresh flag and the readings with no value right now; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does.
 Before: 8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330
-After: 25224277e04331c73eabc03fc35d4fae0a94064356108bfeea165819e6b2e2aa
+After: 9b982ce1922ccf850ef933c8a02229fedfa4ea8ef1187fd89e384d65d262f805
 
 diff --git a/src/pi-protocol.ts b/src/pi-protocol.ts
-index 6561fef..e35ce34 100644
+index 6561fef..c39f2a1 100644
 --- a/src/pi-protocol.ts
 +++ b/src/pi-protocol.ts
+@@ -8,7 +8,7 @@ import type { JsonValue } from "@elgato/utils";
+ import type { DialAlertView } from "./alerts/dial";
+ import { NORMAL_SHOWN } from "./alerts/engine";
+ import { instantAlert } from "./alerts/instant";
+-import { immediateLevel, legacyLimitUnit, type KeyAlertPanel } from "./alerts/key-alerts";
++import { immediateLevel, legacyLimitUnit, referencedSlotKeys, type KeyAlertPanel } from "./alerts/key-alerts";
+ import { alertFlags, DEFAULT_COMMAND_SNOOZE_MS, legacyScopeApplies, parseAlertConfig, readingRuleOf, ruleFor, valueInUnit, type AlertSettings } from "./alerts/rules";
+ import type { ShownAlert } from "./alerts/types";
+ import { detailDensityOf, detailModeOf, detailRoleOf, pressBehaviorOf } from "./detail/detail-settings";
 @@ -21,7 +21,7 @@ import type { Reading } from "./hwinfo/types";
  import { t } from "./i18n";
  import { panelFolds, panelKindOf } from "./panel-folds";
@@ -22,19 +31,24 @@ index 6561fef..e35ce34 100644
  import { ownLooksCount } from "./ui/shared-looks";
  import { formatFallbackOf, type DialStatView, type FormatFallback } from "./ui/reading-format-fit";
 -import { statusSentence } from "./ui/state-screens";
-+import { statusSentence } from "#platform/status";
++import { missingReadingScreen, restingReading, statusSentence } from "#platform/status";
  import { appliedTextMode, parseTextSettings, resolveTextColors } from "./ui/text-colors";
  import { effectiveTextFor, effectiveThemeFor, getDataUnits, getDeckTheme, measureOptionsFrom, typeAccentsEnabled } from "./ui/theme-store";
  import { loadThemes, resolvePalette } from "./ui/themes";
-@@ -96,6 +96,7 @@ type TreeGroup = {
+@@ -96,8 +96,12 @@ type TreeGroup = {
  };
  
  type SensorTreePayload = {
 +	catalogRevision?: number;
  	event: "sensorTree";
  	groups: TreeGroup[];
++	/** Saved key to own name of each reading at rest (SensorSnapshot.resting):
++	 * in no group, yet not missing. Absent when there is none. */
++	resting?: Record<string, string>;
  	/** Poller state at fetch time — lets the PI refetch after HWiNFO comes up. */
-@@ -107,6 +108,7 @@ type SensorTreePayload = {
+ 	state: PollerStatus["state"];
+ 	/** Active data source ("shared-memory" | "gadget"); absent when unavailable. */
+@@ -107,6 +111,7 @@ type SensorTreePayload = {
  };
  
  type PreviewPayload = {
@@ -42,7 +56,17 @@ index 6561fef..e35ce34 100644
  	event: "preview";
  	state: PollerStatus["state"];
  	/** Active data source ("shared-memory" | "gadget"); absent when unavailable. */
-@@ -448,7 +450,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
+@@ -126,6 +131,9 @@ type PreviewPayload = {
+ 	};
+ 	/** True when a reading is selected but absent from the current snapshot. */
+ 	missing: boolean;
++	/** Only with `missing`: the reading is at rest and comes back by itself.
++	 * Its own name, and what to say instead of offering a new pick. */
++	resting?: { name: string; hint: string };
+ 	/** Present (true) while the poller rides out a transient source failure
+ 	 * on the last values: the state still reads ok or stale, but nothing new
+ 	 * is being read, so the panel must not call it live. */
+@@ -448,7 +456,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
  				byIndex.set(reading.sensorIndex, group);
  				groups.push(group);
  			}
@@ -51,15 +75,16 @@ index 6561fef..e35ce34 100644
  			const units = fixedUnitsFor(reading.unit);
  			group.readings.push({
  				key: reading.key,
-@@ -465,6 +467,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
+@@ -465,6 +473,8 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
  	const payload: SensorTreePayload = { event: "sensorTree", groups, state: status.state, hint: statusSentence(status) };
  	if (status.state !== "unavailable") {
  		payload.source = status.source;
 +		if (status.snapshot.catalogRevision !== undefined) payload.catalogRevision = status.snapshot.catalogRevision;
++		if (status.snapshot.resting !== undefined && status.snapshot.resting.size > 0) payload.resting = Object.fromEntries(status.snapshot.resting);
  	}
  	return payload;
  }
-@@ -496,6 +499,7 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
+@@ -496,6 +506,7 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
  	}
  	if (status.state !== "unavailable") {
  		payload.source = status.source;
@@ -67,7 +92,21 @@ index 6561fef..e35ce34 100644
  		if (extras.holding === true) {
  			payload.holding = true;
  		}
-@@ -684,6 +688,7 @@ export function handlePiRequest(payload: JsonValue): void {
+@@ -517,6 +528,13 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
+ 	const reading = status.snapshot.byKey.get(readingKey);
+ 	if (reading === undefined) {
+ 		payload.missing = true;
++		const resting = restingReading(status.snapshot, readingKey);
++		if (resting !== null) {
++			const kind = extras.kind ?? "key";
++			const drawn = kind === "dial" ? [readingKey] : referencedSlotKeys(settings).filter((key) => key !== undefined);
++			const wholeFace = drawn.every((key) => status.snapshot.resting?.has(key) === true);
++			payload.resting = { name: resting.name, hint: resting.hint(kind, wholeFace ? missingReadingScreen(status.snapshot, drawn).lines[0] : undefined) };
++		}
+ 		return payload;
+ 	}
+ 	const opts = measureOptionsFrom(settings);
+@@ -684,6 +702,7 @@ export function handlePiRequest(payload: JsonValue): void {
  	// The Reading links and Calculated readings editors (both plugin-wide).
  	if (handleEditorRequest(payload)) return;
  	if (payload.event === "getSensorTree") {

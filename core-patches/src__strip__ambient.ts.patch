@@ -1,0 +1,20 @@
+Source: slawrensen/hwinfo-streamdeck/src/strip/ambient.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: Count readings with no value right now apart from those that are not found.
+Before: 09d055564e2879409e9f5cebd66b03edb0265593827fd6cea5cbfc1e699040a4
+After: f4cc61d7f77009ba116936822bdc34cde86324da4b7a0aa2c08cc493497ee5aa
+
+diff --git a/src/strip/ambient.ts b/src/strip/ambient.ts
+index 235355f..a669cd4 100644
+--- a/src/strip/ambient.ts
++++ b/src/strip/ambient.ts
+@@ -289,8 +289,7 @@ function ambientWords(b: SceneBuilder, f: PaneFrame, info: GroupPaneInfo, drawn:
+ 	const parts: string[] = [];
+ 	const total = Math.max(info.sameUnit, resolved);
+ 	if (reduced || total > drawn) parts.push(t("strip.group.shown", { shown: drawn, total }));
+-	const missing = f.input.series.filter((s) => s.state === "missing").length;
+-	if (missing > 0) parts.push(t("strip.group.notFound", { count: missing }));
++	parts.push(...b.goneNotes(f.input.series));
+ 	if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: resolved - info.refused, total: resolved }));
+ 	// One note a slot, from the pane's last slot leftward, never in the
+ 	// mark's slot and never over another word.
