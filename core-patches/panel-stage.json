@@ -248,7 +248,7 @@
       },
       {
         "before": "\t/** A saved key the last snapshot does not list,",
-        "after": "\t/** A name for a saved reading the list does not have: what a Mac key\n\t * measured, or the key itself when it says nothing. */\n\tfunction savedNameOf(key) {\n\t\treturn model.savedMacName(key, tree) ?? key;\n\t}\n\n\t/** A saved key the last snapshot does not list,",
+        "after": "\t/** The name of a saved reading this Mac has with no value right now, else\n\t * null: such a reading is never called missing. */\n\tfunction restingNameOf(key, resting = treeResting) {\n\t\treturn Object.hasOwn(resting, key) ? resting[key] : null;\n\t}\n\n\t/** A name for a saved reading the list does not have: what a Mac key\n\t * measured, or the key itself when it says nothing. */\n\tfunction savedNameOf(key) {\n\t\treturn model.savedMacName(key, tree) ?? key;\n\t}\n\n\t/** A saved key the last snapshot does not list,",
         "count": 1
       },
       {
@@ -323,7 +323,7 @@
       },
       {
         "before": "\t\thasSnapshot: () => treeHasSnapshot\n",
-        "after": "\t\thasSnapshot: () => treeHasSnapshot,\n\t\tlimitViewFor\n",
+        "after": "\t\thasSnapshot: () => treeHasSnapshot,\n\t\tlimitViewFor,\n\t\trestingNameOf\n",
         "count": 1
       },
       {
@@ -438,7 +438,7 @@
       },
       {
         "before": "\t\treturn model.savedMacName(key, tree) ?? key;\n",
-        "after": "\t\tif (Object.hasOwn(treeResting, key)) return treeResting[key];\n\t\treturn model.savedMacName(key, tree) ?? key;\n",
+        "after": "\t\treturn restingNameOf(key) ?? model.savedMacName(key, tree) ?? key;\n",
         "count": 1
       },
       {
@@ -494,6 +494,16 @@
       {
         "before": "+ skipped + foreignNote(foreign),",
         "after": "+ skipped + rests + foreignNote(foreign),",
+        "count": 1
+      },
+      {
+        "before": "const label = hw.labelOf(row.key) ?? (typeof info?.label === \"string\" ? info.label : null);",
+        "after": "const label = hw.labelOf(row.key) ?? (typeof info?.label === \"string\" ? info.label : restingNameOf(row.key, hw.state.tree?.resting ?? {}));",
+        "count": 1
+      },
+      {
+        "before": "const label = readingLabelOf(p.key);",
+        "after": "const label = readingLabelOf(p.key) ?? restingNameOf(p.key);",
         "count": 1
       }
     ],
@@ -1164,8 +1174,8 @@
         "count": 1
       },
       {
-        "before": "Not in HWiNFO's list now",
-        "after": "Not in the sensor list now",
+        "before": "\t\t\tkept.textContent = `Not in HWiNFO's list now (${selected})`;",
+        "after": "\t\t\tconst resting = hw.pickers?.restingNameOf(selected, hw.state.tree?.resting ?? {}) ?? null;\n\t\t\tkept.textContent = resting !== null ? `${resting} · no value now` : `Not in the sensor list now (${hw.model.savedMacName(selected, groups) ?? selected})`;",
         "count": 1
       }
     ],
@@ -1309,7 +1319,7 @@
       {
         "before": "\"Saved reading (not in HWiNFO's list now)\"",
         "count": 1,
-        "after": "`${savedLabel(r)} (not in the sensor list now)`"
+        "after": "`${savedLabel(r)} (${r.resting ? \"no value now\" : \"not in the sensor list now\"})`"
       },
       {
         "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
@@ -1332,8 +1342,8 @@
         "count": 1
       },
       {
-        "before": "{ key, label: key, unit: undefined,",
-        "after": "{ key, label: hw.model.savedMacName(key, hw.state.tree?.groups) ?? key, unit: undefined,",
+        "before": "\t\treturn entry === null ? { key, label: key, unit: undefined,",
+        "after": "\t\tconst resting = hw.pickers?.restingNameOf(key) ?? null;\n\t\treturn entry === null ? { key, label: resting ?? hw.model.savedMacName(key, hw.state.tree?.groups) ?? key, resting: resting !== null, unit: undefined,",
         "count": 1
       },
       {
@@ -1393,7 +1403,7 @@
       },
       {
         "before": "\t\tconst sig = JSON.stringify([working.screenId, p.bands.map((band) => band.key), p.series.map((s) => s.key), fahrenheit]);\n",
-        "after": "\t\t/** The unit a band's numbers are typed in, in words. */\n\t\tconst unitWord = (band) => {\n\t\t\tconst view = bandView(band);\n\t\t\treturn view.factor === 1 ? unitOf(band) : view.unit;\n\t\t};\n\t\tconst sig = JSON.stringify([working.screenId, p.bands.map((band) => band.key), p.series.map((s) => [s.key, unitWord({ key: s.key })]), fahrenheit]);\n",
+        "after": "\t\t/** The unit a band's numbers are typed in, in words. */\n\t\tconst unitWord = (band) => {\n\t\t\tconst view = bandView(band);\n\t\t\treturn view.factor === 1 ? unitOf(band) : view.unit;\n\t\t};\n\t\tconst sig = JSON.stringify([working.screenId, p.bands.map((band) => band.key), p.series.map((s) => [s.key, readingOf(s.key).label, unitWord({ key: s.key })]), fahrenheit]);\n",
         "count": 1
       },
       {

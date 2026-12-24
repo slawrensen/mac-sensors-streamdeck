@@ -208,7 +208,7 @@ test('a reading at rest gets its own hint and no repair; a missing one keeps the
 	assert.match(common,/searchEl\.placeholder = `\$\{treeResting\[selectedKey\]\} \(no value now\)`;/);
 	// Rotation and detail chips: the pill, the tooltip and the name of a reading at rest, and those of a missing one.
 	const lift=(start,end)=>{const from=common.indexOf(start),to=common.indexOf(end,from);assert.ok(from>=0&&to>from,start);return common.slice(from,to+end.length);};
-	const chip=JSON.parse(vm.runInNewContext(`(()=>{${lift('\tfunction savedNameOf(key) {','\n\t}\n')}${lift('\tconst missingTitleOf = ','\n\t};\n')}${lift('\tfunction missingPill(key) {','\n\t}\n')}
+	const chip=JSON.parse(vm.runInNewContext(`(()=>{${lift('\tfunction restingNameOf(','\n\t}\n')}${lift('\tfunction savedNameOf(key) {','\n\t}\n')}${lift('\tconst missingTitleOf = ','\n\t};\n')}${lift('\tfunction missingPill(key) {','\n\t}\n')}
 		return JSON.stringify(['rests','gone'].map((key)=>[missingPill(key).textContent,missingTitleOf(key),savedNameOf(key)]));})()`,{treeResting:{rests:'Perf core 3'},tree:{},model:{otherMacOf:()=>null,savedMacName:()=>null},document:{createElement:()=>({})}}));
 	assert.deepEqual(chip,[['no value','No value right now: keeps its place and is skipped until it has one','Perf core 3'],['missing',"Not in the sensor source's current list: keeps its place and is skipped until it returns",'gone']]);
 	// The line under the dial's picker: a dial at rest moves like any other, a missing one holds.
@@ -230,6 +230,40 @@ test('a reading at rest gets its own hint and no repair; a missing one keeps the
 	assert.deepEqual([grouped(['v1'],['v2']),grouped(['v1','r1'],['v2']),grouped(['v1','r1'],['r2','m'])],[base,`${base} One reading has no value now and is skipped until its value is back.`,`${base} One missing reading is skipped until this Mac reports it again. 2 readings have no value now and are skipped until their values are back.`]);
 	assert.deepEqual(JSON.parse(vm.runInNewContext(`(()=>{${functions}return JSON.stringify(['v1','r1','m'].map(absentClass));})()`,names)),['',' resting',' missing']);
 	assert.match(read('pi.css'),/\.hw-set-chip\.resting \{\n\tcolor: var\(--hw-muted\);\n\}/);
+}));
+/** Lifts one function or statement out of a staged script, to run it on its own. */
+const liftFrom=(text,start,end)=>{const from=text.indexOf(start),to=text.indexOf(end,from);assert.ok(from>=0&&to>from,start);return text.slice(from,to+end.length);};
+/** A saved reading at rest, one this Mac does not list, and the names the tree gives. */
+const RESTS='mac:v1:smc:Mac16%2C8:54703034:temp.v1',ABSENT='mac:v1:smc:Mac16%2C8:54703075:temp.v1',NAMES={[RESTS]:'Super core 1'};
+const makeElement=()=>({children:[],classList:{add(){}},dataset:{},append(...items){this.children.push(...items);},appendChild(item){this.children.push(item);},setAttribute(name,value){this[name]=value;}});
+test('the strip names a reading at rest in its list, its bands and Remove, and only a missing one is not in the list',()=>withStaged((read)=>{
+	const strip=read('pi-strip.js'),model={};model.self=model;vm.runInNewContext(read('pi-model.js'),model);
+	const code=`${liftFrom(strip,'\tfunction readingOf(key) {','\n\t}\n')}${liftFrom(strip,'\tconst savedLabel = ',';\n')}`;
+	const names=JSON.parse(vm.runInNewContext(`(()=>{${code}return JSON.stringify([RESTS,'calc:rests',ABSENT,'calc:gone'].map((key,at)=>{const r=readingOf(key),text={},remove={setAttribute(name,value){this[name]=value;}};
+		${liftFrom(strip,'text.textContent = r.found ?',';\n')}${liftFrom(strip,'remove.setAttribute("aria-label", `Remove ',';\n')}return [text.textContent,savedLabel(r),remove['aria-label']];}));})()`,
+		{RESTS,ABSENT,model:{},hw:{model:model.hwModel,state:{tree:{groups:[]}},pickers:{treeEntryOf:()=>null,restingNameOf:(key)=>({...NAMES,'calc:rests':'My cores'})[key]??null}}}));
+	assert.deepEqual(names,[['Super core 1 (no value now)','Super core 1','Remove Super core 1 (number 1)'],['My cores (no value now)','My cores','Remove My cores (number 2)'],['Temperature Tp0u (not in the sensor list now)','Temperature Tp0u','Remove Temperature Tp0u (number 3)'],['Saved reading (not in the sensor list now)','Saved reading','Remove this reading (number 4)']]);
+	assert.match(strip,/p\.series\.map\(\(s\) => \[s\.key, readingOf\(s\.key\)\.label, unitWord\(\{ key: s\.key \}\)\]\)/,'a new name draws the band list again');
+	assert.match(read('pi-common.js'),/limitViewFor,\n\t\trestingNameOf\n\t\};/);
+}));
+test('a key names its second reading at rest in Alerts and in Unit and decimals, as the dial does',()=>withStaged((read)=>{
+	const common=read('pi-common.js'),rest=liftFrom(common,'\tfunction restingNameOf(','\n\t}\n');
+	const alertRow=(key)=>vm.runInNewContext(`(()=>{${rest}const row={slot:1,key,kind:'same',nameEl:{}},info=null,label=${liftFrom(common,'hw.labelOf(row.key) ??',';\n')}setText(row.nameEl,${liftFrom(common,'`Reading ${slot + 1}: ${label ?? "not in the sensor list right now"}`',');\n')}return row.nameEl.text;})()`,
+		{key,slot:1,treeResting:{},hw:{labelOf:()=>null,state:{tree:{resting:NAMES}}},setText:(el,text)=>{el.text=text;}});
+	assert.deepEqual([alertRow(RESTS),alertRow(ABSENT)],['Reading 2: Super core 1','Reading 2: not in the sensor list right now'],'the names come with the tree just received');
+	const formatRow=(key)=>JSON.parse(vm.runInNewContext(`(()=>{${rest}${liftFrom(common,'\tfunction savedNameOf(key) {','\n\t}\n')}${liftFrom(common,'\tfunction planFormatRows() {','\n\t\t}\n').replace('\tfunction','function')}return JSON.stringify(planFormatRows());})()`,
+		{treeResting:NAMES,tree:null,inStrip:()=>false,sameReading:(a,b)=>a===b,readingLabelOf:()=>null,twinTagOf:()=>null,twinSpokenName:(k,scope,nameOf)=>nameOf(k),hw:{kind:'key',state:{settings:{}}},model:{savedMacName:()=>null,formatRowPlan:()=>[{slot:1,key}]}}))[0];
+	assert.deepEqual([formatRow(RESTS).shown,formatRow(RESTS).spoken],['Reading 2: Super core 1','Reading 2: Super core 1']);
+	assert.deepEqual([formatRow(ABSENT).shown,formatRow(ABSENT).spoken],['Reading 2: not in the sensor list right now','Reading 2, not in the sensor list right now']);
+}));
+test('the calculated editor names a saved input at rest, and shows a raw key only when nothing names it',()=>withStaged((read)=>{
+	const calc=read('pi-calc.js'),model={};model.self=model;vm.runInNewContext(read('pi-model.js'),model);
+	const rest=liftFrom(read('pi-common.js'),'\tfunction restingNameOf(','\n\t}\n');
+	const kept=(selected,resting)=>{const option=vm.runInNewContext(`(()=>{${rest}hw.pickers={restingNameOf};${liftFrom(calc,'\tfunction readingOptions(selected) {','\n\t}\n')}return readingOptions(selected).at(-1);})()`,
+		{selected,treeResting:{[selected]:'an older tree'},editingId:'',document:{createElement:makeElement},hw:{model:model.hwModel,state:{tree:{groups:[],resting}}}});return [option.value,option.textContent];};
+	assert.deepEqual(kept(RESTS,NAMES),[RESTS,'Super core 1 · no value now']);
+	assert.deepEqual(kept(ABSENT,NAMES),[ABSENT,'Not in the sensor list now (Temperature Tp0u)']);
+	assert.deepEqual(kept('calc:gone',undefined),['calc:gone','Not in the sensor list now (calc:gone)']);
 }));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
