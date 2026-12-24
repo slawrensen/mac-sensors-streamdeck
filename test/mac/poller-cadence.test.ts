@@ -45,10 +45,11 @@ const HEALTH_MIN_SPACING_MS = 1500;
  * Real MacPoller and MacProvider over a fake bridge whose reads settle after a delay per source. The health source answers
  * with no rows after public's delay unless a test sets its own, so it never changes when a read's last source settles.
  */
-function rig(delay: { public: Delay; smc: Delay; health?: Delay }, options: { smcError?: boolean; publicError?: (n: number) => boolean; cpu?: boolean; intervalMs?: number; clock?: false; asleepMs?: () => number; clockFails?: () => boolean; network?: (n: number) => bigint } = {}): Rig {
+function rig(delay: { public: Delay; smc: Delay; health?: Delay }, options: { smcError?: boolean; publicError?: (n: number) => boolean; cpu?: boolean; intervalMs?: number; clock?: false; asleepMs?: () => number; clockFails?: () => boolean; network?: (n: number) => bigint; hold?: () => boolean } = {}): Rig {
 	const reads: Record<NativeSource, number[]> = { public: [], smc: [], health: [] };
 	// asleepMs: time the Mac spent asleep so far. The native continuous clock counts it; the awake clock and Node timers do not.
 	// clockFails: the native clock reads NaN, as when mach_timebase_info fails.
+	// hold: a read requested while this is true never returns.
 	const continuous = (): number => (options.clockFails?.() ? NaN : Date.now() + (options.asleepMs?.() ?? 0));
 	const row = (key: string, kind: string, unit: string, value: number, at: number): NativeRow => ({ key, label: key, group: kind === 'temperature' ? 'Battery' : 'Memory', kind, unit, value, valid: true, continuousMs: at, wallSeconds: 1.7e9 + at / 1000, error: 0, systemCode: 0 });
 	const packet = (source: NativeSource, n: number, at: number): NativePacket => ({
@@ -60,7 +61,7 @@ function rig(delay: { public: Delay; smc: Delay; health?: Delay }, options: { sm
 	const bridge: NativeBridge = {
 		getBuildInfo: () => ({ protocol: 1, napi: 8, version: 'test', sourceId: 'test', arch: process.arch, platform: 'darwin', testHooks: true }),
 		now: continuous,
-		open: () => ({ read: (source) => { const at = continuous(); const n = reads[source].push(Date.now() - START_MS); return new Promise((resolve) => { const ms = delay[source] ?? delay.public; setTimeout(() => resolve(packet(source, n, at)), typeof ms === 'number' ? ms : ms(n)); }); }, close: () => {} })
+		open: () => ({ read: (source) => { const at = continuous(); const n = reads[source].push(Date.now() - START_MS); if (options.hold?.()) return new Promise(() => {}); return new Promise((resolve) => { const ms = delay[source] ?? delay.public; setTimeout(() => resolve(packet(source, n, at)), typeof ms === 'number' ? ms : ms(n)); }); }, close: () => {} })
 	};
 	const poller = poller0((ready) => {
 		const provider = new MacProvider(bridge, ready);
@@ -419,9 +420,87 @@ test('a read that starts from a status screen is always timed, so a slow SMC rea
 			const after = emits.filter((emit) => emit.at >= woke);
 			const screen = after.find((emit) => emit.status.state !== 'ok'), back = after.find((emit) => emit.status.state === 'ok');
 			assert.ok(screen && back, `${intervalMs} ms: ${JSON.stringify(after.map((emit) => [emit.at, emit.status.state]))}`);
+			assert.equal(screen.status.state === 'unavailable' && screen.status.reason, 'pending', `${intervalMs} ms: a wake shows the wait screen, never the support report one`);
+			assert.equal(after.some((emit) => emit.status.state === 'unavailable' && emit.status.reason !== 'pending'), false, `${intervalMs} ms: no other status screen after the wake`);
 			assert.ok(back.at - screen.at <= PUBLIC_MS + SETTLE_WINDOW_MS, `${intervalMs} ms: the status screen stayed ${back.at - screen.at} ms while system readings were ready`);
 			assert.equal(back.mem, true, `${intervalMs} ms: system readings come back first`);
 		} finally { timers.restore(); }
+	}
+});
+
+/** The reason of a status, or ok. */
+const reasonOf = (status: PollerStatus): string => (status.state === 'unavailable' ? status.reason : status.state);
+/** Status changes from `from` on, as [ms since from, reason]. */
+function statusChanges(emits: Emit[], from: number): Array<[number, string]> {
+	const out: Array<[number, string]> = [];
+	for (const emit of emits) if (emit.at >= from && out.at(-1)?.[1] !== reasonOf(emit.status)) out.push([emit.at - from, reasonOf(emit.status)]);
+	return out;
+}
+const SLEEP_MS = 60_000;
+const READS_BEFORE = 12;
+
+test('a status read between a wake and the first read after it is the wait screen, and no other screen follows', async () => {
+	// Any key appearing, dial input or strip frame reads the status; the wake must not depend on the tick getting there first.
+	for (const intervalMs of [INTERVAL_MS, 5000]) for (const afterWakeMs of [5, 3000]) {
+		let asleep = 0;
+		const { poller, emits } = rig({ public: () => (asleep ? afterWakeMs : 5), smc: () => (asleep ? afterWakeMs : 40) }, { intervalMs, asleepMs: () => asleep });
+		poller.retain();
+		await advance(READS_BEFORE * intervalMs + intervalMs / 2);
+		asleep = SLEEP_MS;
+		const woke = Date.now() - START_MS, seen: string[] = [];
+		for (let step = 0; step < 2 * intervalMs + afterWakeMs; step += 20) { seen.push(reasonOf(poller.getStatus())); await advance(20); }
+		poller.release();
+		const name = `${intervalMs} ms, reads ${afterWakeMs} ms`;
+		assert.deepEqual([...new Set(seen)], ['pending', 'ok'], `${name}: what a caller reads`);
+		assert.deepEqual(statusChanges(emits, woke).map(([, reason]) => reason), ['pending', 'ok'], `${name}: what the tick publishes`);
+	}
+});
+
+test('an expiry check that runs before the first read after a wake publishes the wait screen', async () => {
+	let asleep = 0;
+	const { poller, emits } = rig({ public: 5, smc: 40 }, { asleepMs: () => asleep });
+	poller.retain();
+	await advance(READS_BEFORE * INTERVAL_MS + INTERVAL_MS / 2);
+	asleep = SLEEP_MS;
+	const woke = Date.now() - START_MS;
+	// The poller's expiry timer calls this. Mock timers do not count the sleep, so the test runs it as the wake would.
+	(poller as unknown as { refresh(emit: boolean): void }).refresh(true);
+	assert.deepEqual(statusChanges(emits, woke), [[0, 'pending']]);
+	await advance(2 * INTERVAL_MS);
+	poller.release();
+	assert.deepEqual(statusChanges(emits, woke).map(([, reason]) => reason), ['pending', 'ok']);
+});
+
+test('a read in flight when the Mac goes to sleep is still a wait after the wake', async () => {
+	const IN_FLIGHT_MS = 200;
+	for (const all of [false, true]) {
+		let asleep = 0;
+		const slow = (n: number, fast: number): number => (n === READS_BEFORE + 1 ? IN_FLIGHT_MS : fast);
+		const { poller, emits } = rig({ public: (n) => (all ? slow(n, 5) : 5), smc: (n) => slow(n, 40), health: all ? IN_FLIGHT_MS : 5 }, { asleepMs: () => asleep });
+		poller.retain();
+		await advance(READS_BEFORE * INTERVAL_MS + 50);
+		asleep = SLEEP_MS;
+		const woke = Date.now() - START_MS, seen: string[] = [];
+		for (let step = 0; step < 2 * INTERVAL_MS; step += 20) { seen.push(reasonOf(poller.getStatus())); await advance(20); }
+		poller.release();
+		const name = all ? 'every source in flight' : 'SMC in flight';
+		assert.deepEqual([...new Set(seen)], ['pending', 'ok'], `${name}: what a caller reads`);
+		assert.deepEqual(statusChanges(emits, woke).map(([, reason]) => reason), ['pending', 'ok'], `${name}: what the tick publishes`);
+	}
+});
+
+test('sources that stop answering while the Mac is awake keep their last values for the TTL, then show no readable sensors with no wait screen between', async () => {
+	for (const intervalMs of [INTERVAL_MS, 5000]) {
+		let held = false;
+		const { poller, emits } = rig({ public: 5, smc: 40 }, { intervalMs, hold: () => held });
+		poller.retain();
+		await advance(READS_BEFORE * intervalMs + intervalMs / 2);
+		held = true;
+		const from = Date.now() - START_MS;
+		await advance(20_000);
+		poller.release();
+		// The last good read began half an interval before the hold; its newest row was acquired at its request.
+		assert.deepEqual(statusChanges(emits, from), [[intervalMs / 2, 'ok'], [15_000 - intervalMs / 2, 'no-readable-sensors']], `${intervalMs} ms`);
 	}
 });
 

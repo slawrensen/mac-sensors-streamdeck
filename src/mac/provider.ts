@@ -19,6 +19,8 @@ const TRANSLATION_ABSENT_ERRNO=constants.errno.ENOENT;
  * every second read at the 1 s default, with half a read of room for timer jitter. Far inside the TTL, so its readings stay live.
  */
 export const HEALTH_MIN_SPACING_MS=1500;
+/** Most that one gap between two finds of a blocked source counts toward its stuck notice: the longest Read every (POLL_INTERVAL_MAX_MS in poller.ts). */
+const STUCK_STEP_CAP_MS=5000;
 /** Native when the sysctl says 0 or does not exist; translated only on 1; anything else, including other errors, stays unknown. */
 function translationOf(translated:number,translationError:number):ProviderFacts['translation'] {return translated===0||(translated<0&&translationError===TRANSLATION_ABSENT_ERRNO)?'native':translated===1?'translated':'unknown';}
 const MAX_ESTIMATE_MINUTES=100*60;
@@ -246,6 +248,12 @@ export class MacProvider implements SnapshotProvider {
 	 * (Stats issue 3812), and a reading that only ever says 0 is not a measurement. After one real value, 0 is an idle GPU.
 	 */
 	private gpuSeenBusy=false;
+	/** When each source's newest read was requested. */
+	private readonly requestedAt=new Map<NativeSource,number>();
+	/** When this provider found its last current row expired; null while a row is current, and when the rows went another way (a failed read, a clock fault). */
+	private lapsedAt:number|null=null;
+	/** Per source, how long reads have found it unable to start (still out, or the addon busy) and when that was last seen. */
+	private readonly blocked=new Map<NativeSource,{seenAt:number;ms:number}>();
 	private fontKnown=false;
 	private fontAvailable=false;
 	private readonly completed=new Set<NativeSource>();
@@ -265,6 +273,29 @@ export class MacProvider implements SnapshotProvider {
 	now():number{return this.closed?NaN:this.native.now();}
 	notices():string[]{const messages=this.noticesQueue;this.noticesQueue=[];return messages;}
 	private notice(message:string):void {if(this.seenNotices.has(message))return;if(this.seenNotices.size>=32)return;this.seenNotices.add(message);this.noticesQueue.push(message);}
+	/** Removes every row past the TTL, or acquired after `now`. The moment that leaves no row is the lapse awaitingLapse() counts from. */
+	private expire(now:number):void {
+		if(!this.rows.size||!Number.isFinite(now))return;
+		for(const [key,item] of this.rows)if(now-item.row.continuousMs>=TTL_MS||now<item.row.continuousMs){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
+		if(!this.rows.size)this.lapsedAt=now;
+	}
+	/**
+	 * Whether an empty row set is only a lapse that reads can still end, so the status is pending, whoever asks first: the rows
+	 * were found expired less than TTL_MS ago, and some source has a read out or has not been asked since. A read asked less than
+	 * TTL_MS before the lapse and still out was hung while the Mac was awake (awake, the newest row's own source was asked again
+	 * after that row): that is a source that stopped, never a wait, and it stays one when the hung read settles late.
+	 */
+	private awaitingLapse(now:number):boolean {
+		const lapsed=this.lapsedAt;
+		if(lapsed===null||!(now-lapsed<TTL_MS))return false;
+		let open=false;
+		for(const source of NATIVE_SOURCES) {
+			const at=this.requestedAt.get(source)??-Infinity,out=this.pending.has(source);
+			if(out&&at<lapsed&&lapsed-at<TTL_MS){this.lapsedAt=null;return false;}
+			if(out||at<lapsed)open=true;
+		}
+		return open;
+	}
 	private removeSource(source:NativeSource):void {for(const [key,item] of this.rows)if(item.source===source){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}}
 	private accept(source:NativeSource,packet:NativePacket):void {
 		if(this.closed)return;
@@ -273,9 +304,9 @@ export class MacProvider implements SnapshotProvider {
 		if(packet.error!==0)this.factsValue.sourceErrors[source]={code:packet.code,operation:packet.operation,systemCode:packet.systemCode};
 		else delete this.factsValue.sourceErrors[source];
 		const now=this.native.now();
-		if(packet.source!==source||packet.error!==0||!Number.isFinite(now)||!Number.isFinite(packet.continuousMs)||packet.continuousMs>now||now-packet.continuousMs>=TTL_MS||packet.rows.length>128){this.removeSource(source);if(source==='public')this.previousPublic=null;if(source==='smc')this.factsValue.smcKeys={answered:'',absent:'',withheld:''};this.notice(`${source} readings unavailable; other sources continue.`);return;}
 		// A read that settles after a long sleep can land before current() has expired the rows it would continue: expire them first, so a gap always starts a new session.
-		for(const [key,item] of this.rows)if(now-item.row.continuousMs>=TTL_MS||now<item.row.continuousMs){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
+		this.expire(now);
+		if(packet.source!==source||packet.error!==0||!Number.isFinite(now)||!Number.isFinite(packet.continuousMs)||packet.continuousMs>now||now-packet.continuousMs>=TTL_MS||packet.rows.length>128){this.removeSource(source);if(source==='public')this.previousPublic=null;if(source==='smc')this.factsValue.smcKeys={answered:'',absent:'',withheld:''};this.notice(`${source} readings unavailable; other sources continue.`);return;}
 		if(source==='public'){this.fontKnown=true;this.fontAvailable=packet.fontAvailable===true;}
 		if(source==='public'&&packet.rows.some(row=>row.key==='gpu-usage'&&row.valid&&row.value>0))this.gpuSeenBusy=true;
 		const rows=[...(this.gpuSeenBusy?packet.rows:packet.rows.filter(row=>row.key!=='gpu-usage')),...(source==='public'?counterRows(this.previousPublic,packet):[])];
@@ -296,6 +327,7 @@ export class MacProvider implements SnapshotProvider {
 		}
 		for(const [key,item] of this.rows)if(item.source===source&&!accepted.has(key)){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
 		for(const [key,item] of accepted)this.rows.set(key,item);
+		if(this.rows.size)this.lapsedAt=null;
 		const evidence:SmcTableEvidence=packet.tableMeasured===true?'measured':packet.table?'source':'none';
 		let smcKeys=this.factsValue.smcKeys;
 		if(source==='smc') {
@@ -338,16 +370,29 @@ export class MacProvider implements SnapshotProvider {
 	private armRebaseline(now:number):void {
 		this.rebaselined=true;
 		const sinceRequest=now-(this.publicRequestedAt??NaN),elapsed=Number.isFinite(sinceRequest)?Math.max(0,sinceRequest):0;
-		this.rebaseline=setTimeout(()=>{this.rebaseline=null;this.request('public');if(this.pending.has('public'))this.rebaselineStartedAt=this.publicRequestedAt;},Math.max(MIN_COUNTER_WINDOW_MS,COUNTER_REBASELINE_MS-elapsed)).unref();
+		this.rebaseline=setTimeout(()=>{this.rebaseline=null;this.expire(this.native.now());this.request('public');if(this.pending.has('public'))this.rebaselineStartedAt=this.publicRequestedAt;},Math.max(MIN_COUNTER_WINDOW_MS,COUNTER_REBASELINE_MS-elapsed)).unref();
+	}
+	/**
+	 * A read found this source unable to start. A gap between two such finds counts for at most STUCK_STEP_CAP_MS, so a sleep
+	 * with a read in flight (the clock counts sleep) raises nothing; TTL_MS of it raises one log notice per generation.
+	 */
+	private noteBlocked(source:NativeSource):void {
+		const now=this.native.now(),state=this.blocked.get(source);
+		if(!state){this.blocked.set(source,{seenAt:now,ms:0});return;}
+		const step=now-state.seenAt;if(step>0)state.ms+=Math.min(step,STUCK_STEP_CAP_MS);
+		if(Number.isFinite(now))state.seenAt=now;
+		if(state.ms>=TTL_MS)this.notice(`${source} read has not returned for ${TTL_MS/1000} seconds; its readings return when it does.`);
 	}
 	private request(source:NativeSource):void {
-		if(this.closed||this.pending.has(source)||this.retries.has(source))return;
+		if(this.closed||this.retries.has(source))return;
+		if(this.pending.has(source)){this.noteBlocked(source);return;}
 		try {
-			const promise=this.session.read(source);this.pending.add(source);if(source==='public')this.publicRequestedAt=this.native.now();if(source==='health')this.healthRequestedAt=this.native.now();
+			// One clock call per request: the stamps of one read agree.
+			const promise=this.session.read(source),at=this.native.now();this.pending.add(source);this.requestedAt.set(source,at);this.blocked.set(source,{seenAt:at,ms:0});if(source==='public')this.publicRequestedAt=at;if(source==='health')this.healthRequestedAt=at;
 			void promise.then(packet=>{if(!this.closed)this.accept(source,packet);}).catch(()=>{if(!this.closed){this.completed.add(source);this.removeSource(source);if(source==='public')this.previousPublic=null;this.notice(`${source} read failed; retrying.`);}}).finally(()=>{this.pending.delete(source);if(!this.closed)this.ready();}).catch(()=>{if(!this.closed)this.notice('A sensor update could not be delivered.');});
 		} catch(error) {
 			if((error as {code?:string}).code==='HWMAC_BUSY') {
-				const retry=setTimeout(()=>{this.retries.delete(source);this.request(source);},250).unref();this.retries.set(source,retry);
+				const retry=setTimeout(()=>{this.retries.delete(source);this.request(source);},250).unref();this.retries.set(source,retry);this.noteBlocked(source);
 			} else {this.completed.add(source);this.removeSource(source);this.notice(`${source} could not start; retrying.`);}
 		}
 	}
@@ -356,6 +401,8 @@ export class MacProvider implements SnapshotProvider {
 		// Counters are only meaningful over a real window: two public reads a few ms apart give CPU usage and rates from almost no ticks or bytes.
 		// So a tick read due before the rebaseline replaces it, and a tick just after a rebaseline read that kept a baseline (a Read every change restarted the timer) keeps that sample.
 		if(this.rebaseline){clearTimeout(this.rebaseline);this.rebaseline=null;}
+		// Rows that lapsed are found before the requests are stamped, so these reads count as asked after the lapse.
+		this.expire(this.native.now());
 		const sinceRebaseline=this.rebaselineStartedAt===null?Infinity:this.native.now()-this.rebaselineStartedAt;this.rebaselineStartedAt=null;
 		if(!(sinceRebaseline<MIN_COUNTER_WINDOW_MS&&this.previousPublic!==null))this.request('public');
 		this.request('smc');
@@ -380,17 +427,18 @@ export class MacProvider implements SnapshotProvider {
 	current():SensorSnapshot|null {
 		if(this.closed)throw new MacSensorError('pending',PENDING_MESSAGE);
 		const now=this.native.now();
-		if(!Number.isFinite(now)){this.rows.clear();this.dirty=true;this.catalogDirty=true;this.rebuild();throw new MacSensorError('source-error','The measurement clock is unavailable.');}
-		for(const [key,item] of this.rows)if(now-item.row.continuousMs>=TTL_MS||now<item.row.continuousMs){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
+		if(!Number.isFinite(now)){this.rows.clear();this.lapsedAt=null;this.dirty=true;this.catalogDirty=true;this.rebuild();throw new MacSensorError('source-error','The measurement clock is unavailable.');}
+		this.expire(now);
 		if(this.dirty)this.rebuild();
 		if(this.fontKnown&&!this.fontAvailable)throw new MacSensorError('font-missing','macOS did not return Tahoma Bold.');
 		if(!this.fontKnown&&this.completed.size<NATIVE_SOURCES.length){if(now-this.startedAt>=TTL_MS)throw new MacSensorError('busy','The first read has not finished after 15 seconds.');return null;}
 		if(!this.fontKnown)throw new MacSensorError('source-error','No system counter read has succeeded, so the font check has not run.');
-		if(this.rows.size===0&&this.completed.size===NATIVE_SOURCES.length)throw new MacSensorError('no-readable-sensors','Every source answered, but no reading is current.');
+		// Rows that lapsed (a sleep longer than the TTL) are pending until the reads asked since settle, not a Mac without sensors.
+		if(this.rows.size===0&&this.completed.size===NATIVE_SOURCES.length&&!this.awaitingLapse(now))throw new MacSensorError('no-readable-sensors','Every source answered, but no reading is current.');
 		return this.rows.size?this.snapshot:null;
 	}
-	/** Ms until the next row expires. No deadline while the clock is not finite: current() has already cleared the rows, and the interval tick rechecks, so a NaN clock cannot drive a 1 ms expiry loop. */
-	untilExpiry():number|null {if(this.closed)return null;const now=this.native.now();if(!Number.isFinite(now))return null;if(!this.rows.size)return !this.fontKnown&&this.completed.size<NATIVE_SOURCES.length&&now-this.startedAt<TTL_MS?this.startedAt+TTL_MS-now:null;return Math.max(0,Math.min(...[...this.rows.values()].map(item=>item.row.continuousMs+TTL_MS-now)));}
+	/** Ms until the next row expires, or until a lapse stops being a wait. No deadline while the clock is not finite: current() has already cleared the rows, and the interval tick rechecks, so a NaN clock cannot drive a 1 ms expiry loop. */
+	untilExpiry():number|null {if(this.closed)return null;const now=this.native.now();if(!Number.isFinite(now))return null;if(!this.rows.size)return !this.fontKnown&&this.completed.size<NATIVE_SOURCES.length&&now-this.startedAt<TTL_MS?this.startedAt+TTL_MS-now:this.lapsedAt!==null&&this.awaitingLapse(now)?this.lapsedAt+TTL_MS-now:null;return Math.max(0,Math.min(...[...this.rows.values()].map(item=>item.row.continuousMs+TTL_MS-now)));}
 	age():number|null {if(this.closed||!this.rows.size)return null;const now=this.native.now();return Number.isFinite(now)?Math.max(...[...this.rows.values()].map(item=>now-item.row.continuousMs)):null;}
 	close():void {if(this.closed)return;this.closed=true;for(const retry of this.retries.values())clearTimeout(retry);this.retries.clear();if(this.rebaseline)clearTimeout(this.rebaseline);this.rebaseline=null;this.rows.clear();this.snapshot=null;this.previousPublic=null;this.factsValue.sourceRows={public:0,smc:0,health:0};this.factsValue.computedRows=0;this.report(this.facts());this.session.close();}
 }

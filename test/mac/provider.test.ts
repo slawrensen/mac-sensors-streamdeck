@@ -31,7 +31,7 @@ test('failure and independent expiry remove only affected rows without minting f
 	r.clock.now=15100;const expired=r.provider.current()!;
 	assert.equal(expired.readings.length,1);assert.ok(expired.catalogRevision!>recent.catalogRevision!);assert.deepEqual(r.provider.facts().sourceRows,{public:1,smc:0,health:0});assert.equal(expired.pollTime,recent.pollTime);assert.equal(expired.freshnessRevision,before.freshnessRevision);assert.ok(expired.valueRevision!>recent.valueRevision!);
 	const failed=packet('smc',15100);failed.rows[0]!.valid=false;await publish(r,'smc',failed);assert.equal(r.provider.current()!.readings.length,1);
-	r.clock.now=30000;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});r.provider.close();
+	r.clock.now=30000;assert.equal(r.provider.current(),null,'rows that lapsed with no read asked since are a wait');r.clock.now=30000+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});r.provider.close();
 });
 test('steady genuine acquisitions count but late and closed-generation results cannot publish',async()=>{
 	const r=rig();r.provider.read();await publish(r,'public');await publish(r,'smc');const first=r.provider.current()!;
@@ -48,7 +48,7 @@ test('invalid/duplicate measurements are withheld; valid zero survives; bad mode
 test('continuous time expires values despite wall rollback and font recovery preserves sensor keys',async()=>{
 	const r=rig();r.provider.read();const missing=packet('public');missing.fontAvailable=false;await publish(r,'public',missing);await publish(r,'smc');await publish(r,'health');assert.throws(()=>r.provider.current(),{reason:'font-missing'});
 	r.clock.now=200;assert.throws(()=>r.provider.read(),{reason:'font-missing'});const fixed=packet('public',200);fixed.wallSeconds=100;fixed.rows[0]!.wallSeconds=100;await publish(r,'public',fixed);await publish(r,'smc',packet('smc',200));assert.equal(r.provider.current()!.readings.length,2);
-	r.clock.now=15200;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});r.provider.close();
+	r.clock.now=15200;assert.equal(r.provider.current(),null,'rows that lapsed with no read asked since are a wait');r.clock.now=15200+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});r.provider.close();
 });
 test('all-source first-read failure is explicit, and an invalid clock never becomes age zero',async()=>{
 	const r=rig();r.provider.read();for(const source of ['public','smc'] as const){const p=packet(source);p.rows=[];await publish(r,source,p);}assert.equal(r.provider.current(),null,'the health source has not answered yet');const empty=packet('health');empty.rows=[];await publish(r,'health',empty);assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});
@@ -192,7 +192,7 @@ test('a gap, a unit change, expiry or a new generation starts the session over',
 	assert.equal(r.provider.current()!.byKey.get(smcKey),undefined);
 	let reading=(await readSmc(r,3100,50)).byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[50,50,50],'a missing read is a gap');
 	reading=(await readSmc(r,4100,10,'°F')).byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[10,10,10],'a unit change is a new session');
-	await readSmc(r,5100,12,'°F');r.clock.now=5100+TTL_MS;assert.throws(()=>r.provider.read(),{reason:'no-readable-sensors'},'every row expired');await publish(r,'public',packet('public',r.clock.now));
+	await readSmc(r,5100,12,'°F');r.clock.now=5100+TTL_MS;assert.equal(r.provider.read(),null,'every row expired, and the reads just requested are still out');await publish(r,'public',packet('public',r.clock.now));
 	assert.equal(r.provider.current()!.byKey.get(smcKey),undefined,'the expired row and its session are gone');
 	await publish(r,'smc',smcAt(r,70,'°F'));reading=r.provider.current()!.byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[70,70,70],'expiry is a gap');
 	r.provider.close();
@@ -211,6 +211,76 @@ test('a read that settles after a sleep longer than the TTL starts a new session
 	r.clock.now=2100+60*60*1000;await publish(r,'smc',smcAt(r,90));
 	const reading=r.provider.current()!.byKey.get(smcKey)!;assert.deepEqual([reading.valueMin,reading.valueMax,reading.valueAvg],[90,90,90],'the hour-old row is a gap, not part of the session');
 	r.provider.close();
+});
+test('after a sleep longer than the TTL the first read is pending, not a Mac without sensors, until its reads are as old as the TTL',async()=>{
+	const r=rig();await readSmc(r,100,30);
+	// The continuous clock counts the sleep: every row is past the TTL at the first read after the wake.
+	r.clock.now=60_100;assert.equal(r.provider.read(),null,'reads are out');assert.equal(r.provider.current(),null);
+	r.clock.now=60_100+TTL_MS-1;assert.equal(r.provider.current(),null,'still inside the TTL of the outstanding reads');
+	r.clock.now=60_100+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'},'reads that hang never keep the wait screen for good');
+	await publish(r,'public',packet('public',r.clock.now));assert.equal(r.provider.current()?.readings.length,1,'a read that does settle brings its readings back');
+	r.provider.close();
+});
+test('rows that lapsed across a sleep are pending whoever asks first, until the reads asked since settle without rows or 15 s pass',async()=>{
+	// A status read lands before the first tick after the wake: nothing is out yet.
+	let r=rig();await readSmc(r,100,30);
+	r.clock.now=60_100;assert.equal(r.provider.current(),null,'no read has been asked since the rows lapsed');assert.equal(r.provider.untilExpiry(),TTL_MS,'the wait has a deadline');
+	r.clock.now=60_600;assert.equal(r.provider.read(),null);
+	const empty=(source:NativeSource):NativePacket=>({...packet(source,r.clock.now),rows:[]});
+	await publish(r,'public',empty('public'));await publish(r,'smc',empty('smc'));assert.equal(r.provider.current(),null,'one read asked since is still out');
+	await publish(r,'health',empty('health'));assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'},'every source answered since the lapse, without a row');
+	r.provider.close();
+	// Nothing can be asked (the reader stays busy): the wait still ends 15 s after the lapse was found.
+	r=rig();await readSmc(r,100,30);
+	r.clock.now=60_100;assert.equal(r.provider.current(),null);r.clock.now=60_100+TTL_MS-1;assert.equal(r.provider.current(),null);
+	r.clock.now=60_100+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});assert.equal(r.provider.untilExpiry(),null);
+	r.provider.close();
+	// Every read was in flight when the Mac went to sleep.
+	r=rig();await readSmc(r,100,30);r.clock.now=1100;r.provider.read();
+	r.clock.now=61_100;assert.equal(r.provider.current(),null,'reads asked a sleep ago are still a wait');
+	await publish(r,'public',packet('public',1100));assert.equal(r.provider.current(),null,'a read taken before the sleep is too old to show, and the other reads are out');
+	await publish(r,'smc',smcAt(r,31));assert.equal(r.provider.current()?.readings.length,1,'a read that settles with a current row ends the wait');
+	r.provider.close();
+});
+test('sources that stop answering while the Mac is awake go from their last values to no readable sensors, with no wait between',async()=>{
+	for(const intervalMs of [1000,5000]) {
+		const r=rig();await readSmc(r,100,30);
+		// The next read never returns; later reads find every source still out.
+		for(let at=100+intervalMs;at<100+TTL_MS;at+=intervalMs){r.clock.now=at;assert.ok(r.provider.read(),`${intervalMs} ms: the last values stay inside their TTL`);}
+		r.clock.now=100+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'},`${intervalMs} ms: at expiry`);
+		assert.throws(()=>r.provider.read(),{reason:'no-readable-sensors'},`${intervalMs} ms: at the next read`);
+		assert.equal(r.provider.untilExpiry(),null);
+		// The hung reads settle late with what they read when they were asked, past its TTL now: still no wait screen on the way back.
+		r.clock.now=100+intervalMs+TTL_MS;await publish(r,'public',packet('public',100+intervalMs));await publish(r,'smc',packet('smc',100+intervalMs));
+		assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'},`${intervalMs} ms: after the late reads`);
+		r.provider.close();
+	}
+});
+test('a source whose read does not return gets one log notice after 15 s of reads, and a sleep with a read in flight gets none',async()=>{
+	const STUCK='smc read has not returned for 15 seconds; its readings return when it does.';
+	const r=rig();r.provider.read();await publish(r,'public');await publish(r,'health');r.provider.notices();
+	const seen:string[]=[];
+	for(let at=1100;at<=14_100;at+=1000){r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));if(r.pending.has('health'))await publish(r,'health',packet('health',at));seen.push(...r.provider.notices());}
+	assert.equal(seen.length,0,'14 reads, 1 s apart, after the request at 100 ms: 15 s have not passed');
+	for(let at=15_100;at<=18_100;at+=1000){r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));if(r.pending.has('health'))await publish(r,'health',packet('health',at));seen.push(...r.provider.notices());}
+	assert.deepEqual(seen,[STUCK],'named once');assert.deepEqual(r.provider.facts().sourceErrors,{},'the addon reported no error, so none is invented');
+	r.provider.close();
+	const slept=rig();slept.provider.read();await publish(slept,'public');slept.clock.now=1100;slept.provider.read();
+	// One hour asleep with reads in flight counts as one read interval.
+	slept.clock.now=3_600_000;slept.provider.read();slept.clock.now+=1000;slept.provider.read();
+	assert.deepEqual(slept.provider.notices(),[]);slept.provider.close();
+});
+test('an addon that stays busy for a source gets the same single notice',()=>{
+	mock.timers.enable({apis:['setTimeout','Date'],now:0});
+	try {
+		const native:NativeBridge={getBuildInfo:()=>({protocol:1,napi:8,version:'test',sourceId:'test',arch:process.arch,platform:'darwin',testHooks:true}),now:()=>Date.now(),open:()=>({read:(source)=>{if(source==='smc')throw Object.assign(new Error('busy'),{code:'HWMAC_BUSY'});return new Promise(()=>{});},close:()=>{}})};
+		const provider=new MacProvider(native,()=>{});provider.read();
+		// The retry runs every 250 ms; one tick per retry, as a timer armed inside a tick waits for the next.
+		const retries=(count:number):void=>{for(let i=0;i<count;i++)mock.timers.tick(250);};
+		retries(TTL_MS/250-1);assert.deepEqual(provider.notices(),[]);
+		retries(1);assert.deepEqual(provider.notices(),['smc read has not returned for 15 seconds; its readings return when it does.']);
+		retries(20);assert.deepEqual(provider.notices(),[]);provider.close();
+	} finally { mock.timers.reset(); }
 });
 test('a failed source read is a gap for every reading of that source',async()=>{
 	const r=rig();await readSmc(r,100,30);await readSmc(r,1100,40);
@@ -429,7 +499,7 @@ test('a failed, missing or expired health read removes only health readings',asy
 	assert.deepEqual([CYCLES,BATTERY_HEALTH,SSD].filter(key=>snapshot.byKey.has(key)),[]);assert.equal(snapshot.readings.length,2,'system and SMC readings stay');
 	assert.deepEqual(r.provider.facts().sourceErrors.health,{code:'HWMAC_BOUNDS',operation:'health.read',systemCode:7},'the report keeps the addon\'s own name for the error');
 	snapshot=await readAll(r,3300,healthPacket(3300,HEALTH_ROWS.slice(0,2)));assert.deepEqual([CYCLES,BATTERY_HEALTH,SSD].filter(key=>snapshot.byKey.has(key)),[CYCLES,BATTERY_HEALTH],'a drive row missing from the packet is a gap');
-	r.clock.now=3300+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'},'health rows expire on the same TTL as every other reading');
+	r.clock.now=3300+TTL_MS;assert.equal(r.provider.current(),null,'health rows expire on the same TTL as every other reading');
 	r.provider.close();
 });
 // Reading order: the picker, a dial with no rotation set and a detail page in source mode list readings in snapshot order.

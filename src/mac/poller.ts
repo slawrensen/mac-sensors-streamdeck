@@ -178,7 +178,8 @@ export class MacPoller extends EventEmitter {
 		if (this.waitingSince !== null) this.refresh(true);
 	}
 	diagnostics(): { state: string; reason?: string; detail?: string; source?: string; readings?: number; intervalMs: number; polling: boolean; retained: number; sampleAgeMs: number | null } {
-		const status = this.getStatus();
+		// The held status, as upstream reads it: each tick and the expiry timer keep it current, and a dial asks for the interval on every alert step.
+		const status = this.status;
 		return { state: status.state, ...(status.state === 'unavailable' ? { reason: status.reason, detail: status.message } : { source: 'mac', readings: status.snapshot.readings.length }), intervalMs: this.intervalMs, polling: this.timer !== null, retained: this.refs, sampleAgeMs: this.provider?.age() ?? null };
 	}
 	private accept(raw: SensorSnapshot): void {

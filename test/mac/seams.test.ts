@@ -5,7 +5,7 @@ import { mock, test } from 'node:test';
 import { runtime, environment } from '#platform/runtime';
 import { poller as selected } from '#platform/poller';
 import { MacPoller, parseSourceMode } from '../../src/mac/poller';
-import { MacProvider } from '../../src/mac/provider';
+import { MacProvider, TTL_MS } from '../../src/mac/provider';
 import type { NativeBridge, NativePacket, NativeRow, NativeSource } from '../../src/mac/native-api';
 import { bareReadingKey } from '../../src/detail/detail-settings';
 import { HwinfoError, SensorType, type Reading, type SensorSnapshot } from '../../src/hwinfo/types';
@@ -90,7 +90,9 @@ test('explicit rechecks read only while an action is visible',()=>{
 test('a read checks the snapshot and arms expiry once, and a read that throws still ends in its failure',()=>{
 	const calls={current:0,untilExpiry:0};
 	const subject=poller0(()=>({read:()=>snapshot(),current:()=>{calls.current++;return snapshot();},untilExpiry:()=>{calls.untilExpiry++;return null;},age:()=>0,close:()=>{}}));
-	subject.retain();assert.deepEqual(calls,{current:1,untilExpiry:1});subject.checkAgain();assert.deepEqual(calls,{current:2,untilExpiry:2});subject.release();
+	subject.retain();assert.deepEqual(calls,{current:1,untilExpiry:1});subject.checkAgain();assert.deepEqual(calls,{current:2,untilExpiry:2});
+	// A dial reads the interval from the diagnostics on every alert step: that never checks the snapshot again.
+	assert.deepEqual([subject.diagnostics().state,subject.diagnostics().readings,subject.diagnostics().intervalMs],['ok',1,1000]);assert.deepEqual(calls,{current:2,untilExpiry:2});subject.release();
 	const reasons=(poller:MacPoller):string[]=>{const seen:string[]=[];poller.onTick(status=>seen.push(status.state==='unavailable'?status.reason:status.state));poller.retain();poller.release();return seen;};
 	const denied=new HwinfoError('access-denied','Denied');
 	assert.deepEqual(reasons(poller0(()=>({read:()=>{throw denied;},current:()=>{throw denied;},untilExpiry:()=>null,age:()=>null,close:()=>{}}))),['access-denied']);
@@ -114,8 +116,10 @@ test('readings that lapse before SMC ever completes are not kept live, whether p
 		clock.now=1100;subject.checkAgain();if(variant==='public rejects')await finish('public','reject');
 		clock.now=40_000;const status=subject.getStatus();
 		assert.equal(status.state,'unavailable',variant);
-		assert.equal(status.state==='unavailable'&&status.reason,variant==='every source had completed'?'no-readable-sensors':'pending',variant);
+		// Reads asked 38.9 s before the rows were found lapsed were out across a sleep: a wait, for the TTL at most.
+		assert.equal(status.state==='unavailable'&&status.reason,'pending',variant);
 		assert.equal(subject.getSeries(memory)?.length,0,`${variant}: a lapsed reading leaves no sparkline behind`);
+		if(variant==='every source had completed'){clock.now=40_000+TTL_MS;subject.checkAgain();const late=subject.getStatus();assert.equal(late.state==='unavailable'&&late.reason,'no-readable-sensors',`${variant}: reads that stay out end the wait`);}
 		subject.release();
 	}
 });
