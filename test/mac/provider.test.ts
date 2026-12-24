@@ -600,6 +600,13 @@ test('the SSD temperature stays through a SMART read another app blocked, until 
 	// A drive that answers without a temperature, or that is no longer listed, is not a busy one.
 	assert.ok(!(await readAll(r,at(12),blocked(at(12),13))).byKey.has(SSD));await readAll(r,at(13));
 	assert.ok(!(await readAll(r,at(14),healthPacket(at(14),HEALTH_ROWS.filter(row=>row[0]!=='ssd-temperature')))).byKey.has(SSD));r.provider.close();
+	// On a Mac with no battery it is the only health row. Its source answers all along, so it runs out as missing, never as a wait.
+	const desk=rig(),only=(now:number,error?:number):NativePacket=>{const next=error===undefined?healthPacket(now):blocked(now,error);next.rows=next.rows.filter(row=>row.key==='ssd-temperature');return next;};
+	await readAll(desk,at(0),only(at(0)));for(let n=1;n<10;n++)await readAll(desk,at(n),only(at(n),11));
+	desk.clock.now=at(0)+TTL_MS;const ended=desk.provider.current()!;assert.ok(!ended.byKey.has(SSD));assert.deepEqual(ended.awaiting??[],[]);
+	// Asleep past the TTL right after a blocked read, it waits for its next read like any other.
+	await readAll(desk,at(20),only(at(20)));await readAll(desk,at(21),only(at(21),11));const wake=at(21)+TTL_MS;
+	assert.ok((await readRest(desk,wake,packet('smc',wake))).awaiting?.some(start=>SSD.startsWith(start)));desk.provider.close();
 });
 test('the battery times rest while macOS gives no estimate, and only on a Mac with a battery',async()=>{
 	const r=rig(),smc=(at:number):NativePacket=>corePacket(at,labelled('Tp0a','Perf core 3','CPU',45,at));
