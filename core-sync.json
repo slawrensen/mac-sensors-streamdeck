@@ -2592,8 +2592,13 @@
         0
       ],
       "rewrittenSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1",
-      "patch": null,
-      "postPatchSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1"
+      "patch": {
+        "path": "core-patches/src__strip__fill.ts.patch",
+        "sha256": "092af016234af264080011a074eb9dbebf990963310b5a985fcdce859a4b6efc",
+        "seam": "S2",
+        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap."
+      },
+      "postPatchSha256": "4eb3e2f5ffdbd00e9700de97e53493c591c23749a46718eae78a90b0190e1239"
     },
     {
       "source": "src/strip/frame.ts",
@@ -2768,11 +2773,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "a341c4bd0c2ca406d0023e73acd03daaa8f2ac64cea75f1b80851ece54ce33fd",
+        "sha256": "2c3d1dd7411efb43a5d536527e27df58418cd0f3c66e33b7fbc299662c235627",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key, and limits on whole counts as whole numbers."
+        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws."
       },
-      "postPatchSha256": "23b81ce24946acfb8cfa28916b4f3d58d5b9bfb747bfb47efda37387923e7bda"
+      "postPatchSha256": "cf022e56f1b1f0ef80670a9ca9e29e2ccfa494a143dd09de513f9bb51649c5b8"
     },
     {
       "source": "src/strip/scheduler.ts",
@@ -2836,8 +2841,13 @@
         0
       ],
       "rewrittenSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997",
-      "patch": null,
-      "postPatchSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997"
+      "patch": {
+        "path": "core-patches/src__strip__tiles.ts.patch",
+        "sha256": "94265b0633dc4044fa3424742dea8bf7dcfd940bb8a2dcab0a881ccb9a5c1890",
+        "seam": "S2",
+        "reason": "On a Mac a value beside a slice seam starts where its own ink does, so two digits stay inside their tile's outline."
+      },
+      "postPatchSha256": "d9452cddbf6acef210709b2910fb078a81792f3ace6b593d410be2f81073fe42"
     },
     {
       "source": "src/ui/alert-track.ts",
@@ -2877,11 +2887,11 @@
       "rewrittenSha256": "0378595083dccf3ce78904adae26326f008c0f95600729dbc57648948cca5cfc",
       "patch": {
         "path": "core-patches/src__ui__deck-art.ts.patch",
-        "sha256": "241920fb0736d1154738c98af6f91e8db6012732c67c0e08ab466ad6a93dbc3f",
+        "sha256": "58bd040bf703ce809c48e61712f4830f40923c6ca1b7b9edf74ba835b4ea2aed",
         "seam": "S2",
-        "reason": "Add the Stream Deck Mini's published panel layout, so Stars, Dusk and Nebula join across its keys."
+        "reason": "Add the Stream Deck Mini's published panel layout, so Stars, Dusk and Nebula join across its keys, and keep each star off the words where the rounded transform draws it."
       },
-      "postPatchSha256": "a42149765d20e3fd6d4f9ce26ff718e2353891537895df55dc38f804614f018c"
+      "postPatchSha256": "425c8ec590d78527cedc6474e321ea9dbbca728cd7c4c88a94e209f8d294cad1"
     },
     {
       "source": "src/ui/key-background.ts",

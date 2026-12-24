@@ -1,0 +1,135 @@
+Source: slawrensen/hwinfo-streamdeck/src/strip/tiles.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: On a Mac a value beside a slice seam starts where its own ink does, so two digits stay inside their tile's outline.
+Before: 197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997
+After: d9452cddbf6acef210709b2910fb078a81792f3ace6b593d410be2f81073fe42
+
+diff --git a/src/strip/tiles.ts b/src/strip/tiles.ts
+index 9778666..7385f64 100644
+--- a/src/strip/tiles.ts
++++ b/src/strip/tiles.ts
+@@ -82,7 +82,7 @@
+  * keep the rows' own color, as Rows' words do, so no word reads as an alert.
+  * A reading HWiNFO no longer lists is an empty dashed tile.
+  */
+-import { faceFont } from "../ui/face-font";
++import { faceFont, goldenFaces } from "../ui/face-font";
+ import { inkEdges, inkSpan, type InkSpan } from "../ui/format";
+ import { formatMeasurement, type MeasureOptions, type Measurement } from "../ui/measure";
+ import { luminance, mixToward } from "../ui/text-colors";
+@@ -571,8 +571,9 @@ export function valueForms(print: (v: number) => Measurement, lo: number, hi: nu
+ 
+ /** How far the values of `forms` reach at one size: the widest advance,
+  * and the ink of every text the forms hold, end anchored at r from
+- * r - lead to r - tail, start anchored at x from x + head to x + reach. */
+-export type ValueInk = { readonly w: number; readonly lead: number; readonly tail: number; readonly head: number; readonly reach: number };
++ * r - lead to r - tail, start anchored at x from x + head to x + reach;
++ * `ink` is the widest ink of any one text. */
++export type ValueInk = { readonly w: number; readonly lead: number; readonly tail: number; readonly head: number; readonly reach: number; readonly ink: number };
+ 
+ /** The ink of `forms` at `size`: each place at its widest glyph, the
+  * first and the last place at every glyph they may take (the advances
+@@ -582,6 +583,7 @@ export function valueInkOf(forms: readonly ValueForm[], size: number): ValueInk
+ 	let w = 0;
+ 	let lead = 0;
+ 	let reach = 0;
++	let ink = 0;
+ 	let head = Number.POSITIVE_INFINITY;
+ 	let tail = Number.POSITIVE_INFINITY;
+ 	for (const form of forms) {
+@@ -589,19 +591,24 @@ export function valueInkOf(forms: readonly ValueForm[], size: number): ValueInk
+ 		const big = form.map((place) => place.reduce((best, ch) => (span(ch).advance > span(best).advance ? ch : best)));
+ 		const textWith = (i: number, ch: string): string => big.map((g, j) => (j === i ? ch : g)).join("");
+ 		w = Math.max(w, span(big.join("")).advance);
++		let formHead = Number.POSITIVE_INFINITY;
++		let formReach = 0;
+ 		for (const ch of form[0] as readonly string[]) {
+ 			const s = span(textWith(0, ch));
+ 			lead = Math.max(lead, s.advance - s.left);
+-			head = Math.min(head, s.left);
++			formHead = Math.min(formHead, s.left);
+ 		}
+ 		const last = form.length - 1;
+ 		for (const ch of form[last] as readonly string[]) {
+ 			const s = span(textWith(last, ch));
+-			reach = Math.max(reach, s.right);
++			formReach = Math.max(formReach, s.right);
+ 			tail = Math.min(tail, s.advance - s.right);
+ 		}
++		head = Math.min(head, formHead);
++		reach = Math.max(reach, formReach);
++		ink = Math.max(ink, formReach - formHead);
+ 	}
+-	return { w, lead, reach, head: Number.isFinite(head) ? head : 0, tail: Number.isFinite(tail) ? tail : 0 };
++	return { w, lead, reach, ink, head: Number.isFinite(head) ? head : 0, tail: Number.isFinite(tail) ? tail : 0 };
+ }
+ 
+ /** The forms and inks asked for lately, by what decides them: the printing
+@@ -625,17 +632,18 @@ const HUNDRED: readonly ValueForm[] = [[["1"], ["0"], ["0"]]];
+ /** A value slot at one size: its width (the widest text the readings print
+  * on the scale, held for the setup) and the ink of every value it can
+  * print (ValueInk). */
+-type ValueSlot = { readonly size: number; readonly w: number; readonly lead: number; readonly tail: number; readonly head: number; readonly reach: number };
++type ValueSlot = { readonly size: number; readonly w: number; readonly lead: number; readonly tail: number; readonly head: number; readonly reach: number; readonly ink: number };
+ 
+ /** The slot at `size`, `w` wide (held), its reaches held like the width,
+  * so the slot only ever grows. */
+ function valueSlotOf(b: SceneBuilder, key: string, ink: ValueInk, size: number, w: number): ValueSlot {
+-	return { size, w, lead: b.slot(`${key}:lead`, ink.lead, () => ink.lead), tail: ink.tail, head: ink.head, reach: b.slot(`${key}:reach`, ink.reach, () => ink.reach) };
++	return { size, w, lead: b.slot(`${key}:lead`, ink.lead, () => ink.lead), tail: ink.tail, head: ink.head, ink: ink.ink, reach: b.slot(`${key}:reach`, ink.reach, () => ink.reach) };
+ }
+ 
+ /** A value's place: where its word anchors, how, and the ink every value
+- * of its slot keeps within there. */
+-type ValuePlace = { readonly x: number; readonly anchor: Word["anchor"]; readonly box: readonly [number, number] };
++ * of its slot keeps within there. `inked`: x is where each value's own ink
++ * starts, not its anchor. */
++type ValuePlace = { readonly x: number; readonly anchor: Word["anchor"]; readonly box: readonly [number, number]; readonly inked?: true };
+ 
+ /**
+  * For a slot no place in the tile holds whole, where its ink alone fits:
+@@ -643,17 +651,20 @@ type ValuePlace = { readonly x: number; readonly anchor: Word["anchor"]; readonl
+  * seam and each box's gap from every box in `avoid`, on the half pixel the
+  * words snap to. First beside a seam it cuts, the ink growing away from
+  * the seam (its side nearer `home` first), else end anchored nearest
+- * `home`; null when nothing holds it.
++ * `home`; null when nothing holds it. A Mac's 4 inks left of where it is
++ * anchored and its 1 right of it, so one anchor for 44 and 100 can need more
++ * room than either: there each value's own ink starts beside the seam.
+  */
+ function inkSlot(v: ValueSlot, home: number, lo: number, hi: number, seams: readonly number[], avoid: readonly Clear[]): ValuePlace | null {
+ 	const ok = (a: number, c: number): boolean => a >= lo - EPS && c <= hi + EPS && seams.every((s) => c <= s - SEAM_INK + EPS || a >= s + SEAM_INK - EPS) && avoid.every((k) => c <= k.x0 - k.gap + EPS || a >= k.x1 + k.gap - EPS);
+ 	const start = (x: number): ValuePlace => ({ x, anchor: "start", box: [x + v.head, x + v.reach] });
+ 	const end = (r: number): ValuePlace => ({ x: r, anchor: "end", box: [r - v.lead, r - v.tail] });
+-	const beside = seams
+-		.flatMap((s) => [start(Math.ceil((s + SEAM_INK - v.head) * 2) / 2), end(Math.floor((s - SEAM_INK + v.tail) * 2) / 2)])
++	const nearest = (places: readonly ValuePlace[]): ValuePlace | undefined => places
+ 		.filter((p) => ok(p.box[0], p.box[1]))
+-		.sort((p, q) => Math.abs((p.box[0] + p.box[1]) / 2 - home) - Math.abs((q.box[0] + q.box[1]) / 2 - home));
+-	if (beside[0] !== undefined) return beside[0];
++		.sort((p, q) => Math.abs((p.box[0] + p.box[1]) / 2 - home) - Math.abs((q.box[0] + q.box[1]) / 2 - home))[0];
++	const beside = nearest(seams.flatMap((s) => [start(Math.ceil((s + SEAM_INK - v.head) * 2) / 2), end(Math.floor((s - SEAM_INK + v.tail) * 2) / 2)]))
++		?? (goldenFaces() ? undefined : nearest(seams.map((s) => ({ x: s + SEAM_INK, anchor: "start", box: [s + SEAM_INK, s + SEAM_INK + 0.5 + v.ink], inked: true }))));
++	if (beside !== undefined) return beside;
+ 	// What each seam and box rules out for an end anchor, as open spans.
+ 	const cuts: (readonly [number, number])[] = [...seams.map((s) => [s - SEAM_INK + v.tail, s + SEAM_INK + v.lead] as const), ...avoid.map((k) => [k.x0 - k.gap + v.tail, k.x1 + k.gap + v.lead] as const)];
+ 	let best: number | null = null;
+@@ -884,7 +895,7 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[],
+ 	const nearOf = (y: number, size: number): Clear[] => placed.filter((p) => p.y - 0.75 * p.size < y && y - 0.75 * size < p.y).map((p) => ({ x0: p.x0, x1: p.x1, gap: NEAR_GAP }));
+ 	type Side = readonly [number, number];
+ 	const FREE: Side = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+-	type ValueAt = { readonly v: ValueSlot; readonly x: number; readonly anchor: Word["anchor"]; readonly box: Side };
++	type ValueAt = ValuePlace & { readonly v: ValueSlot };
+ 	type Choice = { readonly name: string; readonly nameAt: Side | null; readonly value: ValueAt | null };
+ 
+ 	/** A value's place in tile t at slot v, inside `side`: at home (the
+@@ -1047,7 +1058,8 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[],
+ 		const number = cored !== null && showName && choice.nameAt === null ? String(cored) : "";
+ 		const alone = number === "" ? null : numberAlone(t, y, number);
+ 		if (at !== null) {
+-			put(bold, at.x, y, at.anchor, at.v.size, 700, valueFill, text);
++			const x = at.inked === true ? Math.ceil((at.x - inkSpan([{ text, fontSize: at.v.size, fontWeight: 700 }]).left) * 2) / 2 : at.x;
++			put(bold, x, y, at.anchor, at.v.size, 700, valueFill, text);
+ 			placed.push({ y, size: at.v.size, x0: at.box[0], x1: at.box[1] });
+ 			if (cored !== null && !sides.has(t.column)) {
+ 				sides.set(t.column, sideOf(t, at.box));

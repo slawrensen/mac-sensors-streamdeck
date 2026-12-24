@@ -1,14 +1,19 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, and limits on whole counts as whole numbers.
+Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 23b81ce24946acfb8cfa28916b4f3d58d5b9bfb747bfb47efda37387923e7bda
+After: cf022e56f1b1f0ef80670a9ca9e29e2ccfa494a143dd09de513f9bb51649c5b8
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..b4e6ddd 100644
+index ed62ea5..b7a6735 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
-@@ -64,8 +64,8 @@ import { isTahoma } from "../ui/face-font";
+@@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
+ import { t } from "../i18n";
+ import { artPaint, isArtLook } from "../ui/deck-art";
+ import { dialBackgroundTraits, dialFaceOpen, dialTextColors, dialTextPalette, HALO_CLOSE, HALO_GROUP, haloFilterDefsAt, haloRingColor, lookOn, structureFill, type DialBackground } from "../ui/dial-background";
+-import { isTahoma } from "../ui/face-font";
++import { goldenFaces, isTahoma } from "../ui/face-font";
  import { convertUnit, cutToFit, estimateKeyTextWidth, formatValue, inkEdges } from "../ui/format";
  import { flatPaint, GLASS_INK_OPACITY, GLASS_OPACITY, TINT_OPACITY } from "../ui/glass";
  import { escapeXml, fontFamily } from "../ui/key-renderer";
@@ -75,7 +80,18 @@ index ed62ea5..b4e6ddd 100644
  		// A scale whose readings print in one fixed unit prints in it too.
  		const view = scaleView(unit, this.measure, opts.fixedUnit);
  		const kept = opts.kept;
-@@ -3479,7 +3483,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -1699,7 +1703,9 @@ export class SceneBuilder {
+ 		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
+ 		const items = base.map((item, i) => {
+ 			const d = shown[i] as SeriesDraw;
+-			return { ...item, sizing: this.setupSizing(d), setupUnit: f.pane.overlays.unit ? this.setupUnit(d) : "", limits: ownBands(f.input.bands, d.input.key).length > 0 };
++			// A Mac's 4 inks wider than the 9 of 99.9, so there the size is the widest digits'.
++			const sizing = this.setupSizing(d);
++			return { ...item, sizing: goldenFaces() ? sizing : sizing.map(widestDigits), setupUnit: f.pane.overlays.unit ? this.setupUnit(d) : "", limits: ownBands(f.input.bands, d.input.key).length > 0 };
+ 		});
+ 		if (shown.length > columns.length) {
+ 			this.readoutStacks(f, shown, items, values, extent, columns, present);
+@@ -3479,7 +3485,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -84,7 +100,7 @@ index ed62ea5..b4e6ddd 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3491,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3493,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
@@ -93,3 +109,19 @@ index ed62ea5..b4e6ddd 100644
  }
  
  /**
+@@ -3585,6 +3591,15 @@ function usualReach(displayUnit: string): readonly number[] {
+ 	return [99.9, 999];
+ }
+ 
++/** Tahoma Bold's digits share one advance; the 4 inks the most of it. */
++const WIDEST_DIGIT = "4";
++
++/** `text` as the widest number of its shape: every digit the widest, but a
++ * leading 1 (100, where the next digit has only just come) kept. */
++function widestDigits(text: string): string {
++	return text.replace(/(?!^1)\d/g, WIDEST_DIGIT);
++}
++
+ /** The right edge time the controller asks history for: the newest bucket's
+  * end, aligned to whole buckets of monotonic time, so a frame scrolls by
+  * whole buckets and a slice with nothing new dedupes. */

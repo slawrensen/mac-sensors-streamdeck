@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/ui/deck-art.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Add the Stream Deck Mini's published panel layout, so Stars, Dusk and Nebula join across its keys.
+Reason: Add the Stream Deck Mini's published panel layout, so Stars, Dusk and Nebula join across its keys, and keep each star off the words where the rounded transform draws it.
 Before: 0378595083dccf3ce78904adae26326f008c0f95600729dbc57648948cca5cfc
-After: a42149765d20e3fd6d4f9ce26ff718e2353891537895df55dc38f804614f018c
+After: 425c8ec590d78527cedc6474e321ea9dbbca728cd7c4c88a94e209f8d294cad1
 
 diff --git a/src/ui/deck-art.ts b/src/ui/deck-art.ts
-index 6437017..f81e4c7 100644
+index 6437017..e8f449f 100644
 --- a/src/ui/deck-art.ts
 +++ b/src/ui/deck-art.ts
 @@ -179,6 +179,8 @@ const range = (n: number, f: (i: number) => number): number[] => Array.from({ le
@@ -17,3 +17,21 @@ index 6437017..f81e4c7 100644
  	// Stream Deck XL.
  	2: { id: "xl", w: 1024, h: 600, key: 96, columns: 8, rows: 4, keyX: range(8, (c) => 14 + 128 * c), keyY: range(4, (r) => 47 + 135 * r), strip: null },
  	// Stream Deck +: the strip spans the panel's full width.
+@@ -1128,12 +1130,13 @@ function drawPiece(scene: ArtScene, rect: PanelRect, faceW: number, faceH: numbe
+ 	const s = faceW / rect.w;
+ 	// Six decimals: a scale rounded to three would put the + XL's last
+ 	// column a third of a pixel off its rect.
+-	const transform = `matrix(${fine(s)} 0 0 ${fine(faceH / rect.h)} ${fine(-rect.x * s)} ${fine((-rect.y * faceH) / rect.h)})`;
++	const at = [s, faceH / rect.h, -rect.x * s, (-rect.y * faceH) / rect.h].map(fine) as [string, string, string, string];
++	const transform = `matrix(${at[0]} 0 0 ${at[1]} ${at[2]} ${at[3]})`;
+ 	const base = `<rect width="${faceW}" height="${faceH}" fill="${scene.bg}"/>`;
+ 	if (scene.ghost !== null) return `${base}<g transform="${transform}">${scene.ghost}</g>`;
+-	// Text boxes in panel pixels.
+-	const boxes = (quiet ?? []).map((b) => ({ x0: rect.x + b.x0 / s, y0: rect.y + b.y0 / s, x1: rect.x + b.x1 / s, y1: rect.y + b.y1 / s }));
+-	const clear = (x0: number, y0: number, x1: number, y1: number): boolean => quiet !== null && x0 >= rect.x && y0 >= rect.y && x1 <= rect.x + rect.w && y1 <= rect.y + rect.h && boxes.every((b) => x1 <= b.x0 || x0 >= b.x1 || y1 <= b.y0 || y0 >= b.y1);
++	// A star meets the text boxes where the rounded transform draws it.
++	const [sx, sy, tx, ty] = at.map(Number) as [number, number, number, number];
++	const clear = (x0: number, y0: number, x1: number, y1: number): boolean => quiet !== null && x0 >= rect.x && y0 >= rect.y && x1 <= rect.x + rect.w && y1 <= rect.y + rect.h && quiet.every((b) => sx * x1 + tx <= b.x0 || sx * x0 + tx >= b.x1 || sy * y1 + ty <= b.y0 || sy * y0 + ty >= b.y1);
+ 	const strip = faceW === SLICE.w;
+ 	const cut = strip ? BLOB_CUT.strip : BLOB_CUT.key;
+ 	// A held strip draws its field at its share, under ids of its own (s0):
