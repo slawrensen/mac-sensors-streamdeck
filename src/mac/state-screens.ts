@@ -36,9 +36,10 @@ export function restingReading(snapshot: Snapshot | undefined, key: string | und
 	const name = key === undefined ? undefined : snapshot?.resting?.get(key)?.name;
 	if (key === undefined || name === undefined) return null;
 	const why = Object.hasOwn(BATTERY_TIME, key) ? BATTERY_TIME[key] : undefined;
+	const cause = why ?? (key.startsWith('mac:v1:computed:') ? 'Mac Sensors works it out from other sensors, and at least one of them has no usable value to give right now.' : 'This Mac has the sensor, but it has no usable value to give right now.');
 	return {
 		name, lines: why === undefined ? NO_VALUE : NO_ESTIMATE, word: why === undefined ? 'no value' : 'no estimate',
-		hint: (kind, shown) => `The ${kind} shows ${shown === undefined ? `a dash for ${name}` : `"${shown}"`}. ${why ?? 'This Mac has the sensor, but it has no usable value to give right now.'} The ${why === undefined ? 'value' : 'time'} comes back by itself; you don't need to change anything.`
+		hint: (kind, shown) => `The ${kind} shows ${shown === undefined ? `a dash for ${name}` : `"${shown}"`}. ${cause} The ${why === undefined ? 'value' : 'time'} comes back by itself; you don't need to change anything.`
 	};
 }
 /** The row label for a configured reading the snapshot does not publish: its own name while it rests, else the same words as its key face. */

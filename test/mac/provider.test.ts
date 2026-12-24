@@ -587,6 +587,27 @@ test('a resting reading knows its own place in the list and its sensor, and has 
 	assert.equal(alone.resting!.get(TO_EMPTY)!.sensorIndex,-1);assert.equal(alone.sensors.some(sensor=>sensor.name==='Battery'),false,'no empty sensor is listed for it');
 	r.provider.close();
 });
+test('a computed reading rests when its missing inputs all rest, and stays missing when one is absent, failed or out of range',async()=>{
+	const r=rig(),park=(next:NativePacket,key:string):void=>{const at=next.rows.findIndex(row=>row.key===key);next.rows[at]=without(next.rows[at]!);};
+	let at=100;const step=(change:(next:NativePacket)=>void):Promise<SensorSnapshot>=>readM5(r,at+=100,change);
+	const cores=[[CPU_AVERAGE,'CPU average'],[CPU_HOTTEST,'Hottest core'],[COMPUTER_AVERAGE,'Mac average'],[HOTTEST_SENSOR,'Hottest sensor']];
+	assert.deepEqual(restingOf(await step(()=>{}),true),[]);
+	const one=await step(next=>park(next,CORE_KEYS[5]!));
+	assert.deepEqual(restingOf(one,true),cores);assert.ok(cores.every(([key])=>!one.byKey.has(key!)),'no stand-in value is published');assert.equal(one.byKey.get(FAN_AVERAGE)?.value,2500);
+	assert.deepEqual(restingOf(await step(next=>{for(const key of CORE_KEYS)park(next,key);}),true),cores,'every core parked');
+	assert.deepEqual(restingOf(await step(next=>park(next,'F1Ac')),true),[[FAN_AVERAGE,'Fan average']]);
+	const broken:[string,(next:NativePacket)=>void][]=[
+		['another core absent',next=>{next.rows.splice(7,1);}],['another core failed',next=>{next.rows[7]=without(next.rows[7]!,5);}],['another core out of range',next=>{next.rows[7]!.value=151;}]
+	];
+	for(const [name,change] of broken)assert.deepEqual(restingOf(await step(next=>{change(next);park(next,CORE_KEYS[2]!);}),true),[],name);
+	assert.deepEqual(restingOf(await step(()=>{}),true),[]);r.provider.close();
+	// On a chip family table the average covers the cores that answered, so it rests only when none did and one rests.
+	const family=rig(),key=(name:string):string=>`mac:v1:computed:Mac16%2C8:${name}:temp.v1`;
+	const some=await readRest(family,100,corePacket(100,parkedCore(100)));assert.equal(some.byKey.get(key('cpu-average'))?.value,50);assert.equal(some.resting!.has(key('cpu-average')),false);
+	const all=corePacket(200,parkedCore(200));all.rows=all.rows.map(row=>without(row));const none=await readRest(family,200,all);
+	assert.deepEqual([key('cpu-average'),key('cpu-hottest')].map(saved=>none.resting!.get(saved)?.name),['CPU average','Hottest core']);
+	family.provider.close();
+});
 // Reading order: the picker, a dial with no rotation set and a detail page in source mode list readings in snapshot order.
 type OrderedRow={key:string;label:string;group:string;type:string;scope:string;variants?:string[]};
 const UNIT_OF:Record<string,string>={temperature:'°C',fan:'RPM',voltage:'V',current:'A',power:'W'};

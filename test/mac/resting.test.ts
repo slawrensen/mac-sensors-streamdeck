@@ -18,9 +18,9 @@ import {effectiveTextSettings,parseTextSettings} from '../../src/ui/text-colors'
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 import {loadThemes} from '../../src/ui/themes';
 applyGlobalThemeSettings({theme:'void',typeAccents:'off'});
-const EMPTY='mac:v1:health:battery-time-to-empty:minutes.v1',FULL='mac:v1:health:battery-time-to-full:minutes.v1',CORE='mac:v1:smc:Mac16%2C8:54703061:temp.v1',LIVE='mac:v1:health:battery-charge:percent.v1',GONE='mac:v1:smc:Mac14%2C2:54703061:temp.v1';
+const EMPTY='mac:v1:health:battery-time-to-empty:minutes.v1',FULL='mac:v1:health:battery-time-to-full:minutes.v1',CORE='mac:v1:smc:Mac16%2C8:54703061:temp.v1',LIVE='mac:v1:health:battery-charge:percent.v1',GONE='mac:v1:smc:Mac14%2C2:54703061:temp.v1',AVERAGE='mac:v1:computed:Mac16%2C8:cpu-average:temp.v1';
 const charge:Reading={key:LIVE,label:'Battery charge',unit:'%',value:76,type:SensorType.Other,sensorIndex:0,id:0,valueMin:70,valueMax:80,valueAvg:75};
-const NAMES=new Map([[EMPTY,'Time to empty'],[FULL,'Time to full'],[CORE,'Perf core 3']].map(([saved,name])=>[saved!,{name:name!,sensorIndex:0,at:1}]));
+const NAMES=new Map([[EMPTY,'Time to empty'],[FULL,'Time to full'],[CORE,'Perf core 3'],[AVERAGE,'CPU average']].map(([saved,name])=>[saved!,{name:name!,sensorIndex:0,at:1}]));
 const statusWith=(resting:ReadonlyMap<string,RestingPlace>|undefined):Extract<PollerStatus,{state:'ok'}>=>({state:'ok',source:'mac',snapshot:{pollTime:1,version:1,revision:1,sensors:[{index:0,id:6,instance:0,name:'Battery'}],readings:[charge],byKey:new Map([[LIVE,charge]]),...(resting?{resting}:{})} as SensorSnapshot});
 const rest=statusWith(NAMES),none=statusWith(undefined);
 const words=(svg:string):string[]=>[...svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map(match=>match[1]!.replace(/<[^>]+>/g,'').trim());
@@ -99,6 +99,7 @@ test('the settings panel is told what the deck shows, why, and that nothing need
 	assert.deepEqual(empty.resting,{name:'Time to empty',hint:'The key shows "No estimate". macOS gives this estimate only on battery power, and needs a moment to work it out. The time comes back by itself; you don\'t need to change anything.'});
 	assert.equal(hint({readingKey:FULL},'dial').resting?.hint,'The dial shows "No estimate". macOS gives this estimate only while the battery charges, and needs a moment to work it out. The time comes back by itself; you don\'t need to change anything.');
 	assert.equal(hint({readingKey:CORE}).resting?.hint,'The key shows "No value now". This Mac has the sensor, but it has no usable value to give right now. The value comes back by itself; you don\'t need to change anything.');
+	assert.equal(hint({readingKey:AVERAGE}).resting?.hint,'The key shows "No value now". Mac Sensors works it out from other sensors, and at least one of them has no usable value to give right now. The value comes back by itself; you don\'t need to change anything.');
 	// The first sentence is always what this key draws.
 	for(const settings of [{readingKey:EMPTY,secondaryReadingKey:LIVE,keyLayout:'dual'},{readingKey:EMPTY,secondaryReadingKey:GONE,keyLayout:'dual'}]){assert.match(hint(settings).resting!.hint,/^The key shows a dash for Time to empty\. /);assert.deepEqual(words(key(settings)).slice(0,2),['Time to empty',DASH]);}
 	const mixed={readingKey:EMPTY,secondaryReadingKey:CORE,keyLayout:'dual'};assert.match(hint(mixed).resting!.hint,/^The key shows "No value now"\. /);assert.deepEqual(words(key(mixed)),VALUE);

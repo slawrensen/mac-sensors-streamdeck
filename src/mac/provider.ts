@@ -353,8 +353,11 @@ export class MacProvider implements SnapshotProvider {
 			// An estimate admit() refused as past MAX_ESTIMATE_MINUTES is no estimate either.
 			if(source==='smc'?refused:source==='health'&&RESTING_HEALTH_KEYS.has(row.key)&&(refused||row.valid)){
 				resting.set(key,{label:row.label,group:row.group,order:index,computed:false});
+				inputs.set(row.key,{...row,value:WHOLE_MAC_TEMPERATURE_C[0],valid:true});
 			}
 		}
+		// With a stand-in value for every resting input, a computed reading that appears now is missing only because of them, so it rests too. No stand-in is ever published.
+		if(source==='smc'&&resting.size)computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key&&!accepted.has(key))resting.set(key,{label:row.label,group:row.group,order:index,computed:true});});
 		this.rest(source,resting,packet.continuousMs);
 		const evidence:SmcTableEvidence=packet.tableMeasured===true?'measured':packet.table?'source':'none';
 		let smcKeys=this.factsValue.smcKeys;
