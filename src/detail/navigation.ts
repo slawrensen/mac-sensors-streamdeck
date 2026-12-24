@@ -552,7 +552,9 @@ export class DetailNavigator {
 			}
 		}
 		const group = resolveDetailGroup(snapshot, state.groupSettings);
-		if (group === null) {
+		// An open view whose whole sensor goes to rest rides its list too: its
+		// tiles say so themselves.
+		if (group === null || (group.mode === "source" && group.keys.length === 0 && snapshot.resting?.has(state.primaryKey) === true)) {
 			return;
 		}
 		const changed = group.title !== state.group.title || group.keys.length !== state.group.keys.length || group.keys.some((k, i) => k !== state.group.keys[i]) || JSON.stringify(group.sourceKeys) !== JSON.stringify(state.group.sourceKeys);

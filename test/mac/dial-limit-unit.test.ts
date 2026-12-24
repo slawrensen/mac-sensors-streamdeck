@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mock,test} from 'node:test';
 import {SensorDialAction,type DialSettings,type InstanceState} from '../../src/actions/sensor-dial';
 import {resolveDetailGroup} from '../../src/detail/detail-group';
+import {DetailNavigator} from '../../src/detail/navigation';
 import {IDLE_GESTURE} from '../../src/gestures';
 import {SensorType,type Reading,type SensorSnapshot} from '../../src/hwinfo/types';
 import type {PollerStatus} from '../../src/poller';
@@ -84,4 +85,13 @@ test('details open from a key whose reading has no value right now',()=>{
 	const alone={...snap(['empty']),resting:new Map([['empty',{name:'Time to empty',unit:'min',sensorIndex:-1,at:0}]])};
 	assert.deepEqual(resolveDetailGroup(alone,{readingKey:'empty'} as never),{mode:'source',primaryKey:'empty',title:'Time to empty',keys:[]},'nothing of its sensor has a value');
 	assert.equal(resolveDetailGroup(snap(),{readingKey:'gone'} as never),null);
+});
+test('an open details view keeps its tiles while its whole sensor has no value',async()=>{
+	const nav=new DetailNavigator({switchProfile:async()=>{},setTimer:()=>0 as unknown as ReturnType<typeof setTimeout>,clearTimer:()=>{},now:()=>1_000_000});
+	assert.equal(await nav.enter({deviceId:'deck',deviceType:0,settings:{readingKey:'empty'},snapshot:snap()}),'entered');
+	const keys=():readonly string[]|undefined=>nav.stateFor('deck')?.group.keys;
+	assert.deepEqual(keys(),['charge','core','ram']);
+	const none={...snap(SET),sensors:[],resting:new Map(SET.map((key,at)=>[key,{name:key,sensorIndex:-1,at}]))};
+	nav.refresh('deck',none);assert.deepEqual(keys(),['charge','core','ram']);
+	nav.refresh('deck',snap(['ram']));assert.deepEqual(keys(),['charge','core'],'and follows the list again after');
 });

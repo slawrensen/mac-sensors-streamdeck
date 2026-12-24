@@ -618,8 +618,13 @@
         0
       ],
       "rewrittenSha256": "a1c72b3ee158b75e389eb40e0190da579c98a79e409d5412f1e4161467e9fdea",
-      "patch": null,
-      "postPatchSha256": "a1c72b3ee158b75e389eb40e0190da579c98a79e409d5412f1e4161467e9fdea"
+      "patch": {
+        "path": "core-patches/src__detail__navigation.ts.patch",
+        "sha256": "a92b8c3a33c0f6b704379c14f65718417b1913af0e140b9ed62c1c8ead393dfb",
+        "seam": "S2",
+        "reason": "An open details view keeps its tiles while its whole sensor has no value right now."
+      },
+      "postPatchSha256": "427197bad6ebbff5f42f631bd9f5a8149c14c3a61ea757528795eefab8892173"
     },
     {
       "source": "src/detail/press-engine.ts",
