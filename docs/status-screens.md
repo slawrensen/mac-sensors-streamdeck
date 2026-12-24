@@ -11,15 +11,15 @@ A status screen never changes saved settings. The selected reading, its label, c
 
 ![Seven key status screens: Reading sensors / please wait, Source busy / retrying, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reinstall, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
 
-*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Status screens use fixed colors, so the theme does not change them. Since 1.1 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
+*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Status screens use fixed colors, so the theme does not change them. Since 1.2 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
 
 ## Key screens
 
 | Key shows | Looks like | What it means | What to do |
 | --- | --- | --- | --- |
-| **Reading sensors** / please wait | Blue clock | No reading has arrived since reading started: the first read is still out. It also returns if every reading lapses or fails before the first SMC read of that session has answered. | Wait for the first read. If it has still not finished after 15 seconds, the key changes to **Source busy**. |
+| **Reading sensors** / please wait | Blue clock | No reading has arrived yet: the first read since reading started is still out, or the Mac just woke from a sleep longer than 15 seconds and the first read after the wake is still out. It also returns if every reading lapses or fails before the first SMC read of that session has answered. | Wait for the first read; you do not have to press anything. If it has still not finished after 15 seconds, the key changes to **Source busy**, or to **No sensor data** after a wake. |
 | **Source busy** / check again | Amber clock | 15 seconds after reading started, the first read has still not finished: no system counter read has succeeded and at least one source has not answered. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced**, **Support** first, then quit and reopen the Stream Deck app, which restarts the plugin. |
-| **No sensor data** / copy report | Amber warning triangle | Every source answered, but no reading is current: every reading failed, was withheld or expired. It can appear briefly after the Mac wakes from a sleep longer than 15 seconds. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced**, **Support** and file an issue. |
+| **No sensor data** / copy report | Amber warning triangle | No reading is current: every reading failed, was withheld or expired. When the sources stop answering while the Mac is awake, the last values stay up until they are 15 seconds old, and then this shows. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced**, **Support** and file an issue. |
 | **Tahoma needed** / Open Font Book | Fixed image: blue square outline above the two lines | macOS did not return Tahoma Bold. Readings are hidden until it is available. The screen is stored as pixels, so it draws without the font. | Install Tahoma Bold in Font Book, or turn it on. The screen clears on the next read; **Check again** only makes that read happen at once. See [Keys show Tahoma needed](troubleshooting.html#keys-show-tahoma-needed). |
 | **Bridge failed** / reopen Stream Deck | Red warning triangle | The native reader for this processor could not be used. The result is kept until the plugin restarts. | Quit and reopen Stream Deck. If it persists, remove Mac Sensors and install it again. See [Removing](installation.html#removing) and [Keys show Bridge failed](troubleshooting.html#keys-show-bridge-failed). |
 | **Source error** / copy report | Red warning triangle | A read failed in a way no other screen covers. Known causes: the native reader's clock returned no usable time, or the other sources answered but the system counter read failed, so the font check that runs with it could not run. | Choose **Check again**. If it stays, copy a support report first, then quit and reopen the Stream Deck app, and file an issue. |
@@ -31,11 +31,11 @@ The three colors are blue `#4cc2ff` (waiting or setup), amber `#f5a623` (attenti
 
 **Reading sensors**, **Source busy**, **No sensor data** and **Source error** come from the data sources (see [Data sources](data-sources.html)). **Pick a sensor** and **Sensor missing** are about this key's selection; other readings keep working. **Bridge failed** and **Needs macOS** are about the installation and the runtime. **Tahoma needed** is about the font prerequisite.
 
-**Sensor missing** can be temporary: a reading whose last read failed shows it, and so do CPU usage and the transfer rates for about a quarter second after reading starts. On a key with two to four readings, the screen appears only when every configured reading is missing; a single missing row shows its label, or **Sensor missing**, with a placeholder dash.
+**Sensor missing** can be temporary: a reading whose last read failed shows it, and so do CPU usage and the transfer rates for about a quarter second after reading starts. **Time to empty** and **Time to full** show it whenever macOS has no estimate. On a key with two to four readings, the screen appears only when every configured reading is missing; a single missing row shows its label, or **Sensor missing**, with a placeholder dash.
 
 Detail tiles show the same screens. The Back tile keeps its return arrow on every status screen, including the fixed **Tahoma needed** image.
 
-One screen is detail-only. After a plugin restart while a detail page is showing, its reading tiles show **No detail** / selected with a blue target, and the Back tile shows a plain Back with a left chevron. Press Back, then open details again ([Detail view problems](troubleshooting.html#detail-view-problems)).
+One screen is detail-only. The reading tiles show **No detail** / selected with a blue target, and the Back tile shows a plain Back with a left chevron, when the plugin no longer knows which reading opened the page: after a plugin restart while the page is showing, after the deck left the page without **Back** for more than about 2.5 seconds and returned to it, or after the deck was unplugged and came back on it. Press Back, then open details again ([Detail view problems](troubleshooting.html#detail-view-problems)).
 
 <span id="screens-101-does-not-report"></span>
 
@@ -70,6 +70,8 @@ On a dial with **Background** set to **Tint**, **Outline** or **Clear**, these s
 
 While a dial shows a status screen or **Sensor missing** / **waiting**, turning it does not change its reading. A temporary dropout therefore cannot move the dial off the saved reading, and the dial recovers by itself when the reading returns. A small **pinned** or **cycle paused** label on a live dial is not a status screen; see [Dial controls and presets](dial-controls.html).
 
+Dials joined into a [strip display](strip-display.html) show the same two lines on every dial of the strip, in place of the graph, while the source is down. Turning, pushing or touching them does nothing until the readings return; then the strip comes back as it was. **Reading sensors** is the exception: the strip keeps its panes and shows *unavailable* where a value would be. A **Sensor Control** key still works. If you have the strip's settings open, its preview shows the same message.
+
 Checks of these faces and of dial gestures on a physical Stream Deck + are pending; see [Hardware compatibility](hardware.html).
 
 ## In the settings panel
@@ -91,6 +93,7 @@ When there is something to fix, a message sits right under the header with the f
 | --- | --- | --- |
 | A status screen | That screen's panel sentence (below), then "Your reading and every setting stay saved. Display settings can still be changed; they apply when data returns." With no reading selected, the second line is "Readings appear under Reading once data returns." | **Check again**, **Sensor setup** |
 | The selected reading is missing | "The key keeps the saved reading with its label and colors. This Mac does not report it right now; it shows again when this Mac reports it." (On a dial it says "The dial keeps".) | **Reload sensor list**, **Pick another reading** |
+| The selected reading was saved on another Mac model | "This reading was saved on another Mac model (Mac16,1), so this Mac cannot show it. The key keeps it, with its label and colors, until you pick the matching reading here." with the model it was saved on. (On a dial it says "The dial keeps".) | **Pick another reading** |
 | The plugin answered with an empty reading list | "This Mac reports no readings right now." | **Sensor setup** |
 | The plugin is not answering the panel | "The Mac Sensors plugin is not answering this panel. Settings you change here are still saved; restarting the Stream Deck app restarts the plugin." | None |
 

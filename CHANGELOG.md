@@ -2,27 +2,61 @@
 
 ## 1.2.0.0 - 2026-12-23
 
-Sensor Dials can join into one graph across the touch strip, keys and dials get backgrounds, and every reading name fits on a key. This release also holds the work planned as 1.1.0, which was not published.
+Sensor Dials can join into one graph across the touch strip, keys and dials get backgrounds, and there are new readings for GPU usage, memory, battery and each CPU core. The core temperatures on several Apple chips were wrong in 1.0.2 and are corrected here. This release also holds the work planned as 1.1.0, which was not published. [What changed in 1.2](https://docs.slawrensen.com/mac-streamdeck/whats-new-1.2.html) has the details and a table of saved keys by chip.
 
-- **Strip display** on a Stream Deck + or + XL: one graph across the dials, or two with **Equal split**. A graph is **Trend**, **Area**, **Compare**, **Lanes**, **Heat**, **Group**, **Ambient**, **Meters** or **Events**, over the last 1, 5 or 15 minutes. See [Strip display](https://docs.slawrensen.com/mac-streamdeck/strip-display.html).
-- **Build screens** proposes graphs from this Mac's sensors, and **Make the strip** creates them. A whole strip keeps up to eight screens and shows one at a time.
-- Sensor Reading keys and Sensor Dials have a **Background** setting. **Glass**, **Tint**, **Outline** and **Clear** let a picture set in the Stream Deck app show behind the readings. **Stars**, **Dusk** and **Nebula** draw the plugin's own picture across the whole deck, with **Stars** and **Sky color** to tune it. **Words in the accent color** colors the names on Glass, Tint and Outline.
-- **Advanced → Shared defaults** sets one **Background** for every key, dial and strip that has none of its own.
+New on keys, dials and the touch strip:
+
+- **Strip display** on a Stream Deck + or + XL: one graph across the dials, or two with **Equal split**. A graph is **Trend**, **Area**, **Compare**, **Lanes**, **Heat**, **Group**, **Ambient**, **Meters** or **Events**, over the last 1, 5 or 15 minutes. **Build screens** proposes graphs from this Mac's sensors, and **Make the strip** creates them. A whole strip keeps up to eight screens and shows one at a time. See [Strip display](https://docs.slawrensen.com/mac-streamdeck/strip-display.html).
+- **Background** on keys and dials. **Glass**, **Tint**, **Outline** and **Clear** let a picture set in the Stream Deck app show behind the readings. **Stars**, **Dusk** and **Nebula** draw one picture across the whole deck. **Words in the accent color** colors the names on Glass, Tint and Outline. **Advanced → Shared defaults** sets one **Background** for everything that has none of its own.
 - **Time window** on a key's sparkline or a two-row dial: 1, 5 or 15 minutes. History is capped at 2 MiB plus a separate 768 KiB for Group and Ambient strip graphs.
-- A reading keeps its own unit and decimals wherever it shows, set once under **Reading**.
-- Each reading on a key or dial can have its own limits, with **Alert after**, **Clear by** and **Snooze lasts**. Limits keep the unit they were typed in, so a later **°F** switch converts them.
+- Each reading on a key or dial can have its own limits, with **Alert after**, **Clear by** and **Snooze lasts**. Limits keep the unit they were typed in, so a later switch to **°F** converts them.
 - **Advanced → Calculated readings**: the sum, average, lowest or highest of 2 to 8 readings, or the difference or ratio of two.
+- **Unit and decimals per reading**: a reading keeps its own unit and decimals wherever it shows.
 - A **Sensor Control** key can **Snooze alerts**, **End alert snooze** and drive a strip: its screens, its time window, the highlighted reading and **Strip: inspect (pause the view)**.
-- **Page layout** keeps chosen cells of a detail page empty, and detail filters take `|`: `cpu | fan` lists every reading either pattern matches. A custom detail list keeps each label and color on its own reading.
-- Every reading name fits whole on a key at its smallest label size: **Perf core 12**, **Super core 6**, **Mac average**, **Network in**, **Disk available**. **Wi-Fi** and **SSD** replace Airport and NAND. Readings are listed by group and in number order.
-- On Mac17,9 with the M5 Pro, **Battery hottest** and **Battery gauge** are new readings. A 15-core M5 Pro is no longer treated as the measured 18-core one, and its averages cover the cores it has.
+- **Page layout** keeps chosen cells of a detail page empty, and detail filters take `|`: `cpu | fan` lists every reading either pattern matches.
+
+New readings:
+
+- **GPU usage**, on a Mac with one graphics processor that reports it. It joins the list after its first value above 0. Another app that polls GPU usage can make it read low or 0.
+- **RAM used**, **RAM usage** in percent, and **RAM pressure**, which shows **Normal**, **Warning** or **Critical**. For alerts its number is 1, 2 or 4: set **Warn at** to 2 and **Critical at** to 4.
+- **Battery charge**, **Time to empty** on battery power and **Time to full** while charging. A time shows **Sensor missing** while macOS has no estimate.
+- **Busiest core**, and **Core 1 usage** and up, one for each logical CPU on a Mac with up to 64.
+- **Battery gauge** on Mac17,9 with the M5 Pro, **Battery hottest** on the 18-core one, and **DC in rail** on Apple silicon Mac computers that have that sensor.
+
+Corrected readings:
+
+- The chip tables in 1.0.2 named sensors that some chips do not have, and gave some the wrong name. The new tables follow the Stats project and public sensor dumps and load tests. I have measured one Mac, a MacBook Pro Mac17,9 with an M5 Pro, and none of the other chips.
+- Base M1: no core temperature, **CPU average** or **Hottest core** could show, because 1.0.2 asked for the M1 Pro's sensors. It now has **CPU sensor 1** to **7** and **Eff zone 1**. It has no GPU or RAM temperature.
+- M3 and M3 Pro: the twelve performance cores in 1.0.2 do not exist on these chips. They now have **CPU sensor** rows (8 on M3, 12 on M3 Pro) and GPU temperatures from the chip's own GPU sensors.
+- M3 Max: the twelve performance cores in 1.0.2 were other sensors on the chip that warm less than the cores. They are now **SoC sensor 1** to **12**, and the cores are **CPU sensor 1** to **12**. **CPU average** and **Hottest core** read higher under load. M3 Ultra uses the same table, and I know of no public dump of one.
+- M4 Pro and M4 Max: a parked core's placeholder, 40.0 °C, showed as its temperature and counted in **CPU average**, and CPU performance core 6 read about 10 °C above the others. They now have **Perf core 1** to **10** and **CPU sensor 1** to **10**, and a parked core shows **Sensor missing**. Use **CPU average** or **Hottest core** for a key that should always read.
+- M2, base M5 and M6: some sensors have new names that say which cores they sit on, and M2 and base M5 gain **Eff zone** readings.
+- A 15-core M5 Pro is no longer treated as the 18-core one I measured. Its **CPU average** and **Hottest core** cover the core and **Super zone** sensors that answer.
+- Memory and swap count the way macOS shows them: **RAM total** on a 64 GB Mac reads 64.0 GB, not 68.7 GB. Disks keep steps of 1000.
+- **RAM free**, **active**, **inactive**, **wired** and **compr.** appear on macOS 13.5 to 15 and 26.0 to 26.4, where 1.0.2 left them out. I have not run it on those versions.
+- **Storage read** and **Storage write** no longer count a mounted disk image on top of the drive that holds it.
+- **System total** no longer shows 0 W on a Mac that does not report it. On Intel Mac computers, more power sensors can be read (from public dumps, not tried on one).
+
+Fixes and easier settings:
+
+- Every reading name fits whole on a key at its smallest label size, such as **Perf core 12**, **Network in** and **Disk available**. **Wi-Fi** and **SSD** replace Airport and NAND. Readings are listed by group and in number order.
+- Limits for memory, disks and rates are typed in the unit beside the field name. For **Disk available**, type 50 beside **(GB)** instead of 50000000000. Limits you saved keep their meaning.
+- The **Reading** search knows kinds of readings: `cpu temp`, `watt`, `download` and `battery time` all find something.
+- After a sleep longer than 15 seconds, keys and dials show **Reading sensors** until a new read returns, instead of **No sensor data**.
+- Ring numbers of three or more digits stay clear of the ring, names on three-reading keys stay clear of their numbers, and a warning row on an **Ember** dial stands out.
 - A sparkline never records a value the sensor did not send again, so a held reading draws a gap instead of a flat line.
+- **Battery cycles** is a whole number unless you set decimals.
+- The key marked delete removes a reading from a dial's list. Before, only fn+delete did.
+- A reading saved on another Mac model says so in the settings panel, with **Pick another reading**.
 - **Bridge failed** and **Source busy** name the same first step on the key and in the settings panel.
+- The WebSocket library is updated past advisory GHSA-37g9-w4hg-h9qr. The plugin's only connection is the local one to the Stream Deck app.
 
 Compatibility:
 
-- This release only adds settings, and saved keys and dials keep their readings under the new names. **Use it everywhere** (**Advanced → Shared defaults**) is the one button that removes fields: each key's, dial's and strip's own **Background** and **Words in the accent color**.
-- Going back to 1.0.2 ignores the new fields: every key and dial draws the theme's background, keys draw recent samples and alert only from the first reading's **Warn at** and **Critical at**, joined dials show their own readings, and calculated readings show **Sensor missing**.
+- This release only adds settings, and a saved key or dial keeps its sensor under the new name wherever 1.2 still lists that sensor. **Use it everywhere** (**Advanced → Shared defaults**) is the one button that removes fields: each key's, dial's and strip's own **Background** and **Words in the accent color**.
+- Some saved keys show **Sensor missing** because their sensor was wrong for the chip. On M3 Pro: GPU 1 to 4. On M4 Pro and M4 Max: CPU performance core 6 and 8. Open the key's settings and pick a reading again under **Reading**.
+- Some saved keys keep their sensor under a very different name. On M3 Max, CPU performance core 1 to 12 are now **SoC sensor 1** to **12**: pick a **CPU sensor** to show a core. On M3 Pro, GPU 5 to 7 are now **SoC sensor 1** to **3**. On M4 Pro and M4 Max, CPU performance core 7 is now **Perf core 10**.
+- Going back to 1.0.2 ignores the new fields: every key and dial draws the theme's background, keys draw recent samples and alert only from the first reading's **Warn at** and **Critical at**, joined dials show their own readings, and calculated readings and the readings new in 1.2 show **Sensor missing**.
 - Requirements are unchanged: macOS 13.5 or later and Stream Deck 7.1 or later.
 
 ## 1.0.2.0 - 2026-11-12

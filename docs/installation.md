@@ -13,11 +13,11 @@ The declared floor is what the package asks for. **Actually run** lists what ran
 
 | Requirement | Declared floor | Actually run |
 | --- | --- | --- |
-| **macOS** | 13.5 or later | 27.0.1 on an Apple silicon M5 Pro. Hosted CI virtual machines ran the test suite and the native readers on macOS 26.6.2 (Apple silicon) and 26.6.1 (Intel). |
-| **Stream Deck app** | 7.1 or later | 7.5.0, 7.6.0 and 7.6.1 |
+| **macOS** | 13.5 or later | 27.0.1 and 27.2.1 on one Mac, a MacBook Pro Mac17,9 with an M5 Pro. I built and tested 1.2.0 on 27.2.1. Hosted CI virtual machines ran the test suite and the native readers of releases up to 1.0.2 on macOS 26.6.2 and 26.7.2 (Apple silicon) and 26.6.1 (Intel); no hosted run of 1.2.0 is recorded yet. |
+| **Stream Deck app** | 7.1 or later | 7.5.0, 7.6.0 and 7.6.1 with Mac Sensors releases up to 1.0.2. 7.6.1 also ran a development build with the new key backgrounds, made before 1.2.0. The Mac I built 1.2.0 on has 8.0.0; the live check of 1.2.0 in it is still to run. |
 | **Node runtime** | Node 24, supplied by the Stream Deck app. You install nothing. | 24.13.1 with app 7.5.0 and 24.22.1 with apps 7.6.0 and 7.6.1, the runtimes the app chose. |
 | **Tahoma Bold** | Installed. It ships with macOS. | Present on the measured Mac |
-| **Processor** | The package carries an arm64 reader for Apple silicon and an x86_64 reader for Intel | Apple silicon measured. Intel ran only on hosted virtual machines; physical Intel validation has not been done ([Mac](hardware.html#mac)). |
+| **Processor** | The package carries an arm64 reader for Apple silicon and an x86_64 reader for Intel | Apple silicon measured. Intel ran only on hosted virtual machines, with releases up to 1.0.2; physical Intel validation has not been done ([Mac](hardware.html#mac)). |
 | **A deck** | **Sensor Reading** goes on a display key. **Sensor Dial** goes on a dial of a Stream Deck + or + XL. **Sensor Control** can go on any key, including a Stream Deck Pedal or Corsair G-Keys (not checked on hardware), and steers dials on another deck ([Stream Deck models](hardware.html#stream-deck-models)). | The 8 by 4 Virtual Stream Deck, and a Stream Deck MK.2 for keys, presses and opening details. Other physical checks and Stream Deck + dial gestures have not run ([Stream Deck models](hardware.html#stream-deck-models)). |
 
 Mac Sensors needs no administrator password, privileged helper, daemon or kernel extension. Which readings appear depends on the Mac and its macOS version. The [compatibility matrix](hardware.html#compatibility-matrix) gives the evidence for each Mac and deck.
@@ -84,7 +84,7 @@ Keys, dials and detail tiles draw their text in Tahoma Bold, and the plugin fits
 
 On every system read, the plugin asks macOS for the font named `Tahoma-Bold`, with automatic font activation turned off, and accepts it only when macOS returns that exact font. Any other answer, such as a substitute font, counts as missing.
 
-When the font is missing, every Sensor Reading key, Sensor Dial and detail tile shows a fixed setup image, **Tahoma needed** and **Open Font Book**, and readings are withheld until the font is back. Sensor Control keys keep their own image. The setup image is stored as pixels, so it draws without the font. In the settings panel, the problem notice says "Install Tahoma Bold in Font Book, then choose Check again." and offers **Check again**.
+When the font is missing, every Sensor Reading key, Sensor Dial and detail tile shows a fixed setup image, **Tahoma needed** and **Open Font Book**, and readings are withheld until the font is back. A [strip display](strip-display.html) shows it on each of its dials. Sensor Control keys keep their own image. The setup image is stored as pixels, so it draws without the font. In the settings panel, the problem notice says "Install Tahoma Bold in Font Book, then choose Check again." and offers **Check again**.
 
 1. Open Font Book and search for Tahoma.
 2. Make sure Tahoma Bold is listed and turned on. If it is not listed, install a Tahoma Bold font file in Font Book.
@@ -94,7 +94,7 @@ Do not remove a system font to test this screen. [Status screens](status-screens
 
 ## Verify it works
 
-Drag **Sensor Reading** onto a key and choose a **Reading**. The key shows a number and unit, and the settings header shows **Live · Mac sensors**. To see how many readings this Mac returned, open **Advanced**, then **Support**, choose **Copy support report**, and look at `sourceRows` in the `mac` section: `public` counts system readings, `smc` counts SMC readings and `health` counts battery and drive health readings; `computedRows` counts the readings computed from SMC readings. The measured M5 Pro reports `public` 14, `smc` 67, `health` 3 and `computedRows` 5. Follow the [five-step guide](getting-started.html) or find the exact message in [Troubleshooting](troubleshooting.html).
+Drag **Sensor Reading** onto a key and choose a **Reading**. The key shows a number and unit, and the settings header shows **Live · Mac sensors**. To see how many readings this Mac returned, open **Advanced**, then **Support**, choose **Copy support report**, and look at `sourceRows` in the `mac` section: `public` counts system readings, `smc` counts SMC readings and `health` counts battery and drive health readings; `computedRows` counts the readings computed from SMC readings. The measured M5 Pro reports `public` 37, `smc` 68, `health` 5 and `computedRows` 6, 116 in all. `public` is 36 until GPU usage has been above 0 once, and `health` is 4 while macOS has no battery time estimate. Follow the [five-step guide](getting-started.html) or find the exact message in [Troubleshooting](troubleshooting.html).
 
 ## Next steps
 

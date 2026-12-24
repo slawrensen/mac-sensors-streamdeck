@@ -72,13 +72,13 @@ A tile layout last saved by 1.0.2 or earlier keeps its old rule until you next e
 
 ![A 15-key Stream Deck detail page in five columns and three rows: a Back tile with CPU super 1 at 62.4 °C and a small return arrow at top left, a title tile reading Custom set over 1-7 / 7, dimmed Previous and Next chevrons down the left column, reading tiles without trend lines for GPU 1, Fan 1, System Total, CPU usage, Memory active, Network receive and Startup volume available, and four empty cells](assets/img/details.png)
 
-*Production-rendered sample data on the bundled 15-key detail layout, with a custom list and a blank title tile text, so the title reads Custom set. Long catalog labels are shortened the way the tile draws them.*
+*Production-rendered sample data on the bundled 15-key detail layout, with a custom list and a blank title tile text, so the title reads Custom set. Long catalog labels are shortened the way the tile draws them. Drawn before 1.2: System Total is now **System total**, Memory active is **RAM active**, Network receive is **Network in** and Startup volume available is **Disk available**.*
 
 Every detail page has these controls:
 
 - **Back** (always top left, where a folder's back key sits): a real Sensor Reading key whose press is fixed to leaving the view; a small return arrow in the tile's lower-left corner marks it. Fresh from the install it shows the reading you opened the page from, live, with that key's theme, text color, units, decimals and thresholds. It stays pressable while sensor data is unavailable, while the reading is missing, and right after a plugin restart.
 - **A second Back under your finger**, on by default. When the opener key's cell falls on a reading cell of the page, that cell becomes a second Back tile showing the same opener face with the return arrow, so you can go back without moving your hand. The readings flow around it; none are hidden, and it costs one tile per page. Untick **Also go back from this key's own position** on the opener to keep only the top-left Back.
-- **Title** (every deck except the Mini): the sensor group name, the filter pattern, **Custom set** or your **Title tile text**, over the visible range, such as `CPU` over `1-11 / 18` (a CPU opener on the measured M5 Pro, on a 15-key deck with the second Back off). The range counts readings, not tiles. Pressing the title does nothing.
+- **Title** (every deck except the Mini): the sensor group name, the filter pattern, **Custom set** or your **Title tile text**, over the visible range, such as `CPU` over `1-11 / 51` (a CPU opener on the measured M5 Pro, on a 15-key deck with the second Back off). The range counts readings, not tiles. Pressing the title does nothing.
 - **Previous** and **Next**: page through long lists. A chevron dims at either end; paging does not wrap. Paging happens inside the one profile page; nothing stacks.
 - **Reading tiles**: live readings in the opener's theme. At one reading per tile, each tile carries its own reading's type accent; a denser tile carries its first reading's accent. Pressing a tile cycles current, MIN, MAX and AVG for everything on it, for this visit; leaving the view resets that. On MIN, MAX or AVG a tile shows each reading's statistics since the plugin last started reading sensors, the same numbers a Sensor Reading key shows for that reading. Reading tiles do not take the opener's thresholds, because a temperature limit means nothing on a power or fan tile. The Back tile keeps its own.
 - **No trend lines on reading tiles.** A trend line needs history that fills over many reads, and a detail page shows many readings (up to 128 on a + XL at four per tile) that change with every page turn and filter. The opener key keeps its own graph on your page.
@@ -134,7 +134,7 @@ The filter is a glob, not a regular expression: `*` spans anything, `?` matches 
 
 1. **Plain text matches anywhere.** A pattern with no wildcard behaves as if wrapped in `*...*`, so `fan` and `*fan*` are the same filter.
 2. **One wildcard anchors the whole pattern.** As soon as a pattern contains `*` or `?`, the automatic wrapping is off and the pattern must cover the entire text. `core*` matches nothing, because the text starts with the group name, not with "core"; `*core*` is the form you want.
-3. **Spaces are literal.** Multi-word plain text works only when the words sit next to each other: `fan 1` finds `Fans Fan 1`, but `cpu core` finds nothing because a core reading is tested as `CPU Super core 1`. Span the gap with a star: `*cpu*core*`.
+3. **Spaces are literal.** Multi-word plain text works only when the words sit next to each other: `fan 1` finds `Fans Fan 1`, and `cpu core` finds `CPU Core 1 usage` but not `CPU Super core 1`, where another word sits between. Span the gap with a star: `*cpu*core*` finds both.
 4. **`|` adds another pattern.** A filter can hold several patterns separated by `|`, and a reading is listed when any one of them matches. Each pattern follows rules 1 to 3 on its own: `fans | battery` lists every Fans reading plus every Battery reading, and in `fans*|ssd` the star anchors only `fans*`, so `ssd` still matches anywhere. Spaces around each pattern are trimmed (`fans | battery` is the same filter as `fans|battery`), while spaces inside one stay literal. The list keeps the reading picker's order, not the order you typed the patterns in, and a reading two patterns match is listed once. Mac Sensors 1.0.2.0 and earlier read `|` as a plain character, so a filter that uses it opens an empty view (`0 / 0`) there. The panel's own example is `*cpu*core* | fan`.
 
 Examples, by these rules:
@@ -146,7 +146,8 @@ Examples, by these rules:
 | `storage*` | every reading in the Storage group (the text starts with Storage) |
 | `network` | the Network readings, such as Network in and Network out |
 | `*total*` | every reading whose group or label contains total, such as RAM total and System total |
-| `*core*` | per-core CPU temperatures, on a Mac whose catalog lists them |
+| `*core*` | every reading with core in its name: the usage of each core, **Busiest core**, **Hottest core** and the core temperatures this Mac reports |
+| `*core * usage` | the usage of each core, and nothing else |
 | `?PU*` | readings in groups whose name is one character plus PU: CPU and GPU (anchored start) |
 | `*` | every reading, paged |
 | `fans \| battery` | every reading in the Fans and Battery groups |
