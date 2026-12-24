@@ -201,11 +201,16 @@ function counter(value:string):bigint|null { if(!/^(0|[1-9][0-9]{0,19})$/.test(v
 function derived(packet:NativePacket,key:string,label:string,group:string,kind:string,unit:string,value:number):NativeRow {
 	return {key,label,group,kind,unit,value,valid:Number.isFinite(value),continuousMs:packet.continuousMs,wallSeconds:packet.wallSeconds,error:0,systemCode:0};
 }
+/** How far the two clocks of one read can drift apart between two reads while the Mac stays awake. */
+const AWAKE_CLOCK_DRIFT_MS=50;
+/** How long the Mac slept between two reads, by the clock that counts sleep against the one that does not. */
+function asleepMs(previous:NativePacket,packet:NativePacket):number {
+	return (packet.continuousMs-previous.continuousMs)-(packet.awakeMs-previous.awakeMs);
+}
 export function counterRows(previous:NativePacket|null,packet:NativePacket):NativeRow[] {
 	if(!previous)return [];
 	const seconds=(packet.continuousMs-previous.continuousMs)/1000;
-	const asleep=(packet.continuousMs-previous.continuousMs)-(packet.awakeMs-previous.awakeMs);
-	if(!(seconds>0)||!Number.isFinite(seconds)||!Number.isFinite(asleep)||Math.abs(asleep)>50)return [];
+	if(!(seconds>0)||!Number.isFinite(seconds)||!(Math.abs(asleepMs(previous,packet))<=AWAKE_CLOCK_DRIFT_MS))return [];
 	const rows:NativeRow[]=[];
 	if(packet.cpuValid&&previous.cpuValid&&packet.cpuTicks.length>0&&packet.cpuTicks.length===previous.cpuTicks.length) {
 		let total=0,idle=0,valid=true;
@@ -391,14 +396,14 @@ export class MacProvider implements SnapshotProvider {
 		this.previousPublic=null;this.waits.clear();
 		if(late!==null)for(const start of SOURCE_KEY_STARTS.public)this.waits.set(start,late);
 	}
-	/** Makes `packet` the counter baseline. Counters it reads but gives no rate for had no usable baseline, so the next read brings them: they are waited for, not missing. */
+	/** Makes `packet` the counter baseline. Counters it reads but gives no rate for had no usable baseline, so the next read brings them: they are waited for, not missing. A packet that lost the baseline itself starts that wait again, so a Mac that sleeps after every single read never runs it out; counters that give no rate for another reason keep the time their wait began. */
 	private countFrom(packet:NativePacket,keys:readonly (string|null)[],now:number):void {
-		const first=this.previousPublic===null,valid=[packet.cpuValid,packet.networkValid,packet.storageValid];
+		const first=this.previousPublic===null,lost=this.previousPublic===null||asleepMs(this.previousPublic,packet)>AWAKE_CLOCK_DRIFT_MS,valid=[packet.cpuValid,packet.networkValid,packet.storageValid];
 		this.previousPublic=packet;
 		for(const start of SOURCE_KEY_STARTS.public)this.waits.delete(start);
 		COUNTER_KEY_STARTS.forEach((start,index)=>{
 			if(!valid[index]&&!first||keys.some(key=>key?.startsWith(start)))this.waits.delete(start);
-			else if(!this.waits.has(start))this.waits.set(start,now);
+			else if(lost||!this.waits.has(start))this.waits.set(start,now);
 		});
 	}
 	/** Accepts one keyed row of the current packet into `accepted` when it is valid, in range and inside the TTL; anything else is withheld. */

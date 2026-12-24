@@ -640,6 +640,12 @@ test('counters are waited for after every lost baseline: a sleep, a failed read,
 	};
 	waits(await read(100),'the start');let at=1100;live(await read(at),'the second read');
 	for(const slept of [5000,60_000,3_600_000]){asleep+=slept;at+=1000+slept;waits(await read(at),`${slept} ms asleep`);at+=1000;live(await read(at),`one read after ${slept} ms asleep`);}
+	// A Mac that sleeps again after one read, night after night: each wake waits anew.
+	for(const slept of [60_000,60_000,5000,4000,20_000]){asleep+=slept;at+=200+slept;waits(await read(at),`${slept} ms asleep, one read after the last sleep`);}
+	at+=1000;live(await read(at),'the first read without a sleep');
+	// Counters that give no rate for another reason are not waited for past 15 s.
+	for(let step=0;step<=TTL_MS;step+=1000){at+=1000;const reset=await read(at,step%2000===0?'8':'9');assert.equal(reset.awaiting?.includes(COUNTERS[1]!)??false,step<TTL_MS,`${step} ms of changing interfaces`);}
+	at+=1000;await read(at);at+=1000;live(await read(at),'the interfaces settle');
 	// While the source fails it is missing, not on its way; its first good read is a new baseline.
 	at+=1000;r.clock.now=at;r.provider.read();await publish(r,'smc',packet('smc',at));await publish(r,'public',{...taken(at),error:12});assert.equal(r.provider.current()!.awaiting,undefined,'a failed read');
 	at+=1000;waits(await read(at),'the first good read');at+=1000;live(await read(at),'the second good read');
