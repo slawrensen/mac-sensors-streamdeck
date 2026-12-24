@@ -19,7 +19,7 @@ No. Mac Sensors runs only on macOS. Its manifest declares macOS as the only plat
 - Stream Deck app 7.1 or later, with the Node 24 runtime the app supplies
 - Tahoma Bold, which ships with macOS ([Tahoma Bold prerequisite](installation.html#tahoma-bold-prerequisite)).
 
-These are declared floors. Measured: Apple silicon M5 Pro, macOS 27.0.1, Stream Deck app 7.5.0, 7.6.0 and 7.6.1 on the Virtual Stream Deck. The 1.2.0 native reader has also run on macOS 27.2.1, outside the Stream Deck app; the live check in Stream Deck 8.0.0 is still to run. On a Stream Deck MK.2, keys, presses and opening details were checked; [Hardware compatibility](hardware.html#stream-deck-models) lists the physical checks not done yet, including Stream Deck + dial gestures. See also [Installation](installation.html).
+These are declared floors. Measured: Apple silicon M5 Pro, macOS 27.0.1, Stream Deck app 7.5.0, 7.6.0 and 7.6.1 on the Virtual Stream Deck. A development copy of 1.2.0 has also run on macOS 27.2.1 in Stream Deck app 8.0.0, on the same virtual deck. On a Stream Deck MK.2, keys, presses and opening details were checked; [Hardware compatibility](hardware.html#stream-deck-models) lists the physical checks not done yet, including Stream Deck + dial gestures. See also [Installation](installation.html).
 
 **Sensor Reading** goes on keys. **Sensor Dial** needs a deck with dials, such as Stream Deck + or Stream Deck + XL.
 

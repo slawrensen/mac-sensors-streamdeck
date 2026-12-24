@@ -14,7 +14,7 @@ The declared floor is what the package asks for. **Actually run** lists what ran
 | Requirement | Declared floor | Actually run |
 | --- | --- | --- |
 | **macOS** | 13.5 or later | 27.0.1 and 27.2.1 on one Mac, a MacBook Pro Mac17,9 with an M5 Pro. I built and tested 1.2.0 on 27.2.1. Hosted CI virtual machines ran the test suite and the native readers of releases up to 1.0.2 on macOS 26.6.2 and 26.7.2 (Apple silicon) and 26.6.1 (Intel); no hosted run of 1.2.0 is recorded yet. |
-| **Stream Deck app** | 7.1 or later | 7.5.0, 7.6.0 and 7.6.1 with Mac Sensors releases up to 1.0.2. 7.6.1 also ran a development build with the new key backgrounds, made before 1.2.0. The Mac I built 1.2.0 on has 8.0.0; the live check of 1.2.0 in it is still to run. |
+| **Stream Deck app** | 7.1 or later | 7.5.0, 7.6.0 and 7.6.1 with Mac Sensors releases up to 1.0.2. 7.6.1 also ran a development build with the new key backgrounds, made before 1.2.0. 8.0.0 ran a development copy of 1.2.0 with 32 keys on the Virtual Stream Deck. |
 | **Node runtime** | Node 24, supplied by the Stream Deck app. You install nothing. | 24.13.1 with app 7.5.0 and 24.22.1 with apps 7.6.0 and 7.6.1, the runtimes the app chose. |
 | **Tahoma Bold** | Installed. It ships with macOS. | Present on the measured Mac |
 | **Processor** | The package carries an arm64 reader for Apple silicon and an x86_64 reader for Intel | Apple silicon measured. Intel ran only on hosted virtual machines, with releases up to 1.0.2; physical Intel validation has not been done ([Mac](hardware.html#mac)). |
