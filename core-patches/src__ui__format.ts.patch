@@ -1,0 +1,29 @@
+Source: slawrensen/hwinfo-streamdeck/src/ui/format.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S5
+Reason: The units cycles and level of a Mac's readings stay whole on the rows that shorten a long unit.
+Before: 2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104
+After: 930d0acb6cd905b52a94846313d8ea8855c31ae910d0b8f5b03f68c391b90b58
+
+diff --git a/src/ui/format.ts b/src/ui/format.ts
+index 890ede5..d5642fd 100644
+--- a/src/ui/format.ts
++++ b/src/ui/format.ts
+@@ -254,6 +254,10 @@ export function thresholdsApplyTo(alertUnit: string | undefined, readingUnit: st
+ 	return readingUnit === "Yes/No" && (alertUnit === "Yes" || alertUnit === "No");
+ }
+ 
++/** Units of a Mac's readings past the dense rows' caps that say nothing cut
++ * ("lev…"): about as wide as Mbps, so the rows hold them whole. */
++const WHOLE_UNITS: ReadonlySet<string> = new Set(["cycles", "level"]);
++
+ /**
+  * The unit as a width-capped dense row draws it. HWiNFO's boolean unit does
+  * not survive a cap ("Yes/…" beside a 0 says nothing), and the 0 or 1
+@@ -261,6 +265,7 @@ export function thresholdsApplyTo(alertUnit: string | undefined, readingUnit: st
+  * the room.
+  */
+ export function cappedUnit(unit: string, max: number): string {
++	if (WHOLE_UNITS.has(unit)) return unit;
+ 	return unit === "" || unit === "Yes/No" ? "" : truncateLabel(unit, max);
+ }
+ 

@@ -110,6 +110,10 @@ test('min and max on a strip carry no unit after a word',()=>{
 	const usage=scene(1,{style:'trend',series:[{key:USAGE,name:'RAM usage'}]},4,[[USAGE,'RAM usage','%',61]]);
 	assert.doesNotMatch(usage.all,/max \w+ level/);
 });
+test('cycles and level are never cut on a crowded face',()=>{
+	for(const dialView of ['tworow','overview'])assert.match(words(dial({dialView},1)),/94 ?cycles/,dialView);
+	assert.match(words(key({keyLayout:'triple',secondaryReadingKey:CYCLES,quadReadingKey3:USAGE,statMode:'avg'},2,4/3)),/1\.33 ?level .*94 ?cycles/);
+});
 test('a word in a ring keeps 4 px to the arc; numbers keep their sizes',()=>{
 	for(const [word,size] of [['Normal',20],['Warning',17],['Critical',18]] as const) {
 		assert.equal(ringValueFontSize(word),size);

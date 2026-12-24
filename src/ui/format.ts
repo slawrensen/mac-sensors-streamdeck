@@ -254,6 +254,10 @@ export function thresholdsApplyTo(alertUnit: string | undefined, readingUnit: st
 	return readingUnit === "Yes/No" && (alertUnit === "Yes" || alertUnit === "No");
 }
 
+/** Units of a Mac's readings past the dense rows' caps that say nothing cut
+ * ("lev…"): about as wide as Mbps, so the rows hold them whole. */
+const WHOLE_UNITS: ReadonlySet<string> = new Set(["cycles", "level"]);
+
 /**
  * The unit as a width-capped dense row draws it. HWiNFO's boolean unit does
  * not survive a cap ("Yes/…" beside a 0 says nothing), and the 0 or 1
@@ -261,6 +265,7 @@ export function thresholdsApplyTo(alertUnit: string | undefined, readingUnit: st
  * the room.
  */
 export function cappedUnit(unit: string, max: number): string {
+	if (WHOLE_UNITS.has(unit)) return unit;
 	return unit === "" || unit === "Yes/No" ? "" : truncateLabel(unit, max);
 }
 

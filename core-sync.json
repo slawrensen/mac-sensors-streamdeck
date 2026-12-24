@@ -1094,8 +1094,13 @@
         0
       ],
       "rewrittenSha256": "2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104",
-      "patch": null,
-      "postPatchSha256": "2fabc31df03d99ed607e785a2e5e3089553d272e25632ec5c7e091dad2da9104"
+      "patch": {
+        "path": "core-patches/src__ui__format.ts.patch",
+        "sha256": "403d46bd8aff91542c526cc17e423906a9118abe3b3b5708f9fc933171ec12d6",
+        "seam": "S5",
+        "reason": "The units cycles and level of a Mac's readings stay whole on the rows that shorten a long unit."
+      },
+      "postPatchSha256": "930d0acb6cd905b52a94846313d8ea8855c31ae910d0b8f5b03f68c391b90b58"
     },
     {
       "source": "src/ui/gauge.ts",
