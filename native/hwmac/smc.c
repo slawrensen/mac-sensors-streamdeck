@@ -29,16 +29,24 @@ smc_result smc_read_request(io_connect_t connection, uint8_t command, uint32_t k
 	if (reply[40] != 0) return (smc_result){ .code = 5, .firmware_code = reply[40] };
 	return (smc_result){0};
 }
+/* The signed 16-bit fixed point types Stats decodes (SMC/smc.swift at the pinned commit), by fraction bits: the two hex digits are the
+ * integer and fraction bit counts. Intel Macs use them for power rows: sp87 and sp96 for CPU package and System total, spa5 for
+ * Package total, in the VirtualSMC key dumps. A closed list, so a type is decoded only where its meaning is known. -1: not one of them. */
+static int signed_fraction_bits(uint32_t type) {
+	static const struct { const char *name; int bits; } TYPES[] = { {"sp1e", 14}, {"sp3c", 12}, {"sp4b", 11}, {"sp5a", 10}, {"sp69", 9}, {"sp78", 8}, {"sp87", 7}, {"sp96", 6}, {"spa5", 5}, {"spb4", 4}, {"spf0", 0} };
+	for (size_t i = 0; i < sizeof(TYPES) / sizeof(TYPES[0]); i++) if (type == smc_key(TYPES[i].name)) return TYPES[i].bits;
+	return -1;
+}
 bool smc_decode(uint32_t type, uint32_t size, const uint8_t *bytes, double *value) {
 	if (bytes == NULL || value == NULL) return false;
 	double result;
 	if (type == smc_key("flt ") && size == 4) {
 		/* Both supported Darwin architectures are little endian. */
 		float sample; memcpy(&sample, bytes, sizeof(sample)); result = sample;
-	} else if (type == smc_key("sp78") && size == 2) {
+	} else if (signed_fraction_bits(type) >= 0 && size == 2) {
 		uint16_t bits = ((uint16_t)bytes[0] << 8) | bytes[1];
 		int16_t signed_bits; memcpy(&signed_bits, &bits, sizeof(bits));
-		result = (double)signed_bits / 256.0;
+		result = (double)signed_bits / (double)(1u << signed_fraction_bits(type));
 	} else if (type == smc_key("fpe2") && size == 2) {
 		result = (double)(((uint16_t)bytes[0] << 8) | bytes[1]) / 4.0;
 	} else if ((type == smc_key("ui8 ") && size == 1) || (type == smc_key("ui16") && size == 2) || (type == smc_key("ui32") && size == 4)) {

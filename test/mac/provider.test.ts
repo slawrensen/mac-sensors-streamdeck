@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { mock, test } from 'node:test';
-import { CORE_LABEL, MacProvider, TTL_MS, computedRows, counterRows, encodeModel, measurementKey } from '../../src/mac/provider';
+import { CORE_LABEL, MAX_CORE_USAGE_ROWS, MacProvider, TTL_MS, computedRows, counterRows, encodeModel, measurementKey } from '../../src/mac/provider';
 import { readingStatBadge, statValue } from '../../src/ui/format';
 import type { SensorSnapshot } from '../../src/hwinfo/types';
 import type { NativeBridge, NativePacket, NativeRow, NativeSource } from '../../src/mac/native-api';
@@ -64,13 +64,61 @@ test('measurement keys follow the model of each call, so the kept model encoding
 });
 test('counter deltas reset on member changes, resets, zero denominator and sleep',()=>{
 	const before=packet('public',100),after=packet('public',1100);for(const p of [before,after])p.cpuValid=p.networkValid=p.storageValid=true;after.cpuTicks=[[20,20,40,0]];after.networkIn='2000';after.networkOut='1000';after.storageRead='4000';after.storageWrite='2000';
-	const rows=counterRows(before,after);assert.equal(rows.length,5);assert.equal(rows.find(row=>row.key==='cpu-total')?.value,50);assert.equal(rows.find(row=>row.key==='network-receive')?.value,1000);
+	const rows=counterRows(before,after);assert.deepEqual(rows.map(row=>row.key),['cpu-total','cpu-busiest','cpu-core-1','network-receive','network-send','storage-read','storage-write']);assert.equal(rows.find(row=>row.key==='cpu-total')?.value,50);assert.equal(rows.find(row=>row.key==='network-receive')?.value,1000);
 	assert.deepEqual(counterRows(null,after),[]);assert.deepEqual(counterRows(before,{...after,awakeMs:100}),[]);
 	assert.deepEqual(counterRows(before,{...after,continuousMs:20100,awakeMs:1100}),[]);
 	assert.ok(!counterRows(before,{...after,networkMembers:'2'}).some(row=>row.key.startsWith('network')));
 	assert.ok(!counterRows(before,{...after,networkIn:'1'}).some(row=>row.key.startsWith('network')));
 	assert.ok(!counterRows(before,{...after,cpuTicks:before.cpuTicks}).some(row=>row.key==='cpu-total'));
 	assert.ok(!counterRows(before,{...after,cpuTicks:[[1,20,40,0]]}).some(row=>row.key==='cpu-total'));
+	for(const ticks of [before.cpuTicks,[[1,20,40,0]]])assert.ok(!counterRows(before,{...after,cpuTicks:ticks}).some(row=>row.key.startsWith('cpu-')),'no per-core row without a CPU usage row');
+});
+test('each logical CPU gets its own usage from the ticks CPU usage already reads, and Busiest core is the highest of them',()=>{
+	const ticks=(cpus:number[][]):NativePacket=>({...packet('public',100),cpuValid:true,cpuTicks:cpus});
+	// Four CPUs over one window: one pinned, one half busy, one idle and one with no tick of its own (user, system, idle, nice).
+	const before=ticks([[100,50,1000,0],[100,50,1000,0],[100,50,1000,0],[100,50,1000,0]]),after={...ticks([[190,60,1000,0],[130,70,1050,0],[100,50,1100,0],[100,50,1000,0]]),continuousMs:1100,awakeMs:1100};
+	const rows=counterRows(before,after).filter(row=>row.key.startsWith('cpu-')),value=(key:string)=>rows.find(row=>row.key===key)?.value;
+	assert.deepEqual(rows.map(row=>[row.key,row.label,row.group,row.kind,row.unit]),[['cpu-total','CPU usage','CPU','usage','%'],['cpu-busiest','Busiest core','CPU','usage','%'],['cpu-core-1','Core 1 usage','CPU','usage','%'],['cpu-core-2','Core 2 usage','CPU','usage','%'],['cpu-core-3','Core 3 usage','CPU','usage','%']]);
+	assert.deepEqual([value('cpu-core-1'),value('cpu-core-2'),value('cpu-core-3'),value('cpu-core-4'),value('cpu-busiest'),value('cpu-total')],[100,50,0,undefined,100,100*150/300],'a CPU with no tick in the window has no row, never a 0');
+	// Nice time is busy time; every row is as old as the packet.
+	const nice=counterRows(ticks([[0,0,0,0]]),{...ticks([[0,0,30,10]]),continuousMs:1100,awakeMs:1100});
+	assert.deepEqual(nice.filter(row=>row.key.startsWith('cpu-')).map(row=>[row.key,row.value,row.continuousMs]),[['cpu-total',25,1100],['cpu-busiest',25,1100],['cpu-core-1',25,1100]]);
+	// Past MAX_CORE_USAGE_ROWS logical CPUs the per-core rows are left out whole; CPU usage and Busiest core stay.
+	const many=(count:number,step:number):number[][]=>Array.from({length:count},(_,cpu)=>[step*(cpu+1),0,step*100,0]);
+	for(const [count,perCore] of [[MAX_CORE_USAGE_ROWS,MAX_CORE_USAGE_ROWS],[MAX_CORE_USAGE_ROWS+1,0]] as const) {
+		const wide=counterRows(ticks(many(count,0)),{...ticks(many(count,1)),continuousMs:1100,awakeMs:1100});
+		assert.deepEqual([wide.filter(row=>/^cpu-core-/.test(row.key)).length,wide.some(row=>row.key==='cpu-busiest'),wide.some(row=>row.key==='cpu-total')],[perCore,true,true],String(count));
+	}
+	// Identity: the CPU's number, under the system prefix. Nothing else that looks like one is a reading.
+	const core=rows.find(row=>row.key==='cpu-core-2')!;
+	assert.equal(measurementKey('public',core,'Mac17,9'),'mac:v1:system:cpu-core-2');assert.equal(measurementKey('public',rows[1]!,'Mac17,9'),'mac:v1:system:cpu-busiest');
+	for(const key of ['cpu-core-0','cpu-core-100','cpu-core-01','cpu-core-','cpu-core-1a'])assert.equal(measurementKey('public',{...core,key},'Mac17,9'),null,key);
+});
+test('GPU usage that has only ever read 0 is withheld; after one real value, 0 is an idle GPU',async()=>{
+	const GPU='mac:v1:system:gpu-usage',gpu=(at:number,value:number,valid=true):NativePacket=>{const next=packet('public',at);next.rows.push({...next.rows[0]!,key:'gpu-usage',label:'GPU usage',group:'GPU',kind:'usage',unit:'%',value,valid});return next;};
+	const r=rig();let at=100;const read=async(value:number,valid=true):Promise<SensorSnapshot>=>{r.clock.now=at;r.provider.read();await publish(r,'public',gpu(at,value,valid));at+=1000;return r.provider.current()!;};
+	// A Mac Studio M5 Ultra reports 0 % at full load (Stats issue 3812): the reading never appears there, and it is no 0 %.
+	for(let i=0;i<3;i++)assert.equal((await read(0)).byKey.get(GPU),undefined,`read ${i}`);
+	assert.equal((await read(NaN,false)).byKey.get(GPU),undefined,'a failed row is not a real value');
+	const busy=(await read(37)).byKey.get(GPU)!;assert.deepEqual([busy.value,busy.unit,busy.label,busy.type],[37,'%','GPU usage',7]);
+	assert.equal((await read(0)).byKey.get(GPU)?.value,0,'now 0 % is a measurement');
+	assert.equal((await read(101)).byKey.get(GPU),undefined,'outside 0 to 100 is withheld');
+	r.provider.close();
+	// A new provider starts over: it has seen nothing yet.
+	const fresh=rig();fresh.provider.read();await publish(fresh,'public',gpu(100,0));assert.equal(fresh.provider.current()!.byKey.get(GPU),undefined);fresh.provider.close();
+});
+test('the memory, battery and time readings keep their own identity, kind and range',async()=>{
+	const r=rig();r.provider.read();const system=packet('public');
+	const add=(key:string,label:string,kind:string,unit:string,value:number):void=>{system.rows.push({...system.rows[0]!,key,label,group:'Memory',kind,unit,value});};
+	add('memory-used','RAM used','other','B',53e9);add('memory-usage','RAM usage','percent','%',82.9);add('memory-pressure','RAM pressure','count','level',1);
+	await publish(r,'public',system);await publish(r,'smc');
+	await publish(r,'health',healthPacket(100,[...HEALTH_ROWS,['battery-charge','Battery charge','Battery','percent','%',76],['battery-time-to-empty','Time to empty','Battery','minutes','min',116],['battery-time-to-full','Time to full','Battery','minutes','min',6001]]));
+	const snapshot=r.provider.current()!,seen=(key:string)=>{const reading=snapshot.byKey.get(key);return reading?[reading.label,reading.value,reading.unit,reading.type]:null;};
+	assert.deepEqual([seen('mac:v1:system:memory-used'),seen('mac:v1:system:memory-usage'),seen('mac:v1:system:memory-pressure')],[['RAM used',53e9,'B',8],['RAM usage',82.9,'%',8],['RAM pressure',1,'level',8]]);
+	assert.deepEqual([seen('mac:v1:health:battery-charge:percent.v1'),seen('mac:v1:health:battery-time-to-empty:minutes.v1')],[['Battery charge',76,'%',8],['Time to empty',116,'min',8]]);
+	assert.equal(seen('mac:v1:health:battery-time-to-full:minutes.v1'),null,'an estimate past 100 hours is withheld');
+	assert.deepEqual(labelsIn(snapshot,'Battery'),['Battery','Battery cycles','Battery health','Battery charge','Time to empty'],'health rows follow the SMC rows in the order the reader gives them');
+	r.provider.close();
 });
 test('64-bit network counters across 4 GiB give exact rates, while any decrease still withholds both rows',()=>{
 	const WRAP=2n**32n,before=packet('public',100),after=packet('public',1100);for(const p of [before,after])p.networkValid=true;
@@ -278,20 +326,22 @@ const wholeCatalog=JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8'
 test('the per-core label pattern matches every chip family and model core row in the catalog and no other row',()=>{
 	const families=Object.keys(wholeCatalog.families);let cores=0;
 	for(const row of wholeCatalog.rows){const core=(families.includes(row.scope)||row.scope==='Mac17,9')&&row.group==='CPU';if(core)cores++;assert.equal(CORE_LABEL.test(row.label),core,`${row.scope} ${row.key} ${row.label}`);}
-	assert.equal(cores,10+12+16+12+18+18+18+4+12,'M1, M2, M3, M4, M5 (Pro and Max, then the rest), M6 and A18 Pro core rows, and the Mac17,9 super zones');
-	// On an M6, CPU average and Hottest core cover all 18 CPU rows of its table: the zones and CPU sensors are real cluster temperatures.
+	assert.equal(cores,(8+10)+13+(8+12+6)+(14+4+10)+(18+18+15)+15+4+12,'M1 (base, then the rest), M2, M3 (base, the rest, efficiency), M4 (first bank, efficiency, second bank), M5 (Pro and Max, Ultra, base), M6 and A18 Pro core rows, and the Mac17,9 super zones');
+	// On an M6, CPU average and Hottest core cover all 15 CPU rows of its table: the zones and CPU sensors are real cluster temperatures.
+	// Its three SoC sensors are System rows, so they stay out of both.
 	const m6=(wholeCatalog.rows as {key:string;label:string;group:string;scope:string}[]).filter(row=>row.scope==='m6'&&row.group==='CPU');
 	const inputs=new Map(m6.map((row,index)=>[row.key,labelled(row.key,row.label,'CPU',40+index,100)] as const));
-	assert.deepEqual(computedRows('Mac18,5','t0000',inputs,true).filter(row=>row.group==='CPU').map(row=>[row.label,row.value]),[['CPU average',40+17/2],['Hottest core',57]]);
+	assert.deepEqual(computedRows('Mac18,5','t0000',inputs,true).filter(row=>row.group==='CPU').map(row=>[row.label,row.value]),[['CPU average',40+14/2],['Hottest core',54]]);
+	assert.deepEqual(wholeCatalog.rows.filter(row=>/^SoC sensor/.test(row.label)).map(row=>[row.scope,row.group]).filter(([,group])=>group!=='System'),[]);
 });
 const M2_MODEL='Mac14,6',M2_AVERAGE='mac:v1:computed:Mac14%2C6:cpu-average:temp.v1',M2_HOTTEST='mac:v1:computed:Mac14%2C6:cpu-hottest:temp.v1';
 const labelled=(key:string,label:string,group:string,value:number,at:number):NativeRow=>({...smcRow(key,group,'temperature','°C',value,at),label});
 /** A key the SMC does not have, and a key it has whose value was out of range, as the native side reports them. */
 const notFound=(key:string,label:string,at:number):NativeRow=>({...labelled(key,label,'CPU',NaN,at),valid:false,error:5,firmwareCode:0x84,operation:'smc.keyInfo'});
 const outOfRange=(key:string,label:string,at:number):NativeRow=>({...labelled(key,label,'CPU',NaN,at),valid:false,error:13,firmwareCode:0,operation:'smc.read'});
-/** An M2 Max packet: efficiency core 1 and performance cores 1 and 2 answer unless a test changes them; performance core 4 is not on this SMC. */
+/** An M2 Max packet: a sensor of the second performance bank and performance cores 1 and 2 answer unless a test changes them; performance core 4 is not on this SMC. */
 function m2Packet(at:number,cores:Record<string,number|null>={Tp1h:40,Tp01:50,Tp05:60}):NativePacket {
-	const next=packet('smc',at),names:Record<string,string>={Tp1h:'Eff core 1',Tp01:'Perf core 1',Tp05:'Perf core 2'};
+	const next=packet('smc',at),names:Record<string,string>={Tp1h:'Perf zone 1',Tp01:'Perf core 1',Tp05:'Perf core 2'};
 	next.model=M2_MODEL;next.chip='t6021';next.cpu='Apple M2 Max';next.table='m2';next.tableMeasured=false;
 	next.rows=[...Object.entries(cores).map(([key,value])=>value===null?outOfRange(key,names[key]!,at):labelled(key,names[key]!,'CPU',value,at)),notFound('Tp0D','Perf core 4',at),
 		labelled('Tg0f','GPU 1','GPU',45,at),smcRow('F0Ac','Fans','fan','RPM',1000,at),smcRow('F1Ac','Fans','fan','RPM',2000,at)];
@@ -304,7 +354,7 @@ test('a Mac on a chip family table gets CPU average and CPU hottest core from th
 	assert.deepEqual([M2_AVERAGE,M2_HOTTEST].map(key=>[snapshot.byKey.get(key)?.label,groupOf(snapshot,key),snapshot.byKey.get(key)?.unit]),[['CPU average','CPU','°C'],['Hottest core','CPU','°C']]);
 	assert.equal(snapshot.byKey.get('mac:v1:computed:Mac14%2C6:fan-average:rpm.v1')?.value,1500,'both fans that answered');
 	assert.deepEqual([snapshot.byKey.get('mac:v1:computed:Mac14%2C6:computer-average:temp.v1')?.value,snapshot.byKey.get('mac:v1:computed:Mac14%2C6:hottest-sensor:temp.v1')?.value],[48.75,60],'every temperature that answered, cores and GPU alike');
-	assert.equal(snapshot.byKey.get('mac:v1:smc:Mac14%2C6:54703168:temp.v1')?.label,'Eff core 1','the core rows themselves are readings too');
+	assert.equal(snapshot.byKey.get('mac:v1:smc:Mac14%2C6:54703168:temp.v1')?.label,'Perf zone 1','the core rows themselves are readings too');
 	const facts=r.provider.facts();
 	assert.deepEqual([facts.model,facts.cpu,facts.smcTable,facts.smcTableEvidence,facts.computedRows],[M2_MODEL,'Apple M2 Max','m2','source',5]);
 	assert.deepEqual(facts.smcKeys,{answered:'Tp1h Tp01 Tp05 Tg0f F0Ac F1Ac',absent:'Tp0D',withheld:''});
@@ -401,24 +451,24 @@ test('readings are listed by group, then system counters, computed, SMC and heal
 	await publish(r,'health',healthPacket(1100));
 	const m5=r.provider.current()!;
 	const cores=[...Array.from({length:6},(_,i)=>`Super core ${i+1}`),...Array.from({length:12},(_,i)=>`Perf core ${i+1}`),...Array.from({length:12},(_,i)=>`Super zone ${i+1}`)];
-	assert.deepEqual(labelsIn(m5,'CPU').slice(0,6),['CPU usage','CPU average','Hottest core','CPU diode','Virtual diode','CPU proximity'],'counters, computed, then the SMC in catalog order');
+	assert.deepEqual(labelsIn(m5,'CPU').slice(0,6),['CPU usage','Busiest core','Core 1 usage','CPU average','Hottest core','CPU diode'],'counters, computed, then the SMC in catalog order');
 	assert.deepEqual(numbered(labelsIn(m5,'CPU')),cores,'super cores 1 to 6, performance cores 1 to 12, then the other super cluster sensors');
 	assert.deepEqual(labelsIn(m5,'GPU').filter(label=>/ [0-9]+$/.test(label)),[...Array.from({length:4},(_,i)=>`GPU region ${i+1}`),...Array.from({length:8},(_,i)=>`GPU ${i+1}`)],'TG Pro\'s four GPU regions first');
 	assert.deepEqual(labelsIn(m5,'Fans').slice(0,4),['Fan average','Fan 1','Fan 2','Fan 3']);
 	assert.deepEqual(labelsIn(m5,'Battery'),['Battery hottest','Battery','Battery 2','Battery gauge','Battery current','Battery power','Battery cycles','Battery health'],'computed, then the SMC in catalog order, then health');
 	assert.deepEqual(m5.sensors.map(sensor=>sensor.name),['CPU','GPU','Memory','Storage','Network','Battery','Fans','System']);
 	r.provider.close();
-	// An M2: efficiency cores 1 to 4 in order. Sorted by the hex of their identity they listed 1, 4, 3, 2.
+	// An M2: the second bank's sensors 1 to 4 in order. Sorted by the hex of their identity they listed 1, 4, 3, 2.
 	const m2=rig();await readM2(m2,100,catalogPacket(100,M2_MODEL,'t6021','Apple M2',row=>row.scope==='m2'));
-	assert.deepEqual(numbered(labelsIn(m2.provider.current()!,'CPU')),[...Array.from({length:8},(_,i)=>`Perf core ${i+1}`),...Array.from({length:4},(_,i)=>`Eff core ${i+1}`)]);
+	assert.deepEqual(numbered(labelsIn(m2.provider.current()!,'CPU')),[...Array.from({length:8},(_,i)=>`Perf core ${i+1}`),...Array.from({length:4},(_,i)=>`Perf zone ${i+1}`),'Eff zone 1']);
 	m2.provider.close();
 });
 test('a reading that moves in the list starts a new catalog revision, so a cached list never keeps the old order',async()=>{
 	const r=rig();await readM2(r,100,catalogPacket(100,M2_MODEL,'t6021','Apple M2',row=>row.scope==='m2'));const before=r.provider.current()!;
-	const swapped=catalogPacket(1100,M2_MODEL,'t6021','Apple M2',row=>row.scope==='m2'),first=swapped.rows.findIndex(row=>row.label==='Eff core 1'),second=swapped.rows.findIndex(row=>row.label==='Eff core 2');
+	const swapped=catalogPacket(1100,M2_MODEL,'t6021','Apple M2',row=>row.scope==='m2'),first=swapped.rows.findIndex(row=>row.label==='Perf zone 1'),second=swapped.rows.findIndex(row=>row.label==='Perf zone 2');
 	[swapped.rows[first],swapped.rows[second]]=[swapped.rows[second]!,swapped.rows[first]!];
 	const after=await readM2(r,1100,swapped);
-	assert.ok(after.catalogRevision!>before.catalogRevision!);assert.deepEqual(numbered(labelsIn(after,'CPU')).slice(-4),['Eff core 2','Eff core 1','Eff core 3','Eff core 4']);
+	assert.ok(after.catalogRevision!>before.catalogRevision!);assert.deepEqual(numbered(labelsIn(after,'CPU')).slice(-5),['Perf zone 2','Perf zone 1','Perf zone 3','Perf zone 4','Eff zone 1']);
 	r.provider.close();
 });
 test('a Mac17,9 with another core layout is not the measured Mac: it reports source, and its computed readings cover what answered',async()=>{

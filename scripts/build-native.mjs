@@ -25,7 +25,8 @@ fs.writeFileSync(path.join(generated,'source-id.h'),`#define HWMAC_SOURCE_ID "${
 const catalog=JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8'));
 // Schema 2: a row applies to every Mac (common), every Apple silicon Mac (apple), one chip family named by its CPU brand
 // string (optionally only some variants), or one measured model. Limits mirror HWMAC_MAX_CATALOG and HWMAC_MAX_ROWS.
-const MAX_CATALOG_ROWS=256,MAX_PACKET_ROWS=128,VARIANTS=['base','pro','max','ultra'];
+// A chip family row may list under "parked" the variants on which exactly 40.0 is a parked core's placeholder (HWMAC_PARKED_CORE_C).
+const MAX_CATALOG_ROWS=384,MAX_PACKET_ROWS=128,VARIANTS=['base','pro','max','ultra'];
 const variantMask=names=>names.reduce((mask,name)=>{if(!VARIANTS.includes(name))throw new Error('Unknown chip variant');return mask|(1<<VARIANTS.indexOf(name));},0);
 if(catalog.schema!==2||catalog.rows.length>MAX_CATALOG_ROWS)throw new Error('Unsupported or oversized SMC catalog');
 const families=Object.entries(catalog.families),modelTables=Object.entries(catalog.models),bounds={temperature:[-50,150],fan:[0,30000],voltage:[0,100],current:[-500,500],power:[-1000,2000]};
@@ -46,7 +47,9 @@ const scopeOf=row=>{
 	if(model>=0&&!row.variants)return [3,model,0];
 	throw new Error('Unknown catalog scope');
 };
-const entries=catalog.rows.map(row=>{if(!/^[\x20-\x7e]{4}$/.test(row.key)||!bounds[row.type])throw new Error('Invalid catalog row');const scope=scopeOf(row);if(scope[0]===2&&row.type!=='temperature')throw new Error('Chip family rows are temperatures');return `\t{${[row.key,row.label,row.group,row.type].map(x=>JSON.stringify(x)).join(',')},${scope.join(',')},${bounds[row.type].join(',')}}`;});
+const entries=catalog.rows.map(row=>{if(!/^[\x20-\x7e]{4}$/.test(row.key)||!bounds[row.type])throw new Error('Invalid catalog row');const scope=scopeOf(row);if(scope[0]===2&&row.type!=='temperature')throw new Error('Chip family rows are temperatures');
+	if(row.parked!==undefined&&(scope[0]!==2||!Array.isArray(row.parked)||row.parked.length===0||row.parked.some(name=>!(row.variants??catalog.families[row.scope].variants).includes(name))))throw new Error('Parked variants outside the row');
+	return `\t{${[row.key,row.label,row.group,row.type].map(x=>JSON.stringify(x)).join(',')},${scope.join(',')},${bounds[row.type].join(',')},${row.parked?variantMask(row.parked):0}}`;});
 // No Mac may get two rows for one key or more rows than a packet holds: check every family variant with and without each measured model.
 const applies=(row,family,variant,model)=>row.scope==='common'||row.scope==='apple'||(row.scope===family&&(!row.variants||row.variants.includes(variant)))||row.scope===model;
 for(const [family,spec] of [[null,{variants:[null]}],...families])for(const variant of spec.variants)for(const model of [null,...modelTables.filter(([,facts])=>facts.family===family&&facts.variant===variant).map(([name])=>name)]) {

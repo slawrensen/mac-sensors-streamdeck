@@ -5,26 +5,31 @@ import {inkEdges} from '../../src/ui/format';
 import {inKeyLens,KEY_TEXT_LADDERS,renderReadingKey} from '../../src/ui/key-renderer';
 import {renderDial} from '../../src/ui/dial-renderer';
 import {classifyTypeAccent,loadThemes,resolvePalette} from '../../src/ui/themes';
-import {MacProvider,computedRows,counterRows} from '../../src/mac/provider';
+import {MAX_CORE_USAGE_ROWS,MacProvider,computedRows,counterRows} from '../../src/mac/provider';
 import type {NativeBridge,NativePacket,NativeRow,NativeSource} from '../../src/mac/native-api';
 import type {Reading} from '../../src/hwinfo/types';
 type CatalogRow={key:string;label:string;group:string;type:string;scope:string;variants?:string[]};
 const catalog=(JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8')) as {rows:CatalogRow[]}).rows;
 /** The names collectors.c gives its system counter and health rows, read from its source as the build compiles it. */
 const collectors=fs.readFileSync('native/hwmac/collectors.c','utf8');
-const nativeNamed=[...collectors.matchAll(/(?:system_value|new_row)\(packet, "([a-z0-9-]+)", "([^"]+)", "([A-Za-z]+)"/g)].map(([,key,label,group])=>({key:key!,label:label!,group:group!}));
+const nativeNamed=[...collectors.matchAll(/(?:system_value|new_row)\(packet, "([a-z0-9-]+)", "([^"]+)", "([A-Za-z]+)"(?:, "([a-z]+)", "([^"]+)")?/g)].map(([,key,label,group,kind,unit])=>({key:key!,label:label!,group:group!,kind:kind??'other',unit:unit??'B'}));
+/** A value inside each kind's range: bytes for the counters, a percent, the normal pressure level, minutes and cycles. */
+const fixtureValue=(kind:string):number=>kind==='other'?1e9:kind==='count'?1:50;
+const isHealth=(key:string):boolean=>key.startsWith('battery')||key.startsWith('ssd');
 const palette=resolvePalette(loadThemes(),'void',null,'normal');
 const UNITS:Record<string,string>={temperature:'°C',fan:'RPM',voltage:'V',current:'A',power:'W'};
 const at=(continuousMs:number):Pick<NativeRow,'continuousMs'|'wallSeconds'|'error'|'systemCode'|'valid'>=>({continuousMs,wallSeconds:1.7e9+continuousMs/1000,error:0,systemCode:0,valid:true});
 const row=(key:string,label:string,group:string,kind:string,unit:string,value:number,time=100):NativeRow=>({key,label,group,kind,unit,value,...at(time)});
 const catalogRow=(entry:CatalogRow,value=40,time=100):NativeRow=>row(entry.key,entry.label,entry.group,entry.type,UNITS[entry.type]!,entry.type==='fan'?2000:value,time);
 function publicPacket(continuousMs:number,ticks:number,bytes:number):NativePacket {
-	return {source:'public',rows:nativeNamed.filter(entry=>!entry.key.startsWith('battery')&&!entry.key.startsWith('ssd')).map(entry=>row(entry.key,entry.label,entry.group,'other','B',1e9,continuousMs)),continuousMs,awakeMs:continuousMs,wallSeconds:1.7e9+continuousMs/1000,durationMs:1,error:0,code:'HWMAC_OK',systemCode:0,operation:'fixture',model:'Mac17,9',chip:'t6050',cpu:'Apple M5 Pro',table:'m5',tableMeasured:true,appleSilicon:1,translated:0,translationError:0,fontAvailable:true,cpuValid:true,cpuTicks:[[ticks,0,ticks,0]],networkValid:true,networkIn:String(bytes),networkOut:String(bytes),networkMembers:'1',storageValid:true,storageRead:String(bytes),storageWrite:String(bytes),storageMembers:'1'};
+	return {source:'public',rows:nativeNamed.filter(entry=>!isHealth(entry.key)).map(entry=>row(entry.key,entry.label,entry.group,entry.kind,entry.unit,fixtureValue(entry.kind),continuousMs)),continuousMs,awakeMs:continuousMs,wallSeconds:1.7e9+continuousMs/1000,durationMs:1,error:0,code:'HWMAC_OK',systemCode:0,operation:'fixture',model:'Mac17,9',chip:'t6050',cpu:'Apple M5 Pro',table:'m5',tableMeasured:true,appleSilicon:1,translated:0,translationError:0,fontAvailable:true,cpuValid:true,cpuTicks:[[ticks,0,ticks,0]],networkValid:true,networkIn:String(bytes),networkOut:String(bytes),networkMembers:'1',storageValid:true,storageRead:String(bytes),storageWrite:String(bytes),storageMembers:'1'};
 }
 /** Every name the Mac provider can put on a face: catalog rows, system counters and health rows, the five worked-out counters and the computed readings of both paths. */
 function everyName():{label:string;from:string}[] {
 	const names=[...catalog.map(entry=>({label:entry.label,from:`catalog ${entry.scope} ${entry.key}`})),...nativeNamed.map(entry=>({label:entry.label,from:`collectors.c ${entry.key}`}))];
 	for(const counted of counterRows(publicPacket(100,10,1000),publicPacket(1100,30,5000)))names.push({label:counted.label,from:`counter ${counted.key}`});
+	// The widest per-core name a Mac can show.
+	names.push({label:`Core ${MAX_CORE_USAGE_ROWS} usage`,from:'counter cpu-core, the last one'});
 	// The fixed-list path on Mac17,9 and the accepted-rows path on a chip family table, each fed every row its table can give.
 	const measured=new Map(catalog.filter(entry=>['common','apple','Mac17,9'].includes(entry.scope)||(entry.scope==='m5'&&(!entry.variants||entry.variants.includes('pro')))).map(entry=>[entry.key,catalogRow(entry)]));
 	const family=new Map(catalog.filter(entry=>['common','apple','m2'].includes(entry.scope)).map(entry=>[entry.key,catalogRow(entry)]));
@@ -48,7 +53,7 @@ test('every reading name fits the key lens whole at the smallest label size, so 
 	}
 });
 test('numbered names follow one pattern per kind',()=>{
-	const numbered=/^(?:(?:Super|Perf|Eff) core|(?:Super|Perf) zone|CPU sensor|GPU region|GPU|RAM|Fan) [1-9][0-9]?(?: (?:target|min|max))?$/;
+	const numbered=/^(?:(?:Super|Perf|Eff) (?:core|zone)|CPU sensor|SoC sensor|GPU region|GPU|RAM|Fan) [1-9][0-9]?(?: (?:target|min|max))?$/;
 	for(const entry of catalog.filter(item=>/[0-9]/.test(item.label)&&item.key!=='TB2T'))assert.match(entry.label,numbered,`${entry.scope} ${entry.key}`);
 });
 test('no two names one Mac can show look alike once case is ignored',()=>{
@@ -75,7 +80,7 @@ test('every reading a 1.0.2 key could be saved on keeps its identity under the n
 	const answered=new Set(READINGS_1_0_2.map(item=>/^mac:v1:smc:Mac17%2C9:([0-9a-f]{8}):/.exec(item.identity)?.[1]).filter((hex):hex is string=>hex!==undefined).map(hex=>Buffer.from(hex,'hex').toString('ascii')));
 	const smcRows=catalog.filter(entry=>answered.has(entry.key)&&(['common','apple','Mac17,9'].includes(entry.scope)||(entry.scope==='m5'&&(!entry.variants||entry.variants.includes('pro'))))).map(entry=>catalogRow(entry,40,0));
 	assert.equal(smcRows.length,67,'each answered key is one catalog row on Mac17,9');
-	const health=nativeNamed.filter(entry=>entry.key.startsWith('battery')||entry.key.startsWith('ssd')).map(entry=>row(entry.key,entry.label,entry.group,entry.key==='battery-cycles'?'count':entry.key==='battery-health'?'percent':'temperature',entry.key==='battery-cycles'?'cycles':entry.key==='battery-health'?'%':'°C',50,0));
+	const health=nativeNamed.filter(entry=>isHealth(entry.key)).map(entry=>row(entry.key,entry.label,entry.group,entry.kind,entry.unit,50,0));
 	// The production provider over a bridge that answers with those rows: two public reads so the five worked-out counters appear.
 	const pending=new Map<NativeSource,(packet:NativePacket)=>void>(),clock={now:0};
 	const bridge:NativeBridge={getBuildInfo:()=>({protocol:1,napi:8,version:'test',sourceId:'test',arch:process.arch,platform:'darwin',testHooks:true}),now:()=>clock.now,open:()=>({read:(source)=>new Promise(resolve=>pending.set(source,resolve)),close:()=>{}})};
@@ -91,9 +96,11 @@ test('every reading a 1.0.2 key could be saved on keeps its identity under the n
 	const groupNow=(identity:string)=>snapshot.sensors[snapshot.byKey.get(identity)!.sensorIndex]?.name;
 	const moved=READINGS_1_0_2.filter(reading=>groupNow(reading.identity)!==reading.group).map(reading=>`${reading.label}: ${reading.group} to ${groupNow(reading.identity)}`);
 	assert.deepEqual(moved,['NAND: System to Storage']);
-	// One reading is new over those same rows: Battery hottest, worked out from the two battery sensors 1.0.2 already read.
+	// New over those same rows: Battery hottest, worked out from the two battery sensors 1.0.2 already read, and the 1.2 system and battery readings.
 	const known=new Set(READINGS_1_0_2.map(reading=>reading.identity));
-	assert.deepEqual([...snapshot.byKey.keys()].filter(identity=>!known.has(identity)),['mac:v1:computed:Mac17%2C9:battery-hottest:temp.v1'],'nothing else appeared, and nothing vanished');
+	assert.deepEqual([...snapshot.byKey.keys()].filter(identity=>!known.has(identity)).sort(),['mac:v1:computed:Mac17%2C9:battery-hottest:temp.v1',
+		'mac:v1:health:battery-charge:percent.v1','mac:v1:health:battery-time-to-empty:minutes.v1','mac:v1:health:battery-time-to-full:minutes.v1',
+		'mac:v1:system:cpu-busiest','mac:v1:system:cpu-core-1','mac:v1:system:gpu-usage','mac:v1:system:memory-pressure','mac:v1:system:memory-usage','mac:v1:system:memory-used'],'nothing else appeared, and nothing vanished');
 	// Type accents read the label for memory (src/ui/themes.ts classifyTypeAccent), so a rename must keep each reading's accent.
 	for(const reading of READINGS_1_0_2){const current:Reading=snapshot.byKey.get(reading.identity)!;assert.equal(classifyTypeAccent(current.type,current.unit,current.label),classifyTypeAccent(current.type,current.unit,reading.label),`${reading.label} to ${current.label}`);}
 	provider.close();

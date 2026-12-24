@@ -15,6 +15,7 @@
 #define HWMAC_TEST_BUILD 0
 #endif
 #if HWMAC_TEST_BUILD
+#include <CoreFoundation/CoreFoundation.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <net/if_dl.h>
@@ -433,6 +434,54 @@ static napi_value test_decode(napi_env env, napi_callback_info info) {
 	double value; if (size > 32 || !smc_decode(smc_key(type), (uint32_t)size, bytes, &value)) { napi_value none; napi_get_null(env, &none); return none; }
 	return number_value(env, value);
 }
+static bool fixture_property(napi_env env, napi_value object, const char *key, napi_value *value) {
+	bool present = false; return napi_has_named_property(env, object, key, &present) == napi_ok && present && napi_get_named_property(env, object, key, value) == napi_ok;
+}
+/* The storage rule, the memory arithmetic and the battery reading rules, each over values a test writes. */
+static napi_value test_storage_location(napi_env env, napi_callback_info info) {
+	size_t argc = 1; napi_value args[1]; CHECK(napi_get_cb_info(env, info, &argc, args, NULL, NULL));
+	char text[64]; size_t length = 0; napi_valuetype type = napi_undefined;
+	if (argc != 1 || napi_typeof(env, args[0], &type) != napi_ok || (type != napi_string && type != napi_null)) return fail(env, "HWMAC_ARGUMENT", "testStorageLocation", "A location string or null required.");
+	CFStringRef location = NULL;
+	if (type == napi_string) { CHECK(napi_get_value_string_utf8(env, args[0], text, sizeof(text), &length)); location = CFStringCreateWithCString(kCFAllocatorDefault, text, kCFStringEncodingUTF8); }
+	napi_value result; napi_get_boolean(env, hwmac_image_location(location), &result);
+	if (location != NULL) CFRelease(location);
+	return result;
+}
+static napi_value test_memory_used(napi_env env, napi_callback_info info) {
+	size_t argc = 4; napi_value args[4]; CHECK(napi_get_cb_info(env, info, &argc, args, NULL, NULL));
+	double pages[4];
+	if (argc != 4) return fail(env, "HWMAC_ARGUMENT", "testMemoryUsed", "Internal, purgeable, wired and compressed pages required.");
+	for (unsigned i = 0; i < 4; i++) if (napi_get_value_double(env, args[i], &pages[i]) != napi_ok || !(pages[i] >= 0) || pages[i] > 4294967295.0 || floor(pages[i]) != pages[i]) return fail(env, "HWMAC_ARGUMENT", "testMemoryUsed", "Page counts are 32-bit whole numbers.");
+	return number_value(env, (double)hwmac_memory_used_pages((uint64_t)pages[0], (uint64_t)pages[1], (uint64_t)pages[2], (uint64_t)pages[3]));
+}
+static void fixture_number(napi_env env, napi_value object, const char *name, CFMutableDictionaryRef dictionary, CFStringRef key) {
+	napi_value value; double number;
+	if (!fixture_property(env, object, name, &value) || napi_get_value_double(env, value, &number) != napi_ok) return;
+	int64_t whole = (int64_t)number; CFNumberRef boxed = CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt64Type, &whole);
+	if (boxed != NULL) { CFDictionarySetValue(dictionary, key, boxed); CFRelease(boxed); }
+}
+/* One power source description as IOPowerSources would give it: any of current, max, toEmpty, toFull (numbers), charging (boolean) and state (string). */
+static napi_value test_battery(napi_env env, napi_callback_info info) {
+	size_t argc = 1; napi_value args[1], value; CHECK(napi_get_cb_info(env, info, &argc, args, NULL, NULL));
+	if (argc != 1) return fail(env, "HWMAC_ARGUMENT", "testBattery", "Power source fixture required.");
+	CFMutableDictionaryRef description = CFDictionaryCreateMutable(kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	if (description == NULL) return fail(env, "HWMAC_MEMORY", "testBattery", "Native allocation failed.");
+	fixture_number(env, args[0], "current", description, CFSTR("Current Capacity")); fixture_number(env, args[0], "max", description, CFSTR("Max Capacity"));
+	fixture_number(env, args[0], "toEmpty", description, CFSTR("Time to Empty")); fixture_number(env, args[0], "toFull", description, CFSTR("Time to Full Charge"));
+	bool flag = false; char state[32]; size_t length = 0;
+	if (fixture_property(env, args[0], "charging", &value) && napi_get_value_bool(env, value, &flag) == napi_ok) CFDictionarySetValue(description, CFSTR("Is Charging"), flag ? kCFBooleanTrue : kCFBooleanFalse);
+	if (fixture_property(env, args[0], "state", &value) && napi_get_value_string_utf8(env, value, state, sizeof(state), &length) == napi_ok) {
+		CFStringRef text = CFStringCreateWithCString(kCFAllocatorDefault, state, kCFStringEncodingUTF8);
+		if (text != NULL) { CFDictionarySetValue(description, CFSTR("Power Source State"), text); CFRelease(text); }
+	}
+	battery_state answer; memset(&answer, 0, sizeof(answer)); hwmac_battery_from(description, &answer); CFRelease(description);
+	napi_value object, none; CHECK(napi_create_object(env, &object)); napi_get_null(env, &none);
+	napi_set_named_property(env, object, "charge", answer.has_charge ? number_value(env, answer.charge_percent) : none);
+	napi_set_named_property(env, object, "toEmpty", answer.minutes_to_empty >= 0 ? number_value(env, (double)answer.minutes_to_empty) : none);
+	napi_set_named_property(env, object, "toFull", answer.minutes_to_full >= 0 ? number_value(env, (double)answer.minutes_to_full) : none);
+	return object;
+}
 #define HWMAC_TEST_LINKS 16
 /* What the kernel answers for one interface index: its name and its 64-bit counters, or nothing. */
 typedef struct { unsigned index; char reported[HWMAC_LINK_NAME]; uint64_t received, sent; bool readable; } fake_link;
@@ -444,9 +493,6 @@ static bool fake_counters(unsigned index, char name[HWMAC_LINK_NAME], uint64_t *
 		memcpy(name, fixture->links[i].reported, HWMAC_LINK_NAME); *received = fixture->links[i].received; *sent = fixture->links[i].sent; return true;
 	}
 	return false;
-}
-static bool fixture_property(napi_env env, napi_value object, const char *key, napi_value *value) {
-	bool present = false; return napi_has_named_property(env, object, key, &present) == napi_ok && present && napi_get_named_property(env, object, key, value) == napi_ok;
 }
 static napi_value test_network(napi_env env, napi_callback_info info) {
 	size_t argc = 1; napi_value args[1]; CHECK(napi_get_cb_info(env, info, &argc, args, NULL, NULL));
@@ -502,6 +548,9 @@ NAPI_MODULE_INIT() {
 		{ "testCatalog", NULL, test_catalog, NULL, NULL, NULL, napi_default, NULL },
 		{ "testSmc", NULL, test_smc, NULL, NULL, NULL, napi_default, NULL },
 		{ "testNetwork", NULL, test_network, NULL, NULL, NULL, napi_default, NULL },
+		{ "testStorageLocation", NULL, test_storage_location, NULL, NULL, NULL, napi_default, NULL },
+		{ "testMemoryUsed", NULL, test_memory_used, NULL, NULL, NULL, napi_default, NULL },
+		{ "testBattery", NULL, test_battery, NULL, NULL, NULL, napi_default, NULL },
 #endif
 	};
 	CHECK(napi_define_properties(env, exports, sizeof(methods) / sizeof(methods[0]), methods));

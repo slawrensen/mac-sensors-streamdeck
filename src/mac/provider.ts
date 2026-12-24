@@ -9,7 +9,7 @@ export const TTL_MS=15_000;
 export const PENDING_MESSAGE='Readings appear after the first successful sample.';
 /** Shortest offered Read every, and the target start of the rebaseline read counted from the first read's request, so CPU usage and rates appear this soon instead of one full interval later. */
 const COUNTER_REBASELINE_MS=250;
-/** Shortest counter window around the rebaseline read. The kernel counts CPU time in 10 ms ticks (kern.clockrate hz 100), so 200 ms holds about twenty. The native read takes CPU ticks after its font check and network and storage counters last, so the rebaseline read never starts sooner than this after the first read completed, and a tick that would follow a kept rebaseline sample by less than this reads only SMC. At the 500 ms setting the regular tick keeps its read when the first read finishes within 100 ms. */
+/** Shortest counter window around the rebaseline read. The kernel counts CPU time in 10 ms ticks (kern.clockrate hz 100), so 200 ms holds about twenty. The native read takes CPU ticks first, network and storage counters after its other system rows and its font check last, so the rebaseline read never starts sooner than this after the first read completed, and a tick that would follow a kept rebaseline sample by less than this reads only SMC. At the 500 ms setting the regular tick keeps its read when the first read finishes within 100 ms. */
 const MIN_COUNTER_WINDOW_MS=200;
 /** sysctl.proc_translated is absent (ENOENT) on Intel Macs; Apple's Rosetta documentation treats that as a native process. */
 const TRANSLATION_ABSENT_ERRNO=constants.errno.ENOENT;
@@ -21,6 +21,7 @@ const TRANSLATION_ABSENT_ERRNO=constants.errno.ENOENT;
 export const HEALTH_MIN_SPACING_MS=1500;
 /** Native when the sysctl says 0 or does not exist; translated only on 1; anything else, including other errors, stays unknown. */
 function translationOf(translated:number,translationError:number):ProviderFacts['translation'] {return translated===0||(translated<0&&translationError===TRANSLATION_ABSENT_ERRNO)?'native':translated===1?'translated':'unknown';}
+const MAX_ESTIMATE_MINUTES=100*60;
 const GROUPS:Record<string,number>={CPU:1,GPU:2,Memory:3,Storage:4,Network:5,Battery:6,Fans:7,System:8};
 const KIND:Record<string,{type:SensorType;meaning:string;minimum:number;maximum:number}>={
 	temperature:{type:SensorType.Temperature,meaning:'temp.v1',minimum:-50,maximum:150},
@@ -32,11 +33,17 @@ const KIND:Record<string,{type:SensorType;meaning:string;minimum:number;maximum:
 	count:{type:SensorType.Other,meaning:'count.v1',minimum:0,maximum:Number.MAX_SAFE_INTEGER},
 	// A new battery's nominal capacity can read a little above its design capacity; twice the design capacity is not a battery.
 	percent:{type:SensorType.Other,meaning:'percent.v1',minimum:0,maximum:200},
+	// A battery estimate in whole minutes; macOS shows it in hours and minutes, and 100 hours is past any Mac's battery.
+	minutes:{type:SensorType.Other,meaning:'minutes.v1',minimum:0,maximum:MAX_ESTIMATE_MINUTES},
 	other:{type:SensorType.Other,meaning:'other.v1',minimum:0,maximum:Number.MAX_SAFE_INTEGER}
 };
 /** Health rows: one internal battery and one internal drive per Mac, so the name alone identifies them, as system counters do. */
-const HEALTH_KEYS=new Set(['battery-cycles','battery-health','ssd-temperature']);
-const SYSTEM_KEYS=new Set(['cpu-total','memory-total','memory-free','memory-active','memory-inactive','memory-wired','memory-compressed','swap-used','disk-root-total','disk-root-available','network-receive','network-send','storage-read','storage-write']);
+const HEALTH_KEYS=new Set(['battery-cycles','battery-health','battery-charge','battery-time-to-empty','battery-time-to-full','ssd-temperature']);
+const SYSTEM_KEYS=new Set(['cpu-total','cpu-busiest','gpu-usage','memory-total','memory-used','memory-usage','memory-pressure','memory-free','memory-active','memory-inactive','memory-wired','memory-compressed','swap-used','disk-root-total','disk-root-available','network-receive','network-send','storage-read','storage-write']);
+/** Most logical CPUs that each get a Core N usage row. A Mac with more keeps CPU usage and Busiest core, so the reading list stays one a person can scan. */
+export const MAX_CORE_USAGE_ROWS=64;
+/** Core N usage, N counting the kernel's logical CPUs from 1 (host_processor_info order). The number names no cluster and no SMC core sensor. */
+const CORE_USAGE_KEY=/^cpu-core-([1-9][0-9]?)$/;
 /** A reading this provider computes from other readings of one SMC packet. */
 interface ComputedSpec { name:string; label:string; group:string; kind:'temperature'|'fan'; unit:string; reduce:'mean'|'max'; inputs:readonly string[]; }
 /**
@@ -76,10 +83,10 @@ const COMPUTED_TABLES:ReadonlyArray<{model:string;chip:string;readings:readonly 
 ]}];
 /**
  * How a chip family or model table names a CPU core temperature (native/hwmac/catalog.json; test/mac/provider.test.ts pins the match):
- * Super, Perf or Eff core N for a sensor named after one core, Super or Perf zone N for another sensor on that core cluster, and
+ * Super, Perf or Eff core N for a sensor named after one core, Super, Perf or Eff zone N for another sensor on that core cluster, and
  * CPU sensor N where neither is known. On a chip family table CPU average and Hottest core cover all of them.
  */
-export const CORE_LABEL=/^(?:(?:Super|Perf|Eff) core|(?:Super|Perf) zone|CPU sensor) [1-9][0-9]?$/;
+export const CORE_LABEL=/^(?:(?:Super|Perf|Eff) (?:core|zone)|CPU sensor) [1-9][0-9]?$/;
 const FAN_SPEED_KEY=/^F[0-7]Ac$/;
 /** On a Mac without a fixed list, a temperature counts toward a whole-Mac reading only inside this window: Stats drops a sensor that reads 0 and one above 110 °C, and treats a CPU sensor outside 10 to 120 °C as broken (Modules/Sensors/readers.swift). */
 const WHOLE_MAC_TEMPERATURE_C=[10,120] as const;
@@ -160,7 +167,7 @@ export function encodeModel(model:string): string | null {
 /** encodeModel's answer for the last model seen: every SMC row of a packet, and every packet on one Mac, carries the same model, and encoding it per row was about half of the provider's per-read CPU and allocation (2026-10-17 review bench). */
 let lastModel:{model:string;encoded:string|null}|null=null;
 export function measurementKey(source:NativeSource,row:NativeRow,model:string):string|null {
-	if(source==='public')return SYSTEM_KEYS.has(row.key)?`mac:v1:system:${row.key}`:null;
+	if(source==='public')return SYSTEM_KEYS.has(row.key)||CORE_USAGE_KEY.test(row.key)?`mac:v1:system:${row.key}`:null;
 	if(source==='health'){const kind=KIND[row.kind];return HEALTH_KEYS.has(row.key)&&kind?`mac:v1:health:${row.key}:${kind.meaning}`:null;}
 	if(lastModel===null||lastModel.model!==model)lastModel={model,encoded:encodeModel(model)};
 	const encoded=lastModel.encoded,kind=KIND[row.kind];
@@ -184,12 +191,23 @@ export function counterRows(previous:NativePacket|null,packet:NativePacket):Nati
 	const rows:NativeRow[]=[];
 	if(packet.cpuValid&&previous.cpuValid&&packet.cpuTicks.length>0&&packet.cpuTicks.length===previous.cpuTicks.length) {
 		let total=0,idle=0,valid=true;
-		for(let cpu=0;cpu<packet.cpuTicks.length;cpu++)for(let state=0;state<4;state++) {
-			const next=packet.cpuTicks[cpu]?.[state],last=previous.cpuTicks[cpu]?.[state];
-			if(next===undefined||last===undefined||!Number.isInteger(next)||!Number.isInteger(last)||next<last||next>0xffffffff||last<0){valid=false;continue;}
-			const delta=next-last;total+=delta;if(state===2)idle+=delta;
+		// Each logical CPU's own ticks and idle ticks over the window, for the per-core rows.
+		const own:[total:number,idle:number][]=[];
+		for(let cpu=0;cpu<packet.cpuTicks.length;cpu++) {
+			const mine:[number,number]=[0,0];own.push(mine);
+			for(let state=0;state<4;state++) {
+				const next=packet.cpuTicks[cpu]?.[state],last=previous.cpuTicks[cpu]?.[state];
+				if(next===undefined||last===undefined||!Number.isInteger(next)||!Number.isInteger(last)||next<last||next>0xffffffff||last<0){valid=false;continue;}
+				const delta=next-last;total+=delta;mine[0]+=delta;if(state===2){idle+=delta;mine[1]+=delta;}
+			}
 		}
-		if(valid&&total>0)rows.push(derived(packet,'cpu-total','CPU usage','CPU','usage','%',100*(total-idle)/total));
+		if(valid&&total>0) {
+			rows.push(derived(packet,'cpu-total','CPU usage','CPU','usage','%',100*(total-idle)/total));
+			// A CPU with no tick of its own in the window has no usage to state, so it gets no row and cannot be the busiest.
+			const shares=own.map(([ticks,idleTicks])=>ticks>0?100*(ticks-idleTicks)/ticks:null),known=shares.filter((share):share is number=>share!==null);
+			if(known.length>0)rows.push(derived(packet,'cpu-busiest','Busiest core','CPU','usage','%',Math.max(...known)));
+			if(shares.length<=MAX_CORE_USAGE_ROWS)shares.forEach((share,cpu)=>{if(share!==null)rows.push(derived(packet,`cpu-core-${cpu+1}`,`Core ${cpu+1} usage`,'CPU','usage','%',share));});
+		}
 	}
 	for(const [valid,oldValid,membership,oldMembership,fields] of [
 		[packet.networkValid,previous.networkValid,packet.networkMembers,previous.networkMembers,[['network-receive','Network in','Network',packet.networkIn,previous.networkIn],['network-send','Network out','Network',packet.networkOut,previous.networkOut]]],
@@ -223,6 +241,11 @@ export class MacProvider implements SnapshotProvider {
 	private publicRequestedAt:number|null=null;
 	/** When the last health read was requested; the next read asks health again only HEALTH_MIN_SPACING_MS later. */
 	private healthRequestedAt:number|null=null;
+	/**
+	 * Set once GPU usage has read above 0. Until then a 0 is withheld: on a Mac Studio M5 Ultra the accelerator reports 0 % at full load
+	 * (Stats issue 3812), and a reading that only ever says 0 is not a measurement. After one real value, 0 is an idle GPU.
+	 */
+	private gpuSeenBusy=false;
 	private fontKnown=false;
 	private fontAvailable=false;
 	private readonly completed=new Set<NativeSource>();
@@ -254,7 +277,8 @@ export class MacProvider implements SnapshotProvider {
 		// A read that settles after a long sleep can land before current() has expired the rows it would continue: expire them first, so a gap always starts a new session.
 		for(const [key,item] of this.rows)if(now-item.row.continuousMs>=TTL_MS||now<item.row.continuousMs){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
 		if(source==='public'){this.fontKnown=true;this.fontAvailable=packet.fontAvailable===true;}
-		const rows=[...packet.rows,...(source==='public'?counterRows(this.previousPublic,packet):[])];
+		if(source==='public'&&packet.rows.some(row=>row.key==='gpu-usage'&&row.valid&&row.value>0))this.gpuSeenBusy=true;
+		const rows=[...(this.gpuSeenBusy?packet.rows:packet.rows.filter(row=>row.key!=='gpu-usage')),...(source==='public'?counterRows(this.previousPublic,packet):[])];
 		if(source==='public'){
 			if(this.previousPublic===null&&!this.rebaselined)this.armRebaseline(now);
 			this.previousPublic=packet;
