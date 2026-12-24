@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4, and a limit between two levels keeps its decimals.
+Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4, a limit between two levels keeps its decimals, and a min and max in words carry no unit.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 45a6cacf3eceb37631ea79a6911ff400f9f8c95bf830cb58c12d74052ab9a942
+After: 1360cf2839da26eaac312cb17f707b782d351301514d156a942ed949a8d46528
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..49c9d95 100644
+index ed62ea5..572dcf8 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -71,7 +71,17 @@ index ed62ea5..49c9d95 100644
  	}
  
  	// The measures this module's own styles use, for the styles drawn in
-@@ -1257,7 +1261,7 @@ export class SceneBuilder {
+@@ -1123,7 +1127,8 @@ export class SceneBuilder {
+ 		if (!f.pane.overlays.minmax || draw === undefined) return undefined;
+ 		const e = extentOf(draw.bins);
+ 		if (e === null) return undefined;
+-		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && draw.displayUnit !== "" ? ` ${draw.displayUnit}` : "";
++		// A word (Critical, Yes) carries no unit.
++		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && this.formatOf(draw, e.hi).unitText !== "" ? ` ${draw.displayUnit}` : "";
+ 		return `min ${this.statOf(draw, e.lo)} · max ${this.statOf(draw, e.hi)}${unitSuffix}`;
+ 	}
+ 
+@@ -1257,7 +1262,7 @@ export class SceneBuilder {
  	 * to draw: no reading observed and not both ends typed (a scale typed
  	 * at both ends draws before its first value).
  	 */
@@ -80,7 +90,7 @@ index ed62ea5..49c9d95 100644
  		// A scale whose readings print in one fixed unit prints in it too.
  		const view = scaleView(unit, this.measure, opts.fixedUnit);
  		const kept = opts.kept;
-@@ -1699,7 +1703,9 @@ export class SceneBuilder {
+@@ -1699,7 +1704,9 @@ export class SceneBuilder {
  		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
  		const items = base.map((item, i) => {
  			const d = shown[i] as SeriesDraw;
@@ -91,7 +101,7 @@ index ed62ea5..49c9d95 100644
  		});
  		if (shown.length > columns.length) {
  			this.readoutStacks(f, shown, items, values, extent, columns, present);
-@@ -1842,7 +1848,8 @@ export class SceneBuilder {
+@@ -1842,7 +1849,8 @@ export class SceneBuilder {
  		// unit, and no scale is ever shared across units.
  		const units = [...new Set(drawable.map((d) => d.unit))];
  		// A graph of one reading takes the scale dial (a pressed turn) while
@@ -101,7 +111,7 @@ index ed62ea5..49c9d95 100644
  		const dialPane = (style === "trend" || style === "area") && draws.length === 1;
  		const bands: UnitBand[] = unitBands(Math.max(1, units.length)).map((g, i) => {
  			const unit = units[i] ?? "";
-@@ -1852,7 +1859,7 @@ export class SceneBuilder {
+@@ -1852,7 +1860,7 @@ export class SceneBuilder {
  			// for readings in its unit is kept as typed.
  			const kept = members.length === 0 ? undefined : this.typedEnds(unit, i === 0);
  			const fixedUnit = this.fixedUnitOf(members);
@@ -110,7 +120,7 @@ index ed62ea5..49c9d95 100644
  			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : { lo: scale.held.lo, hi: scale.held.hi, top: g.top, bottom: g.bottom }, scale };
  		});
  		void fahrenheit;
-@@ -2242,7 +2249,7 @@ export class SceneBuilder {
+@@ -2242,7 +2250,7 @@ export class SceneBuilder {
  		// zero kind's headroom keeps the top step for what is high.
  		const kept = d === undefined ? undefined : this.typedEnds(d.unit, true);
  		const heatUnit = d === undefined ? undefined : this.fixedUnitOf([d]);
@@ -119,7 +129,7 @@ index ed62ea5..49c9d95 100644
  		const scale = drawn === null ? null : { lo: drawn.held.lo, hi: drawn.held.hi };
  		const color = d?.color ?? t.value;
  		const steps = Array.from({ length: HEAT_STEPS }, (_, k) => mixToward(color, this.look.surface, 0.85 * (1 - k / (HEAT_STEPS - 1))));
-@@ -3479,7 +3486,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -3479,7 +3487,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -128,7 +138,7 @@ index ed62ea5..49c9d95 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3494,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3495,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
@@ -137,7 +147,7 @@ index ed62ea5..49c9d95 100644
  }
  
  /**
-@@ -3585,6 +3592,15 @@ function usualReach(displayUnit: string): readonly number[] {
+@@ -3585,6 +3593,15 @@ function usualReach(displayUnit: string): readonly number[] {
  	return [99.9, 999];
  }
  

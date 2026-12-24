@@ -104,6 +104,12 @@ test('a four-reading key says Warn and Crit inside the lens, with its own decima
 	}
 	assert.match(words(key({...quad,statMode:'avg',readingFormats:{[PRESSURE]:{decimals:'3'}}},2,4/3)),/1\.333/,'a number keeps its decimals');
 });
+test('min and max on a strip carry no unit after a word',()=>{
+	assert.match(scene(4,{style:'trend'}).all,/min Normal · max Critical(?: \||$)/);
+	assert.match(scene(1,{style:'area'}).all,/min Normal · max Normal(?: \||$)/);
+	const usage=scene(1,{style:'trend',series:[{key:USAGE,name:'RAM usage'}]},4,[[USAGE,'RAM usage','%',61]]);
+	assert.doesNotMatch(usage.all,/max \w+ level/);
+});
 test('a word in a ring keeps 4 px to the arc; numbers keep their sizes',()=>{
 	for(const [word,size] of [['Normal',20],['Warning',17],['Critical',18]] as const) {
 		assert.equal(ringValueFontSize(word),size);

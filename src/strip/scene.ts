@@ -1127,7 +1127,8 @@ export class SceneBuilder {
 		if (!f.pane.overlays.minmax || draw === undefined) return undefined;
 		const e = extentOf(draw.bins);
 		if (e === null) return undefined;
-		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && draw.displayUnit !== "" ? ` ${draw.displayUnit}` : "";
+		// A word (Critical, Yes) carries no unit.
+		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && this.formatOf(draw, e.hi).unitText !== "" ? ` ${draw.displayUnit}` : "";
 		return `min ${this.statOf(draw, e.lo)} · max ${this.statOf(draw, e.hi)}${unitSuffix}`;
 	}
 
