@@ -52,10 +52,11 @@ import { tileGridFor } from "./tiles";
 import { cursorAgoMs, DEFAULT_BUCKET_PX, paneExtents, panePlotOf, type BucketPx, type StripEncoders } from "./geometry";
 import { autoTarget, stepSpan, toView, type HeldScale } from "./scale";
 import type { DataUnitsPref } from "../ui/measure";
+import { isMacMemory } from "../ui/reading-format";
 import { hasSeriesChoice, routeStripInput, screensTriggerDescriptions, stepWindow, stripTriggerDescriptions, type StripAction, type StripEncoderEvent, type StripHints, type StripRouting } from "./input";
 import { buildStripState, handleStripRequest, type StripPiPort, type StripPreview, type StripDraftSpec } from "./pi";
 import { stripGroupKey, StripRegistry, VIEW_LINEAGE_TTL_MS, type CapabilityLookup, type SettingsClass, type StripChange, type StripGroupState } from "./registry";
-import { alignedNow, historyWidthFor, renderLogical, WINDOW_MS, type LogicalScene, type PaneScaleOut, type StripPaneInput, type StripSceneInput } from "./scene";
+import { alignedNow, allMacMemory, historyWidthFor, renderLogical, WINDOW_MS, type LogicalScene, type PaneScaleOut, type StripPaneInput, type StripSceneInput } from "./scene";
 import { formatValue } from "../ui/format";
 import { AggregateBudget, GroupScheduler, MIN_FRAME_MS, systemClock, type FrameMember, type InvalidateReason, type SchedulerClock } from "./scheduler";
 import { SCREEN_NAME_MS, screenCritical, screenHasData, screenLabelOf, screenNeedsRule, screensColumnOf, screenStep, wipeOrder, autoScreenName } from "./screens";
@@ -1853,9 +1854,10 @@ function poolOf(pane: StripPaneV1): "group" | "ambient" {
  * draws and their units, °F, Data units, the typed scale, and what sets its
  * plot and its end column (readout, value box, unit box, Scale and grid,
  * layout, deck), and its readings' own unit and decimals (issue #59: a
- * fixed unit changes what the scale prints). The reserved widths and a
- * turned scale last while it holds; with the window, it is the hold
- * signature. A reading's unit here is its history's as the view gives it,
+ * fixed unit changes what the scale prints, as an edited calculated reading
+ * does when it becomes a Mac's memory, or a disk beside memory when it is no
+ * longer found). The reserved widths and a turned
+ * scale last while it holds; with the window, it is the hold signature. A reading's unit here is its history's as the view gives it,
  * "" before the first sample (not drawnUnitOf): the widths reserved on a
  * frame with no history start over once the history arrives.
  */
@@ -1863,7 +1865,10 @@ function scaleSetupOf(config: StripConfigV1, encoders: StripEncoders, p: 0 | 1, 
 	const pane = config.panes[p];
 	const formats = config.readingFormats;
 	const own = formats === undefined ? [] : [input.series.map((s) => (Object.hasOwn(formats, s.key) ? formats[s.key] : null))];
-	return JSON.stringify([pane.style, input.series.map((s) => [s.key, s.history?.unit ?? s.unit]), config.fahrenheit, dataUnits, pane.scale, pane.readout ?? "", pane.overlays.current, pane.overlays.unit, pane.overlays.axes === true, config.layout, encoders, ...own]);
+	const unitOf = (s: StripPaneInput["series"][number]): string => s.history?.unit ?? s.unit;
+	// Its own GB, and the one it shares with the readings in its unit.
+	const memory = (s: StripPaneInput["series"][number]): unknown[] => (isMacMemory(s) ? ["memory", allMacMemory(input.series.filter((x) => unitOf(x) === unitOf(s)))] : []);
+	return JSON.stringify([pane.style, input.series.map((s) => [s.key, unitOf(s), ...memory(s)]), config.fahrenheit, dataUnits, pane.scale, pane.readout ?? "", pane.overlays.current, pane.overlays.unit, pane.overlays.axes === true, config.layout, encoders, ...own]);
 }
 
 function groupSignature(pane: StripPaneV1): string {

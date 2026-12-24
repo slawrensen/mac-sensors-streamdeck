@@ -119,9 +119,10 @@ const METER_TICKS = 5;
  * negative reading) to a round top over the window, the value now and every
  * limit (100 for a percentage), no headroom (a meter is a bar to its
  * value); a typed end for readings in its unit kept as typed (an unstamped
- * scale reaches every meter, as before the stamp).
+ * scale reaches every meter, as before the stamp), printed on the basis
+ * its readings among `draws`, the pane's, share.
  */
-export function meterScale(b: SceneBuilder, f: PaneFrame, d: SeriesDraw): MeterScale {
+export function meterScale(b: SceneBuilder, f: PaneFrame, d: SeriesDraw, draws: readonly SeriesDraw[]): MeterScale {
 	const fahrenheit = b.measure.fahrenheit;
 	const e = extentOf(d.bins);
 	const values: number[] = [];
@@ -135,7 +136,7 @@ export function meterScale(b: SceneBuilder, f: PaneFrame, d: SeriesDraw): MeterS
 	}
 	const need = values.length === 0 ? { lo: 0, hi: 0 } : { lo: Math.min(...values), hi: Math.max(...values) };
 	const kept = b.typedEnds(d.unit, true);
-	const fixedUnit = b.fixedUnitOf([d]);
+	const fixedUnit = b.fixedUnitOf([d], kept === undefined ? [] : b.sharingEnds(d, draws));
 	const s = b.scaleFor(`m:${d.input.key}`, d.unit, need, METER_TICKS, { ...(kept === undefined ? {} : { kept }), meter: true, ...(fixedUnit === undefined ? {} : { fixedUnit }) });
 	const st = s?.st ?? null;
 	if (s === null || st === null) return { lo: 0, hi: 1, loText: "0", hiText: "1", cue: {} };
@@ -223,7 +224,7 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
 		const text = texts[i] as MeterText;
 		const left = cell.x0 + METER_PAD;
 		const right = cell.x1 - METER_PAD;
-		const scale = meterScale(b, f, d);
+		const scale = meterScale(b, f, d, draws);
 		const nativeLo = scale.lo;
 		const nativeHi = scale.hi;
 		const xOf = (native: number): number => {

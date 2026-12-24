@@ -477,7 +477,7 @@ try {
 		check("Mac units: data returning under the caret keeps the unit and the number", same(back, ["(GB)", "20", "20000000000", "(GB)", "60"]), JSON.stringify(back));
 		await open({ readingKey: "mac:v1:system:swap-used", secondaryReadingKey: disk, keyLayout: "dual" }, "key-configured", { snapshot: currentSnapshot() });
 		await typeInto("#f-warn", "4");
-		check("Mac units: a saved reading missing from the list takes its limit in GB", (await tagOf("f-warn")) === "(GB)" && lastWrite()?.warnValue === "4000000000", `${await tagOf("f-warn")} ${JSON.stringify(lastWrite())}`);
+		check("Mac units: a saved reading missing from the list takes its limit in GB", (await tagOf("f-warn")) === "(GB)" && lastWrite()?.warnValue === String(4 * 1024 ** 3), `${await tagOf("f-warn")} ${JSON.stringify(lastWrite())}`);
 		// A calculated reading's key does not say its unit, so its limits wait.
 		await open({ readingKey: "calc:gone" }, "key-configured", { snapshot: currentSnapshot(), data: "unavailable" });
 		await sleep(250);

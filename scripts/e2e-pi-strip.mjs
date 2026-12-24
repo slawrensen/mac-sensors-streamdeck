@@ -1689,7 +1689,7 @@ try {
 		await settled(n + 1);
 		await sleep(300);
 		const group = await b.evaluate(`(() => { const li = document.querySelector('#sp0-bands li[data-band="limits"]'); return { reading: li.querySelector("select").selectedOptions[0].textContent, warn: li.querySelector("[data-band-warn]").value }; })()`);
-		check("Mac units: a memory Group's limits read in GB beside a 2 TB disk, and 12 is saved as 12 GB", group.reading === "Every reading (GB)" && group.warn === "12" && stored().config.panes[0].group?.limits?.warn === 12e9, JSON.stringify({ group, stored: stored().config.panes[0].group }));
+		check("Mac units: a memory Group's limits read in GB beside a 2 TB disk, and 12 is saved as 12 GB", group.reading === "Every reading (GB)" && group.warn === "12" && stored().config.panes[0].group?.limits?.warn === 12 * 1024 ** 3, JSON.stringify({ group, stored: stored().config.panes[0].group }));
 	}
 
 	// ---- scale: the unit tag, the help line, where the fields show, the stamp ----------

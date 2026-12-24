@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found.
+Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found. A Mac's memory, its limits and its scales print as on a key, a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 610ece12dc8f852b6df20857a8f474d50ea4460f02a6d77e419bf38b2b817dfe
+After: 533a13d3b53025f34cdfe1ba2f535fb07f2bf595e8133eec64a16c255791c048
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..fe40c86 100644
+index ed62ea5..2542bb3 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -66,16 +66,17 @@ index ed62ea5..fe40c86 100644
  		const id = `${d.input.key}\u0000${d.unit}`;
  		let m = this.measures.get(id);
  		if (m === undefined) {
-@@ -868,16 +872,19 @@ export class SceneBuilder {
+@@ -868,16 +872,32 @@ export class SceneBuilder {
  	}
  
  	/** The fixed unit a scale over these readings prints in: the one every
 -	 * reading with a fixed unit has, else none (Auto tiers, as before). */
 -	fixedUnitOf(draws: readonly SeriesDraw[]): FixedDataUnit | undefined {
 +	 * reading with a fixed unit has, else none (Auto tiers, as before);
-+	 * marked "memory" when all of them print as a Mac's memory. */
-+	fixedUnitOf(draws: readonly SeriesDraw[]): ScaleUnit | undefined {
-+		const memory = draws.length > 0 && draws.every((d) => isMacMemory(d.input));
++	 * marked "memory" when all of them, and all `beside` them that share
++	 * their typed ends, print as a Mac's memory. */
++	fixedUnitOf(draws: readonly SeriesDraw[], beside: readonly SeriesDraw[] = []): ScaleUnit | undefined {
++		const memory = draws.length > 0 && allMacMemory([...draws, ...beside].map((d) => d.input));
 +		const auto = memory && this.measure.dataUnits === "decimal" ? "memory" : undefined;
  		let unit: FixedDataUnit | undefined;
  		for (const d of draws) {
@@ -87,10 +88,22 @@ index ed62ea5..fe40c86 100644
  		}
 -		return unit;
 +		return unit === undefined ? auto : memory ? `memory ${unit}` : unit;
++	}
++
++	/** The readings that share a pane's one typed scale with `d`: the ones in
++	 * its unit, as the panel sizes that field by all of them. */
++	sharingEnds(d: SeriesDraw, draws: readonly SeriesDraw[]): SeriesDraw[] {
++		return draws.filter((x) => x.unit === d.unit && x.input.state !== "missing");
++	}
++
++	/** A Group's limits print on its scale's basis: a Mac's memory only while
++	 * every reading of the group is (fixedUnitOf). */
++	groupMeasureOf(d: SeriesDraw, draws: readonly SeriesDraw[]): MeasureOptions {
++		return groupMeasure(this.measureOf(d), this.measure.dataUnits, draws.map((x) => x.input));
  	}
  
  	// The measures this module's own styles use, for the styles drawn in
-@@ -902,6 +909,15 @@ export class SceneBuilder {
+@@ -902,6 +922,15 @@ export class SceneBuilder {
  		return statusWord(d.input, d.bins);
  	}
  
@@ -106,7 +119,7 @@ index ed62ea5..fe40c86 100644
  	/** A limit as text, as the band labels write it ("85.0", "12.1GB"), in
  	 * the reading's own unit and decimals when `d` has them. */
  	limitText(value: number, unit: string, d?: SeriesDraw): string {
-@@ -1257,7 +1273,7 @@ export class SceneBuilder {
+@@ -1257,7 +1286,7 @@ export class SceneBuilder {
  	 * to draw: no reading observed and not both ends typed (a scale typed
  	 * at both ends draws before its first value).
  	 */
@@ -115,7 +128,7 @@ index ed62ea5..fe40c86 100644
  		// A scale whose readings print in one fixed unit prints in it too.
  		const view = scaleView(unit, this.measure, opts.fixedUnit);
  		const kept = opts.kept;
-@@ -1699,7 +1715,9 @@ export class SceneBuilder {
+@@ -1699,7 +1728,9 @@ export class SceneBuilder {
  		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
  		const items = base.map((item, i) => {
  			const d = shown[i] as SeriesDraw;
@@ -126,7 +139,16 @@ index ed62ea5..fe40c86 100644
  		});
  		if (shown.length > columns.length) {
  			this.readoutStacks(f, shown, items, values, extent, columns, present);
-@@ -2509,8 +2527,7 @@ export class SceneBuilder {
+@@ -2131,7 +2162,7 @@ export class SceneBuilder {
+ 			// six when it does not, so the line keeps more of the lane's height;
+ 			// a typed end for readings in its unit is kept as typed.
+ 			const kept = this.typedEnds(d.unit, i === 0);
+-			const fixedUnit = this.fixedUnitOf([d]);
++			const fixedUnit = this.fixedUnitOf([d], kept === undefined ? [] : this.sharingEnds(d, draws));
+ 			const scale = d.input.state === "missing" ? null : this.scaleFor(`l:${d.input.key}`, d.unit, this.needOf([d]), axes ? 3 : 6, { ...(kept === undefined ? {} : { kept }), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
+ 			const ticks = axes ? (scale?.st ?? null) : null;
+ 			if (scale !== null) {
+@@ -2509,8 +2540,7 @@ export class SceneBuilder {
  		if (thread !== undefined) parts.push(thread);
  		if (info.sameUnit > n) parts.push(t("strip.group.shown", { shown: n, total: info.sameUnit }));
  		if (info.otherUnits > 0) parts.push(t("strip.group.otherUnits", { count: info.otherUnits }));
@@ -136,7 +158,16 @@ index ed62ea5..fe40c86 100644
  		if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: n - info.refused, total: n }));
  		const cursor = this.cursorNote(f);
  		if (cursor !== undefined) parts.push(cursor);
-@@ -3479,7 +3496,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -2752,7 +2782,7 @@ export class SceneBuilder {
+ 			for (const level of ["warn", "crit"] as const) {
+ 				const value = limits[level];
+ 				if (value === undefined) continue;
+-				limitItems.push({ kind: "swatch", color: this.alertColors[level], w: 6, gap: 8 }, { kind: "text", text: `${level} ${bandNumber(value, d0.unit, this.measureOf(d0))}`, fill: t0.unit, gap: 3 });
++				limitItems.push({ kind: "swatch", color: this.alertColors[level], w: 6, gap: 8 }, { kind: "text", text: `${level} ${bandNumber(value, d0.unit, this.groupMeasureOf(d0, draws))}`, fill: t0.unit, gap: 3 });
+ 			}
+ 		}
+ 		const scaleItems = (swatchW: number, withUnit: boolean): LegendItem[] => [{ kind: "text", text: loText, fill: t0.unit, gap: 0, slot: loSlot }, ...ramp.map((color, k): LegendItem => ({ kind: "swatch", color, w: swatchW, gap: k === 0 ? 4 : 0 })), { kind: "text", text: `${hiText}${withUnit ? unitWord : ""}`, fill: t0.unit, gap: 4, slot: withUnit ? hiSlot : hiSlotBare }];
+@@ -3479,7 +3509,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -145,16 +176,40 @@ index ed62ea5..fe40c86 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3504,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3517,22 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
 -	return formats === undefined ? base : measureFor(base, formats, { key, unit });
 +	return measureFor(base, formats, { key, unit });
++}
++
++/** Whether the numbers these readings share print as a Mac's memory: every
++ * one of them is. A reading no longer found has no say while another is, as
++ * the panel sizes the same fields by the readings in its list; nor has one
++ * with no unit, never seen since the start, while the source is down. */
++export function allMacMemory(readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): boolean {
++	const found = readings.filter((reading) => reading.state !== "missing" && reading.unit !== "");
++	return (found.length > 0 ? found : readings).every((reading) => isMacMemory(reading));
++}
++
++/** `own`, a reading's measure, for a Group's one set of limits: `dataUnits`
++ * is the deck's unless every reading they cover is a Mac's memory. */
++function groupMeasure(own: MeasureOptions, dataUnits: MeasureOptions["dataUnits"], readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): MeasureOptions {
++	return allMacMemory(readings) ? own : { ...own, dataUnits };
  }
  
  /**
-@@ -3585,6 +3602,15 @@ function usualReach(displayUnit: string): readonly number[] {
+@@ -3541,7 +3586,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
+ 		const shown = stampedLimits(limits, unit, measure.fahrenheit);
+ 		if (shown === null) continue;
+ 		const displayUnit = convertUnit(0, unit, measure.fahrenheit).unit;
+-		const own = limitMeasure(measure, formats, s.key, unit);
++		const own = groupMeasure(limitMeasure(measure, formats, s.key, unit), measure.dataUnits ?? "decimal", series);
+ 		const label = (level: "warn" | "crit", value: number): string => `${level} ${bandNumber(value, unit, own)}${isDataUnit(unit) || displayUnit === "" ? "" : ` ${displayUnit}`}`;
+ 		const { warn, crit } = shown;
+ 		if (!limits.below) {
+@@ -3585,6 +3630,15 @@ function usualReach(displayUnit: string): readonly number[] {
  	return [99.9, 999];
  }
  

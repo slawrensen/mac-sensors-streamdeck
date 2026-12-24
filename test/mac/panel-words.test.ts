@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {test} from 'node:test';
 import {fixedUnitScale,FIXED_DATA_UNITS,formatMeasurement} from '../../src/ui/measure';
-import {isMacMemory,measureFor} from '../../src/ui/reading-format';
+import {isMacMemory,measureFor,setMemoryCalculations} from '../../src/ui/reading-format';
+import {parseCalculatedReadings} from '../../src/hwinfo/calculated';
 import {computedKey,measurementKey} from '../../src/mac/provider';
 import {catalog,macSensorList,nativeNamed,staged,stagedModels,type CatalogRow} from './sensor-list';
 import type {NativeRow} from '../../src/mac/native-api';
@@ -14,7 +15,7 @@ type Row={hay:string;words:string[]};
 type Model={
 	isDeleteKey:(ev:unknown)=>boolean;
 	limitView:(unit:unknown,size:number,binary?:boolean,fixed?:string,memory?:boolean)=>View;
-	isMacMemory:(key:unknown)=>boolean;
+	isMacMemory:(key:unknown,calculated?:unknown)=>boolean;
 	limitShown:(text:string,view:View)=>string;
 	limitStored:(text:string,view:View)=>string;
 	searchText:(group:string,reading:unknown)=>Row;
@@ -132,6 +133,82 @@ test('a limit is typed in the unit the face shows a data reading in',()=>{
 	for(const fixed of FIXED_DATA_UNITS){const view=model.limitView('B',8.56e11,false,fixed);assert.equal(view.unit,fixed);assert.ok(Math.abs(view.factor*fixedUnitScale('B',fixed)!-1)<1e-12,fixed);}
 	for(const unit of ['°C','°F','RPM','W','%','','cycles'])assert.deepEqual(model.limitView(unit,5e9),{unit,factor:1});
 	assert.deepEqual(model.limitView(null,1),{unit:'',factor:1});
+});
+/** The staged panel's own limit fields over a sensor list, without a browser: what each shows, and what typing in one saves. */
+type ListRow={key:string;unit:string;value:number};
+function limitFieldsOf(rows:readonly ListRow[],settings:Record<string,unknown>,rotation:readonly string[],globals:Record<string,unknown>={}) {
+	const text=stagedPanels['pi-common.js']!,from=text.indexOf('\tconst limitViewPins = new Map();'),end='\thw.on("render", syncLimitFields);\n',to=text.indexOf(end);
+	assert.ok(from>0&&to>from);
+	type Field={id:string;value:string;disabled:boolean;title:string;typed?:()=>void;addEventListener:(name:string,run:()=>void)=>void};
+	const fields=new Map(['f-warn','f-crit','f-hyst'].map(id=>{const field:Field={id,value:'',disabled:false,title:'',addEventListener:(_,run)=>{field.typed=run;}};return [id,field] as const;}));
+	const page:{getElementById:(id:string)=>Field|null;activeElement:Field|null}={getElementById:id=>fields.get(id)??null,activeElement:null},views=new Map<Field,View>(),tree=[{readings:rows}];
+	const hw={kind:'dial',state:{globals,settings,preview:null},setLimitView:(field:Field,view:View)=>{views.set(field,view);},on:()=>{}};
+	const find=(key:unknown)=>{const reading=rows.find(row=>row.key===key);return reading===undefined?null:{reading};};
+	const block=new Function('document','hw','model','tree','treeHasSnapshot','treeEntryOf','readingKeysOf','readingColorKeys',`${text.slice(from,to)}\nreturn {limitViewFor,syncLimitFields};`)(page,hw,model,tree,true,find,(key:string)=>[key],()=>rotation) as {limitViewFor:(unit:string,key:unknown,formats:unknown,stored?:unknown[],group?:{id:string;readings:readonly {key:string;value?:number}[]}|null)=>View;syncLimitFields:()=>void};
+	const show=()=>{block.syncLimitFields();};
+	show();
+	return {
+		view:block.limitViewFor,
+		shown:(id:string,stored:string)=>model.limitShown(stored,views.get(fields.get(id)!)!),
+		turn:(key:string)=>{settings.readingKey=key;show();},
+		focus:(id:string)=>{page.activeElement=fields.get(id)!;},
+		/** Replaces the text of the field under the caret; what the panel would save. */
+		type:(id:string,value:string)=>{const field=fields.get(id)!;field.value=value;field.typed!();return model.limitStored(value,views.get(field)!);}
+	};
+}
+const GIB=1024**3,USED={key:'mac:v1:system:memory-used',unit:'B',value:40*GIB},USAGE={key:'mac:v1:system:memory-usage',unit:'%',value:62},LEVEL={key:'mac:v1:system:memory-pressure',unit:'level',value:1},DISK={key:'mac:v1:system:disk-root-available',unit:'B',value:3e11},CPU={key:'mac:v1:computed:Mac17%2C9:cpu-average:temp.v1',unit:'°C',value:60};
+test('a dial turned to a reading its limits do not cover shows them as the first reading they cover does',()=>{
+	const list=[USED,USAGE,LEVEL,DISK,CPU],limits=()=>({readingKey:USED.key,alertUnit:'B',warnValue:String(48*GIB)});
+	for(const [rotation,away] of [[[USED,CPU],CPU],[[USED,DISK,LEVEL],LEVEL],[[CPU,USED,USAGE],USAGE],[list,LEVEL]] as const){
+		const fields=limitFieldsOf(list,limits(),rotation.map(row=>row.key));
+		assert.equal(fields.shown('f-warn',String(48*GIB)),'48');
+		fields.turn(away.key);
+		assert.equal(fields.shown('f-warn',String(48*GIB)),'48',`${away.key} after ${rotation.map(row=>row.key).join()}`);
+		fields.focus('f-hyst');
+		assert.equal(fields.type('f-hyst','2'),String(2*GIB),'Clear by is saved in the same GB');
+	}
+	const disks=limitFieldsOf(list,{readingKey:CPU.key,alertUnit:'B',warnValue:'50000000000'},[CPU.key,DISK.key,USED.key]);
+	assert.equal(disks.shown('f-warn','50000000000'),'50','a disk first in the rotation keeps steps of 1000');
+});
+test('a limit typed while the dial turns between memory and a disk is saved in the GB now on the dial',()=>{
+	for(const [from,to,saved] of [[USED,DISK,'50000000000'],[DISK,USED,String(50*GIB)]] as const){
+		const fields=limitFieldsOf([USED,DISK],{readingKey:from.key,alertUnit:'B',warnValue:String(48*GIB)},[USED.key,DISK.key]);
+		fields.focus('f-warn');fields.type('f-warn','5');fields.turn(to.key);
+		assert.equal(fields.type('f-warn','50'),saved,to.key);
+	}
+});
+test('limits on a calculated reading are typed in the GB its face shows',()=>{
+	const id=(letter:string)=>`calc:${letter.repeat(21)}A`,row=(letter:string,inputs:string[])=>({id:id(letter),op:'sum',inputs,unit:'B',sensorType:8});
+	const calculated=[row('M',[USED.key,'mac:v1:system:swap-used']),row('N',[id('M'),'mac:v1:system:memory-free']),row('X',[USED.key,DISK.key]),row('Y',[id('X'),id('M')]),{id:id('Z')},null];
+	setMemoryCalculations(parseCalculatedReadings(calculated).definitions);
+	try{for(const letter of ['M','N','X','Y','Z'])assert.equal(model.isMacMemory(id(letter),calculated),isMacMemory({key:id(letter)}),letter);}finally{setMemoryCalculations([]);}
+	assert.deepEqual(['M','N','X','Y'].map(letter=>model.isMacMemory(id(letter),calculated)),[true,true,false,false]);
+	assert.equal(model.isMacMemory(id('M'),undefined),false);assert.equal(model.isMacMemory(id('M'),'junk'),false);
+	const list=['M','X'].map(letter=>({key:id(letter),unit:'B',value:42*GIB})),fields=limitFieldsOf([...list,CPU],{readingKey:id('M'),alertUnit:'B'},[id('M'),CPU.key],{calculatedReadings:calculated});
+	assert.deepEqual(fields.view('B',id('M'),undefined),{unit:'GB',factor:GIB,base:'B'});
+	assert.deepEqual(fields.view('B',id('M'),{[id('M')]:{unit:'MB'}}),{unit:'MB',factor:1024**2,base:'B'},'a unit set for it');
+	assert.deepEqual(fields.view('B',CPU.key,undefined,[String(48*GIB)]).factor,GIB,'seen from a temperature');
+	assert.deepEqual(fields.view('B',id('X'),undefined).factor,1e9);
+	assert.deepEqual(fields.view('B','',undefined,[],{id:'g',readings:[list[0]!,USED]}).factor,GIB,'a strip group of memory');
+	assert.deepEqual(fields.view('B','',undefined,[],{id:'h',readings:[...list,USED]}).factor,1e9);
+	// Its saved limits read the same while the list has no readings yet.
+	assert.equal(limitFieldsOf([],{},[],{calculatedReadings:calculated}).view('B',id('M'),undefined,[String(48*GIB)]).factor,GIB);
+});
+test('the Unit list says how KB to TB count for the reading',()=>{
+	const text=stagedPanels['pi-common.js']!,from=text.indexOf('\t\tconst STEPS_1000 ='),to=text.indexOf('\t\tfunction writeFormat(');
+	const options=new Function(`${text.slice(from,to)}\nreturn unitOptions;`)() as (units:readonly string[],memory:boolean)=>({group:string;options:string[][]}|string[])[];
+	const groups=(memory:boolean)=>options(FIXED_DATA_UNITS,memory).flatMap(entry=>Array.isArray(entry)?[]:[[entry.group,...entry.options.map(([unit])=>unit)]]);
+	const binary=['Steps of 1024','KiB','MiB','GiB','TiB'];
+	assert.deepEqual(groups(false),[['Steps of 1000','KB','MB','GB','TB'],binary]);
+	assert.deepEqual(groups(true),[['Steps of 1024, as in macOS','KB','MB','GB','TB'],binary]);
+	assert.match(text,/unitOptions\(offeredUnits, isMemory\(row\.key\)\)/);
+});
+test('a pane\'s typed scale is sized by the readings it draws',()=>{
+	const text=stagedPanels['pi-strip.js']!,from=text.indexOf('\tfunction scaleView(p, view) {'),to=text.indexOf('\tconst viewText =',from),asked:string[][]=[];
+	const scaleView=new Function('model','readingOf','viewFor','hw',`${text.slice(from,to)}\nreturn scaleView;`)(models.hwStripModel,()=>({unit:'B'}),(_unit:string,_key:string,_stored:unknown,group:{readings:{key:string}[]})=>{asked.push(group.readings.map(reading=>reading.key));return {unit:'GB',factor:1e9};},{}) as (p:object,view:string)=>View;
+	const pane=(style:string)=>({style,scale:{},series:[USED,DISK].map(({key})=>({key}))});
+	scaleView(pane('heat'),'B');scaleView(pane('meters'),'B');
+	assert.deepEqual(asked,[[USED.key],[USED.key,DISK.key]],'Heat draws the first of its stored readings');
 });
 test('a typed limit is saved in the reading\'s own unit and shows again as typed',()=>{
 	const gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7);

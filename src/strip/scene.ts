@@ -873,9 +873,10 @@ export class SceneBuilder {
 
 	/** The fixed unit a scale over these readings prints in: the one every
 	 * reading with a fixed unit has, else none (Auto tiers, as before);
-	 * marked "memory" when all of them print as a Mac's memory. */
-	fixedUnitOf(draws: readonly SeriesDraw[]): ScaleUnit | undefined {
-		const memory = draws.length > 0 && draws.every((d) => isMacMemory(d.input));
+	 * marked "memory" when all of them, and all `beside` them that share
+	 * their typed ends, print as a Mac's memory. */
+	fixedUnitOf(draws: readonly SeriesDraw[], beside: readonly SeriesDraw[] = []): ScaleUnit | undefined {
+		const memory = draws.length > 0 && allMacMemory([...draws, ...beside].map((d) => d.input));
 		const auto = memory && this.measure.dataUnits === "decimal" ? "memory" : undefined;
 		let unit: FixedDataUnit | undefined;
 		for (const d of draws) {
@@ -885,6 +886,18 @@ export class SceneBuilder {
 			unit = own;
 		}
 		return unit === undefined ? auto : memory ? `memory ${unit}` : unit;
+	}
+
+	/** The readings that share a pane's one typed scale with `d`: the ones in
+	 * its unit, as the panel sizes that field by all of them. */
+	sharingEnds(d: SeriesDraw, draws: readonly SeriesDraw[]): SeriesDraw[] {
+		return draws.filter((x) => x.unit === d.unit && x.input.state !== "missing");
+	}
+
+	/** A Group's limits print on its scale's basis: a Mac's memory only while
+	 * every reading of the group is (fixedUnitOf). */
+	groupMeasureOf(d: SeriesDraw, draws: readonly SeriesDraw[]): MeasureOptions {
+		return groupMeasure(this.measureOf(d), this.measure.dataUnits, draws.map((x) => x.input));
 	}
 
 	// The measures this module's own styles use, for the styles drawn in
@@ -2149,7 +2162,7 @@ export class SceneBuilder {
 			// six when it does not, so the line keeps more of the lane's height;
 			// a typed end for readings in its unit is kept as typed.
 			const kept = this.typedEnds(d.unit, i === 0);
-			const fixedUnit = this.fixedUnitOf([d]);
+			const fixedUnit = this.fixedUnitOf([d], kept === undefined ? [] : this.sharingEnds(d, draws));
 			const scale = d.input.state === "missing" ? null : this.scaleFor(`l:${d.input.key}`, d.unit, this.needOf([d]), axes ? 3 : 6, { ...(kept === undefined ? {} : { kept }), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
 			const ticks = axes ? (scale?.st ?? null) : null;
 			if (scale !== null) {
@@ -2769,7 +2782,7 @@ export class SceneBuilder {
 			for (const level of ["warn", "crit"] as const) {
 				const value = limits[level];
 				if (value === undefined) continue;
-				limitItems.push({ kind: "swatch", color: this.alertColors[level], w: 6, gap: 8 }, { kind: "text", text: `${level} ${bandNumber(value, d0.unit, this.measureOf(d0))}`, fill: t0.unit, gap: 3 });
+				limitItems.push({ kind: "swatch", color: this.alertColors[level], w: 6, gap: 8 }, { kind: "text", text: `${level} ${bandNumber(value, d0.unit, this.groupMeasureOf(d0, draws))}`, fill: t0.unit, gap: 3 });
 			}
 		}
 		const scaleItems = (swatchW: number, withUnit: boolean): LegendItem[] => [{ kind: "text", text: loText, fill: t0.unit, gap: 0, slot: loSlot }, ...ramp.map((color, k): LegendItem => ({ kind: "swatch", color, w: swatchW, gap: k === 0 ? 4 : 0 })), { kind: "text", text: `${hiText}${withUnit ? unitWord : ""}`, fill: t0.unit, gap: 4, slot: withUnit ? hiSlot : hiSlotBare }];
@@ -3507,6 +3520,21 @@ function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals
 	return measureFor(base, formats, { key, unit });
 }
 
+/** Whether the numbers these readings share print as a Mac's memory: every
+ * one of them is. A reading no longer found has no say while another is, as
+ * the panel sizes the same fields by the readings in its list; nor has one
+ * with no unit, never seen since the start, while the source is down. */
+export function allMacMemory(readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): boolean {
+	const found = readings.filter((reading) => reading.state !== "missing" && reading.unit !== "");
+	return (found.length > 0 ? found : readings).every((reading) => isMacMemory(reading));
+}
+
+/** `own`, a reading's measure, for a Group's one set of limits: `dataUnits`
+ * is the deck's unless every reading they cover is a Mac's memory. */
+function groupMeasure(own: MeasureOptions, dataUnits: MeasureOptions["dataUnits"], readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): MeasureOptions {
+	return allMacMemory(readings) ? own : { ...own, dataUnits };
+}
+
 /**
  * Reading-scoped bands for one pane from its config, in display units,
  * labelled with the reading's name whenever the graph carries more than one
@@ -3558,7 +3586,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
 		const shown = stampedLimits(limits, unit, measure.fahrenheit);
 		if (shown === null) continue;
 		const displayUnit = convertUnit(0, unit, measure.fahrenheit).unit;
-		const own = limitMeasure(measure, formats, s.key, unit);
+		const own = groupMeasure(limitMeasure(measure, formats, s.key, unit), measure.dataUnits ?? "decimal", series);
 		const label = (level: "warn" | "crit", value: number): string => `${level} ${bandNumber(value, unit, own)}${isDataUnit(unit) || displayUnit === "" ? "" : ` ${displayUnit}`}`;
 		const { warn, crit } = shown;
 		if (!limits.below) {

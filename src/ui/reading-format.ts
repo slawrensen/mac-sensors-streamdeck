@@ -30,6 +30,7 @@
  * Display only: alerts, gauges, history and statistics never read this
  * field (test/reading-format.test.ts holds src/alerts to that).
  */
+import type { CalculatedDefinition, CalculatedReading } from "../hwinfo/calculated";
 import type { Reading } from "../hwinfo/types";
 import type { DecimalsSetting } from "./format";
 import { parseDataUnit, type FixedDataUnit, type MeasureOptions } from "./measure";
@@ -137,10 +138,28 @@ export function readingFormatOf(raw: unknown, reading: Pick<Reading, "key" | "li
 /** The saved keys of a Mac's RAM and swap readings (native/hwmac/collectors.c). */
 const MAC_MEMORY_KEY = /^mac:v1:system:(?:memory|swap)-/;
 
+/** The published calculated readings made from RAM and swap alone, by key:
+ * a strip, a scale and a nested input know a reading by its key only. */
+let memoryCalculations: ReadonlySet<string> = new Set();
+
+/** The poller hands over the deck's definitions when they change. An input
+ * names an earlier definition only (calculated.ts), so one pass settles
+ * nested ones. One that also takes a disk is not memory. */
+export function setMemoryCalculations(definitions: readonly Pick<CalculatedDefinition, "id" | "inputs">[]): void {
+	const memory = new Set<string>();
+	for (const { id, inputs } of definitions) {
+		if (inputs.every((key) => MAC_MEMORY_KEY.test(key) || memory.has(key))) memory.add(id);
+	}
+	memoryCalculations = memory;
+}
+
 /** Whether macOS counts this reading in steps of 1024 (measure.ts
- * DataUnitsBasis). */
-export function isMacMemory(reading: Pick<Reading, "key" | "linkedKeys">): boolean {
-	return MAC_MEMORY_KEY.test(reading.key) || (reading.linkedKeys?.some((key) => MAC_MEMORY_KEY.test(key)) ?? false);
+ * DataUnitsBasis). A calculated reading says what it was made from itself,
+ * so a draft the editor shows before it is saved counts as its key will. */
+export function isMacMemory(reading: Pick<Reading, "key" | "linkedKeys"> & Partial<Pick<CalculatedReading, "calculated">>): boolean {
+	const inputs = reading.calculated?.inputs;
+	if (inputs !== undefined && inputs.length > 0) return inputs.every((key) => isMacMemory({ key }));
+	return MAC_MEMORY_KEY.test(reading.key) || memoryCalculations.has(reading.key) || (reading.linkedKeys?.some((key) => MAC_MEMORY_KEY.test(key)) ?? false);
 }
 
 /**

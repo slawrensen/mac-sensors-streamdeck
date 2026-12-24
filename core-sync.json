@@ -2565,11 +2565,11 @@
       "rewrittenSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998",
       "patch": {
         "path": "core-patches/src__strip__controller.ts.patch",
-        "sha256": "ae847ec527226780aa8880bfba9dc30ef1db8633d2b8ec16c8ac8040018d0e7c",
+        "sha256": "78fd4b173318e307b774055f313361f7657c955bb7fe075980528bd1d7ff378c",
         "seam": "S2",
-        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. Remember the name of a reading with no value right now."
+        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. Remember the name of a reading with no value right now. A held scale starts over when an edited calculated reading becomes a Mac's memory, or stops being it, and when a disk beside memory is no longer found."
       },
-      "postPatchSha256": "111bdfa9d100f9f27638f4bd595c88c09d37f00d17ccb0e79e45bf0f0eb539e1"
+      "postPatchSha256": "b668867fbd864cc8f25263d29d93c22b326800c1b8ed656e46b329c212490c2b"
     },
     {
       "source": "src/strip/edits.ts",
@@ -2609,11 +2609,11 @@
       "rewrittenSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1",
       "patch": {
         "path": "core-patches/src__strip__fill.ts.patch",
-        "sha256": "092af016234af264080011a074eb9dbebf990963310b5a985fcdce859a4b6efc",
+        "sha256": "68c72e770902fda8240c802250b64e8549012340bb96134ea61cf5dccb0ff88e",
         "seam": "S2",
-        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap."
+        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap, and a typed scale end shared by memory and a disk prints as the same number on each."
       },
-      "postPatchSha256": "4eb3e2f5ffdbd00e9700de97e53493c591c23749a46718eae78a90b0190e1239"
+      "postPatchSha256": "805fafbfc13c15fef3aed3675832087f61cfc3e2b878efd9325e8cb9b8ebd691"
     },
     {
       "source": "src/strip/frame.ts",
@@ -2695,8 +2695,13 @@
         0
       ],
       "rewrittenSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d",
-      "patch": null,
-      "postPatchSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d"
+      "patch": {
+        "path": "core-patches/src__strip__meters.ts.patch",
+        "sha256": "650b4a44fab0287fc6d583b0399ed3ec1074988d494e87cabf700df569ef02f6",
+        "seam": "S2",
+        "reason": "On a Mac a typed scale end shared by memory and a disk prints as the same number on each meter, as Trend prints it."
+      },
+      "postPatchSha256": "bdc5f39360720d7efa042e2bec2d0c7a34e3181b0f0e0847405a1b5a41978757"
     },
     {
       "source": "src/strip/patterned.ts",
@@ -2793,11 +2798,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "9d5c7e759320e1e326c2ab78ac2183ba4e42f9e4b1564d0ea9bf1242440d68e4",
+        "sha256": "66fad871b82b82c48367522b0b0b817b076dc7bb5a1a380176750082fcf73e99",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found."
+        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found. A Mac's memory, its limits and its scales print as on a key, a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws."
       },
-      "postPatchSha256": "610ece12dc8f852b6df20857a8f474d50ea4460f02a6d77e419bf38b2b817dfe"
+      "postPatchSha256": "533a13d3b53025f34cdfe1ba2f535fb07f2bf595e8133eec64a16c255791c048"
     },
     {
       "source": "src/strip/scheduler.ts",
@@ -2951,11 +2956,11 @@
       "rewrittenSha256": "b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03",
       "patch": {
         "path": "core-patches/src__ui__reading-format.ts.patch",
-        "sha256": "5d6907197169bb42e443de0cd19e493b70af706ae90413ad0e6a3b53fb558201",
+        "sha256": "3028d5ef4e52f23b0da0679e51a7511540ba5a02796b871df223170e8a82e350",
         "seam": "S2",
-        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words."
+        "reason": "Print a Mac's memory and swap, and a calculated reading made from them alone, as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words."
       },
-      "postPatchSha256": "8843ea481844fd4b74ee668f19537aba9cb257663c1c8d0ae6a7eec8bded7f6f"
+      "postPatchSha256": "99396a0123e52d6b717e6597afa0c4c32fa9030865a8f0f69b7ce7d049594754"
     },
     {
       "source": "src/ui/shared-looks.ts",

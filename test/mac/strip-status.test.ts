@@ -11,6 +11,7 @@ import type { PollerStatus } from '../../src/poller';
 import { statusDialText, stripStatusText } from '../../src/mac/state-screens';
 import { StripController, type StripDialHandle, type StripHost } from '../../src/strip/controller';
 import { MIN_FRAME_MS, type SchedulerClock } from '../../src/strip/scheduler';
+import { setMemoryCalculations } from '../../src/ui/reading-format';
 import { snap, type Spec } from '../strip-rule-runtime';
 
 class FakeClock implements SchedulerClock {
@@ -48,7 +49,8 @@ const SPECS: Spec[] = [
 	{ sensor: 'CPU', label: 'Core 0 Clock', unit: 'MHz', value: 4800 },
 	{ sensor: 'CPU', label: 'Core 1 Clock', unit: 'MHz', value: 4700 },
 	{ sensor: 'GPU', label: 'GPU Temperature', unit: '°C', value: 55, type: SensorType.Temperature },
-	{ sensor: 'GPU', label: 'GPU Power', unit: 'W', value: 200, type: SensorType.Power }
+	{ sensor: 'GPU', label: 'GPU Power', unit: 'W', value: 200, type: SensorType.Power },
+	{ sensor: 'Calculated', label: 'Larger', unit: 'B', value: 62e9 }
 ];
 const KEY = Object.fromEntries(snap(SPECS).readings.map((reading) => [reading.label, reading.key])) as Record<string, string>;
 const CPU = KEY['CPU Package']!;
@@ -78,10 +80,10 @@ function rig(device: 'xl' | 'plus', patch: Op[]) {
 	let poll = 1;
 	return {
 		clock, ctl, dials,
-		/** One read with new evidence, `ms` after the last. */
-		tick(ms = 1000): void {
+		/** One read of `specs` with new evidence, `ms` after the last. */
+		tick(ms = 1000, specs = SPECS): void {
 			poll++; clock.advance(ms);
-			const snapshot = snap(SPECS, { pollTime: poll, valueRevision: poll });
+			const snapshot = snap(specs, { pollTime: poll, valueRevision: poll });
 			history.ingest({ kind: 'ok', at: clock.t, snapshot, source: 'mac', evidence: true, stampAdvanced: true, evidenceAgeMs: 0 });
 			status = { state: 'ok', snapshot, source: 'mac' }; ctl.onTick(status);
 		},
@@ -195,3 +197,43 @@ for (const device of ['xl', 'plus'] as const) {
 		assert.deepEqual(back.filter((word) => /^[A-Z ]+$/.test(word)), live.filter((word) => /^[A-Z ]+$/.test(word)), 'the same mode words as before the outage');
 	});
 }
+
+test('a scale starts over on round ends when an edited calculated reading becomes memory', () => {
+	const key = KEY['Larger']!, r = rig('plus', [set('panes.0.series', [{ key }]), set('panes.0.overlays.axes', true)]);
+	const top = (): string | undefined => words(r.dials[0]!.last).find((word) => word.endsWith('GB'));
+	try {
+		r.tick(); r.tick();
+		assert.equal(top(), '100GB');
+		setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used', 'mac:v1:system:swap-used'] }]);
+		r.tick();
+		assert.equal(top(), '100GB', 'not the old end in the new GB, 93.132');
+	} finally { setMemoryCalculations([]); }
+});
+
+test('a scale starts over on round ends when the disk beside a memory reading leaves the sensor list', () => {
+	const key = KEY['Larger']!, both: Spec[] = [...SPECS, { sensor: 'Disk', label: 'Disk', unit: 'B', value: 61e9 }];
+	const disk = snap(both).readings.find((reading) => reading.label === 'Disk')!.key;
+	setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used', 'mac:v1:system:swap-used'] }]);
+	try {
+		for (const pane of [[set('panes.0.series', [{ key }, { key: disk }])], [set('panes.0.style', 'group'), set('panes.0.group', { from: 'list', keys: [key, disk], view: 'now' })]]) {
+			const r = rig('plus', [...pane, set('panes.0.overlays.axes', true)]);
+			const ends = (): string[] => r.text().filter((word) => /^[\d.]+GB$/.test(word));
+			r.tick(1000, both); r.tick(1000, both);
+			assert.ok(ends().includes('100GB'), JSON.stringify(r.text()));
+			r.tick(); r.clock.advance(MIN_FRAME_MS * 3);
+			assert.ok(ends().includes('100GB') && ends().every((word) => /^\d+GB$/.test(word)), JSON.stringify(r.text()));
+		}
+	} finally { setMemoryCalculations([]); }
+});
+
+test('a Group of memory with a deleted reading keeps its limit in memory GB while readings start again', () => {
+	const key = KEY['Larger']!, deleted = `calc:${'G'.repeat(21)}A`;
+	setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used'] }]);
+	try {
+		const r = rig('plus', [set('panes.0.style', 'group'), set('panes.0.group', { from: 'list', keys: [key, deleted], view: 'now', limits: { warn: 48 * 1024 ** 3, unit: 'B' } })]);
+		r.tick(); r.tick(); r.clock.advance(MIN_FRAME_MS * 3);
+		assert.ok(r.text().includes('warn 48.0GB'), JSON.stringify(r.text()));
+		r.down('pending');
+		assert.ok(r.text().includes('unavailable') && r.text().includes('warn 48.0GB'), JSON.stringify(r.text()));
+	} finally { setMemoryCalculations([]); }
+});

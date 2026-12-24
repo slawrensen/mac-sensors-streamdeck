@@ -271,7 +271,7 @@ export function fillStyle(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesD
 		const bands = ownBands(f.input.bands, d.input.key).map((band) => ({ band, edge: toNative(bandEdge(band, upward), d.unit, fahrenheit) })).filter((x) => Number.isFinite(x.edge));
 		// The scale: a percentage 0 to 100, else Meters' own.
 		const percent = d.unit === "%";
-		const scale = percent ? null : meterScale(b, f, d);
+		const scale = percent ? null : meterScale(b, f, d, draws);
 		const lo = scale?.lo ?? 0;
 		const hi = scale?.hi ?? 100;
 		const shareOf = (native: number): number => {
