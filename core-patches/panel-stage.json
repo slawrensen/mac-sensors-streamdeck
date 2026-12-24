@@ -906,6 +906,16 @@
         "before": "/* The Sky's pair (Stars, Sky color) on a light theme,",
         "after": "/* Mac: Readings on this key takes the room its longest layout name needs,\n   and the pair stacks where the label's own hint would be cut. */\n.hw-layout-pair {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\tgap: 0 var(--hw-gap);\n}\n\n.hw-layout-pair > .hw-field {\n\tflex: 1 1 156px;\n}\n\n.hw-layout-pair > .hw-field:last-child {\n\tflex: 1 1 180px;\n}\n\n/* The Sky's pair (Stars, Sky color) on a light theme,",
         "count": 1
+      },
+      {
+        "before": "--hw-font: \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif;",
+        "after": "--hw-font: system-ui, -apple-system, \"Helvetica Neue\", sans-serif;",
+        "count": 1
+      },
+      {
+        "before": "--hw-mono: ui-monospace, Consolas, \"Cascadia Mono\", monospace;",
+        "after": "--hw-mono: ui-monospace, Menlo, monospace;",
+        "count": 1
       }
     ],
     "sensor-dial.html": [

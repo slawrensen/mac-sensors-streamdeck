@@ -66,6 +66,11 @@ test('Clear by says what it does, in the same words on a key and a dial',()=>wit
 	assert.match(field(key),/aria-describedby="clear-help /);assert.match(field(dial),/aria-describedby="timing-help /);
 	for(const text of [key,dial])assert.match(field(text),/placeholder="0 \(at the limit\)" data-l10n-placeholder="pi\.timing\.zeroAtLimitPlaceholder"/);
 }));
+test('the panel style names Mac fonts alone',()=>withStaged((read)=>{
+	const css=read('pi.css'),font=(name)=>new RegExp(`--hw-${name}: ([^;]*);`).exec(css)[1];
+	assert.equal(font('font'),'system-ui, -apple-system, "Helvetica Neue", sans-serif');assert.equal(font('mono'),'ui-monospace, Menlo, monospace');
+	assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/Segoe UI|Consolas|Cascadia|Arial/);
+}));
 test('the fixed text font line uses the field label style, not a bare paragraph',()=>withStaged((read)=>{
 	for(const name of ['sensor-reading.html','sensor-dial.html']) {
 		const text=read(name);
