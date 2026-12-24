@@ -169,6 +169,13 @@ test('a dial turned to a reading its limits do not cover shows them as the first
 	const disks=limitFieldsOf(list,{readingKey:CPU.key,alertUnit:'B',warnValue:'50000000000'},[CPU.key,DISK.key,USED.key]);
 	assert.equal(disks.shown('f-warn','50000000000'),'50','a disk first in the rotation keeps steps of 1000');
 });
+test('a limit typed while the dial turns between memory and a disk is saved in the GB now on the dial',()=>{
+	for(const [from,to,saved] of [[USED,DISK,'50000000000'],[DISK,USED,String(50*GIB)]] as const){
+		const fields=limitFieldsOf([USED,DISK],{readingKey:from.key,alertUnit:'B',warnValue:String(48*GIB)},[USED.key,DISK.key]);
+		fields.focus('f-warn');fields.type('f-warn','5');fields.turn(to.key);
+		assert.equal(fields.type('f-warn','50'),saved,to.key);
+	}
+});
 test('a typed limit is saved in the reading\'s own unit and shows again as typed',()=>{
 	const gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7);
 	assert.equal(model.limitStored('50',gb),'50000000000');assert.equal(model.limitShown('50000000000',gb),'50');assert.equal(model.limitShown('50e9',gb),'50','a limit saved by 1.0.2');
