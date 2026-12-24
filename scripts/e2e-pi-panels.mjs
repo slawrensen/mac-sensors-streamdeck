@@ -3931,6 +3931,17 @@ try {
 		await open("key-configured", { globals: {...sim.fixtures["key-configured"].globals, source:"gadget", textFont:"segoe-ui"} });
 		const macControls=await b.evaluate(`({source:document.getElementById("shared-source"),font:document.getElementById("shared-text-font"),note:document.getElementById("mac-font-status")?.textContent,status:document.getElementById("reading-status").textContent})`);
 		check("Mac controls: legacy source and font are kept without selectors",macControls.source===null&&macControls.font===null&&/saved font setting is kept/.test(macControls.note)&&sim.writes.length===0&&sim.globalWrites.length===0,JSON.stringify(macControls));
+		// Mac: at the app's 378 px the two longest menus show their longest choice whole. 24 px holds the menu's own inset and arrow.
+		await b.viewport(378, 900, 1);
+		const menuRoom = [];
+		for (const [fixture, section, id] of [["key-configured", "sec-reading", "f-layout"], ["dial-configured", "sec-interaction", "f-reset"]]) {
+			await open(fixture);
+			await b.evaluate(`document.getElementById("${section}").open = true`);
+			await sleep(150);
+			menuRoom.push(await b.evaluate(`(() => { const s = document.getElementById("${id}"), cs = getComputedStyle(s), c = document.createElement("canvas").getContext("2d"); c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; return { id: s.id, room: Math.floor(s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 24), widest: Math.ceil(Math.max(...[...s.options].map((o) => c.measureText(o.text).width))) }; })()`));
+		}
+		await b.viewport(400, 900, 1);
+		check("Mac widths: Readings on this key and A stats reset clears show their longest choice whole at 378 px", menuRoom.every((m) => m.room > 0 && m.widest <= m.room), JSON.stringify(menuRoom));
 		// R20: Check again (was Retry now) answers even when nothing changed.
 		await open("key-unavailable");
 		const before = await b.evaluate(`({ label: document.querySelector('#reading-status [data-status-action="retry"]')?.textContent ?? null, ack: document.querySelector("#reading-status .hw-status-ack")?.textContent ?? null })`);

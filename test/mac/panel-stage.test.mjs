@@ -52,6 +52,12 @@ test('Read every has its own help directly under its select, and the select poin
 		assert.match(text,/<p class="hw-help" id="poll-help">Every reading key and dial updates from one shared read at this interval\. Changing it clears sparkline history\.[^<]*<\/p>/,name);
 	}
 }));
+test('the reset menu of a dial has its own row, and says what Every dial, everywhere reaches as the control panel does',()=>withStaged((read)=>{
+	const HELP=/<p class="hw-help" id="reset-help">([^<]*)<\/p>/,dial=read('sensor-dial.html');
+	assert.match(dial,/<div class="hw-field">\s*<label for="f-reset">A stats reset clears<\/label>\s*<select id="f-reset"[^>]* aria-describedby="reset-help">/);
+	assert.match(dial,/<\/p>\s*<\/div>\s*<div class="hw-field">\s*<label for="f-reset">/,'no pair around it');
+	assert.equal(HELP.exec(dial)?.[1],HELP.exec(read('control.html'))[1]);
+}));
 test('the fixed text font line uses the field label style, not a bare paragraph',()=>withStaged((read)=>{
 	for(const name of ['sensor-reading.html','sensor-dial.html']) {
 		const text=read(name);

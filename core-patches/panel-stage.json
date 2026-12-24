@@ -891,6 +891,11 @@
         "before": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n",
         "after": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n\n/* At rest: no value right now. Quiet, never a warning. */\n.hw-set-chip.resting {\n\tcolor: var(--hw-muted);\n}\n",
         "count": 1
+      },
+      {
+        "before": "/* The Sky's pair (Stars, Sky color) on a light theme,",
+        "after": "/* Mac: Readings on this key takes the room its longest layout name needs,\n   and the pair stacks where the label's own hint would be cut. */\n.hw-layout-pair {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\tgap: 0 var(--hw-gap);\n}\n\n.hw-layout-pair > .hw-field {\n\tflex: 1 1 156px;\n}\n\n.hw-layout-pair > .hw-field:last-child {\n\tflex: 1 1 180px;\n}\n\n/* The Sky's pair (Stars, Sky color) on a light theme,",
+        "count": 1
       }
     ],
     "sensor-dial.html": [
@@ -1053,6 +1058,11 @@
         "before": "<p class=\"hw-help\" id=\"sp1-scale-help\" data-l10n=\"pi.strip.scaleNotUsed\" hidden>This graph does not use these ends.</p>",
         "after": "<p class=\"hw-help\" id=\"sp1-scale-help\" data-l10n=\"pi.strip.scaleNotUsed\" hidden>This graph does not use these ends.</p>\n\t\t\t\t\t\t\t\t<p class=\"hw-help\" id=\"sp1-pressure-help\" hidden>RAM pressure is 1 for Normal, 2 for Warning and 4 for Critical.</p>",
         "count": 1
+      },
+      {
+        "before": "\t\t\t\t<div class=\"hw-row2\">\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-autocycle\">Auto cycle</label>\n\t\t\t\t\t\t<select id=\"f-autocycle\" data-setting=\"autoCycleMs\" data-default=\"off\" data-kept=\"interval\" aria-describedby=\"autocycle-help\">\n\t\t\t\t\t\t\t<option value=\"off\">Off</option>\n\t\t\t\t\t\t\t<option value=\"5000\">Every 5 seconds</option>\n\t\t\t\t\t\t\t<option value=\"10000\">Every 10 seconds</option>\n\t\t\t\t\t\t\t<option value=\"30000\">Every 30 seconds</option>\n\t\t\t\t\t\t\t<option value=\"60000\">Every minute</option>\n\t\t\t\t\t\t\t<option value=\"300000\">Every 5 minutes</option>\n\t\t\t\t\t\t</select>\n\t\t\t\t\t</div>\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-reset\">A stats reset clears</label>\n\t\t\t\t\t\t<select id=\"f-reset\" data-setting=\"resetScope\" data-default=\"current\">\n\t\t\t\t\t\t\t<option value=\"current\">This reading only</option>\n\t\t\t\t\t\t\t<option value=\"set\">The whole rotation set</option>\n\t\t\t\t\t\t\t<option value=\"all\">Every dial, everywhere (use with care)</option>\n\t\t\t\t\t\t</select>\n\t\t\t\t\t</div>\n\t\t\t\t</div>\n\t\t\t\t<p class=\"hw-help\" id=\"autocycle-help\">Auto cycle steps through the rotation (or the picked sensor's readings) on a timer, even while turns are ignored.</p>\n",
+        "after": "\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t<label for=\"f-autocycle\">Auto cycle</label>\n\t\t\t\t\t<select id=\"f-autocycle\" data-setting=\"autoCycleMs\" data-default=\"off\" data-kept=\"interval\" aria-describedby=\"autocycle-help\">\n\t\t\t\t\t\t<option value=\"off\">Off</option>\n\t\t\t\t\t\t<option value=\"5000\">Every 5 seconds</option>\n\t\t\t\t\t\t<option value=\"10000\">Every 10 seconds</option>\n\t\t\t\t\t\t<option value=\"30000\">Every 30 seconds</option>\n\t\t\t\t\t\t<option value=\"60000\">Every minute</option>\n\t\t\t\t\t\t<option value=\"300000\">Every 5 minutes</option>\n\t\t\t\t\t</select>\n\t\t\t\t\t<p class=\"hw-help\" id=\"autocycle-help\">Auto cycle steps through the rotation (or the picked sensor's readings) on a timer, even while turns are ignored.</p>\n\t\t\t\t</div>\n\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t<label for=\"f-reset\">A stats reset clears</label>\n\t\t\t\t\t<select id=\"f-reset\" data-setting=\"resetScope\" data-default=\"current\" aria-describedby=\"reset-help\">\n\t\t\t\t\t\t<option value=\"current\">This reading only</option>\n\t\t\t\t\t\t<option value=\"set\">The whole rotation set</option>\n\t\t\t\t\t\t<option value=\"all\">Every dial, everywhere (use with care)</option>\n\t\t\t\t\t</select>\n\t\t\t\t\t<p class=\"hw-help\" id=\"reset-help\">\"Every dial, everywhere\" ignores the Link ID and clears session stats on all dials, on all Stream Decks, including hidden ones.</p>\n\t\t\t\t</div>\n",
+        "count": 1
       }
     ],
     "sensor-reading.html": [
@@ -1159,6 +1169,11 @@
       {
         "before": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by</label>",
         "after": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t<div class=\"hw-row2\">\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-label\">Label on the key</label>",
+        "after": "\t\t\t\t<div class=\"hw-layout-pair\">\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-label\">Label on the key</label>",
         "count": 1
       }
     ],
