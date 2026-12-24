@@ -134,6 +134,15 @@ export function readingFormatOf(raw: unknown, reading: Pick<Reading, "key" | "li
 	return readingFormatEntryOf(raw, reading)?.format;
 }
 
+/** The saved keys of a Mac's RAM and swap readings (native/hwmac/collectors.c). */
+const MAC_MEMORY_KEY = /^mac:v1:system:(?:memory|swap)-/;
+
+/** Whether macOS counts this reading in steps of 1024 (measure.ts
+ * DataUnitsBasis). */
+export function isMacMemory(reading: Pick<Reading, "key" | "linkedKeys">): boolean {
+	return MAC_MEMORY_KEY.test(reading.key) || (reading.linkedKeys?.some((key) => MAC_MEMORY_KEY.test(key)) ?? false);
+}
+
 /**
  * One reading's measurement options: `base` itself (the same object, so a
  * face with no format for this reading takes exactly the path it took
@@ -141,9 +150,12 @@ export function readingFormatOf(raw: unknown, reading: Pick<Reading, "key" | "li
  * unit while the reading's own unit takes it, and `exact` set, which tells
  * the renderers to keep the text as formatted where it fits, never cut:
  * past that, the same unit with no decimals, then compact
- * (measure.ts exactFallback).
+ * (measure.ts exactFallback). Under Decimal a Mac's memory first takes the
+ * basis macOS shows it in; a unit set for the reading, and Binary, stay as
+ * chosen.
  */
-export function measureFor(base: MeasureOptions, raw: unknown, reading: Pick<Reading, "key" | "linkedKeys" | "unit">): MeasureOptions {
+export function measureFor(deck: MeasureOptions, raw: unknown, reading: Pick<Reading, "key" | "linkedKeys" | "unit">): MeasureOptions {
+	const base: MeasureOptions = deck.dataUnits === "decimal" && isMacMemory(reading) ? { ...deck, dataUnits: "memory" } : deck;
 	const format = readingFormatOf(raw, reading);
 	if (format === undefined) {
 		return base;

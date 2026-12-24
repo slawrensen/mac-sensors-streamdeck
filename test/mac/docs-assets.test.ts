@@ -17,6 +17,24 @@ const hash=(bytes:Buffer|string)=>createHash('sha256').update(bytes).digest('hex
  * docs/status-screens.md says which lines the image shows. Empty again once the boards are redrawn.
  */
 const DRAWN_SECOND_LINE:Record<string,string>={'status-busy':'retrying','status-bridge-failed':'reinstall'};
+/**
+ * What 1.2 changed on faces the boards still show as drawn: today's bytes, and the drawn ones in their place. Memory counts in steps of
+ * 1024 as macOS does, a status key's second line is lighter, and an alerting bar keeps its track where its own level's zone covered it.
+ * Empty again once the boards are redrawn.
+ */
+const STATUS_LINE:[string,string]=['fill="#9ca3af"','fill="#6b7280"'],MEMORY_ACTIVE:[string,string]=['>17.3<','>18.6<'];
+const DRAWN_BEFORE_1_2:Record<string,[string,string]>={
+	...Object.fromEntries(['pending','busy','no-readable-sensors','unsupported-platform','bridge-failed','source-error','missing'].map(id=>['status-'+id,STATUS_LINE])),
+	...Object.fromEntries(['reading-5','accent-reading-5','detail-page-tile-4'].map(id=>[id,MEMORY_ACTIVE])),
+	warn:['fill="#C67A06"/>','fill="#C67A06"/><rect x="68.9" y="120" width="52.7" height="10" fill="#E8940D"/>'],
+	crit:['fill="#DB6010"/>','fill="#DB6010"/><rect x="110.5" y="120" width="17.5" height="10" rx="5" fill="#CB2114"/><rect x="110.5" y="120" width="5.0" height="10" fill="#CB2114"/>']
+};
+/** A face as its board shows it: today's, with only what 1.2 changed on it put back. */
+function asDrawn(id:string,svg:string):string {
+	const change=DRAWN_BEFORE_1_2[id];if(change===undefined)return svg;
+	assert.equal(svg.split(change[0]).length,2,`${id} no longer shows its 1.2 change once: update or drop it in DRAWN_BEFORE_1_2`);
+	return svg.replace(...change);
+}
 type StripProvenance={renderer:{version:string};picture:{file:string;sha256:string;credit:string;license:string};alphaMeasuredAt:number[];scenes:{id:string;look:string;view:string;svgSha256:string;alpha:{clear:number;solid:number;panelAlpha:number|null;panelShare:number}}[];assets:{file:string;sha256:string;sceneIds:string[]}[]};
 const ALPHA_OPAQUE=255;
 test('the touch strip examples are today\'s faces, and each Background look is as see-through in the app\'s renderer as its name says',()=>{
@@ -56,11 +74,11 @@ test('documentation boards recompose from production code and fixed public sampl
 	const scenes=composeScenes();assert.equal(scenes.length,provenance.scenes.length);
 	for(const scene of scenes){
 		const recorded=provenance.scenes.find(row=>row.id===scene.id)?.svgSha256,drawn=DRAWN_SECOND_LINE[scene.id];
-		if(drawn===undefined){assert.equal(hash(scene.svg),recorded,scene.id);continue;}
+		if(drawn===undefined){assert.equal(hash(asDrawn(scene.id,scene.svg)),recorded,scene.id);continue;}
 		// A face whose second line changed after its board was drawn: today's face is the same face with only that line changed.
 		const face=statusScreen({state:'unavailable',reason:scene.id.replace('status-',''),message:''} as PollerStatus)!;
 		assert.equal(scene.svg,renderStatusKey(face),scene.id);assert.notEqual(face.lines[1],drawn,`${scene.id} matches its board again: drop it from DRAWN_SECOND_LINE`);
-		assert.equal(hash(renderStatusKey({...face,lines:[face.lines[0]!,drawn]})),recorded,scene.id);
+		assert.equal(hash(asDrawn(scene.id,renderStatusKey({...face,lines:[face.lines[0]!,drawn]}))),recorded,scene.id);
 	}
 	for(const asset of provenance.assets){assert.equal(hash(fs.readFileSync(path.join('docs/assets/img',asset.file))),asset.sha256,asset.file);assert.deepEqual(asset.sceneIds,boardDefinitions.find(board=>board.id+'.png'===asset.file)?.scenes);assert.equal(hash(fs.readFileSync(path.join('.github/readme',asset.file))),asset.sha256);}
 	// Every board has a pinned image, and the README folder carries no image the provenance does not pin.

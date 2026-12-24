@@ -1,11 +1,11 @@
-Source: slawrensen/hwinfo-streamdeck/src/pi-protocol.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Source: slawrensen/hwinfo-streamdeck/src/pi-protocol.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2
-Reason: Expose Mac catalog revisions and an explicit manual refresh flag; retain upstream payloads and cadence by default.
+Reason: Expose Mac catalog revisions and an explicit manual refresh flag; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does.
 Before: 8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330
-After: 3872b3fc8dfa1fda6d0266482467fdbf028e33bf3c334c22ba1ff7b38174f538
+After: 25224277e04331c73eabc03fc35d4fae0a94064356108bfeea165819e6b2e2aa
 
 diff --git a/src/pi-protocol.ts b/src/pi-protocol.ts
-index 6561fef..c5f7c04 100644
+index 6561fef..e35ce34 100644
 --- a/src/pi-protocol.ts
 +++ b/src/pi-protocol.ts
 @@ -21,7 +21,7 @@ import type { Reading } from "./hwinfo/types";
@@ -42,6 +42,15 @@ index 6561fef..c5f7c04 100644
  	event: "preview";
  	state: PollerStatus["state"];
  	/** Active data source ("shared-memory" | "gadget"); absent when unavailable. */
+@@ -448,7 +450,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
+ 				byIndex.set(reading.sensorIndex, group);
+ 				groups.push(group);
+ 			}
+-			const m = formatMeasurement(reading.value, reading.unit, treeOpts);
++			const m = formatMeasurement(reading.value, reading.unit, measureFor(treeOpts, undefined, reading));
+ 			const units = fixedUnitsFor(reading.unit);
+ 			group.readings.push({
+ 				key: reading.key,
 @@ -465,6 +467,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
  	const payload: SensorTreePayload = { event: "sensorTree", groups, state: status.state, hint: statusSentence(status) };
  	if (status.state !== "unavailable") {

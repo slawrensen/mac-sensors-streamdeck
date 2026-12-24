@@ -38,7 +38,7 @@ import { toNative, type Extent } from "./graph";
 import { startsAtZero, YES_NO_UNIT } from "./patterned";
 import type { StripPaneV1 } from "./settings";
 import { convertUnit, fixed, inkEdges, valueBetweenUnits } from "../ui/format";
-import { dataBaseOf, fixedUnitScale, isDataUnit, parseDataUnit, type DataUnitsPref, type FixedDataUnit } from "../ui/measure";
+import { dataBaseOf, fixedUnitScale, isDataUnit, parseDataUnit, type DataUnitsBasis, type FixedDataUnit } from "../ui/measure";
 
 // ---- kinds -----------------------------------------------------------------------
 
@@ -104,11 +104,12 @@ const BINARY_BYTES = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
 const DECIMAL_BIT_RATES = ["bps", "kbps", "Mbps", "Gbps", "Tbps"] as const;
 const BINARY_BYTE_RATES = ["B/s", "KiB/s", "MiB/s", "GiB/s", "TiB/s"] as const;
 
-function dataFamilyOf(unit: string, pref: DataUnitsPref): DataFamily | null {
+function dataFamilyOf(unit: string, pref: DataUnitsBasis): DataFamily | null {
 	const data = parseDataUnit(unit);
 	if (data === null) return null;
 	// Binary reads HWiNFO's KB to TB as 1024-based, as the values print them.
-	if (data.kind === "bytes") return pref === "binary" ? { tiers: BINARY_BYTES, base: 1024, perNative: dataBaseOf(unit, data, pref), floor: 1024 ** 2 } : { tiers: DECIMAL_BYTES, base: 1000, perNative: data.toBase, floor: 1e6 };
+	// A Mac's memory takes the same steps under the names macOS gives them.
+	if (data.kind === "bytes") return pref !== "decimal" ? { tiers: pref === "memory" ? DECIMAL_BYTES : BINARY_BYTES, base: 1024, perNative: dataBaseOf(unit, data, pref), floor: 1024 ** 2 } : { tiers: DECIMAL_BYTES, base: 1000, perNative: data.toBase, floor: 1e6 };
 	if (pref === "binary") return { tiers: BINARY_BYTE_RATES, base: 1024, perNative: data.kind === "bitRate" ? data.toBase / 8 : data.toBase, floor: 10 * 1024 };
 	return { tiers: DECIMAL_BIT_RATES, base: 1000, perNative: data.kind === "byteRate" ? data.toBase * 8 : data.toBase, floor: 1e5 };
 }
@@ -123,6 +124,9 @@ export type ScaleView = {
 	readonly data: DataFamily | null;
 };
 
+/** What the readings on a scale say about how it prints. */
+export type ScaleUnit = FixedDataUnit | "memory";
+
 /** A data family of one tier, a reading's own fixed unit (issue #59): the
  * scale is HWiNFO's number in that unit, its ends and ticks print in it,
  * and its least span is the family's (1 MB or 1 MiB) in it. */
@@ -136,10 +140,11 @@ function fixedFamilyOf(unit: string, fixedUnit: FixedDataUnit): DataFamily | nul
 
 /** How a scale of readings in one native unit is chosen and printed: the
  * tiers the deck's Data units print, or, for readings that print in one
- * fixed unit (`fixedUnit`, a byte amount's own format), that unit alone. */
-export function scaleView(unit: string, measure: { readonly fahrenheit: boolean; readonly dataUnits?: DataUnitsPref }, fixedUnit?: FixedDataUnit): ScaleView {
-	const fixed = fixedUnit === undefined ? null : fixedFamilyOf(unit, fixedUnit);
-	const data = fixed ?? dataFamilyOf(unit, measure.dataUnits ?? "decimal");
+ * fixed unit (`fixedUnit`, a byte amount's own format), that unit alone;
+ * "memory" is every reading on the scale being a Mac's memory. */
+export function scaleView(unit: string, measure: { readonly fahrenheit: boolean; readonly dataUnits?: DataUnitsBasis }, fixedUnit?: ScaleUnit): ScaleView {
+	const fixed = fixedUnit === undefined || fixedUnit === "memory" ? null : fixedFamilyOf(unit, fixedUnit);
+	const data = fixed ?? dataFamilyOf(unit, fixedUnit === "memory" ? fixedUnit : (measure.dataUnits ?? "decimal"));
 	return { unit, fahrenheit: measure.fahrenheit, shown: data === null ? convertUnit(0, unit, measure.fahrenheit).unit : (data.tiers[0] as string), data };
 }
 

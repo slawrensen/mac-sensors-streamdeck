@@ -179,6 +179,8 @@ const range = (n: number, f: (i: number) => number): number[] => Array.from({ le
 export const DECK_PANELS: Readonly<Record<number, DeckPanel>> = {
 	// Stream Deck MK.2 and the 15-key family.
 	0: { id: "mk2", w: 480, h: 272, key: 72, columns: 5, rows: 3, keyX: range(5, (c) => 11 + 97 * c), keyY: range(3, (r) => 5 + 97 * r), strip: null },
+	// Stream Deck Mini and the 6-key module: gaps of 28 and 27 px across, 28 down.
+	1: { id: "mini", w: 320, h: 240, key: 80, columns: 3, rows: 2, keyX: [14, 122, 229], keyY: [26, 134], strip: null },
 	// Stream Deck XL.
 	2: { id: "xl", w: 1024, h: 600, key: 96, columns: 8, rows: 4, keyX: range(8, (c) => 14 + 128 * c), keyY: range(4, (r) => 47 + 135 * r), strip: null },
 	// Stream Deck +: the strip spans the panel's full width.

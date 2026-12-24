@@ -140,6 +140,13 @@ export function setFaceFont(id: FaceFontId): boolean {
 	return true;
 }
 
+/** Whether faces draw exactly what the core's pinned goldens hold: true with
+ * the seam values the copied tests run on, false on a Mac, where each face
+ * correction has its own test (test/mac/faces.test.ts). */
+export function goldenFaces(): boolean {
+	return active.preserveLegacyFits !== false;
+}
+
 export function isTahoma(): boolean {
 	return active.id === "tahoma";
 }

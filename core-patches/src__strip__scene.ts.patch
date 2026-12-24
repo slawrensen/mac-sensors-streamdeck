@@ -1,0 +1,84 @@
+Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: A Mac's memory, its limits and its scales print as on a key, and limits on Battery cycles as whole counts.
+Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
+After: dc9c990c107a3849fa27ebb17cc8e86ccd67808846ada1db1c5b65c2a69a3277
+
+diff --git a/src/strip/scene.ts b/src/strip/scene.ts
+index ed62ea5..5bb0c68 100644
+--- a/src/strip/scene.ts
++++ b/src/strip/scene.ts
+@@ -64,8 +64,8 @@ import { isTahoma } from "../ui/face-font";
+ import { convertUnit, cutToFit, estimateKeyTextWidth, formatValue, inkEdges } from "../ui/format";
+ import { flatPaint, GLASS_INK_OPACITY, GLASS_OPACITY, TINT_OPACITY } from "../ui/glass";
+ import { escapeXml, fontFamily } from "../ui/key-renderer";
+-import { exactFallback, formatMeasurement, formatStat, isDataUnit, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
+-import { measureFor } from "../ui/reading-format";
++import { decimalsFor, exactFallback, formatMeasurement, formatStat, isDataUnit, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
++import { isMacMemory, measureFor } from "../ui/reading-format";
+ import { ciede2000 } from "../ui/color-difference";
+ import { appliedTextMode, contrastRatio, mixToward, noDimmerThan, readableColorAtHue, readableValueColor, type TextColors, type TextSettings } from "../ui/text-colors";
+ import type { Palette } from "../ui/themes";
+@@ -78,7 +78,7 @@ import { GROUP_BAND_OPACITY, GROUP_BAR_OPACITY, GROUP_BOTTOM, GROUP_NAMED_LINES,
+ import { ambientPane, ambientPlotOf, everyReadingStopped } from "./ambient";
+ import { tileShapeOf, tilesPane } from "./tiles";
+ import { activePanes, drawnSeries, isRuleStyle, isValuesOnly, paneWindowOf, seriesLimitsOf, type StripConfigV1, type StripGapMode, type StripPaneV1, type StripStyle } from "./settings";
+-import { autoTarget, candidateScales, endText, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleView, type TypedEnds } from "./scale";
++import { autoTarget, candidateScales, endText, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleUnit, type ScaleView, type TypedEnds } from "./scale";
+ import { eventsStyle } from "./events";
+ import { fillStyle } from "./fill";
+ import { metersStyle } from "./meters";
+@@ -834,10 +834,11 @@ export class SceneBuilder {
+ 	 * deck's Data units, with the reading's own unit and decimals over them
+ 	 * when the strip keeps a format for it (measureFor: the same rules as a
+ 	 * key's or a dial's). The strip's measure itself when it keeps none, so
+-	 * a reading with no format takes exactly the path it took before.
++	 * a reading with no format takes exactly the path it took before; a
++	 * Mac's memory always resolves its own (isMacMemory).
+ 	 */
+ 	measureOf(d: { readonly input: { readonly key: string }; readonly unit: string }): MeasureOptions {
+-		if (this.formats === undefined) return this.measure;
++		if (this.formats === undefined && !isMacMemory(d.input)) return this.measure;
+ 		const id = `${d.input.key}\u0000${d.unit}`;
+ 		let m = this.measures.get(id);
+ 		if (m === undefined) {
+@@ -868,8 +869,10 @@ export class SceneBuilder {
+ 	}
+ 
+ 	/** The fixed unit a scale over these readings prints in: the one every
+-	 * reading with a fixed unit has, else none (Auto tiers, as before). */
+-	fixedUnitOf(draws: readonly SeriesDraw[]): FixedDataUnit | undefined {
++	 * reading with a fixed unit has, else none (Auto tiers, as before), or
++	 * "memory" when all of them print as a Mac's memory. */
++	fixedUnitOf(draws: readonly SeriesDraw[]): ScaleUnit | undefined {
++		if (draws.length > 0 && draws.every((d) => this.measureOf(d).dataUnits === "memory" && this.measureOf(d).fixedUnit === undefined)) return "memory";
+ 		let unit: FixedDataUnit | undefined;
+ 		for (const d of draws) {
+ 			const own = this.measureOf(d).fixedUnit;
+@@ -1257,7 +1260,7 @@ export class SceneBuilder {
+ 	 * to draw: no reading observed and not both ends typed (a scale typed
+ 	 * at both ends draws before its first value).
+ 	 */
+-	scaleFor(key: string, unit: string, need: Extent | null, maxTicks: number, opts: { readonly kept?: TypedEnds; readonly kind?: ReturnType<typeof scaleKindOf>; readonly dial?: boolean; readonly meter?: true; readonly fixedUnit?: FixedDataUnit } = {}): DrawnScale | null {
++	scaleFor(key: string, unit: string, need: Extent | null, maxTicks: number, opts: { readonly kept?: TypedEnds; readonly kind?: ReturnType<typeof scaleKindOf>; readonly dial?: boolean; readonly meter?: true; readonly fixedUnit?: ScaleUnit } = {}): DrawnScale | null {
+ 		// A scale whose readings print in one fixed unit prints in it too.
+ 		const view = scaleView(unit, this.measure, opts.fixedUnit);
+ 		const kept = opts.kept;
+@@ -3479,7 +3482,7 @@ export function renderLogical(scene: LogicalScene): string {
+  * already in the displayed unit, so it is never converted again here).
+  */
+ function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
+-	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, measure.decimals);
++	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals));
+ }
+ 
+ /** The measure the strip's limits of one reading print with: the strip's
+@@ -3487,7 +3490,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+  * when `formats` (the strip's readingFormats) holds them (issue #59). */
+ function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
+ 	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
+-	return formats === undefined ? base : measureFor(base, formats, { key, unit });
++	return measureFor(base, formats, { key, unit });
+ }
+ 
+ /**

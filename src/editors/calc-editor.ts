@@ -39,6 +39,7 @@ import {
 import type { Reading, SensorSnapshot } from "../hwinfo/types";
 import type { PollerStatus } from "../poller";
 import { formatMeasurement, type DataUnitsPref } from "../ui/measure";
+import { measureFor } from "../ui/reading-format";
 
 /** What a person is editing: no id, no unit (the plugin reads both). */
 export type CalcDraft = { readonly op: CalculatedOp; readonly inputs: readonly string[]; readonly percent: boolean; readonly label: string };
@@ -282,7 +283,7 @@ export class CalcEditor {
 
 	private format(reading: Reading | undefined): { display: string; unit: string } {
 		if (reading === undefined) return { display: "", unit: "" };
-		const m = formatMeasurement(reading.value, reading.unit, { decimals: "auto", fahrenheit: false, dataUnits: this.deps.dataUnits() });
+		const m = formatMeasurement(reading.value, reading.unit, measureFor({ decimals: "auto", fahrenheit: false, dataUnits: this.deps.dataUnits() }, undefined, reading));
 		return { display: `${m.valueText} ${m.unitText}`.trim(), unit: reading.unit };
 	}
 
