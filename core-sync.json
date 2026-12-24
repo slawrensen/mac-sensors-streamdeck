@@ -2592,8 +2592,13 @@
         0
       ],
       "rewrittenSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1",
-      "patch": null,
-      "postPatchSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1"
+      "patch": {
+        "path": "core-patches/src__strip__fill.ts.patch",
+        "sha256": "092af016234af264080011a074eb9dbebf990963310b5a985fcdce859a4b6efc",
+        "seam": "S2",
+        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap."
+      },
+      "postPatchSha256": "4eb3e2f5ffdbd00e9700de97e53493c591c23749a46718eae78a90b0190e1239"
     },
     {
       "source": "src/strip/frame.ts",

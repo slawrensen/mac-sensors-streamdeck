@@ -42,6 +42,7 @@
  * (the alpha in its stops, as Glass carries it), carried only by the
  * slices that use it. Paths, rectangles, text and those gradients only.
  */
+import { goldenFaces } from "../ui/face-font";
 import { flatPaint } from "../ui/glass";
 import { estimateKeyTextWidth, inkSpan } from "../ui/format";
 import { contrastRatio, luminance, mixToward, readableValueColor } from "../ui/text-colors";
@@ -191,10 +192,12 @@ function placesOf(extent: Span, cells: readonly SpreadCell[], colW: number): Pla
 }
 
 /** The x that sets a word's ink edge on `edge` under `anchor`: its right
- * edge with "end", its left with "start". */
+ * edge with "end", its left with "start". On a Mac on the half pixel toward
+ * the frame, so the rounding (inkText) never takes a word away from it. */
 function inkAt(text: string, size: number, weight: 600 | 700, anchor: "start" | "end", edge: number): number {
 	const span = inkSpan([{ text, fontSize: size, fontWeight: weight }]);
-	return anchor === "end" ? edge + span.advance - span.right : edge - span.left;
+	const x = anchor === "end" ? edge + span.advance - span.right : edge - span.left;
+	return goldenFaces() ? x : (anchor === "end" ? Math.ceil(x * 2) : Math.floor(x * 2)) / 2;
 }
 
 export function fillStyle(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], present: readonly boolean[], look: StripMeterLook): void {
