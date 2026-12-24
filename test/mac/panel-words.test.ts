@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {test} from 'node:test';
 import {fixedUnitScale,FIXED_DATA_UNITS,formatMeasurement} from '../../src/ui/measure';
-import {isMacMemory,measureFor} from '../../src/ui/reading-format';
+import {isMacMemory,measureFor,setMemoryCalculations} from '../../src/ui/reading-format';
+import {parseCalculatedReadings} from '../../src/hwinfo/calculated';
 import {computedKey,measurementKey} from '../../src/mac/provider';
 import {catalog,macSensorList,nativeNamed,staged,stagedModels,type CatalogRow} from './sensor-list';
 import type {NativeRow} from '../../src/mac/native-api';
@@ -14,7 +15,7 @@ type Row={hay:string;words:string[]};
 type Model={
 	isDeleteKey:(ev:unknown)=>boolean;
 	limitView:(unit:unknown,size:number,binary?:boolean,fixed?:string,memory?:boolean)=>View;
-	isMacMemory:(key:unknown)=>boolean;
+	isMacMemory:(key:unknown,calculated?:unknown)=>boolean;
 	limitShown:(text:string,view:View)=>string;
 	limitStored:(text:string,view:View)=>string;
 	searchText:(group:string,reading:unknown)=>Row;
@@ -175,6 +176,23 @@ test('a limit typed while the dial turns between memory and a disk is saved in t
 		fields.focus('f-warn');fields.type('f-warn','5');fields.turn(to.key);
 		assert.equal(fields.type('f-warn','50'),saved,to.key);
 	}
+});
+test('limits on a calculated reading are typed in the GB its face shows',()=>{
+	const id=(letter:string)=>`calc:${letter.repeat(21)}A`,row=(letter:string,inputs:string[])=>({id:id(letter),op:'sum',inputs,unit:'B',sensorType:8});
+	const calculated=[row('M',[USED.key,'mac:v1:system:swap-used']),row('N',[id('M'),'mac:v1:system:memory-free']),row('X',[USED.key,DISK.key]),row('Y',[id('X'),id('M')]),{id:id('Z')},null];
+	setMemoryCalculations(parseCalculatedReadings(calculated).definitions);
+	try{for(const letter of ['M','N','X','Y','Z'])assert.equal(model.isMacMemory(id(letter),calculated),isMacMemory({key:id(letter)}),letter);}finally{setMemoryCalculations([]);}
+	assert.deepEqual(['M','N','X','Y'].map(letter=>model.isMacMemory(id(letter),calculated)),[true,true,false,false]);
+	assert.equal(model.isMacMemory(id('M'),undefined),false);assert.equal(model.isMacMemory(id('M'),'junk'),false);
+	const list=['M','X'].map(letter=>({key:id(letter),unit:'B',value:42*GIB})),fields=limitFieldsOf([...list,CPU],{readingKey:id('M'),alertUnit:'B'},[id('M'),CPU.key],{calculatedReadings:calculated});
+	assert.deepEqual(fields.view('B',id('M'),undefined),{unit:'GB',factor:GIB,base:'B'});
+	assert.deepEqual(fields.view('B',id('M'),{[id('M')]:{unit:'MB'}}),{unit:'MB',factor:1024**2,base:'B'},'a unit set for it');
+	assert.deepEqual(fields.view('B',CPU.key,undefined,[String(48*GIB)]).factor,GIB,'seen from a temperature');
+	assert.deepEqual(fields.view('B',id('X'),undefined).factor,1e9);
+	assert.deepEqual(fields.view('B','',undefined,[],{id:'g',readings:[list[0]!,USED]}).factor,GIB,'a strip group of memory');
+	assert.deepEqual(fields.view('B','',undefined,[],{id:'h',readings:[...list,USED]}).factor,1e9);
+	// Its saved limits read the same while the list has no readings yet.
+	assert.equal(limitFieldsOf([],{},[],{calculatedReadings:calculated}).view('B',id('M'),undefined,[String(48*GIB)]).factor,GIB);
 });
 test('a pane\'s typed scale is sized by the readings it draws',()=>{
 	const text=stagedPanels['pi-strip.js']!,from=text.indexOf('\tfunction scaleView(p, view) {'),to=text.indexOf('\tconst viewText =',from),asked:string[][]=[];

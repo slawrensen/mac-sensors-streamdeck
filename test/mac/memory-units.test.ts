@@ -4,7 +4,10 @@ import {test} from 'node:test';
 import {makeView} from '../../scripts/lib/strip-fixtures';
 import {compose,type ReadingSettings} from '../../src/actions/sensor-reading';
 import {composeDialSvg,type DialSettings} from '../../src/actions/sensor-dial';
-import {SensorType,type Reading} from '../../src/hwinfo/types';
+import {CalcEditor} from '../../src/editors/calc-editor';
+import {parseCalculatedReadings,withCalculatedReadings} from '../../src/hwinfo/calculated';
+import {SensorType,type Reading,type SensorSnapshot} from '../../src/hwinfo/types';
+import {MacPoller} from '../../src/mac/poller';
 import {buildPreview,buildSensorTree} from '../../src/pi-protocol';
 import type {PollerStatus} from '../../src/poller';
 import {SessionStatsStore} from '../../src/stats';
@@ -12,7 +15,7 @@ import {scaleTicks,scaleView,toView} from '../../src/strip/scale';
 import {buildStripScene,historyWidthFor,stripAlertColors,stripBandsFor,WINDOW_MS,type StripSceneInput} from '../../src/strip/scene';
 import {stripConfigOf} from '../../src/strip/settings';
 import {formatMeasurement,formatQuadMeasurement,formatStat,type MeasureOptions} from '../../src/ui/measure';
-import {isMacMemory,measureFor} from '../../src/ui/reading-format';
+import {isMacMemory,measureFor,setMemoryCalculations} from '../../src/ui/reading-format';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 import {loadThemes,resolvePalette} from '../../src/ui/themes';
 applyGlobalThemeSettings({theme:'void'});
@@ -88,9 +91,58 @@ test('Battery cycles is a whole count, and set decimals still apply',()=>{
 });
 
 /** 64 GB of RAM with 40 GB used, 2 GB of swap and a disk. */
-const GIB=1024**3,USED=reading('mac:v1:system:memory-used','RAM used','B',40*GIB),SWAPPED={...swap,value:2*GIB};
+const GIB=1024**3,USED=reading('mac:v1:system:memory-used','RAM used','B',40*GIB),SWAPPED={...swap,value:2*GIB},inputs=[ram,USED,SWAPPED,disk];
+const raw={pollTime:1,version:1,revision:1,valueRevision:1,freshnessRevision:0,catalogRevision:1,sensors:[{index:0,id:1,instance:0,name:'Mac'}],readings:inputs,byKey:new Map(inputs.map(row=>[row.key,row]))} as unknown as SensorSnapshot;
+const calcId=(letter:string):string=>`calc:${letter.repeat(21)}A`;
+const calc=(letter:string,op:string,keys:string[],label:string):object=>({id:calcId(letter),op,inputs:keys,unit:'B',sensorType:SensorType.Other,label});
+const FREE=calcId('F'),BOTH=calcId('B'),NESTED=calcId('N'),MIXED=calcId('M'),NESTED_MIX=calcId('X');
+const definitions=[calc('F','diff',[RAM,USED.key],'RAM left'),calc('B','sum',[USED.key,SWAP],'RAM and swap'),calc('N','max',[FREE,BOTH],'Larger'),calc('M','diff',[FREE_DISK,USED.key],'Disk less RAM'),calc('X','max',[MIXED,FREE],'Mixed again')];
+/** The shipped poller holding these readings, with `stored` as the deck's calculated readings. */
+function polled(stored:unknown,run:(status:PollerStatus)=>void):void {
+	const poller=new MacPoller(()=>({read:()=>raw,current:()=>raw,untilExpiry:()=>null,age:()=>0,close:()=>{}}),0);
+	poller.retain();
+	try{poller.setCalculatedReadings(stored);run(poller.getStatus() as PollerStatus);}finally{poller.setCalculatedReadings([]);poller.release();}
+}
 /** Scale to, typed for readings in bytes as the panel stamps it. */
 const scaleTo=(max:number)=>({max,displayUnit:'B',displayUnitFor:{max:String(max)}});
+test('a calculated reading made from memory alone reads in the GB of its inputs on every face',()=>{
+	polled(definitions,held=>{
+		const snapshot=(held as {snapshot:SensorSnapshot}).snapshot,of=(key:string)=>snapshot.byKey.get(key)!;
+		const list=Object.fromEntries(buildSensorTree(held).groups.flatMap(group=>group.readings.map(row=>[row.label,row.display])));
+		assert.deepEqual([list['RAM total'],list['RAM used'],list['Swap used']],['64.0 GB','40.0 GB','2.00 GB']);
+		assert.deepEqual([list['RAM left'],list['RAM and swap'],list['Larger']],['24.0 GB','42.0 GB','42.0 GB']);
+		assert.match(words(compose({readingKey:FREE} as ReadingSettings,held)),/24\.0 GB/);
+		assert.match(words(compose({readingKey:FREE,readingFormats:{[FREE]:{unit:'GB',decimals:'2'}}} as ReadingSettings,held)),/24\.00 GB/);
+		for(const dialView of ['single','tworow','overview'])assert.match(words(composeDialSvg({settings:{readingKey:NESTED,rotationKeys:[NESTED,FREE_DISK],dialView} as DialSettings,stats:new SessionStatsStore(),statMode:'current',overlay:null,pinned:false,cyclePaused:false},held)),/42\.0 GB/);
+		// A strip knows its readings by key: value, limit and typed scale end.
+		for(const style of ['trend','meters','lanes']){
+			const texts=paneTexts(style==='lanes'?[of(FREE),USED]:[of(FREE)],{style,scale:scaleTo(32*GIB),bands:[{key:FREE,warn:16*GIB,unit:'B'}]}).join(' | ');
+			assert.match(texts,/24\.0/,texts);assert.match(texts,/32GB/,texts);assert.doesNotMatch(texts,/25\.8|17\.2|34\.36/,texts);
+		}
+		assert.match(paneTexts([of(FREE)],{style:'trend',bands:[{key:FREE,warn:16*GIB,unit:'B'}]}).join(' | '),/warn 16\.0GB/);
+	});
+	assert.equal(isMacMemory({key:FREE}),false,'a deleted definition is forgotten');
+});
+test('a calculated reading that also takes a disk stays in steps of 1000, as does one made from it',()=>{
+	polled(definitions,held=>{
+		const list=Object.fromEntries(buildSensorTree(held).groups.flatMap(group=>group.readings.map(row=>[row.label,row.display])));
+		assert.deepEqual([list['Disk less RAM'],list['Mixed again']],['250 GB','250 GB']);
+		assert.deepEqual([FREE,BOTH,NESTED,MIXED,NESTED_MIX].map(key=>isMacMemory({key})),[true,true,true,false,false]);
+	});
+});
+test('the calculated reading editor shows a draft as its key will read',()=>{
+	const plan=parseCalculatedReadings(definitions);
+	const editor=new CalcEditor({status:()=>({state:'ok',source:'mac',snapshot:withCalculatedReadings(raw,plan)}) as unknown as PollerStatus,linked:()=>raw,globals:()=>({calculatedReadings:definitions}) as never,dataUnits:()=>'decimal',mintId:()=>calcId('D')});
+	const draft=(keys:string[],id?:string)=>editor.preview({op:'diff',inputs:keys,percent:false,label:''},id).display;
+	try{
+		setMemoryCalculations(plan.definitions);
+		assert.equal(draft([RAM,USED.key]),'24.0 GB');assert.equal(draft([FREE_DISK,USED.key]),'250 GB');
+		assert.equal(draft([NESTED,SWAP]),'40.0 GB','made from another calculated reading');
+		// The saved reading behind an edit says nothing about the draft.
+		assert.equal(draft([FREE_DISK,USED.key],BOTH),'250 GB');assert.equal(draft([RAM,USED.key],MIXED),'24.0 GB');
+		assert.deepEqual(editor.workspace().rows.map(row=>row.display),['24.0 GB','42.0 GB','42.0 GB','250 GB','250 GB']);
+	}finally{setMemoryCalculations([]);}
+});
 test('a Group of memory and disks prints its one limit as its scale counts, Rows and Now, whatever is highlighted',()=>{
 	const total=reading('mac:v1:system:disk-root-total','Disk total','B',1e12),group=(warn:number,view:string)=>({style:'group',group:{from:'list',view,keys:[],limits:{warn,unit:'B'}}});
 	for(const view of ['rows','now'])for(const rows of [[ram,USED,disk,total],[disk,ram,USED,total]])for(let lit=0;lit<rows.length;lit++){

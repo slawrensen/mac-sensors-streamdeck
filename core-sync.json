@@ -2550,11 +2550,11 @@
       "rewrittenSha256": "9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998",
       "patch": {
         "path": "core-patches/src__strip__controller.ts.patch",
-        "sha256": "7df4b6ffcbe2522df4d8807434ef43ad1402bdbfb9f4e1d83e31a37741f1f9dc",
+        "sha256": "9e68d791eb34275514200114cc09fbbbe7eb69f409cf1bb45f4ff0345b5ec76f",
         "seam": "S2",
-        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends."
+        "reason": "Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. A held scale starts over when an edited calculated reading becomes a Mac's memory, or stops being it."
       },
-      "postPatchSha256": "1472fc26087744d52004ae7549bfc7ba2c2f0d04b644a750e4c446d2709b4b71"
+      "postPatchSha256": "ed698e095c80cba5b34042be5a6b954ab8ca5e9b949fc8ef59e58228f65a6232"
     },
     {
       "source": "src/strip/edits.ts",
@@ -2936,11 +2936,11 @@
       "rewrittenSha256": "b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03",
       "patch": {
         "path": "core-patches/src__ui__reading-format.ts.patch",
-        "sha256": "5d6907197169bb42e443de0cd19e493b70af706ae90413ad0e6a3b53fb558201",
+        "sha256": "3028d5ef4e52f23b0da0679e51a7511540ba5a02796b871df223170e8a82e350",
         "seam": "S2",
-        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words."
+        "reason": "Print a Mac's memory and swap, and a calculated reading made from them alone, as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words."
       },
-      "postPatchSha256": "8843ea481844fd4b74ee668f19537aba9cb257663c1c8d0ae6a7eec8bded7f6f"
+      "postPatchSha256": "99396a0123e52d6b717e6597afa0c4c32fa9030865a8f0f69b7ce7d049594754"
     },
     {
       "source": "src/ui/shared-looks.ts",

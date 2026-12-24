@@ -9,6 +9,7 @@ import type { PollerStatus, SourceMode } from '../poller';
 import { monotonicNow } from '../clock';
 import { HistoryStore, type HistoryTick } from '../history/store';
 import { calculatedReadingsSignature, NO_CALCULATED_READINGS, parseCalculatedReadings, withCalculatedReadings, type CalculatedPlan } from '../hwinfo/calculated';
+import { setMemoryCalculations } from '../ui/reading-format';
 import { ReadingCatalog } from '../hwinfo/link-pairing';
 import type { SnapshotSource } from '../hwinfo/provider';
 import { openMacProvider, type MacSnapshotProvider } from './native-loader';
@@ -112,6 +113,8 @@ export class MacPoller extends EventEmitter {
 		const plan = parseCalculatedReadings(raw), signature = calculatedReadingsSignature(plan);
 		if (signature === this.calculatedSignature) return;
 		this.calculated = plan; this.calculatedSignature = signature;
+		// Ahead of the republish below, which every face formats at once.
+		setMemoryCalculations(plan.definitions);
 		if (this.lastRaw === null || this.status.state === 'unavailable') return;
 		const snapshot = withCalculatedReadings(this.lastRaw, plan);
 		this.status = { state: 'ok', source: 'mac', snapshot };
