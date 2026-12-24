@@ -1,0 +1,203 @@
+// The Mac words and units of the staged panels, proven against the readings a Mac lists (sensor-list.ts).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {test} from 'node:test';
+import {fixedUnitScale,FIXED_DATA_UNITS,formatMeasurement} from '../../src/ui/measure';
+import {computedKey,measurementKey} from '../../src/mac/provider';
+import {catalog,macSensorList,nativeNamed,staged,stagedModels,type CatalogRow} from './sensor-list';
+import type {NativeRow} from '../../src/mac/native-api';
+
+type View={unit:string;factor:number;base?:string};
+type ViewFor=(unit:string|null,key:unknown,numbers:unknown[])=>View;
+type Row={hay:string;words:string[]};
+type Model={
+	isDeleteKey:(ev:unknown)=>boolean;
+	limitView:(unit:unknown,size:number,binary?:boolean,fixed?:string)=>View;
+	limitShown:(text:string,view:View)=>string;
+	limitStored:(text:string,view:View)=>string;
+	searchText:(group:string,reading:unknown)=>Row;
+	searchMatches:(row:Row,token:string)=>boolean;
+	otherMacOf:(key:string,groups:unknown)=>string|null;
+	savedMacName:(key:string,groups:unknown)=>string|null;
+	savedUnitOf:(key:unknown)=>string|null;
+	savedLimitUnits:(kind:string,settings:unknown,unit:unknown,bar?:boolean)=>{stored:string;edited:string}|null;
+	alertsSummary:(kind:string,settings:unknown,preview:unknown,viewFor:ViewFor)=>string;
+	keyAlertTimingSummary:(settings:unknown,preview:unknown,viewFor:ViewFor)=>string;
+};
+type StripModel={FILTER_EXAMPLES:string[];filterExamples:(groups:unknown,options?:{max?:number})=>string[];filterReport:(filter:string,groups:unknown)=>{count:{status:string;drawn:number;sameUnit:number;otherUnits:number}};styleCheck:(...args:unknown[])=>{note:string|null};ruleValues:(rule:unknown,first:string,groups:unknown,unit:string)=>number[]};
+const stagedPanels=staged(),models=stagedModels(stagedPanels),model=models.hwModel as Model,strip=models.hwStripModel as StripModel;
+
+/** What a panel's reading search lists for typed text, first row first. */
+async function search(text:string):Promise<string[]> {
+	const tokens=text.toLowerCase().split(/\s+/).filter(Boolean);
+	return (await macSensorList()).flatMap(group=>group.readings.filter(reading=>{const row=model.searchText(group.name,reading);return tokens.every(token=>model.searchMatches(row,token));}).map(reading=>reading.label));
+}
+/** The labels of the listed readings `takes` accepts. */
+async function listed(takes:(group:string,reading:{label:string;type:number;unit:string})=>boolean):Promise<string[]> {
+	return (await macSensorList()).flatMap(group=>group.readings.filter(reading=>takes(group.name,reading)).map(reading=>reading.label));
+}
+
+test('the reading search finds rows by the kind of reading, though no Mac label says it',async()=>{
+	assert.equal(catalog.filter(row=>/temp/i.test(`${row.group} ${row.label}`)).length,0,'no label carries the word, so the search has to');
+	const temperatures=await listed((_,reading)=>reading.type===1);
+	assert.ok(temperatures.length>40);
+	for(const word of ['temp','temps','temperature','Temperature','°C'])assert.deepEqual(await search(word),temperatures,word);
+	assert.deepEqual(await search('cpu temp'),await listed((group,reading)=>group==='CPU'&&reading.type===1));
+	assert.equal((await search('cpu temp'))[0],'CPU average','Return picks the first row');
+	assert.deepEqual(await search('gpu temperature'),await listed((group,reading)=>group==='GPU'&&reading.type===1));
+	assert.deepEqual(await search('disk temp'),['SSD','SSD SMART'].filter(label=>temperatures.includes(label)));
+	const powers=await listed((_,reading)=>reading.type===5);
+	for(const word of ['watt','watts'])assert.deepEqual(await search(word),powers,word);
+	const byPower=await search('power');assert.ok(powers.length>0&&powers.every(label=>byPower.includes(label)));
+	for(const word of ['fan','fans','rpm','fan speed'])assert.deepEqual(await search(word),await listed(group=>group==='Fans'),word);
+	assert.deepEqual(await search('voltage'),await listed((_,reading)=>reading.type===2));
+	assert.deepEqual(await search('amps'),await listed((_,reading)=>reading.type===4));
+});
+test('the reading search finds memory, network, disk, battery and usage, and their common names',async()=>{
+	for(const word of ['memory','ram'])assert.deepEqual(await search(word),await listed(group=>group==='Memory'),word);
+	for(const word of ['network','internet'])assert.deepEqual(await search(word),await listed(group=>group==='Network'),word);
+	for(const word of ['disk','storage','drive'])assert.deepEqual(await search(word),await listed(group=>group==='Storage'),word);
+	assert.deepEqual(await search('battery'),await listed(group=>group==='Battery'));
+	assert.equal((await search('usage'))[0],'CPU usage');
+	assert.deepEqual(await search('cpu load'),['CPU usage']);
+	assert.deepEqual(await search('memory usage'),await listed((group,reading)=>group==='Memory'&&reading.unit==='B'));
+	assert.deepEqual(await search('disk free'),['Disk available']);
+	assert.deepEqual(await search('download'),['Network in']);
+	assert.deepEqual(await search('upload'),['Network out']);
+	assert.deepEqual(await search('processor'),await listed(group=>group==='CPU'));
+	assert.deepEqual(await search('graphics'),await listed(group=>group==='GPU'));
+	assert.deepEqual(await search('wifi'),['Wi-Fi']);
+	assert.deepEqual(await search('cpu temp fan'),[]);
+});
+test('a search by name lists what names alone gave, and one or two letters look in names alone',async()=>{
+	const groups=await macSensorList(),rows=groups.flatMap(group=>group.readings.map(reading=>({label:reading.label,name:`${group.name} ${reading.label}`.toLowerCase()})));
+	const byName=(text:string)=>rows.filter(row=>text.toLowerCase().split(/\s+/).every(word=>row.name.includes(word))).map(row=>row.label);
+	for(const text of ['cpu','core 1','super','swap','ssd','fan 1','c','b','w'])assert.deepEqual(await search(text),byName(text),text);
+	for(const text of ['in','us','te','se','ra','di','fr','network in','storage re'])assert.deepEqual(await search(text),byName(text),text);
+	// Every reading's own name, typed in full.
+	const wider:string[]=[];
+	for(const {label} of rows)if((await search(label)).join()!==byName(label).join())wider.push(label);
+	assert.deepEqual(wider,[]);
+});
+
+/** The rows one chip lists for a family table, as a panel's sensor list. */
+function chipList(scope:string,variant:string):unknown {
+	const rows=catalog.filter((row:CatalogRow)=>row.scope==='apple'||(row.scope===scope&&(!row.variants||row.variants.includes(variant))));
+	const reading=(row:{key:string;label:string},unit:string)=>({key:row.key,label:row.label,unit,value:40,type:1});
+	const groups=[...new Set(rows.map(row=>row.group))].map(name=>({name,matchName:name,readings:rows.filter(row=>row.group===name).map(row=>reading(row,'°C'))}));
+	return [...groups,{name:'Network',matchName:'Network',readings:[reading({key:'in',label:'Network in'},'B/s'),reading({key:'out',label:'Network out'},'B/s')]}];
+}
+test('every suggested filter matches real Mac rows, and the one shown in the field works on every Apple chip',async()=>{
+	const shown=[...stagedPanels['sensor-dial.html']!.matchAll(/<input id="sp[01]-filter"[^>]*placeholder="([^"]*)"/g)].map(match=>match[1]!);
+	assert.equal(shown.length,2);assert.equal(shown[0],shown[1]);assert.ok(strip.FILTER_EXAMPLES.includes(shown[0]!));
+	const families=(JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8')) as {families:Record<string,{variants:string[]}>}).families;
+	const offered=new Set(strip.filterExamples(await macSensorList(),{max:99}));
+	assert.ok(offered.size>=5,[...offered].join(' '));
+	for(const [scope,{variants}] of Object.entries(families))for(const variant of variants){
+		const groups=chipList(scope,variant),chip=`${scope} ${variant}`;
+		assert.ok(strip.filterExamples(groups).length>=3,`${chip}: ${strip.filterExamples(groups).join(' ')}`);
+		for(const example of strip.filterExamples(groups,{max:99}))offered.add(example);
+		const {count}=strip.filterReport(shown[0]!,groups);
+		assert.ok(count.status==='ok'&&count.sameUnit>=2&&count.otherUnits===0&&count.drawn===count.sameUnit,`${chip}: ${JSON.stringify(count)}`);
+	}
+	assert.deepEqual(strip.FILTER_EXAMPLES.filter(example=>!offered.has(example)),[],'an example no Mac is offered');
+	assert.deepEqual(strip.filterExamples(await macSensorList()),['*core*','*gpu*','*fan ?','*super core*']);
+});
+
+test('a limit is typed in the unit the face shows a data reading in',()=>{
+	for(const binary of [false,true])for(const [unit,values] of [['B',[1.5e6,2.4e7,8.56e11,3.2e12,6.8719476736e10]],['B/s',[2e5,1.25e7,3.1e8,4e9]]] as const)for(const value of values){
+		const face=formatMeasurement(value,unit,{decimals:'3',fahrenheit:false,dataUnits:binary?'binary':'decimal'}),view=model.limitView(unit,value,binary);
+		if(value/view.factor<1)continue; // under the smallest offered step, checked below
+		assert.equal(view.unit,face.unitText,`${value} ${unit}`);
+		assert.ok(Math.abs(value/view.factor-Number(face.valueText))<0.001,`${value} ${unit}: ${value/view.factor} against ${face.valueText}`);
+	}
+	// A swap file or a link at rest still offers a step a limit is thought of in.
+	assert.deepEqual([model.limitView('B',0),model.limitView('B/s',900),model.limitView('B/s',900,true)].map(view=>view.unit),['MB','Mbps','MiB/s']);
+	// A reading's own fixed unit wins, at the size the face divides by.
+	for(const fixed of FIXED_DATA_UNITS){const view=model.limitView('B',8.56e11,false,fixed);assert.equal(view.unit,fixed);assert.ok(Math.abs(view.factor*fixedUnitScale('B',fixed)!-1)<1e-12,fixed);}
+	for(const unit of ['°C','°F','RPM','W','%','','cycles'])assert.deepEqual(model.limitView(unit,5e9),{unit,factor:1});
+	assert.deepEqual(model.limitView(null,1),{unit:'',factor:1});
+});
+test('a typed limit is saved in the reading\'s own unit and shows again as typed',()=>{
+	const gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7);
+	assert.equal(model.limitStored('50',gb),'50000000000');assert.equal(model.limitShown('50000000000',gb),'50');assert.equal(model.limitShown('50e9',gb),'50','a limit saved by 1.0.2');
+	assert.equal(model.limitStored('50',mbps),'6250000');
+	for(const view of [gb,mbps,model.limitView('B',8.56e11,true),model.limitView('B/s',1e9,true)])for(const text of ['50','0.1','1.5','99.9','123.456'])assert.equal(model.limitShown(model.limitStored(text,view),view),text,`${text} ${view.unit}`);
+	assert.equal(model.limitStored('70,5',gb),'70500000000');
+	for(const text of ['','  ','abc','5 0'])assert.equal(model.limitStored(text,gb),text,'text that is not a number is kept as typed');
+	const celsius=model.limitView('°C',60);for(const text of ['85,5',' 80 ','1e2'])assert.equal(model.limitStored(text,celsius),text,'every other unit is untouched');
+});
+test('the folded Alerts line names limits in the unit their fields are typed in',()=>{
+	const typedIn=(view:View):ViewFor=>()=>view,gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7),celsius=model.limitView('°C',60);
+	const preview=(unit:string|null,warn:number|null,crit:number|null,more:object={})=>({effective:{dataUnits:'decimal',alert:{level:'normal',warn,crit,below:true,unit,applies:true,scopeUnit:null,...more}}});
+	assert.equal(model.alertsSummary('key',{},preview('B',50e9,20e9),typedIn(gb)),'Warn ≤ 50 GB · critical ≤ 20 GB');
+	assert.equal(model.alertsSummary('key',{},preview('B',50*1024**3,null),typedIn(model.limitView('B',8.56e11,true))),'Warn ≤ 50 GiB');
+	// Never another step than the field's: above it, below it, and with the reading's own fixed unit.
+	assert.equal(model.alertsSummary('key',{},preview('B',1.5e12,999999999),typedIn(gb)),'Warn ≤ 1500 GB · critical ≤ 1 GB');
+	assert.equal(model.alertsSummary('key',{},preview('B',5e8,null),typedIn(gb)),'Warn ≤ 0.5 GB');
+	assert.equal(model.alertsSummary('key',{},preview('B/s',62500,null),typedIn(mbps)),'Warn ≤ 0.5 Mbps');
+	assert.equal(model.alertsSummary('key',{},preview('B',50e9,null),typedIn(model.limitView('B',8.56e11,false,'GiB'))),'Warn ≤ 46.566 GiB');
+	assert.equal(model.alertsSummary('key',{},preview('B',50,0),typedIn(gb)),'Warn ≤ 50 B · critical ≤ 0 GB','a mistaken 50 never reads as 0');
+	assert.equal(model.alertsSummary('key',{},preview('°C',85,null),typedIn(celsius)),'Warn ≤ 85 °C');
+	const asked:unknown[]=[];model.alertsSummary('key',{readingKey:'k',warnValue:'5',critValue:'6'},preview('B',5,6),(...args)=>{asked.push(args);return gb;});
+	assert.deepEqual(asked,[['B','k',['5','6']]]);
+	// No preview yet, and a preview with no reading: the fields' unit all the same.
+	assert.equal(model.alertsSummary('key',{warnValue:'50000000000',alertBelow:true},null,typedIn(gb)),'Warn ≤ 50 GB');
+	assert.equal(model.alertsSummary('key',{},preview(null,50e9,null),typedIn(gb)),'Warn ≤ 50 GB');
+	assert.equal(model.alertsSummary('dial',{},preview('B',50e9,null,{applies:false,scopeUnit:'B'}),typedIn(gb)),'Warn ≤ 50 GB · memory and disk readings only');
+	assert.equal(model.alertsSummary('dial',{},preview('B/s',1.25e7,null,{applies:false,scopeUnit:'B/s'}),typedIn(mbps)),'Warn ≤ 100 Mbps · network and storage rates only');
+	assert.equal(model.alertsSummary('dial',{},preview('°C',85,null,{applies:false,scopeUnit:'°C'}),typedIn(celsius)),'Warn ≤ 85 °C · °C readings only');
+	const own={effective:{...preview('B',null,null).effective,readingAlert:{ruleKey:'k',level:'normal',snoozed:null}}};
+	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'50000000000',crit:'500000000',below:true,unit:'B'}}},own,typedIn(gb)),'This reading: warn ≤ 50 GB · critical ≤ 0.5 GB');
+	assert.equal(model.alertsSummary('dial',{alertRules:{k:{warn:'85,5',unit:'°C'}}},own,typedIn(celsius)),'This reading: warn ≥ 85,5 °C');
+	assert.match(model.keyAlertTimingSummary({alertHysteresis:'500000000'},preview('B',50e9,null),typedIn(gb)),/clears 0\.5 GB back/);
+	assert.match(model.keyAlertTimingSummary({alertHysteresis:'3'},preview('°C',80,null),typedIn(celsius)),/clears 3 back/);
+});
+test('a saved Mac key says the unit its reading comes in, and limits without an answer use it',async()=>{
+	for(const group of await macSensorList())for(const reading of group.readings)assert.equal(model.savedUnitOf(reading.key),reading.unit,reading.key);
+	for(const key of ['calc:1','f0000300:0:1000000','mac:v1:system:new-thing',undefined,''])assert.equal(model.savedUnitOf(key),null,String(key));
+	const both=(unit:string)=>({stored:unit,edited:unit});
+	assert.deepEqual(model.savedLimitUnits('key',{},'B'),both('B'));
+	assert.deepEqual(model.savedLimitUnits('key',{fahrenheit:true},'°C'),both('°F'));
+	const stamped={fahrenheit:true,warnValue:'80',alertDisplayUnit:'°C',alertDisplayUnitFor:{warn:'80'}};
+	assert.deepEqual(model.savedLimitUnits('key',stamped,'°C'),both('°C'),'numbers stamped in °C stay in it');
+	assert.deepEqual(model.savedLimitUnits('dial',stamped,'°C',true),both('°F'),'a bar end has no stamp');
+	assert.deepEqual(model.savedLimitUnits('dial',{alertUnit:'B'},'RPM'),{stored:'B',edited:'RPM'});
+	assert.deepEqual(model.savedLimitUnits('key',{alertUnit:'B'},'RPM'),both('RPM'),'a key has no scope');
+	assert.equal(model.savedLimitUnits('dial',{alertUnit:'B'},null),null);
+});
+test('a strip Group\'s limits are sized by the readings its rule takes',async()=>{
+	const groups=await macSensorList(),values=(name:string,unit:string)=>groups.filter(group=>group.name===name).flatMap(group=>group.readings.filter(reading=>reading.unit===unit).map(reading=>reading.value));
+	const memory=groups.find(group=>group.name==='Memory')!.readings[0]!.key;
+	assert.ok(values('Memory','B').length>1&&values('Storage','B').length>0);
+	assert.deepEqual(strip.ruleValues({from:'folder',keys:[]},memory,groups,'B'),values('Memory','B'));
+	assert.deepEqual(strip.ruleValues({from:'filter',filter:'*disk*',keys:[]},memory,groups,'B'),values('Storage','B'));
+	assert.deepEqual(strip.ruleValues({from:'list',keys:[memory]},'',groups,'B').length,1);
+	assert.deepEqual(strip.ruleValues({from:'unit',unit:'B',keys:[]},'',groups,'B').length,values('Memory','B').length+values('Storage','B').length);
+	assert.deepEqual(strip.ruleValues({from:'folder',keys:[]},memory,null,'B'),[]);
+});
+
+test('the key a Mac prints as delete removes, and its shortcuts do not',()=>{
+	const press=(key:string,held:object={})=>model.isDeleteKey({key,metaKey:false,altKey:false,ctrlKey:false,...held});
+	assert.equal(press('Backspace'),true);assert.equal(press('Delete'),true);
+	for(const held of [{metaKey:true},{altKey:true},{ctrlKey:true}])assert.equal(press('Backspace',held),false);
+	for(const key of ['F2','Home','Enter','d'])assert.equal(press(key),false);
+});
+
+test('a saved reading the list does not have is named by what it measured',async()=>{
+	const groups=await macSensorList();
+	const native=(key:string,kind:string):NativeRow=>({key,label:'',group:'',kind,unit:'',value:0,valid:true,continuousMs:0,wallSeconds:0,error:0,systemCode:0});
+	const smc=(key:string,kind:string,mac:string)=>measurementKey('smc',native(key,kind),mac)!;
+	assert.equal(model.savedMacName(computedKey(native('cpu-average','temperature'),'Mac16,1')!,groups),'CPU average (Mac16,1)');
+	assert.equal(model.savedMacName(smc('F0Ac','fan','Mac16,1'),groups),'Fan speed F0Ac (Mac16,1)');
+	assert.equal(model.savedMacName(smc('Tp04','temperature','Mac17,9'),groups),'Temperature Tp04','this Mac is not named');
+	assert.equal(model.savedMacName(smc('Tp04','temperature','Mac16,1'),null),'Temperature Tp04','no list yet, so no claim about the Mac');
+	assert.equal(model.otherMacOf(smc('Tp04','temperature','Mac16,1'),groups),'Mac16,1');
+	assert.equal(model.otherMacOf(smc('Tp04','temperature','Mac17,9'),groups),null);
+	assert.equal(model.otherMacOf(smc('Tp04','temperature','Mac16,1'),[]),null);
+	assert.equal(model.otherMacOf('mac:v1:system:swap-used',groups),null);
+	for(const key of ['f0000300:0:1000000','calc:1','mac:v1:smc:%E0%A4%A:54703034:temp.v1x','mac:v1:computed:Mac16%2C1:new-thing:temp.v1',''])assert.equal(model.savedMacName(key,groups),null,key);
+	// Every name the provider and the native reader give a system, health or computed reading is the one shown for it.
+	for(const group of groups)for(const reading of group.readings)if(!reading.key.startsWith('mac:v1:smc:'))assert.equal(model.savedMacName(reading.key,groups),reading.label,reading.key);
+	for(const {key,label} of nativeNamed)assert.equal(model.savedMacName(`mac:v1:${/^(battery|ssd)/.test(key)?'health':'system'}:${key}`,groups),label);
+});

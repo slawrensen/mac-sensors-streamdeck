@@ -224,6 +224,7 @@ import { makeCheck, sleep } from "./lib/e2e-common.mjs";
 import { groupSnapshot, keyOf, sampleSnapshot } from "./lib/pi-fixtures.mjs";
 import { GROUP_TURN_PICKS_READING, groupRows, resolveGroup } from "../src/strip/group.ts";
 import { stripPaneOf } from "../src/strip/settings.ts";
+import { currentSnapshot } from "./lib/mac-scenes.ts";
 import { startPiSim } from "./lib/pi-sim.mjs";
 import { PanelFoldMemory } from "../src/panel-folds.ts";
 
@@ -1413,7 +1414,7 @@ try {
 		await b.evaluate(`[...document.querySelectorAll("#sp0-series button[data-key]")].at(-1).click()`);
 		await settled(fifthAt + 2);
 		check("immediate: Trend, Area, Lanes, Heat and Events are not offered for four temperatures", same(await b.evaluate(`[...document.getElementById("sp0-style").options].filter((o) => o.disabled).map((o) => o.value)`), ["trend", "area", "lanes", "heat", "events"]));
-		check("immediate: the style labels carry their counts, and Events says why it is not offered", same(await b.evaluate(`[...document.getElementById("sp0-style").options].map((o) => o.textContent)`), ["Trend · up to 3", "Area · up to 3", "Compare · up to 4", "Lanes · up to 3, own scales", "Heat · 1, colored bins", "Group · up to 32, one unit", "Ambient · up to 48", "Meters · one per dial", "Events · Yes/No or readings with limits"]));
+		check("immediate: the style labels carry their counts, and Events says why it is not offered", same(await b.evaluate(`[...document.getElementById("sp0-style").options].map((o) => o.textContent)`), ["Trend · up to 3", "Area · up to 3", "Compare · up to 4", "Lanes · up to 3, own scales", "Heat · 1, colored bins", "Group · up to 32, one unit", "Ambient · up to 48", "Meters · one per dial", "Events · readings with alert bands"]));
 		check("immediate: still no Apply anywhere, and the panel wrote nothing", (await applyAnywhere()).length === 0 && panelWrites() === 1);
 	}
 
@@ -1640,6 +1641,55 @@ try {
 		await b.evaluate(`document.getElementById("sec-stripmore").open = false`);
 		await sleep(50);
 		check("alerts: folded, a Group's limits count as one band", (await foldText()) === "Scale and alerts1 alert band", await foldText());
+	}
+
+	// ---- a Mac's own readings: bands and scale ends typed in the unit the strip shows ----
+	{
+		const disk = "mac:v1:system:disk-root-available";
+		const fx = sim.fixtures["dial-strip-plus"];
+		await open("dial-strip-plus", { snapshot: currentSnapshot(), settings: { ...fx.settings, readingKey: disk }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: disk }] }] } } });
+		await waitFor("running strip editor", () => visible("strip-edit"), 6000);
+		await b.evaluate(`document.getElementById("sec-stripmore").open = true`);
+		await sleep(100);
+		const tag = await b.evaluate(`document.querySelector('label[for="sp0-min"] [data-scale-unit]').textContent`);
+		let n = edits().length;
+		await b.evaluate(`document.getElementById("sp0-min").focus()`);
+		await b.type("500");
+		await b.key("Tab");
+		await settled(n + 1);
+		await sleep(200);
+		const scale = { tag, stored: stored().config.panes[0].scale?.min, shown: await b.evaluate(`document.getElementById("sp0-min").value`) };
+		check("Mac units: Scale from names GB and is saved in bytes", scale.tag === "(GB)" && scale.stored === 500e9 && scale.shown === "500", JSON.stringify(scale));
+		await b.click("#sp0-band-add");
+		await sleep(150);
+		n = edits().length;
+		await b.type("50");
+		await b.key("Tab");
+		await settled(n + 1);
+		await sleep(700);
+		const band = await b.evaluate(`(() => { const li = document.querySelector("#sp0-bands li"); return { reading: li.querySelector("select").selectedOptions[0].textContent, warn: li.querySelector("[data-band-warn]").value, name: li.querySelector("[data-band-warn]").getAttribute("aria-label") }; })()`);
+		check("Mac units: an alert band names GB beside its reading and in its fields' names, and is saved in bytes", band.reading === "Disk available (GB)" && band.warn === "50" && band.name === "Band 1: Warn at (GB)" && stored().config.panes[0].bands?.[0]?.warn === 50e9, JSON.stringify({ band, stored: stored().config.panes[0].bands }));
+	}
+
+	// ---- a Mac's own readings: a Group's limits are sized by its own readings ----------
+	{
+		const ram = "mac:v1:system:memory-active", base = currentSnapshot();
+		const like = (key, from, more) => ({ ...base.byKey.get(from), key, ...more });
+		const readings = [...base.readings, like("mac:v1:system:memory-wired", ram, { label: "RAM wired", value: 3e9 }), like("mac:v1:system:disk-root-total", "mac:v1:system:disk-root-available", { label: "Disk total", value: 2e12 })];
+		const fx = sim.fixtures["dial-strip-plus"];
+		await open("dial-strip-plus", { snapshot: { ...base, readings, byKey: new Map(readings.map((r) => [r.key, r])) }, settings: { ...fx.settings, readingKey: ram }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: ram }] }, { op: "set", path: "panes.0.style", value: "group" }, { op: "set", path: "panes.0.group", value: { from: "folder", keys: [], view: "auto" } }] } } });
+		await waitFor("running strip editor", () => visible("strip-edit"), 6000);
+		await b.evaluate(`document.getElementById("sec-stripmore").open = true`);
+		await sleep(100);
+		await b.click("#sp0-band-add");
+		await sleep(150);
+		const n = edits().length;
+		await b.type("12");
+		await b.key("Tab");
+		await settled(n + 1);
+		await sleep(300);
+		const group = await b.evaluate(`(() => { const li = document.querySelector('#sp0-bands li[data-band="limits"]'); return { reading: li.querySelector("select").selectedOptions[0].textContent, warn: li.querySelector("[data-band-warn]").value }; })()`);
+		check("Mac units: a memory Group's limits read in GB beside a 2 TB disk, and 12 is saved as 12 GB", group.reading === "Every reading (GB)" && group.warn === "12" && stored().config.panes[0].group?.limits?.warn === 12e9, JSON.stringify({ group, stored: stored().config.panes[0].group }));
 	}
 
 	// ---- scale: the unit tag, the help line, where the fields show, the stamp ----------
@@ -2462,7 +2512,7 @@ try {
 		const trendHelp = await helpLines();
 		check("patterned: the strip starts with the dial's temperature in Trend", same(stored()?.config?.panes?.[0]?.series, [{ key: hot }]) && (await styleOf(0)) === "trend", JSON.stringify(stored()?.config?.panes?.[0]));
 		check("patterned: Meters is offered with its count chip", same(await option("meters"), ["Meters · one per dial", false]));
-		check("patterned: Events is not offered for a temperature with no band, and says why", same(await option("events"), ["Events · Yes/No or readings with limits", true]), JSON.stringify(await option("events")));
+		check("patterned: Events is not offered for a temperature with no band, and says why", same(await option("events"), ["Events · readings with alert bands", true]), JSON.stringify(await option("events")));
 
 		// Two power readings.
 		check("patterned: CPU Package Power ticks", (await tickOne("CPU Package Power")) === true);
@@ -2488,7 +2538,7 @@ try {
 		// Events: a Yes/No reading, on 15 minutes from the same edit.
 		for (const label of ["Core 0 Clock (perf #2/3)", "Total CPU Usage", "GPU Core Load", "AIO Pump", "GPU Power"]) await remove(key(label === "Total CPU Usage" || label === "Core 0 Clock (perf #2/3)" ? 0 : label === "AIO Pump" ? 2 : 1, label));
 		check("patterned: Thermal Throttling (HTC) ticks", (await tickOne("Thermal Throttling (HTC)")) === true);
-		check("patterned: Events is not offered while a power reading has no band", same(await option("events"), ["Events · Yes/No or readings with limits", true]), JSON.stringify(await option("events")));
+		check("patterned: Events is not offered while a power reading has no band", same(await option("events"), ["Events · readings with alert bands", true]), JSON.stringify(await option("events")));
 		await remove(key(0, "CPU Package Power"));
 		check("patterned: with the Yes/No reading alone, Events is offered with its count chip", same(await option("events"), ["Events · up to 4", false]), JSON.stringify(await option("events")));
 		const beforeEvents = edits().length;
@@ -2655,7 +2705,7 @@ try {
 			check("screens: the list chooses it, 2 of 2", (await options()).find((o) => o.selected)?.id === added && (await place()) === "2 of 2", JSON.stringify([await options(), await place()]));
 			check("screens: the box edits it: Group, Readings matching a filter, an empty Filter with focus", (await styleOf(0)) === "group" && (await b.evaluate(`document.getElementById("sp0-from").value`)) === "filter" && (await b.evaluate(`document.activeElement?.id`)) === "sp0-filter" && (await b.evaluate(`document.getElementById("sp0-filter").value`)) === "");
 			const tries = await b.evaluate(`[...document.querySelectorAll("#sp0-check button[data-example]")].map((x) => x.dataset.example)`);
-			check(`screens: the empty Filter offers filters that work on this PC (${tries.join(" ")})`, tries.length > 0 && tries.includes("*core ? clock*|*core ?? clock*"), JSON.stringify(tries));
+			check(`screens: the empty Filter offers filters that work on this PC (${tries.join(" ")})`, tries.length > 0 && tries.includes("*network*"), JSON.stringify(tries));
 			check("screens: one row picks the screen (before, list, after, place, Edit); the tools wait for Edit; Next screen shows; the pane legend is read, not shown", (await visible("strip-screen-pick")) && (await visible("strip-screen-prev")) && (await visible("strip-screen-select")) && (await visible("strip-screen-next")) && (await visible("strip-screen-edit")) && !(await visible("strip-screen-tools")) && (await visible("strip-cycle-item")) && !(await visible("strip-add-screen")) && (await b.evaluate(`document.getElementById("sp0-name").classList.contains("hw-sr-only") && /^Screen 2 of 2: /.test(document.getElementById("sp0-name").textContent)`)));
 			const twoHead = await headHeight();
 			check(`screens: the row costs This screen's line no more than a field's height (${oneHead} px with one, ${twoHead} px with two)`, twoHead - oneHead <= 12, JSON.stringify({ oneHead, twoHead }));
@@ -2931,11 +2981,12 @@ try {
 			check(`screens (400 px): Tab goes through the row as it reads, Edit last (${wideTabs.tabbed.join(", ")})`, wideTabs.read.at(-1) === "strip-screen-edit" && same(wideTabs.tabbed, wideTabs.read), JSON.stringify(wideTabs));
 
 			// Down to one screen: the row goes, This screen's name and Add a screen return.
+			// With the key a Mac prints as delete, which sends Backspace.
 			for (let k = 6; k > 1; k--) {
 				await b.evaluate(`document.getElementById("strip-screen-select").focus()`);
 				n = edits().length;
-				await b.key("Delete");
-				await b.key("Delete");
+				await b.key("Backspace");
+				await b.key("Backspace");
 				await settled(n + 1);
 				await waitFor(`${k - 1} screens`, () => screenIds().length === k - 1, 3000);
 				await sleep(150);

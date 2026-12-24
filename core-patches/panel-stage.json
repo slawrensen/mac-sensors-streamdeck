@@ -88,7 +88,7 @@
       },
       {
         "before": "\tconst MISSING_TITLE = \"Not in HWiNFO's current list: keeps its place and is skipped until it returns\";",
-        "after": "\tconst MISSING_TITLE = \"Not in the sensor source's current list: keeps its place and is skipped until it returns\";",
+        "after": "\tconst missingTitleOf = (key) => {\n\t\tconst other = model.otherMacOf(key, tree);\n\t\treturn other === null ? \"Not in the sensor source's current list: keeps its place and is skipped until it returns\" : `Saved on another Mac model (${other}): this Mac cannot show it, so it is skipped`;\n\t};",
         "count": 1
       },
       {
@@ -108,7 +108,7 @@
       },
       {
         "before": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in HWiNFO's list now, so rotation does not move until ${live === 0 ? \"they return\" : \"another returns\"}.`,",
-        "after": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in the sensor source's list now, so rotation does not move until ${live === 0 ? \"they return\" : \"another returns\"}.`,",
+        "after": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in the sensor source's list now, so rotation does not move${foreign > 0 ? \"\" : ` until ${live === 0 ? \"they return\" : \"another returns\"}`}.${foreignNote(foreign)}`,",
         "count": 1
       },
       {
@@ -192,8 +192,8 @@
         "count": 1
       },
       {
-        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\",",
-        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\",",
+        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
+        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\", rename: \"F2 or fn+F2\", remove: \"Delete\" };",
         "count": 1
       },
       {
@@ -220,6 +220,171 @@
         "before": "HWiNFO",
         "after": "the source",
         "count": 2
+      },
+      {
+        "before": "if (ev.key === \"Delete\") {",
+        "after": "if (model.isDeleteKey(ev)) {",
+        "count": 1
+      },
+      {
+        "before": "Alt+Home Alt+End F2 Delete\"",
+        "after": "Alt+Home Alt+End F2 Delete Backspace\"",
+        "count": 1
+      },
+      {
+        "before": "hay: `${groupLower} ${reading.label.toLowerCase()}`, tick",
+        "after": "...model.searchText(group.name, reading), tick",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\tconst groupLower = group.name.toLowerCase();\n",
+        "after": "",
+        "count": 1
+      },
+      {
+        "before": "tokens.every((t) => row.hay.includes(t))",
+        "after": "tokens.every((t) => model.searchMatches(row, t))",
+        "count": 1
+      },
+      {
+        "before": "\t/** A saved key the last snapshot does not list,",
+        "after": "\t/** A name for a saved reading the list does not have: what a Mac key\n\t * measured, or the key itself when it says nothing. */\n\tfunction savedNameOf(key) {\n\t\treturn model.savedMacName(key, tree) ?? key;\n\t}\n\n\t/** A saved key the last snapshot does not list,",
+        "count": 1
+      },
+      {
+        "before": "readingLabelOf(key) ?? key",
+        "after": "readingLabelOf(key) ?? savedNameOf(key)",
+        "count": 2
+      },
+      {
+        "before": "readingLabelOf(k) ?? k",
+        "after": "readingLabelOf(k) ?? savedNameOf(k)",
+        "count": 6
+      },
+      {
+        "before": "label ?? key",
+        "after": "label ?? savedNameOf(key)",
+        "count": 5
+      },
+      {
+        "before": "model.keyAlertTimingSummary(st.settings)",
+        "after": "model.keyAlertTimingSummary(st.settings, st.preview, summaryViewFor)",
+        "count": 1
+      },
+      {
+        "before": "\t// Per-reading alerts (reading PI only). Each reading has one set of\n",
+        "after": "\t// Limits and bar ends are typed in the unit beside their names: the step\n\t// the faces show a memory, disk or rate reading in, else the unit the\n\t// numbers are in. The step a reading first has stays while the panel is\n\t// open, so a value crossing 1 GB never moves the numbers.\n\tconst limitViewPins = new Map();\n\t/** The view for a limit in `unit` on the reading saved as `key`, or on\n\t * the readings of `group` ({ id, values }, a strip's Group), whose sizes\n\t * pick the step. With no such reading listed, the numbers `stored` pick\n\t * it, else the largest listed reading in `unit`; with no list at all,\n\t * memory and disks are thought of in GB. */\n\tfunction limitViewFor(unit, key, formats, stored = [], group = null) {\n\t\tconst entry = treeEntryOf(key);\n\t\tconst own = entry !== null && entry.reading.unit === unit;\n\t\tconst binary = hw.state.globals.dataUnits === \"binary\";\n\t\tconst fixed = own || entry === null ? model.readingFormatOf(formats, readingKeysOf(key))?.entry.unit : undefined;\n\t\tconst id = JSON.stringify([unit, binary, fixed, own, own ? entry.reading.key : (group?.id ?? key ?? \"\")]);\n\t\tconst pinned = limitViewPins.get(id);\n\t\tif (pinned !== undefined) return pinned;\n\t\tconst sizesOf = (values) => values.map((raw) => Math.abs(Number(typeof raw === \"string\" ? raw.trim().replace(\",\", \".\") : raw))).filter(Number.isFinite);\n\t\tconst listed = (tree ?? []).flatMap((g) => g.readings.filter((r) => r.unit === unit).map((r) => r.value));\n\t\tconst sizes = own ? sizesOf([entry.reading.value]) : ([group?.values ?? [], stored, listed].map((values) => sizesOf(values).filter((n) => n > 0)).find((values) => values.length > 0) ?? []);\n\t\tconst view = model.limitView(unit, sizes.length > 0 ? Math.max(...sizes) : unit === \"B\" ? 1024 ** 3 : 0, binary, fixed);\n\t\tif (group === null || treeHasSnapshot) limitViewPins.set(id, view);\n\t\treturn view;\n\t}\n\n\tconst limitFields = [\"f-warn\", \"f-crit\", \"f-hyst\", \"f-bar-min\", \"f-bar-max\"].map((id) => document.getElementById(id)).filter((el) => el !== null);\n\t/** The unit a field's stored number is in and the unit an edit saves it\n\t * in. They differ on a dial turned to a reading its limits do not cover:\n\t * an edit there makes them that reading's (Clear by alone moves nothing).\n\t * Without a current answer about the reading, its row or its saved key\n\t * says the unit; null when neither does. */\n\tfunction limitUnitsOf(input) {\n\t\tconst units = answeredLimitUnits(input) ?? model.savedLimitUnits(hw.kind, hw.state.settings, treeEntryOf(hw.state.settings.readingKey)?.reading.unit ?? model.savedUnitOf(hw.state.settings.readingKey), input.id.startsWith(\"f-bar-\"));\n\t\treturn units !== null && input.id === \"f-hyst\" ? { stored: units.stored, edited: units.stored } : units;\n\t}\n\tfunction answeredLimitUnits(input) {\n\t\tconst effective = hw.state.preview?.effective;\n\t\tconst key = hw.state.settings.readingKey;\n\t\tif (hw.kind === \"key\") {\n\t\t\tconst unit = model.keyAlertSlot(effective?.keyAlerts ?? null, 0, key) === null ? null : effective.keyAlerts.legacyUnit;\n\t\t\treturn typeof unit === \"string\" ? { stored: unit, edited: unit } : null;\n\t\t}\n\t\tconst ra = effective?.readingAlert;\n\t\tif (ra === undefined || ra === null || ra.key !== key) return null;\n\t\tconst bar = input.id.startsWith(\"f-bar-\");\n\t\tconst here = bar ? ra.displayUnit : ra.legacyUnit;\n\t\tconst stored = effective.alert.applies ? here : bar ? effective.alert.scopeUnit : effective.alert.unit;\n\t\treturn typeof stored === \"string\" ? { stored, edited: here } : null;\n\t}\n\tconst limitFieldUnits = new Map(); // field -> the stored unit its text is in\n\tfunction viewLimitField(input, unit, typing) {\n\t\tconst s = hw.state.settings;\n\t\tlimitFieldUnits.set(input, unit);\n\t\tconst stored = input.id.startsWith(\"f-bar-\") ? [s.barMin, s.barMax] : [s.warnValue, s.critValue];\n\t\thw.setLimitView(input, limitViewFor(unit, s.readingKey, s.readingFormats, stored), typing);\n\t}\n\tfunction syncLimitFields() {\n\t\tfor (const input of limitFields) {\n\t\t\tconst units = limitUnitsOf(input);\n\t\t\tconst typing = document.activeElement === input;\n\t\t\t// A number typed with no unit known could be saved as bytes, so the\n\t\t\t// field waits for the reading, as a second reading's row does.\n\t\t\tconst waits = !typing && units === null && (hw.state.settings.readingKey ?? \"\") !== \"\" && hw.state.preview !== null;\n\t\t\tif (input.disabled !== waits) input.disabled = waits;\n\t\t\tconst title = waits ? \"This can be edited once this reading reports.\" : \"\";\n\t\t\tif (input.title !== title) input.title = title;\n\t\t\tif (units === null) continue;\n\t\t\t// Never under the caret; an empty field says what a number typed\n\t\t\t// into it now would be, though the dial has moved on.\n\t\t\tif (!typing) viewLimitField(input, units.stored, false);\n\t\t\telse if (input.value === \"\") viewLimitField(input, units.edited, true);\n\t\t}\n\t}\n\t// Ahead of the unit stamps below, which record the text as it is saved.\n\tfor (const input of limitFields) {\n\t\tinput.addEventListener(\"input\", () => {\n\t\t\tconst units = limitUnitsOf(input);\n\t\t\tif (units !== null && limitFieldUnits.get(input) !== units.edited) viewLimitField(input, units.edited, true);\n\t\t});\n\t}\n\thw.on(\"render\", syncLimitFields);\n\t/** The unit the folded lines name limits in: their fields' own. A unit\n\t * the plugin did not name (`unit` null) is said only where the number\n\t * would otherwise read in bytes. */\n\tfunction summaryViewFor(unit, key, stored) {\n\t\tconst known = unit ?? (limitFields.length > 0 ? limitUnitsOf(limitFields[0])?.stored : undefined) ?? \"\";\n\t\tconst view = limitViewFor(known, key, hw.state.settings.readingFormats, stored);\n\t\treturn unit === null && view.factor === 1 ? { unit: \"\", factor: 1 } : view;\n\t}\n\n\t// Per-reading alerts (reading PI only). Each reading has one set of\n",
+        "count": 1
+      },
+      {
+        "before": "input.dataset.setting, input.value))",
+        "after": "input.dataset.setting, hw.storedText(input)))",
+        "count": 2
+      },
+      {
+        "before": "{ warn: row.warn.value, crit: row.crit.value, hyst: row.hyst.value, below: row.below.checked }",
+        "after": "{ warn: model.limitStored(row.warn.value, row.view), crit: model.limitStored(row.crit.value, row.view), hyst: model.limitStored(row.hyst.value, row.view), below: row.below.checked }",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tsetText(row.nameEl, `Reading ${slot + 1}: ${label ?? \"not in the sensor list right now\"}${typeof unit === \"string\" && unit !== \"\" ? ` (${unit})` : \"\"}`);\n\t\t\tconst entry = entryOf(fileKeyOf(slot, row.key));\n",
+        "after": "\t\t\tconst entry = entryOf(fileKeyOf(slot, row.key));\n\t\t\tif (row.view === undefined || !(row.el.contains(document.activeElement) || pendingSlot === slot)) row.view = limitViewFor(unit, row.key, hw.state.settings.readingFormats, [entry?.warn, entry?.crit]);\n\t\t\tsetText(row.nameEl, `Reading ${slot + 1}: ${label ?? \"not in the sensor list right now\"}${typeof unit === \"string\" && row.view.unit !== \"\" ? ` (${row.view.unit})` : \"\"}`);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\tconst text = textOf(entry?.[field]);\n",
+        "after": "\t\t\t\tconst text = model.limitShown(textOf(entry?.[field]), row.view);\n",
+        "count": 1
+      },
+      {
+        "before": "reading: null, target: null, unit: undefined, dirty: false,",
+        "after": "reading: null, target: null, unit: undefined, view: { unit: \"\", factor: 1 }, dirty: false,",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tfor (const f of ownFields) {\n\t\t\t\tif (document.activeElement === f.el) {\n",
+        "after": "\t\t\t// The unit the numbers are in: the entry's while it compares, else\n\t\t\t// the one an edit (or a tick) saves; and the unit they are typed in.\n\t\t\tconst unit = found !== null ? model.alertFieldUnit(found.entry, capture?.displayUnit) : capture !== null ? model.alertRuleSeed(hw.state.settings, capture).unit : \"\";\n\t\t\tconst view = limitViewFor(unit, key, hw.state.settings.readingFormats, [found?.entry.warn, found?.entry.crit]);\n\t\t\tfor (const f of ownFields) {\n\t\t\t\tif (document.activeElement === f.el) {\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\tconst text = raw === undefined || raw === null ? \"\" : typeof raw === \"string\" ? raw : JSON.stringify(raw);\n\t\t\t\tif (f.el.value !== text) f.el.value = text;\n\t\t\t\tmarkNumber(f, false);\n",
+        "after": "\t\t\t\tf.view = view;\n\t\t\t\tconst text = raw === undefined || raw === null ? \"\" : model.limitShown(typeof raw === \"string\" ? raw : JSON.stringify(raw), view);\n\t\t\t\tif (f.el.value !== text) f.el.value = text;\n\t\t\t\tmarkNumber(f, false);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t// The unit the fields are typed in: the entry's while it compares,\n\t\t\t// else the one an edit (or a tick) saves.\n\t\t\tconst unit = found !== null ? model.alertFieldUnit(found.entry, capture?.displayUnit) : capture !== null ? model.alertRuleSeed(hw.state.settings, capture).unit : \"\";\n\t\t\tconst tag = typeof unit === \"string\" && unit !== \"\" ? `(${unit})` : \"\";\n",
+        "after": "\t\t\t// A field being typed in keeps the unit it started in.\n\t\t\tconst shownView = ownFields.find((f) => document.activeElement === f.el)?.view ?? view;\n\t\t\tconst tag = shownView.unit !== \"\" ? `(${shownView.unit})` : \"\";\n",
+        "count": 1
+      },
+      {
+        "before": "{ [f.field]: f.el.value })));",
+        "after": "{ [f.field]: model.limitStored(f.el.value, f.view) })));",
+        "count": 1
+      },
+      {
+        "before": "\t\thasSnapshot: () => treeHasSnapshot\n",
+        "after": "\t\thasSnapshot: () => treeHasSnapshot,\n\t\tlimitViewFor\n",
+        "count": 1
+      },
+      {
+        "before": "model.alertsSummary(hw.kind, st.settings, st.preview)",
+        "after": "model.alertsSummary(hw.kind, st.settings, st.preview, summaryViewFor)",
+        "count": 1
+      },
+      {
+        "before": "model.alertsRoom(hw.kind, st.settings, st.preview)",
+        "after": "model.alertsRoom(hw.kind, st.settings, st.preview, summaryViewFor)",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tconst unit = info?.limitUnit;\n",
+        "after": "\t\t\tconst unit = info?.limitUnit ?? entryOf(fileKeyOf(slot, row.key))?.unit;\n",
+        "count": 1
+      },
+      {
+        "before": "else if (typeof info.limitUnit !== \"string\") setText(row.notes, \"Limits can be edited once this reading reports.\");",
+        "after": "else if (typeof info.limitUnit !== \"string\") setText(row.notes, model.otherMacOf(row.key, tree) !== null ? \"This reading was saved on another Mac model, so its limits cannot be edited here.\" : \"Limits can be edited once this reading reports.\");",
+        "count": 1
+      },
+      {
+        "before": "option.title = missing ? MISSING_TITLE :",
+        "after": "option.title = missing ? missingTitleOf(key) :",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tname.title = MISSING_TITLE;",
+        "after": "\t\t\tname.title = missingTitleOf(key);",
+        "count": 1
+      },
+      {
+        "before": "\t * the current snapshot lists it. */\n\tfunction rotationCounts(keys) {",
+        "after": "\t * the current snapshot lists it. `foreign`: the missing ones saved on\n\t * another Mac model, which never return here. */\n\tfunction rotationCounts(keys) {",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst missing = all.filter(keyIsMissing).length;\n\t\treturn { total: all.length, live: all.length - missing, missing };\n\t}\n",
+        "after": "\t\tconst missing = all.filter(keyIsMissing);\n\t\treturn { total: all.length, live: all.length - missing.length, missing: missing.length, foreign: missing.filter((key) => model.otherMacOf(key, tree) !== null).length };\n\t}\n\n\t/** The sentence about the readings another Mac model saved, or \"\". */\n\tfunction foreignNote(foreign) {\n\t\tif (foreign === 0) return \"\";\n\t\treturn foreign === 1 ? \" One reading was saved on another Mac model and is skipped: remove it, or tick the matching reading in the search above.\" : ` ${foreign} readings were saved on another Mac model and are skipped: remove them, or tick the matching readings in the search above.`;\n\t}\n",
+        "count": 1
+      },
+      {
+        "before": "const { total, live, missing } = rotationCounts(rotationKeys);",
+        "after": "const { total, live, missing, foreign } = rotationCounts(rotationKeys);",
+        "count": 1
+      },
+      {
+        "before": "in this order; ${skippedNote(missing)}.`",
+        "after": "in this order${missing > foreign ? `; ${skippedNote(missing - foreign)}` : \"\"}.${foreignNote(foreign)}`",
+        "count": 1
+      },
+      {
+        "before": "const { missing } = rotationCounts(unionKeys(rotationGroups));",
+        "after": "const { missing: absent, foreign } = rotationCounts(unionKeys(rotationGroups));\n\t\t\tconst missing = absent - foreign;",
+        "count": 1
+      },
+      {
+        "before": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped,",
+        "after": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped + foreignNote(foreign),",
+        "count": 1
       }
     ],
     "pi-model.js": [
@@ -246,6 +411,116 @@
       {
         "before": "\t\treturn `${theme} · ${text} · ${font} · ${accents} · ${units}`;",
         "after": "\t\t// Mac: the face font is fixed (Tahoma Bold), so the summary names it only when a saved document asked for another; otherwise it fits one line at 373 px.\n\t\treturn `${theme} · ${text} · ${accents} · ${units}${font === \"Tahoma\" ? \"\" : ` · ${font}`}`;",
+        "count": 1
+      },
+      {
+        "before": "\tconst nonEmpty = (v) => typeof v === \"string\" && v !== \"\";\n",
+        "after": "\tconst nonEmpty = (v) => typeof v === \"string\" && v !== \"\";\n\n\t/** The key a Mac prints as delete sends Backspace; Delete is its forward\n\t * delete (fn+delete). Backspace with Command, Option or Control is\n\t * another shortcut and removes nothing. */\n\tconst isDeleteKey = (ev) => ev.key === \"Delete\" || (ev.key === \"Backspace\" && !ev.metaKey && !ev.altKey && !ev.ctrlKey);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tisDeleteKey,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "after": "\t// What a person types for a kind of reading. A Mac label names the part\n\t// (\"CPU average\", \"SSD\"), never the kind, so \"cpu temp\" needs these. They\n\t// match from their start; the group name and the label match anywhere.\n\tconst TYPE_WORDS = {\n\t\t1: \"temperature temps celsius degrees heat thermal\",\n\t\t2: \"voltage volts\",\n\t\t3: \"fan speed rpm cooling\",\n\t\t4: \"current amps amperes\",\n\t\t5: \"power watts wattage\",\n\t\t6: \"clock frequency\",\n\t\t7: \"usage load utilization percent\"\n\t};\n\tconst GROUP_WORDS = { CPU: \"processor\", GPU: \"graphics\", Memory: \"ram\", Storage: \"disk drive\", Network: \"internet\" };\n\tconst UNIT_WORDS = { \"%\": \"percent\", B: \"usage size space\", \"B/s\": \"speed rate bandwidth\" };\n\tconst KEY_WORDS = {\n\t\t\"mac:v1:system:network-receive\": \"download received\",\n\t\t\"mac:v1:system:network-send\": \"upload sent\",\n\t\t\"mac:v1:system:disk-root-available\": \"free\",\n\t\t\"mac:v1:system:disk-root-total\": \"capacity\"\n\t};\n\n\t/** What a search looks in for one row: `hay` anywhere, `words` from\n\t * their start. */\n\tfunction searchText(groupName, reading) {\n\t\tconst label = reading.label.toLowerCase();\n\t\tconst own = (table, name) => (Object.hasOwn(table, name) ? table[name] : \"\");\n\t\tconst words = [own(TYPE_WORDS, reading.type), own(GROUP_WORDS, groupName), own(UNIT_WORDS, reading.unit), own(KEY_WORDS, reading.key), typeof reading.unit === \"string\" ? reading.unit.toLowerCase() : \"\", label.includes(\"-\") ? label.replaceAll(\"-\", \"\") : \"\"];\n\t\treturn { hay: `${groupName.toLowerCase()} ${label}`, words: words.join(\" \").split(\" \").filter(nonEmpty) };\n\t}\n\n\t/** Whether a row matches one typed word. One letter looks in the names\n\t * alone, and so do two (\"network in\" is not \"internet\") unless they are\n\t * a whole word, as °C is. */\n\tfunction searchMatches(row, token) {\n\t\treturn row.hay.includes(token) || (token.length > 1 && row.words.some((word) => word === token || (token.length > 2 && word.startsWith(token))));\n\t}\n\n\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tsearchText,\n\t\tsearchMatches,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "after": "\t// A saved Mac key in words (src/mac/provider.ts measurementKey and\n\t// computedKey), for a reading the sensor list does not have.\n\tconst SAVED_NAMES = {\n\t\t\"computed:cpu-average\": \"CPU average\",\n\t\t\"computed:cpu-hottest\": \"Hottest core\",\n\t\t\"computed:fan-average\": \"Fan average\",\n\t\t\"computed:battery-hottest\": \"Battery hottest\",\n\t\t\"computed:computer-average\": \"Mac average\",\n\t\t\"computed:hottest-sensor\": \"Hottest sensor\",\n\t\t\"health:battery-cycles\": \"Battery cycles\",\n\t\t\"health:battery-health\": \"Battery health\",\n\t\t\"health:ssd-temperature\": \"SSD SMART\",\n\t\t\"system:cpu-total\": \"CPU usage\",\n\t\t\"system:memory-total\": \"RAM total\",\n\t\t\"system:memory-free\": \"RAM free\",\n\t\t\"system:memory-active\": \"RAM active\",\n\t\t\"system:memory-inactive\": \"RAM inactive\",\n\t\t\"system:memory-wired\": \"RAM wired\",\n\t\t\"system:memory-compressed\": \"RAM compr.\",\n\t\t\"system:swap-used\": \"Swap used\",\n\t\t\"system:disk-root-total\": \"Disk total\",\n\t\t\"system:disk-root-available\": \"Disk available\",\n\t\t\"system:network-receive\": \"Network in\",\n\t\t\"system:network-send\": \"Network out\",\n\t\t\"system:storage-read\": \"Storage read\",\n\t\t\"system:storage-write\": \"Storage write\"\n\t};\n\tconst SMC_KINDS = { \"temp.v1\": \"Temperature\", \"voltage.v1\": \"Voltage\", \"rpm.v1\": \"Fan speed\", \"current.v1\": \"Current\", \"power.v1\": \"Power\" };\n\tconst MODEL_KEY = /^mac:v1:(smc|computed):([^:]+):([^:]+):([^:]+)$/;\n\n\tconst KIND_UNITS = { \"temp.v1\": \"°C\", \"voltage.v1\": \"V\", \"rpm.v1\": \"RPM\", \"current.v1\": \"A\", \"power.v1\": \"W\", \"percent.v1\": \"%\", \"count.v1\": \"cycles\" };\n\n\t/** The unit a saved Mac key's reading comes in, or null for a key that\n\t * does not say (a calculated reading). */\n\tfunction savedUnitOf(key) {\n\t\tif (typeof key !== \"string\") return null;\n\t\tconst system = /^mac:v1:system:([a-z]+)-/.exec(key)?.[1];\n\t\tif (system !== undefined) return { cpu: \"%\", memory: \"B\", swap: \"B\", disk: \"B\", network: \"B/s\", storage: \"B/s\" }[system] ?? null;\n\t\tconst kind = /^mac:v1:(?:health:[^:]+|(?:smc|computed):[^:]+:[^:]+):([^:]+)$/.exec(key)?.[1];\n\t\treturn kind !== undefined && Object.hasOwn(KIND_UNITS, kind) ? KIND_UNITS[kind] : null;\n\t}\n\n\t/** The Mac model a saved SMC or computed key was made on, or null. */\n\tfunction macModelOf(key) {\n\t\tconst encoded = typeof key === \"string\" ? MODEL_KEY.exec(key)?.[2] : undefined;\n\t\tif (encoded === undefined) return null;\n\t\ttry {\n\t\t\treturn decodeURIComponent(encoded);\n\t\t} catch {\n\t\t\treturn null;\n\t\t}\n\t}\n\n\t/** The other Mac model a saved key names, or null: also null while no\n\t * listed reading tells which model this Mac is. */\n\tfunction otherMacOf(key, groups) {\n\t\tconst saved = macModelOf(key);\n\t\tif (saved === null || !Array.isArray(groups)) return null;\n\t\tfor (const group of groups) {\n\t\t\tfor (const reading of group.readings) {\n\t\t\t\tconst here = macModelOf(reading.key);\n\t\t\t\tif (here !== null) return here === saved ? null : saved;\n\t\t\t}\n\t\t}\n\t\treturn null;\n\t}\n\n\t/** A saved Mac key in words, what it measured first because a chip cuts\n\t * the end, or null for a key that is not a Mac one. An SMC code is shown\n\t * as it is: no sensor name is guessed from it. */\n\tfunction savedMacName(key, groups) {\n\t\tif (typeof key !== \"string\") return null;\n\t\tconst other = otherMacOf(key, groups);\n\t\tconst from = other === null ? \"\" : ` (${other})`;\n\t\tconst parts = MODEL_KEY.exec(key);\n\t\tif (parts?.[1] === \"smc\") {\n\t\t\tconst code = /^(?:[2-7][0-9a-f]){4}$/.test(parts[3]) ? String.fromCharCode(...parts[3].match(/../g).map((hex) => Number.parseInt(hex, 16))) : null;\n\t\t\treturn code !== null && Object.hasOwn(SMC_KINDS, parts[4]) ? `${SMC_KINDS[parts[4]]} ${code}${from}` : null;\n\t\t}\n\t\tconst id = parts !== null ? `computed:${parts[3]}` : (/^mac:v1:((?:system|health):[a-z0-9-]+)/.exec(key)?.[1] ?? \"\");\n\t\treturn Object.hasOwn(SAVED_NAMES, id) ? `${SAVED_NAMES[id]}${from}` : null;\n\t}\n\n\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\totherMacOf,\n\t\tsavedMacName,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** The comparison the runtime applies (alertLevel): at or beyond. */\n\tfunction thresholdText(value, below, unit) {\n\t\treturn `${below ? \"≤\" : \"≥\"} ${num(value)}${unit ? ` ${unit}` : \"\"}`;\n\t}\n",
+        "after": "\t// Memory, disk and rate readings arrive in B and B/s, and the faces show\n\t// them in the steps of src/ui/measure.ts. Their limits are typed in one of\n\t// those steps and saved in the reading's own unit, which the plugin\n\t// compares. KB and kbps are left out: a reading resting near zero (swap, an\n\t// idle network) still offers MB or Mbps.\n\tconst DATA_STEPS = {\n\t\tB: { decimal: [[\"MB\", 1e6], [\"GB\", 1e9], [\"TB\", 1e12]], binary: [[\"MiB\", 1024 ** 2], [\"GiB\", 1024 ** 3], [\"TiB\", 1024 ** 4]] },\n\t\t\"B/s\": { decimal: [[\"Mbps\", 1e6 / 8], [\"Gbps\", 1e9 / 8], [\"Tbps\", 1e12 / 8]], binary: [[\"MiB/s\", 1024 ** 2], [\"GiB/s\", 1024 ** 3], [\"TiB/s\", 1024 ** 4]] }\n\t};\n\t/** What a dial's limits in B or B/s are for, in words. */\n\tconst DATA_READINGS = { B: \"memory and disk readings\", \"B/s\": \"network and storage rates\" };\n\t/** A reading's own fixed unit (readingFormats), in bytes. */\n\tconst FIXED_BYTES = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 };\n\n\t/** The unit a limit on a reading in `unit` is typed in, and how many of\n\t * the reading's own units one of it is: the step the faces show a value of\n\t * `size` in, or the reading's `fixed` unit, with that own unit as `base`.\n\t * Every other unit is itself. */\n\tfunction limitView(unit, size, binary, fixed) {\n\t\tif (unit === \"B\" && typeof fixed === \"string\" && Object.hasOwn(FIXED_BYTES, fixed)) return { unit: fixed, factor: FIXED_BYTES[fixed], base: unit };\n\t\tif (typeof unit !== \"string\" || !Object.hasOwn(DATA_STEPS, unit)) return { unit: typeof unit === \"string\" ? unit : \"\", factor: 1 };\n\t\tconst steps = DATA_STEPS[unit][binary === true ? \"binary\" : \"decimal\"];\n\t\tconst [name, factor] = steps.filter(([, from]) => Math.abs(size) >= from).pop() ?? steps[0];\n\t\treturn { unit: name, factor, base: unit };\n\t}\n\n\t/** A limit's text moved by `move`; blank text and text that is not a\n\t * number stay as typed. */\n\tfunction movedLimit(text, view, move) {\n\t\tif (view.factor === 1 || typeof text !== \"string\" || text.trim() === \"\") return text;\n\t\tconst n = Number(text.trim().replace(\",\", \".\"));\n\t\treturn Number.isFinite(n) ? String(Number(move(n).toPrecision(15))) : text;\n\t}\n\t/** A stored limit as its field shows it. */\n\tconst limitShown = (text, view) => movedLimit(text, view, (n) => n / view.factor);\n\t/** A typed limit as it is saved, in the reading's own unit. */\n\tconst limitStored = (text, view) => movedLimit(text, view, (n) => n * view.factor);\n\n\t/** A stored limit in words, in the unit its field is typed in (`view`).\n\t * One that rounds to 0 there (50 bytes, saved by 1.0.2 for 50 GB) says\n\t * what is stored. */\n\tfunction limitWords(value, view) {\n\t\tconst small = view.base !== undefined && value !== 0 && Math.abs(value / view.factor) < 0.001;\n\t\tconst unit = small ? view.base : view.unit;\n\t\treturn `${num(small ? value : value / view.factor)}${unit ? ` ${unit}` : \"\"}`;\n\t}\n\n\t/** The comparison the runtime applies (alertLevel): at or beyond. */\n\tfunction thresholdText(value, below, view) {\n\t\treturn `${below ? \"≤\" : \"≥\"} ${limitWords(value, view)}`;\n\t}\n\n\t/** The unit Warn at, Critical at and Clear by (`bar`: Bar from and Bar\n\t * to) are stored in and the one an edit saves them in, for a reading in\n\t * `unit` the plugin has not answered about, as its preview says them\n\t * (src/pi-protocol.ts effectiveOf and dialReadingAlertOf); null while\n\t * the reading's unit is not known. */\n\tfunction savedLimitUnits(kind, settings, unit, bar) {\n\t\tif (typeof unit !== \"string\") return null;\n\t\tconst onFace = (u) => (settings.fahrenheit === true ? (TEMPERATURE_PAIRS.find(([celsius]) => celsius === u)?.[1] ?? u) : u);\n\t\tconst stamp = bar ? undefined : provenDisplayUnit(settings);\n\t\tconst typed = (u) => (temperaturePair(stamp, u) ? stamp : u);\n\t\tconst edited = typed(onFace(unit));\n\t\tconst scope = kind === \"dial\" ? settings.alertUnit : undefined;\n\t\treturn { stored: typeof scope === \"string\" && scope !== unit ? typed(onFace(scope)) : edited, edited };\n\t}\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tlimitView,\n\t\tsavedLimitUnits,\n\t\tsavedUnitOf,\n\t\tlimitShown,\n\t\tlimitStored,\n",
+        "count": 1
+      },
+      {
+        "before": "thresholdText(a.warn, a.below, a.unit)",
+        "after": "thresholdText(a.warn, a.below, view)",
+        "count": 1
+      },
+      {
+        "before": "thresholdText(a.crit, a.below, a.unit)",
+        "after": "thresholdText(a.crit, a.below, view)",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst own = ownLimitsText(settings, readingAlert);\n",
+        "after": "\t\tconst own = ownLimitsText(settings, readingAlert, viewFor);\n\t\tconst view = viewFor(a?.unit ?? null, settings.readingKey, [settings.warnValue, settings.critValue]);\n",
+        "count": 1
+      },
+      {
+        "before": "\tfunction ownLimitsText(settings, readingAlert) {",
+        "after": "\tfunction ownLimitsText(settings, readingAlert, viewFor) {",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst unit = typeof entry.unit === \"string\" && entry.unit !== \"\" ? ` ${entry.unit}` : \"\";\n",
+        "after": "\t\tconst unit = typeof entry.unit === \"string\" && entry.unit !== \"\" ? ` ${entry.unit}` : \"\";\n\t\t// A limit in B or B/s reads in the unit its field shows.\n\t\tconst view = viewFor(entry.unit ?? null, found.key, [entry.warn, entry.crit]);\n\t\tconst words = (text) => {\n\t\t\tconst n = Number(text.replace(\",\", \".\"));\n\t\t\treturn view.factor !== 1 && Number.isFinite(n) ? limitWords(n, view) : `${text}${unit}`;\n\t\t};\n",
+        "count": 1
+      },
+      {
+        "before": "\"≥\"} ${warn}${unit}`);",
+        "after": "\"≥\"} ${words(warn)}`);",
+        "count": 1
+      },
+      {
+        "before": "\"≥\"} ${crit}${unit}`);",
+        "after": "\"≥\"} ${words(crit)}`);",
+        "count": 1
+      },
+      {
+        "before": "\tfunction keyAlertTimingSummary(settings) {",
+        "after": "\tfunction keyAlertTimingSummary(settings, preview, viewFor) {",
+        "count": 1
+      },
+      {
+        "before": "parts.push(`clears ${num(raw)} back`);",
+        "after": "{\n\t\t\tconst view = viewFor(preview?.effective?.alert?.unit ?? null, settings.readingKey, [settings.warnValue, settings.critValue]);\n\t\t\tparts.push(`clears ${view.factor !== 1 ? limitWords(raw, view) : num(raw)} back`);\n\t\t}",
+        "count": 1
+      },
+      {
+        "before": "\t * `now` ({ level, snoozed }) stands in for the live alert state, for\n\t * the room the line keeps (alertsRoom). */\n\tfunction alertsSummary(kind, settings, preview, now) {",
+        "after": "\t * `viewFor(unit, key, numbers)` is the unit those limits are typed in\n\t * (pi-common.js summaryViewFor; `unit` null when the plugin names none).\n\t * `now` ({ level, snoozed }) stands in for the live alert state, for\n\t * the room the line keeps (alertsRoom). */\n\tfunction alertsSummary(kind, settings, preview, viewFor, now) {",
+        "count": 1
+      },
+      {
+        "before": "` · ${a.scopeUnit === \"\" ? \"unitless\" : a.scopeUnit} readings only`",
+        "after": "` · ${a.scopeUnit === \"\" ? \"unitless readings\" : (DATA_READINGS[a.scopeUnit] ?? `${a.scopeUnit} readings`)} only`",
+        "count": 1
+      },
+      {
+        "before": "\t\treturn [w !== \"\" ? `warn ${below ? \"≤\" : \"≥\"} ${w}` : \"\", c !== \"\" ? `critical ${below ? \"≤\" : \"≥\"} ${c}` : \"\"]",
+        "after": "\t\tconst words = (text) => (view.factor !== 1 && Number.isFinite(Number(text.replace(\",\", \".\"))) ? limitWords(Number(text.replace(\",\", \".\")), view) : text);\n\t\treturn [w !== \"\" ? `warn ${below ? \"≤\" : \"≥\"} ${words(w)}` : \"\", c !== \"\" ? `critical ${below ? \"≤\" : \"≥\"} ${words(c)}` : \"\"]",
+        "count": 1
+      },
+      {
+        "before": "function alertsRoom(kind, settings, preview) {",
+        "after": "function alertsRoom(kind, settings, preview, viewFor) {",
+        "count": 1
+      },
+      {
+        "before": "alertsSummary(kind, settings, view, now)",
+        "after": "alertsSummary(kind, settings, view, viewFor, now)",
         "count": 1
       }
     ],
@@ -379,6 +654,31 @@
         "before": "HWiNFO's",
         "after": "the source's",
         "count": 3
+      },
+      {
+        "before": "\t\t\t} else if (missing) {\n",
+        "after": "\t\t\t} else if (missing && hwModel.otherMacOf(s.readingKey, tree?.groups) !== null) {\n\t\t\t\t// Its key names another Mac model, so it can never return here.\n\t\t\t\tlines.push(`This reading was saved on another Mac model (${hwModel.otherMacOf(s.readingKey, tree?.groups)}), so this Mac cannot show it. The ${kind === \"dial\" ? \"dial\" : \"key\"} keeps it, with its label and colors, until you pick the matching reading here.`);\n\t\t\t\tactions.push([\"pick\", \"Pick another reading\"]);\n\t\t\t} else if (missing) {\n",
+        "count": 1
+      },
+      {
+        "before": "\tfunction showValue(el, value) {\n",
+        "after": "\t/** The unit a bound number field is typed in (pi-model.js limitView).\n\t * What is stored stays in the reading's own unit. */\n\tconst limitViews = new Map();\n\tconst storedText = (el) => (limitViews.has(el) ? hwModel.limitStored(el.value, limitViews.get(el)) : el.value);\n\n\t/** Puts a field in `view` and names its unit beside the label. `typing`:\n\t * the field is being typed in, so its text stays and is read in the new\n\t * unit; otherwise text still waiting is saved in the old unit first and\n\t * the stored number is shown again. */\n\tfunction setLimitView(el, view, typing = false) {\n\t\tconst now = limitViews.get(el);\n\t\tif (now !== undefined && now.unit === view.unit && now.factor === view.factor) return;\n\t\tif (!typing) flushPending();\n\t\tlimitViews.set(el, view);\n\t\tconst tag = document.querySelector(`label[for=\"${el.id}\"] [data-limit-unit]`);\n\t\tif (tag !== null) tag.title = tag.textContent = view.unit === \"\" ? \"\" : `(${view.unit})`;\n\t\tif (!typing) resyncBound([el.dataset.setting]);\n\t}\n\n\tfunction showValue(el, value) {\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tif (el.value !== text) el.value = text;\n\t\tif (el.tagName === \"INPUT\" && el.dataset.validate === \"number\") validateNumber(el);\n",
+        "after": "\t\tif (limitViews.has(el)) text = hwModel.limitShown(text, limitViews.get(el));\n\t\tif (el.value !== text) el.value = text;\n\t\tif (el.tagName === \"INPUT\" && el.dataset.validate === \"number\") validateNumber(el);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tsave(el.value);\n\t\t};\n",
+        "after": "\t\t\tsave(storedText(el));\n\t\t};\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tshowValue: (el, value) => showValue(el, value),\n",
+        "after": "\t\tshowValue: (el, value) => showValue(el, value),\n\t\tsetLimitView,\n\t\tstoredText,\n",
+        "count": 1
       }
     ],
     "pi.css": [
@@ -425,6 +725,16 @@
       {
         "before": "\tflex: 1 1 90px;\n\twidth: auto;",
         "after": "\tflex: 1 1 86px;\n\twidth: auto;",
+        "count": 1
+      },
+      {
+        "before": ".hw-field select,\n.hw-field input[type=\"text\"],\n",
+        "after": ".hw-field select,\n.hw-calc-input select,\n.hw-field input[type=\"text\"],\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-field select:hover,\n",
+        "after": ".hw-field select:hover,\n.hw-calc-input select:hover,\n",
         "count": 1
       }
     ],
@@ -501,7 +811,7 @@
       },
       {
         "before": "Type ends in HWiNFO's unit for the reading.",
-        "after": "Type ends in the sensor source's unit for the reading.",
+        "after": "Type ends in the unit beside their names.",
         "count": 1
       },
       {
@@ -511,7 +821,7 @@
       },
       {
         "before": "Bytes and rates use HWiNFO's number and unit, even where the dial shows another.",
-        "after": "Bytes and rates use the sensor source's number and unit, even where the dial shows another.",
+        "after": "Type each number in the unit beside its name.",
         "count": 1
       },
       {
@@ -527,6 +837,56 @@
       {
         "before": "type=\"button\">Look on Gadget</button>",
         "after": "type=\"button\">Look on the other source</button>",
+        "count": 1
+      },
+      {
+        "before": "Alt+Home Alt+End F2 Delete\"",
+        "after": "Alt+Home Alt+End F2 Delete Backspace\"",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete removes it.</p>",
+        "after": "F2 renames it; Delete removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.</p>",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete twice removes it.</p>",
+        "after": "F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.</p>",
+        "count": 1
+      },
+      {
+        "before": "Arrow keys browse, Enter picks,",
+        "after": "Arrow keys browse, Return picks,",
+        "count": 1
+      },
+      {
+        "before": "placeholder=\"*gpu*temp*\"",
+        "after": "placeholder=\"*gpu*\"",
+        "count": 2
+      },
+      {
+        "before": "<label for=\"f-warn\">Warn at</label>",
+        "after": "<label for=\"f-warn\">Warn at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-crit\">Critical at</label>",
+        "after": "<label for=\"f-crit\">Critical at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by</label>",
+        "after": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-bar-min\">Bar from</label>",
+        "after": "<label for=\"f-bar-min\">Bar from <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-bar-max\">Bar to</label>",
+        "after": "<label for=\"f-bar-max\">Bar to <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
         "count": 1
       }
     ],
@@ -593,7 +953,7 @@
       },
       {
         "before": "Bytes and rates use HWiNFO's number and unit, even where the key shows another.",
-        "after": "Bytes and rates use the sensor source's number and unit, even where the key shows another.",
+        "after": "Type each number in the unit beside its name.",
         "count": 1
       },
       {
@@ -609,6 +969,31 @@
       {
         "before": "type=\"button\">Look on Gadget</button>",
         "after": "type=\"button\">Look on the other source</button>",
+        "count": 1
+      },
+      {
+        "before": "Arrow keys browse, Enter picks,",
+        "after": "Arrow keys browse, Return picks,",
+        "count": 1
+      },
+      {
+        "before": "Type part of a reading or sensor name.",
+        "after": "Type part of a name, or a kind such as temperature, fan or power.",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-warn\">Warn at</label>",
+        "after": "<label for=\"f-warn\">Warn at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-crit\">Critical at</label>",
+        "after": "<label for=\"f-crit\">Critical at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by</label>",
+        "after": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
         "count": 1
       }
     ],
@@ -671,6 +1056,16 @@
         "before": "Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end;",
         "after": "Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end;",
         "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete twice removes it.\"",
+        "after": "F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.\"",
+        "count": 1
+      },
+      {
+        "before": "Events · Yes/No or readings with limits",
+        "after": "Events · readings with alert bands",
+        "count": 1
       }
     ],
     "pi-strip-model.js": [
@@ -697,6 +1092,31 @@
       {
         "before": ".filter(({ reading }) => reading.unit === \"RPM\" && !used.has(reading.key))",
         "after": ".filter(({ reading }) => reading.unit === \"RPM\" && !used.has(reading.key) && !/\\b(target|min|max|average)\\b/i.test(reading.label)) /* A Mac also lists each fan's target, minimum and maximum speed and Fan average in RPM: Cooling shows only the speeds the fans turn at. */",
+        "count": 1
+      },
+      {
+        "before": "Events marks Yes/No readings and readings with an alert band:",
+        "after": "Events marks readings with an alert band:",
+        "count": 1
+      },
+      {
+        "before": "const FILTER_EXAMPLES = [\"*core ? clock*|*core ?? clock*\", \"*gpu*temp*\", \"*core*(ccd*\", \"*vrm*\", \"*ccd*tdie*\", \"*p-core*clock*\", \"*e-core*clock*\", \"*core*temp*\", \"*cpu*temp*\", \"*gpu*clock*\", \"*dimm*temp*\", \"*fan*\"];",
+        "after": "const FILTER_EXAMPLES = [\"*core*\", \"*gpu*\", \"*fan ?\", \"*super core*\", \"*perf core*\", \"*eff core*\", \"*cpu sensor*\", \"*network*\"];",
+        "count": 1
+      },
+      {
+        "before": "\t * that starts with a word (\"GPU*temp*\") misses \"dGPU [#0]: ...\". */",
+        "after": "\t * that starts with a label (\"Super core*\") misses \"CPU Super core 1\". */",
+        "count": 1
+      },
+      {
+        "before": "\tconst andList = (items) =>",
+        "after": "\t/** The values of the listed readings in `unit` a Group rule takes: its\n\t * custom list, its filter's matches, every one in the unit, or the folder\n\t * of the pane's first reading (`first`). */\n\tfunction ruleValues(rule, first, groups, unit) {\n\t\tconst rows = localReadings(groups);\n\t\tconst home = rows.find(({ reading }) => reading.key === first)?.group;\n\t\tconst matches = filterAlternatives(groupFilterOf(rule.filter)).map(alternativeMatcher);\n\t\tconst named = new Set(rule.from === \"filter\" ? filterCandidates(groups).filter((c) => matches.some((match) => match(c.units))).map((c) => c.key) : []);\n\t\tconst takes = ({ reading, group }) => (rule.from === \"list\" ? [reading.key, ...(Array.isArray(reading.keys) ? reading.keys : [])].some((key) => rule.keys.includes(key)) : rule.from === \"filter\" ? named.has(reading.key) : rule.from === \"unit\" || group === home);\n\t\treturn rows.filter((row) => row.reading.unit === unit && takes(row)).map((row) => row.reading.value);\n\t}\n\n\tconst andList = (items) =>",
+        "count": 1
+      },
+      {
+        "before": "\t\tfilterReport,\n",
+        "after": "\t\tfilterReport,\n\t\truleValues,\n",
         "count": 1
       }
     ],
@@ -732,8 +1152,128 @@
         "count": 1
       },
       {
-        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\",",
-        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\",",
+        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
+        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\", rename: \"F2 or fn+F2\", remove: \"Delete\" };",
+        "count": 1
+      },
+      {
+        "before": "if (ev.key !== \"Delete\" && armedRemove !== null) disarmRemove();",
+        "after": "if (!hw.model.isDeleteKey(ev) && armedRemove !== null) disarmRemove();",
+        "count": 1
+      },
+      {
+        "before": "if (ev.key === \"Delete\") {",
+        "after": "if (hw.model.isDeleteKey(ev)) {",
+        "count": 1
+      },
+      {
+        "before": "Events · Yes/No or readings with limits",
+        "after": "Events · readings with alert bands",
+        "count": 1
+      },
+      {
+        "before": "{ key, label: key, unit: undefined,",
+        "after": "{ key, label: hw.model.savedMacName(key, hw.state.tree?.groups) ?? key, unit: undefined,",
+        "count": 1
+      },
+      {
+        "before": "\t/** A working copy as the plugin receives it: a band with no number yet\n",
+        "after": "\t/** The unit a strip's numbers in `unit` are typed in, as the dial's own\n\t * limits are (pi-common.js limitViewFor). */\n\tconst viewFor = (unit, key, stored, group) => hw.pickers?.limitViewFor(unit, key, (shownConfig ?? st?.group?.config)?.readingFormats, stored, group) ?? { unit, factor: 1 };\n\tconst bandView = (band) => viewFor(readingOf(band.key).unit ?? band.unit ?? \"\", band.key, [band.warn, band.crit]);\n\t/** A Group's limits take the step of the largest reading its rule takes,\n\t * and keep it whatever the rule becomes while the panel is open. */\n\tconst groupView = (pane, p) => {\n\t\tconst limits = p.group.limits;\n\t\tconst unit = limits.unit ?? \"\";\n\t\tconst first = p.series[0]?.key ?? \"\";\n\t\treturn viewFor(unit, \"\", [limits.warn, limits.crit], { id: `group:${working?.screenId ?? \"\"}:${pane.index}`, values: model.ruleValues(p.group, hw.pickers?.treeEntryOf(first)?.reading.key ?? first, hw.state.tree?.groups, unit) });\n\t};\n\t/** A pane's scale: a data unit's step while its numbers are in the unit\n\t * on view, else as they are. */\n\tfunction scaleView(p, view) {\n\t\tconst as = { unit: view ?? \"\", factor: 1 };\n\t\tif (view === undefined || model.scaleTagOf(p.scale, view) !== `(${view})`) return as;\n\t\treturn viewFor(view, p.series.find((s) => readingOf(s.key).unit === view)?.key ?? \"\", [p.scale?.min, p.scale?.max]);\n\t}\n\tconst viewText = (shown, stored, view) => (view.factor === 1 || shown === undefined ? fieldText(shown, stored) : hw.model.limitShown(String(shown), view));\n\tconst viewNumber = (n, view) => (view.factor === 1 || n === undefined ? n : Number(hw.model.limitStored(String(n), view)));\n\n\t/** A working copy as the plugin receives it: a band with no number yet\n",
+        "count": 1
+      },
+      {
+        "before": "model.scaleTypedOf(p.scale, end, n, scaleUnitsOf(p).view)",
+        "after": "model.scaleTypedOf(p.scale, end, viewNumber(n, scaleView(p, scaleUnitsOf(p).view)), scaleUnitsOf(p).view)",
+        "count": 1
+      },
+      {
+        "before": "model.limitsTypedOf(band, kind, n, native",
+        "after": "model.limitsTypedOf(band, kind, viewNumber(n, at === \"limits\" ? groupView(pane, p) : bandView(band)), native",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst tag = model.scaleTagOf(p.scale, scaleUnits.view);\n",
+        "after": "\t\tconst scaleIn = scaleView(p, scaleUnits.view);\n\t\tconst tag = scaleIn.factor === 1 ? model.scaleTagOf(p.scale, scaleUnits.view) : `(${scaleIn.unit})`;\n",
+        "count": 1
+      },
+      {
+        "before": "fieldText(model.scaleShownOf(p.scale, scaleUnits.view)[end], p.scale[end])",
+        "after": "viewText(model.scaleShownOf(p.scale, scaleUnits.view)[end], p.scale[end], scaleIn)",
+        "count": 1
+      },
+      {
+        "before": "\tfunction showLimits(li, shown, limits) {",
+        "after": "\tfunction showLimits(li, shown, limits, view) {",
+        "count": 1
+      },
+      {
+        "before": "[\"[data-band-warn]\", fieldText(shown.warn, limits.warn)]",
+        "after": "[\"[data-band-warn]\", viewText(shown.warn, limits.warn, view)]",
+        "count": 1
+      },
+      {
+        "before": "[\"[data-band-crit]\", fieldText(shown.crit, limits.crit)]",
+        "after": "[\"[data-band-crit]\", viewText(shown.crit, limits.crit, view)]",
+        "count": 1
+      },
+      {
+        "before": "\tfunction limitsRow(pane, tag, idPart, select, aria, removeLabel, shown, limits) {",
+        "after": "\tfunction limitsRow(pane, tag, idPart, select, aria, removeLabel, shown, limits, view) {",
+        "count": 1
+      },
+      {
+        "before": "field(\"warn\", \"Warn at\", fieldText(shown.warn, limits.warn))",
+        "after": "field(\"warn\", \"Warn at\", viewText(shown.warn, limits.warn, view))",
+        "count": 1
+      },
+      {
+        "before": "field(\"crit\", \"Critical at\", fieldText(shown.crit, limits.crit))",
+        "after": "field(\"crit\", \"Critical at\", viewText(shown.crit, limits.crit, view))",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst sig = JSON.stringify([working.screenId, p.bands.map((band) => band.key), p.series.map((s) => s.key), fahrenheit]);\n",
+        "after": "\t\t/** The unit a band's numbers are typed in, in words. */\n\t\tconst unitWord = (band) => {\n\t\t\tconst view = bandView(band);\n\t\t\treturn view.factor === 1 ? unitOf(band) : view.unit;\n\t\t};\n\t\tconst sig = JSON.stringify([working.screenId, p.bands.map((band) => band.key), p.series.map((s) => [s.key, unitWord({ key: s.key })]), fahrenheit]);\n",
+        "count": 1
+      },
+      {
+        "before": "showLimits(pane.bands.children[at], model.limitsShownOf(band, unitOf(band)), band)",
+        "after": "showLimits(pane.bands.children[at], model.limitsShownOf(band, unitOf(band)), band, bandView(band))",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tconst unit = unitOf(band);\n\t\t\tconst select",
+        "after": "\t\t\tconst unit = unitWord(band);\n\t\t\tconst select",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\toption.textContent = r.found ? r.label : \"Saved reading\";\n\t\t\t\tselect.appendChild(option);\n\t\t\t}\n\t\t\tselect.value = band.key;",
+        "after": "\t\t\t\tconst word = unitWord({ key: s.key });\n\t\t\t\toption.textContent = r.found ? `${r.label}${word === \"\" ? \"\" : ` (${word})`}` : \"Saved reading\";\n\t\t\t\tselect.appendChild(option);\n\t\t\t}\n\t\t\tselect.value = band.key;",
+        "count": 1
+      },
+      {
+        "before": "`Remove band ${at + 1}`, model.limitsShownOf(band, unit), band)",
+        "after": "`Remove band ${at + 1}`, model.limitsShownOf(band, unitOf(band)), band, bandView(band))",
+        "count": 1
+      },
+      {
+        "before": "fahrenheit)), limits);\n\t\t\treturn;",
+        "after": "fahrenheit)), limits, view);\n\t\t\treturn;",
+        "count": 1
+      },
+      {
+        "before": "\t\t\toption.textContent = \"Every reading\";\n",
+        "after": "\t\t\toption.textContent = `Every reading${word === \"\" ? \"\" : ` (${word})`}`;\n",
+        "count": 1
+      },
+      {
+        "before": "(label) => `Every reading: ${label}`, \"Remove the limits\", model.limitsShownOf(limits, model.displayUnit(limits.unit ?? \"\", fahrenheit)), limits)",
+        "after": "(label) => `Every reading: ${label}${word === \"\" ? \"\" : ` (${word})`}`, \"Remove the limits\", model.limitsShownOf(limits, model.displayUnit(limits.unit ?? \"\", fahrenheit)), limits, view)",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst sig = JSON.stringify([\"group\", working.screenId, limits !== undefined, fahrenheit]);",
+        "after": "\t\tconst view = limits === undefined ? null : groupView(pane, p);\n\t\tconst word = view === null ? \"\" : view.factor === 1 ? model.displayUnit(limits.unit ?? \"\", fahrenheit) : view.unit;\n\t\tconst sig = JSON.stringify([\"group\", working.screenId, limits !== undefined, word, fahrenheit]);",
         "count": 1
       }
     ]

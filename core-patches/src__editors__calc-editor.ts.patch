@@ -1,13 +1,22 @@
-Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A missing input's message names the sensor list and this Mac, because a Mac user sees it in Calculated readings.
+Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings.
 Before: c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106
-After: dd2fad20950910bbc75d5f3a21197bea599c3b9c7fbe3097fb56888c3bd3f9d4
+After: 5351ac2d9ae6b95e0aa0c835c0290e5677eb2778710b2d0bee69ff2d5344ad3f
 
 diff --git a/src/editors/calc-editor.ts b/src/editors/calc-editor.ts
-index 6005c24..7102b1d 100644
+index 6005c24..015dbfe 100644
 --- a/src/editors/calc-editor.ts
 +++ b/src/editors/calc-editor.ts
+@@ -117,7 +117,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
+ 		case "duplicate-input":
+ 			return "The same reading is picked twice.";
+ 		case "op-not-allowed":
+-			return "This operation does not fit these units: temperatures, clocks, voltages, fan speeds and percentages cannot be summed, and Yes/No readings only take Lowest (all) or Highest (any).";
++			return "This operation does not fit these units: temperatures, clocks, voltages, fan speeds and percentages cannot be summed.";
+ 		case "self-reference":
+ 			return "A calculated reading cannot use itself.";
+ 		case "forward-reference":
 @@ -140,7 +140,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
  		case "referenced":
  			return `${detail.dependentLabel ?? "Another calculated reading"} uses this one. Delete or change that one first.`;

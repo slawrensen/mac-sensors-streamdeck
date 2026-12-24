@@ -117,11 +117,51 @@ test('panel hints name the Option key and no Yes/No reading',()=>withStaged((rea
 	}
 	assert.match(read('sensor-reading.html'),/id="display-help" hidden>Spans 0 to 100 for percentages, otherwise the observed range,/);
 	const common=read('pi-common.js');
-	assert.match(common,/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2", remove: "Delete" \};/);
+	assert.match(common,/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2 or fn\+F2", remove: "Delete" \};/);
 	// aria-keyshortcuts keeps the ARIA key name: the Option key is "Alt" there (WAI-ARIA 1.2, aria-keyshortcuts).
-	assert.match(common,/"aria-keyshortcuts", "Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End F2 Delete"/);
+	assert.match(common,/"aria-keyshortcuts", "Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End F2 Delete Backspace"/);
 	// 1.8: the strip's screen tools name the Option key in their tooltips as the rotation tools do.
-	assert.match(read('pi-strip.js'),/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2", remove: "Delete" \};/);
+	assert.match(read('pi-strip.js'),/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2 or fn\+F2", remove: "Delete" \};/);
+}));
+/** The key printed delete on a Mac sends Backspace, and a MacBook has no Home, End or plain F2: the panels take the one and say the others. */
+test('the list keys work and read as a MacBook owner sees them',()=>withStaged((read)=>{
+	const common=read('pi-common.js'),strip=read('pi-strip.js'),dial=read('sensor-dial.html');
+	for(const [name,text] of [['pi-common.js',common],['pi-strip.js',strip]])assert.doesNotMatch(text,/ev\.key [!=]== "Delete"/,`${name} tests the forward delete key alone`);
+	assert.equal(common.split('if (model.isDeleteKey(ev)) {').length-1,1);
+	assert.equal(strip.split('if (hw.model.isDeleteKey(ev)) {').length-1,1);
+	assert.equal(strip.split('if (!hw.model.isDeleteKey(ev) && armedRemove !== null) disarmRemove();').length-1,1,'a second delete must not disarm the removal it confirms');
+	assert.match(dial,/id="strip-screen-select"[^>]* aria-keyshortcuts="[^"]*F2 Delete Backspace"/);
+	const keys='On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.';
+	assert.equal(dial.split(keys).length-1,2);assert.equal(read('pi-strings.js').split(keys).length-1,1);
+	for(const name of ['sensor-reading.html','sensor-dial.html']){assert.match(read(name),/Arrow keys browse, Return picks,/);assert.doesNotMatch(read(name),/Enter picks/);}
+}));
+/** Specific sentences: the scripts still compare the Yes/No unit in code a Mac never reaches. */
+test('no strip or calculated reading sentence names a Yes/No reading',()=>withStaged((read)=>{
+	for(const name of ['pi-strip.js','pi-strings.js','pi-strip-model.js'])assert.doesNotMatch(read(name),/Events(?: ·| marks)[^\n]*Yes\/No/,name);
+	for(const name of ['pi-strip.js','pi-strings.js'])assert.ok(read(name).includes('Events · readings with alert bands'),name);
+	assert.match(read('pi-strip-model.js'),/`Events marks readings with an alert band: /);
+	assert.doesNotMatch(fs.readFileSync('src/editors/calc-editor.ts','utf8'),/Yes\/No/);
+}));
+test('every limit and bar field names its unit and the help says to type in it',()=>withStaged((read)=>{
+	const TAG=/<label for="(f-[a-z-]+)"[^>]*>[^<]+ <span class="hw-unit-tag" data-limit-unit><\/span><\/label>/g;
+	assert.deepEqual([...read('sensor-reading.html').matchAll(TAG)].map(match=>match[1]),['f-warn','f-crit','f-hyst']);
+	assert.deepEqual([...read('sensor-dial.html').matchAll(TAG)].map(match=>match[1]),['f-bar-min','f-bar-max','f-warn','f-crit','f-hyst']);
+	for(const name of ['sensor-reading.html','sensor-dial.html']){assert.match(read(name),/Type each number in the unit beside its name\./);assert.doesNotMatch(read(name),/sensor source's (?:number and )?unit/);}
+}));
+test('the reading menus of a calculated reading wear the shared field style',()=>withStaged((read)=>{
+	assert.match(read('pi.css'),/\.hw-field select,\n\.hw-calc-input select,\n\.hw-field input\[type="text"\],/);
+	assert.match(read('pi.css'),/\.hw-field select:hover,\n\.hw-calc-input select:hover,/);
+}));
+test('a reading saved on another Mac model is not promised back',()=>withStaged((read)=>{
+	assert.match(read('pi-shell.js'),/This reading was saved on another Mac model \(\$\{hwModel\.otherMacOf\(s\.readingKey, tree\?\.groups\)\}\), so this Mac cannot show it\./);
+	// The lists say the same: only a reading this Mac may report again is promised back.
+	const common=read('pi-common.js');
+	assert.equal(common.split('until it returns').length-1,1);assert.equal(common.split('missingTitleOf(key)').length-1,2);
+	assert.match(common,/other === null \? "[^"]*until it returns" : `Saved on another Mac model \(\$\{other\}\): this Mac cannot show it, so it is skipped`/);
+	const counts=common.slice(common.indexOf('\tfunction rotationCounts(keys) {'),common.indexOf('\tfunction skippedNote(')),model={otherMacOf:(key)=>key.startsWith('other')?'Mac16,1':null};
+	const {rotationCounts,foreignNote}=vm.runInNewContext(`(()=>{const tree=[],sameReading=(a,b)=>a===b,keyIsMissing=(key)=>key!=='live';${counts};return {rotationCounts,foreignNote};})()`,{model});
+	assert.deepEqual({...rotationCounts(['live','other1','other2','gone'])},{total:4,live:1,missing:3,foreign:2});
+	assert.equal(foreignNote(0),'');assert.match(foreignNote(1),/^ One reading was saved on another Mac model and is skipped: remove it, or tick/);assert.match(foreignNote(2),/^ 2 readings were saved .* are skipped: remove them,/);
 }));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
