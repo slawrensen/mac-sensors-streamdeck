@@ -49,9 +49,6 @@ export const MAC_DIFFERENCES={
 		'Theme and the other art looks draw integration\'s bytes':GOLDEN,
 		'a see-through frame without its tabs is integration\'s: no word, no line, no bucket moved':GOLDEN},
 	'test/strip-tiles.test.ts':{'a line rising at a tile\'s right end leaves the outline\'s right edge its exact alert color, where the line\'s glow would reach it':'TODO(mac-layout): with 32 tiles on a + XL, a value moves right over its tile\'s outline by a pixel, inside the 3 px a word may reach past its tile'},
-	'test/strip-values-only.test.ts':{
-		'every number of a pane is one size':'TODO(mac-layout): Large values sizes its digits for 99.9 and 100, and other digits are wider in the Mac measurements',
-		'the size and place come from the setup: no value moves any mark but its own digits\' text':'TODO(mac-layout): the same digit width as the test above'},
 	'test/strip-meter-looks.test.ts':{'1 to 8 readings a pane on a whole + XL, a whole +, and both halves of a split of each, every look, every value from 0 to 100':'TODO(mac-layout): a unit sits 10 px from its own frame, past the limit chosen with the upstream measurements'},
 	'test/compat.test.ts':{
 		'single key, plain (no sparkline field ever set)':GOLDEN,

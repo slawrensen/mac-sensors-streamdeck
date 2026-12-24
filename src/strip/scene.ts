@@ -60,7 +60,7 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
 import { t } from "../i18n";
 import { artPaint, isArtLook } from "../ui/deck-art";
 import { dialBackgroundTraits, dialFaceOpen, dialTextColors, dialTextPalette, HALO_CLOSE, HALO_GROUP, haloFilterDefsAt, haloRingColor, lookOn, structureFill, type DialBackground } from "../ui/dial-background";
-import { isTahoma } from "../ui/face-font";
+import { goldenFaces, isTahoma } from "../ui/face-font";
 import { convertUnit, cutToFit, estimateKeyTextWidth, formatValue, inkEdges } from "../ui/format";
 import { flatPaint, GLASS_INK_OPACITY, GLASS_OPACITY, TINT_OPACITY } from "../ui/glass";
 import { escapeXml, fontFamily } from "../ui/key-renderer";
@@ -1703,7 +1703,9 @@ export class SceneBuilder {
 		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
 		const items = base.map((item, i) => {
 			const d = shown[i] as SeriesDraw;
-			return { ...item, sizing: this.setupSizing(d), setupUnit: f.pane.overlays.unit ? this.setupUnit(d) : "", limits: ownBands(f.input.bands, d.input.key).length > 0 };
+			// A Mac's 4 inks wider than the 9 of 99.9, so there the size is the widest digits'.
+			const sizing = this.setupSizing(d);
+			return { ...item, sizing: goldenFaces() ? sizing : sizing.map(widestDigits), setupUnit: f.pane.overlays.unit ? this.setupUnit(d) : "", limits: ownBands(f.input.bands, d.input.key).length > 0 };
 		});
 		if (shown.length > columns.length) {
 			this.readoutStacks(f, shown, items, values, extent, columns, present);
@@ -3587,6 +3589,15 @@ function usualReach(displayUnit: string): readonly number[] {
 	if (u === "%" || u === "°C" || u === "°F" || u === "Δ°C" || u === "Δ°F") return [99.9, 100];
 	if (/^(RPM|MHz)$/i.test(u)) return [9999];
 	return [99.9, 999];
+}
+
+/** Tahoma Bold's digits share one advance; the 4 inks the most of it. */
+const WIDEST_DIGIT = "4";
+
+/** `text` as the widest number of its shape: every digit the widest, but a
+ * leading 1 (100, where the next digit has only just come) kept. */
+function widestDigits(text: string): string {
+	return text.replace(/(?!^1)\d/g, WIDEST_DIGIT);
 }
 
 /** The right edge time the controller asks history for: the newest bucket's

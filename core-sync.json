@@ -2768,11 +2768,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "a341c4bd0c2ca406d0023e73acd03daaa8f2ac64cea75f1b80851ece54ce33fd",
+        "sha256": "2c3d1dd7411efb43a5d536527e27df58418cd0f3c66e33b7fbc299662c235627",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key, and limits on whole counts as whole numbers."
+        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws."
       },
-      "postPatchSha256": "23b81ce24946acfb8cfa28916b4f3d58d5b9bfb747bfb47efda37387923e7bda"
+      "postPatchSha256": "cf022e56f1b1f0ef80670a9ca9e29e2ccfa494a143dd09de513f9bb51649c5b8"
     },
     {
       "source": "src/strip/scheduler.ts",
