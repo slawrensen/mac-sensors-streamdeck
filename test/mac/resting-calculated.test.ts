@@ -8,6 +8,7 @@ import {calculatedExpressionOf,calculatedInfoOf,parseCalculatedReadings,withCalc
 import {SensorType,type Reading,type SensorSnapshot} from '../../src/hwinfo/types';
 import {buildPreview} from '../../src/pi-protocol';
 import {rotationReadings,withRestingPlace} from '../../src/rotation';
+import {drawStrip} from './strip-rig';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 applyGlobalThemeSettings({theme:'void',typeAccents:'off'});
 const LIVE='mac:v1:smc:Mac16%2C8:54703031:temp.v1',PARKED='mac:v1:smc:Mac16%2C8:54703061:temp.v1',GONE='mac:v1:smc:Mac14%2C2:54703061:temp.v1',WATTS='mac:v1:smc:Mac16%2C8:50535452:power.v1';
@@ -37,6 +38,19 @@ test('one on a resting calculated reading rests too, and any other fault still w
 	for(const inputs of [[PARKED,WATTS],[WATTS,PARKED]])assert.equal(state(withRows([row(A,inputs)]),A),'unit-mismatch');
 	const before=base();assert.equal(before.resting!.size,1);withCalculatedReadings(before,parseCalculatedReadings([row(A,[LIVE,PARKED])]));assert.equal(before.resting!.size,1,'the provider\'s snapshot is never changed');
 	const idle=base(false);assert.equal(withCalculatedReadings(idle,parseCalculatedReadings([row(A,[LIVE,PARKED])])).resting,idle.resting,'nothing copied when nothing new rests');
+});
+test('one whose inputs are still on their way waits with them, and so does one on it, but not one with a missing input',()=>{
+	const awaited=(rows:object[]):SensorSnapshot=>withCalculatedReadings({...base(),resting:new Map(),awaiting:[PARKED.slice(0,11)]},parseCalculatedReadings(rows));
+	const snapshot=awaited([row(A,[LIVE,PARKED]),row(B,[A,LIVE]),row(C,[LIVE,PARKED,'mac:v1:health:gone'])]);
+	assert.deepEqual([snapshot.awaiting,[A,B].map(key=>snapshot.byKey.has(key)||snapshot.resting?.has(key)===true)],[[PARKED.slice(0,11),A,B],[false,false]]);
+	for(const key of [A,B]) {
+		const settings={readingKey:key};
+		assert.deepEqual(words(compose(settings as ReadingSettings,{state:'ok',source:'mac',snapshot},false)),['Reading sensors','please wait']);
+		const strip=drawStrip([{key:LIVE,label:'Perf core 1',unit:'°C',value:50}],{style:'trend',series:[{key},{key:LIVE}]},4,snapshot).words.join('|');
+		assert.match(strip,/Calculated reading please wait/);assert.doesNotMatch(strip,/calc:|missing|not found/);
+	}
+	assert.deepEqual([state(snapshot,C),calculatedInfoOf(snapshot.byKey.get(C)!)?.failedInput],['input-missing','mac:v1:health:gone']);
+	const still=base();assert.equal(withCalculatedReadings({...still,awaiting:['mac:v1:health:']},parseCalculatedReadings([row(A,[LIVE,WATTS],{op:'max'})])).awaiting?.length,1,'nothing added when nothing new waits');
 });
 test('it knows its own place, and a dial on the only one moves through the whole list',()=>{
 	const mixed=withRows([row(A,[LIVE,WATTS],{op:'max'}),row(B,[LIVE,PARKED]),row(C,[LIVE,LIVE+'x'])]),place=mixed.resting!.get(B)!;

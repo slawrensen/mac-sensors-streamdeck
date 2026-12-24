@@ -271,7 +271,7 @@ When sensor data is not available, the touchscreen shows a short two-line messag
 
 | Touchscreen | Meaning and next step |
 | --- | --- |
-| **Reading sensors** / please wait | No reading has arrived since sensor reading started, or since the Mac woke from a sleep longer than 15 seconds. Readings appear after the next successful read. |
+| **Reading sensors** / please wait | This dial's reading has not arrived since sensor reading started or since the Mac woke. Readings appear after the next successful read. |
 | **Source busy** / check again | The first read has not finished 15 seconds after reading started. Choose **Check again** in the settings panel. |
 | **No sensor data** / copy report | Every source answered without a reading, or the last reading is more than 15 seconds old. Choose **Check again**; if it stays, choose **Copy support report** under **Advanced**, **Support**. |
 | **Needs macOS** / check requirements | The Node runtime is not macOS on arm64 or x86_64. See [Installation and requirements](installation.html). |

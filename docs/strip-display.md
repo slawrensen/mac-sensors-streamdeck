@@ -88,7 +88,7 @@ Readings in more than one unit on a Trend, Area or Compare graph draw in stacked
 - **Large values on the left**: the first dial slot shows the values, and the graph takes the rest of the width.
 - **Large values only**: no graph, so the **Graph** list goes while it is on. Up to two readings per dial slot draw, spread across the pane. With **Time span** on, each has a line of its window beside its number where the cell leaves room, otherwise under it.
 
-A reading without a current value shows a word instead of digits: **stale**, **not found**, **no value**, or **no estimate** for **Time to empty** and **Time to full**. A value inside an alert band takes the alert color.
+A reading without a current value shows a word instead of digits: **stale**, **not found**, **no value**, **no estimate** for **Time to empty** and **Time to full**, or **please wait** while its value is still on its way. A value inside an alert band takes the alert color.
 
 ### Show on the graph, bands and looks
 
@@ -217,9 +217,9 @@ A strip keeps its own unit and decimals for each of its readings, as a key or a 
 
 ## Status messages in a strip
 
-A single reading without a value keeps its place and its name, with **no value**, **no estimate** or **not found** beside it. When no sensor data arrives, every dial of the strip shows the same two-line message a dial of its own would, for example **Bridge failed** and **reopen Stream Deck**. The graphs come back with the next successful read. [Status screens](status-screens.html) lists each message and what to do.
+A single reading without a value keeps its place and its name, with **no value**, **no estimate**, **please wait** or **not found** beside it. When no sensor data arrives, every dial of the strip shows the same two-line message a dial of its own would, for example **Bridge failed** and **reopen Stream Deck**. The graphs come back with the next successful read. [Status screens](status-screens.html) lists each message and what to do.
 
-While the plugin is only starting to read, or the Mac has just woken, the graphs stay and show **unavailable** in place of values. Without Tahoma Bold, every dial shows the fixed **Tahoma needed** picture. The panel's preview shows the same message as the strip.
+While the plugin is only starting to read, or the Mac has just woken, the graphs stay and show **unavailable** in place of values. When other readings are back first, one that is still on its way shows **please wait**, as CPU usage and the transfer rates do for one read after any sleep. A Group or Ambient that has found none of its readings yet shows **unavailable**. Without Tahoma Bold, every dial shows the fixed **Tahoma needed** picture. The panel's preview shows the same message as the strip.
 
 While a message shows, turning, pushing or touching a dial does nothing. Sensor Control keys still reach the strip.
 

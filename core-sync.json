@@ -851,11 +851,11 @@
       "rewrittenSha256": "8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27",
       "patch": {
         "path": "core-patches/src__hwinfo__types.ts.patch",
-        "sha256": "fa2a7a641847ed8105a12fee480a4f0d0721facd310741ff93962fefac2ebbe0",
+        "sha256": "6017d8ca546b68ca5dd27cc20089d767cf1722aca928a68f8336c058ae260256",
         "seam": "S1/S2",
-        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional sources still to answer without changing upstream snapshots."
+        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional starts of the keys whose value is still on its way without changing upstream snapshots."
       },
-      "postPatchSha256": "25cef744c9512b5bfe8f5d6a771807753598136b984eafc21c65fc917e275dc2"
+      "postPatchSha256": "db1eb16a02b7192895e1543ccf3d1564e79a69e9985c2a2406a3279b81026aa0"
     },
     {
       "source": "src/panel-folds.ts",
@@ -2306,11 +2306,11 @@
       "rewrittenSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106",
       "patch": {
         "path": "core-patches/src__editors__calc-editor.ts.patch",
-        "sha256": "e89a056b6972ce934fb28a595d6e96bb38eb9e58948d7ec186872834471f0501",
+        "sha256": "5715135475127000a7aa59341da1b91fbb9783a311aeacc16b025968894f286f",
         "seam": "S2",
-        "reason": "A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing."
+        "reason": "A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing. A calculated reading that only waits for its inputs has no fault to name."
       },
-      "postPatchSha256": "fa9f27e1aa998d2eb825e820c07ca3fb7922d00249689090e921b771d5c5eb50"
+      "postPatchSha256": "2c3ffa8db79ed82020210bc2d528c5db366cbeb373f390ae1da988166ebd63e5"
     },
     {
       "source": "src/editors/editor-runtime.ts",
@@ -2456,11 +2456,11 @@
       "rewrittenSha256": "cb986fd80df53055a421b1a3db8c936a140b2588e0b3e2de966437dd76c7f3eb",
       "patch": {
         "path": "core-patches/src__hwinfo__calculated.ts.patch",
-        "sha256": "414734dd8d235bff748cdee593ca51da65c57ecc58f8f58d5b3ab6c47673d014",
+        "sha256": "083f571b7e916e2a562a22998704efbfed13a856111cf566c86021d08a9e7a3f",
         "seam": "S2",
-        "reason": "A calculated reading that only readings with no value right now keep from a value has none right now either, and names them instead of calling them missing."
+        "reason": "A calculated reading that only readings with no value right now keep from a value has none right now either, and names them instead of calling them missing. One that inputs still on their way keep from a value waits with them."
       },
-      "postPatchSha256": "79a7c6af8465e78428fe2bb6ac07c2c66a8fe048ab1ed140e1c76bc7c6c4b584"
+      "postPatchSha256": "9363ab15c0d268de6a576f1b77cee25c1b6da8759c46750b1f2c67d57c39f1a3"
     },
     {
       "source": "src/hwinfo/key-namespace.ts",
@@ -2642,11 +2642,11 @@
       "rewrittenSha256": "d61c97750b1e81200e51676d7066313b3c025738a521c8b80b2c4f73078055c5",
       "patch": {
         "path": "core-patches/src__strip__frame.ts.patch",
-        "sha256": "c34c5bfbc0eb63cb93fb9e3352f13c05fc775d1d1434f65ab3192bb82b5e086c",
+        "sha256": "1efc73d4df8dc337d41732fcef7707a4877c010d02514e81730b921632c2b9fd",
         "seam": "S2",
-        "reason": "Give a pane the name and the status word of a reading with no value right now."
+        "reason": "Give a pane the name and the status word of a reading with no value right now, and the dial's \"please wait\" for one whose value is still on its way, which keeps a graph it had. A Group or Ambient that finds nothing while readings are on their way waits instead of calling its reading gone."
       },
-      "postPatchSha256": "b2d99830f6711e890910736557c7eea27b17ef105bf456190893fbe91fb61a6f"
+      "postPatchSha256": "08cc8b95015bb84faf35c82dc26bbb61f9926e0acc90c09af692c2ac1f55d68a"
     },
     {
       "source": "src/strip/geometry.ts",
@@ -2818,11 +2818,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "22481df70584f062bf6ade0eb784f6c4f5dac0af812e22f1df97645648f6635e",
+        "sha256": "404ff08ffad606a2e52cd264a9b34257048788b20cecb7468f7c488cece2ed04",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found."
+        "reason": "A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found. One whose value is still on its way says \"please wait\" and is not counted as not found."
       },
-      "postPatchSha256": "0405117c05bed03841e5b0109f1d2884f4a02d4366c54eb935f4f9128a8a1964"
+      "postPatchSha256": "603a5db1bbdc31f66e57d5f315c1a81a5903caa8dff933cf305474793eabd9c5"
     },
     {
       "source": "src/strip/scheduler.ts",

@@ -80,7 +80,7 @@ To pick again, open the key's or dial's settings. Under **Saved reading not foun
 - **Memory details on older macOS.** **RAM free**, **RAM active**, **RAM inactive**, **RAM wired** and **RAM compr.** now appear on macOS 13.5 to 15 and 26.0 to 26.4, where 1.0.2 left them out. I have not run them on those versions.
 - **Storage rates.** **Storage read** and **Storage write** no longer count a mounted disk image on top of the drive that holds it.
 - **Battery cycles** is a whole number unless you set decimals.
-- **CPU usage and rates at the start.** Keys show **Reading sensors** for the first quarter second. 1.0.2 showed **Sensor missing**.
+- **CPU usage and rates at the start and after a sleep.** Keys show **Reading sensors** for the first quarter second, and for one read after the Mac wakes. 1.0.2 showed **Sensor missing**.
 - **After sleep.** When the Mac wakes from more than 15 seconds of sleep, keys and dials show **Reading sensors** until a new read returns. 1.0.2 showed **No sensor data**.
 
 ## If you go back to 1.0.2

@@ -206,6 +206,9 @@ export type StripSeriesInput = {
 	/** Only on a "missing" series, and only when the platform knows the
 	 * reading is at rest: the word drawn in place of "not found". */
 	readonly resting?: string;
+	/** Only on a series whose value is still on its way: the word drawn in
+	 * place of "not found" or "unavailable". */
+	readonly awaited?: string;
 };
 
 /**
@@ -635,8 +638,8 @@ export type SeriesDraw = {
 };
 
 function statusWord(s: StripSeriesInput, bins: Bins): string | undefined {
-	if (s.state === "missing") return s.resting ?? "not found";
-	if (s.state === "unavailable") return "unavailable";
+	if (s.state === "missing") return s.resting ?? s.awaited ?? "not found";
+	if (s.state === "unavailable") return s.awaited ?? "unavailable";
 	if (s.state === "stale") return "stale";
 	if (s.noRoom === true && bins.n === 0) return noHistoryRoom();
 	return bins.n === 0 && !Number.isFinite(s.current ?? Number.NaN) ? "no data" : undefined;
@@ -930,8 +933,9 @@ export class SceneBuilder {
 	goneNotes(series: readonly StripSeriesInput[]): string[] {
 		const gone = series.filter((s) => s.state === "missing");
 		const resting = gone.filter((s) => s.resting !== undefined).length;
-		const missing = gone.length - resting;
-		return [...(missing > 0 ? [t("strip.group.notFound", { count: missing })] : []), ...(resting > 0 ? [`${resting} with no value`] : [])];
+		const missing = gone.filter((s) => s.resting === undefined && s.awaited === undefined).length;
+		const awaited = series.find((s) => s.awaited !== undefined)?.awaited;
+		return [...(awaited === undefined ? [] : [awaited]), ...(missing > 0 ? [t("strip.group.notFound", { count: missing })] : []), ...(resting > 0 ? [`${resting} with no value`] : [])];
 	}
 
 	/** A limit as text, as the band labels write it ("85.0", "12.1GB"), in

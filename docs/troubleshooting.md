@@ -35,7 +35,7 @@ When a key cannot show a current reading, it shows a two-line status screen. Dia
 
 | Key shows | Dial shows | Meaning |
 | --- | --- | --- |
-| **Reading sensors** / please wait | Reading sensors / please wait | The first read since reading started, or since the Mac woke from a sleep longer than 15 seconds, has not returned yet. |
+| **Reading sensors** / please wait | Reading sensors / please wait | The first read since reading started, or since the Mac woke from a sleep longer than 15 seconds, has not returned yet. CPU usage and the transfer rates also show it for one read after any sleep. |
 | **Source busy** / check again | Source busy / check again | The first read has not finished after 15 seconds. |
 | **No sensor data** / copy report | No sensor data / copy report | No reading is current, and no first read is still being waited for. |
 | **Tahoma needed** / Open Font Book | Tahoma needed / Open Font Book | Tahoma Bold was not found. Fixed image. |
@@ -124,7 +124,6 @@ Causes, most lasting first:
 
 1. **This Mac does not have that reading.** An SMC reading's identity includes the Mac model, so a selection saved on another model, or copied in a configuration document from another Mac, is missing here. The settings panel then names that Mac model, for example `Mac16,1`. On a chip other than the measured M5 Pro, a few sensors saved with 1.0.2 are gone too: [Keys saved with 1.0.2 on another chip](data-sources.html#keys-saved-with-102-on-another-chip) says which one to pick instead. An SMC key that this model does not have is never reported. See [Data sources](data-sources.html#reading-identity).
 2. **Its last read failed or has not returned.** When the SMC read fails, the SMC readings drop out while the system counters keep working. When a system counter read fails after an earlier one succeeded, the system readings drop out and the SMC readings keep working. If no system counter read has succeeded since reading started, keys show **Source error**, or **Source busy** while a read is still out after 15 seconds, because the font has not been checked yet. When a read has not returned for 15 seconds, the plugin log says so and names the source; quit and reopen the Stream Deck app if it stays. Whether a restart clears a stuck hardware call has not been tested.
-3. **It is a worked-out reading waiting for its pair.** CPU usage and the transfer rates show this for one read after a sleep. For the first quarter second after reading starts they show **Reading sensors** instead. See [Counter rebaseline](data-sources.html#counter-rebaseline).
 
 The settings panel tells this apart from a source problem. Its header shows the reading's name with **Saved reading not found**, and the message under it says the key keeps the saved reading with its label and colors and shows it again when this Mac reports it, with **Reload sensor list** and **Pick another reading** buttons. For a reading saved on another Mac model it says that this Mac cannot show it, and offers **Pick another reading** only.
 

@@ -173,6 +173,7 @@ export function calcStateText(state: CalculatedState, failedInputLabel?: string)
 	const named = failedInputLabel === undefined ? "" : `: ${failedInputLabel}`;
 	switch (state) {
 		case "ok":
+		case "input-awaited":
 			return "";
 		case "invalid-definition":
 			return "Not valid; it shows no value.";

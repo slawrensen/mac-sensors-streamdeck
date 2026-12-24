@@ -8,7 +8,9 @@
  *   missing reading is "missing", a stale source is "stale", no source is
  *   "unavailable". Only a live, finite value is passed as the current
  *   value; everything else draws a status word, never a plausible number.
- *   A missing reading the platform calls resting carries its own word.
+ *   A missing reading the platform calls resting carries its own word, and
+ *   so does one whose value is still on its way, which is "unavailable"
+ *   while it has a graph to keep.
  * - History is asked for at one aligned time per pane, derived from the
  *   frame time, so every series in a pane shares one time domain and a
  *   frame with nothing new is byte-identical to the last one.
@@ -23,11 +25,11 @@ import { withArtSky, type ArtSky } from "../ui/deck-art";
 import type { DialBackground } from "../ui/dial-background";
 import { dialAccentWordsFor, dialBackgroundFor, stripSkyFor } from "../ui/shared-looks";
 import type { TextSettings } from "../ui/text-colors";
-import { restingReading } from "#platform/status";
+import { awaitedStatus, restingReading, statusDialText } from "#platform/status";
 import { effectiveTextFor, effectiveThemeFor, getDataUnits } from "../ui/theme-store";
 import { loadThemes, resolvePalette, type Palette } from "../ui/themes";
 import { DEFAULT_BUCKET_PX, type BucketPx, type StripEncoders } from "./geometry";
-import { mergeRemembered, resolveGroup, ruleDrawMax, type GroupResolution } from "./group";
+import { groupRuleOf, mergeRemembered, resolveGroup, ruleDrawMax, type GroupResolution } from "./group";
 import { tileGridFor } from "./tiles";
 import { alignedNow, historyWidthFor, stripAlertColors, stripBandsFor, stripMessageFace, WINDOW_MS, type GroupPaneInfo, type PaneScaleOut, type ScreenLabel, type StripPaneInput, type StripSceneInput, type StripSeriesInput } from "./scene";
 import { activePanes, drawnSeries, isRuleStyle, paneWindowOf, screenKeysOf, screensOf, type StripConfigV1, type StripPaneV1 } from "./settings";
@@ -148,12 +150,17 @@ export function paneSeriesInputs(config: StripConfigV1, encoders: StripEncoders,
 	const at = alignedNow(sources.now, WINDOW_MS[window], width);
 	return drawn.map((s, i) => {
 		const reading = readings[i];
-		const state: StripSeriesInput["state"] = status.state === "unavailable" ? "unavailable" : reading === undefined ? "missing" : status.state === "stale" ? "stale" : "ok";
 		const history = width > 0 ? sources.history.view(s.key, window, width, at, reading?.linkedKeys) : undefined;
 		// The budget refused this window: no line will draw, and the strip
 		// says why instead of leaving an empty graph.
 		const noRoom = history === undefined && sources.history.refused?.(s.key, window) === true;
 		const value = reading?.value;
+		// Its value is still on its way: the pane says the words a dial does,
+		// and a graph drawn before stays, as while the source is away.
+		const awaits = status.state === "unavailable" || reading !== undefined || resting[i] != null ? null : awaitedStatus(status.snapshot, s.key);
+		const awaited = awaits === null ? null : statusDialText(awaits);
+		const keepsGraph = awaited !== null && (history?.unit ?? "") !== "";
+		const state: StripSeriesInput["state"] = status.state === "unavailable" || keepsGraph ? "unavailable" : reading === undefined ? "missing" : status.state === "stale" ? "stale" : "ok";
 		return {
 			key: s.key,
 			name: names[i] as string,
@@ -162,6 +169,7 @@ export function paneSeriesInputs(config: StripConfigV1, encoders: StripEncoders,
 			...(history === undefined ? {} : { history }),
 			...(noRoom ? { noRoom: true as const } : {}),
 			...(resting[i] == null ? {} : { resting: resting[i].word }),
+			...(awaited === null ? {} : { awaited: awaited.value }),
 			...(state === "ok" && typeof value === "number" && Number.isFinite(value) ? { current: value } : {})
 		};
 	});
@@ -171,8 +179,12 @@ export function paneSeriesInputs(config: StripConfigV1, encoders: StripEncoders,
  * drew before) kept in place where HWiNFO no longer lists them. */
 export function groupFrameOf(pane: StripPaneV1, status: PollerStatus, remembered: readonly string[] = []): GroupFrame {
 	const snapshot = status.state === "unavailable" ? null : status.snapshot;
-	const resolution = resolveGroup(snapshot, pane);
-	if (snapshot === null) {
+	const found = resolveGroup(snapshot, pane);
+	// Nothing found while a source has not answered yet is the same wait as
+	// no source at all, not a reading that is gone.
+	const waits = snapshot !== null && (found.status === "anchor-missing" ? awaitedStatus(snapshot, pane.series[0]?.key) !== null : found.status === "empty" && groupRuleOf(pane).from !== "list" && (snapshot.awaiting?.length ?? 0) > 0);
+	const resolution = waits ? resolveGroup(null, pane) : found;
+	if (snapshot === null || waits) {
 		// HWiNFO is away: the readings drawn before stay, each saying so.
 		const keys = remembered.length > 0 ? remembered : resolution.keys;
 		return { resolution: { ...resolution, keys, sameUnit: Math.max(resolution.sameUnit, keys.length) }, keys };

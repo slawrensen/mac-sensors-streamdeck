@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/hwinfo/types.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2
-Reason: Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional sources still to answer without changing upstream snapshots.
+Reason: Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional starts of the keys whose value is still on its way without changing upstream snapshots.
 Before: 8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27
-After: 25cef744c9512b5bfe8f5d6a771807753598136b984eafc21c65fc917e275dc2
+After: db1eb16a02b7192895e1543ccf3d1564e79a69e9985c2a2406a3279b81026aa0
 
 diff --git a/src/hwinfo/types.ts b/src/hwinfo/types.ts
-index 748d49f..7f3df95 100644
+index 748d49f..2033fc5 100644
 --- a/src/hwinfo/types.ts
 +++ b/src/hwinfo/types.ts
 @@ -25,6 +25,9 @@ export interface SensorSource {
@@ -45,7 +45,7 @@ index 748d49f..7f3df95 100644
 +	/** Saved keys of readings this Mac has but which give no value right now, with each reading's own name and place: at
 +	 * rest, not missing. Absent from a provider that cannot tell. A key in here is never in {@link SensorSnapshot.byKey}. */
 +	readonly resting?: ReadonlyMap<string, RestingPlace>;
-+	/** How the saved keys begin whose source has not answered since reading started: not known to be missing yet. Absent once every source has. */
++	/** How the saved keys begin whose value is still on its way: the first after reading started, or the next after a sleep or a failed read. Not known to be missing. Absent when nothing is. */
 +	readonly awaiting?: readonly string[];
  	/** Rendering invalidation for changed explicit provider links. */
  	readonly bindingRevision?: number;

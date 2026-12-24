@@ -40,7 +40,7 @@ Corrected readings:
 Fixes and easier settings:
 
 - When this Mac has a reading but nothing usable to show, the key or dial keeps the reading's name and shows **No value now**, and a turn or the auto cycle moves a dial past it. Before, it showed **Sensor missing** and held the dial. **Sensor missing** now means that this Mac does not report the reading or that its last read failed.
-- CPU usage and the network and storage rates show **Reading sensors** for the first quarter second after reading starts, instead of **Sensor missing**.
+- CPU usage and the network and storage rates show **Reading sensors** for the first quarter second after reading starts and for one read after the Mac wakes, instead of **Sensor missing**.
 - Every reading name fits whole on a key at its smallest label size, such as **Perf core 12**, **Network in** and **Disk available**. **Wi-Fi** and **SSD** replace Airport and NAND. Readings are listed by group and in number order.
 - A long name on a three-reading key becomes a shorter whole name where one fits, such as Perf 12. The small labels on a four-reading key keep a reading's number, so an existing key can read FAN1 where it read FAN.
 - Limits for memory, disks and rates are typed in the unit beside the field name. For **Disk available**, type 50 beside **(GB)** instead of 50000000000. Limits you saved keep their meaning.

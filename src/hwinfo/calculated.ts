@@ -604,6 +604,9 @@ export type CalculatedState =
 	/** Only inputs at rest (SensorSnapshot.resting) keep the value back, so
 	 * this reading rests too. */
 	| "input-resting"
+	/** Only inputs whose value is still on its way keep it from one: it waits
+	 * with them, and is listed nowhere until they answer. */
+	| "input-awaited"
 	/** Two inputs resolve to one measurement (a linked pair listed twice),
 	 * or a sum or average pools one measurement twice through nested sums
 	 * and averages. */
@@ -747,15 +750,16 @@ function evaluate(
 	plan: CalculatedPlan,
 	byKey: ReadonlyMap<string, Reading>,
 	resting: ReadonlyMap<string, RestingPlace> | undefined,
+	awaiting: readonly string[],
 	sensorIndex: number,
 	options: CalculatedOptions | undefined,
 	pools: Map<string, ReadonlySet<string>>
 ): CalculatedReading {
 	// A holder, not a reassigned local: the closure's writes stay visible to
 	// the type checker at the use below.
-	const failed: { state?: InputFailure | "input-resting"; input?: string } = {};
+	const failed: { state?: InputFailure | "input-resting" | "input-awaited"; input?: string } = {};
 	const fail = (state: InputFailure, input: string): void => {
-		if (failed.state === undefined || failed.state === "input-resting" || INPUT_FAILURE_RANK[state] < INPUT_FAILURE_RANK[failed.state]) {
+		if (failed.state === undefined || failed.state === "input-resting" || failed.state === "input-awaited" || INPUT_FAILURE_RANK[state] < INPUT_FAILURE_RANK[failed.state]) {
 			failed.state = state;
 			failed.input = input;
 		}
@@ -778,7 +782,10 @@ function evaluate(
 			const rests = resting?.get(key);
 			labelNames.push(rests === undefined ? CALCULATED_MISSING_INPUT_NAME : inputNameOf(key, rests.name, plan));
 			identities.push(key);
-			if (rests === undefined) fail("input-missing", key);
+			const awaited = rests === undefined && awaiting.some((start) => key.startsWith(start));
+			if (awaited) {
+				if (failed.state === undefined || failed.state === "input-resting") Object.assign(failed, { state: "input-awaited", input: key });
+			} else if (rests === undefined) fail("input-missing", key);
 			else if (failed.state === undefined) Object.assign(failed, { state: "input-resting", input: key });
 			continue;
 		}
@@ -875,7 +882,9 @@ function invalidReading(id: string, sensorIndex: number, index: number): Calcula
  * provider key is never shadowed. Evidence fields pass through untouched.
  * A definition that only inputs at rest keep from a value is itself at rest:
  * listed in `resting` with its name and place, and in neither `readings` nor
- * `byKey` (a platform that names no reading at rest never has one).
+ * `byKey` (a platform that names no reading at rest never has one). One that
+ * inputs still on their way keep from a value waits under its own key in
+ * `awaiting`, and is likewise in neither.
  * With nothing to publish, the same snapshot instance comes back (zero cost
  * for a deck without calculated readings).
  *
@@ -888,10 +897,16 @@ export function withCalculatedReadings(snapshot: SensorSnapshot, plan: Calculate
 	const byKey = new Map(snapshot.byKey);
 	const added: Reading[] = [];
 	const resting = new Map(snapshot.resting);
+	const awaiting = [...(snapshot.awaiting ?? [])];
 	const pools = new Map<string, ReadonlySet<string>>();
 	for (const def of plan.definitions) {
 		if (byKey.has(def.id)) continue;
-		const reading = evaluate(def, plan, byKey, resting, sensorIndex, options, pools);
+		const reading = evaluate(def, plan, byKey, resting, awaiting, sensorIndex, options, pools);
+		if (reading.calculated.state === "input-awaited") {
+			// Its own key waits, so a later definition on this one waits too.
+			awaiting.push(def.id);
+			continue;
+		}
 		if (reading.calculated.state === "input-resting") {
 			// Set at once, so a later definition on this one rests with it.
 			resting.set(def.id, { name: reading.label, sensorIndex, at: snapshot.readings.length + added.length, reading });
@@ -910,7 +925,8 @@ export function withCalculatedReadings(snapshot: SensorSnapshot, plan: Calculate
 		sensors: [...snapshot.sensors, { index: sensorIndex, id: 0, instance: 0, name: CALCULATED_SOURCE_NAME }],
 		readings: added.length === 0 ? snapshot.readings : [...snapshot.readings, ...added],
 		byKey,
-		...(resting.size === (snapshot.resting?.size ?? 0) ? {} : { resting })
+		...(resting.size === (snapshot.resting?.size ?? 0) ? {} : { resting }),
+		...(awaiting.length === (snapshot.awaiting?.length ?? 0) ? {} : { awaiting })
 	};
 }
 

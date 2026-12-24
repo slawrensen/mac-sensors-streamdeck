@@ -69,7 +69,7 @@ CPU usage, Busiest core, each Core usage reading and the four rates are worked o
 - for the storage rates, any counted storage driver that reports no byte counts, on every read where it does so;
 - for the network rates, no interface named `en` followed by a number, or a counted interface whose byte counters macOS does not return.
 
-When a worked-out reading is left out, a key showing only that reading shows **Reading sensors** if reading has just started, and otherwise **Sensor missing** until the next read brings it back. Its sparkline starts again. A core that counted no tick between two reads shows **No value now** instead.
+When a worked-out reading is left out, a key showing only that reading shows **Reading sensors** until the next read brings it back, for 15 seconds at most. It shows **Sensor missing** while the system counter read fails, or when macOS does not return the counters it needs. Its sparkline starts again. A core that counted no tick between two reads shows **No value now** instead.
 
 **Network counters are 64-bit from 1.0.2.0.** The plugin reads each interface's 64-bit byte counters from the kernel's interface table, so the network rates carry on when an interface passes 4 GiB. 1.0.1.0 and earlier read 32-bit counters, which start again from zero at 4 GiB, and showed no network rate for the read in which that happened.
 
@@ -366,7 +366,7 @@ This section follows the code and its software tests; sleep and wake on a Mac wi
 
 - **After a sleep longer than 15 seconds**, keys and dials show **Reading sensors** / **please wait** until the first read made after the wake returns. You do not have to press anything. Every reading taken before the sleep is past its limit by then, so none is shown, and every reading's MIN, MAX and AVG start over. System readings return at most 100 ms after their read completes, even when the SMC read is slow. Until the plugin finds the readings expired, the deck can still show the face drawn before the sleep; how long that lasts on a physical deck is unknown.
 - **No sensor data** / **copy report** appears after a wake only when every source has answered without a reading, or when 15 seconds have passed since the plugin found the readings expired and none has arrived.
-- **After any sleep**, the first system counter read detects the sleep and leaves out the CPU usage readings and the rates for that read, so they return one **Read every** interval later, with their MIN, MAX and AVG started over. No extra rebaseline read is made.
+- **After any sleep**, the first system counter read detects the sleep and leaves out the CPU usage readings and the rates for that read, so they show **Reading sensors** and return one **Read every** interval later, with their MIN, MAX and AVG started over. No extra rebaseline read is made.
 - **After a sleep shorter than 15 seconds**, readings taken before the sleep stay current until their own 15 seconds run out or the next read replaces them. A reading other than CPU usage and the rates that is read again before its 15 seconds run out keeps its MIN, MAX and AVG.
 
 If a screen stays after waking, see [Keys show Reading sensors](troubleshooting.html#keys-show-reading-sensors) or [Keys show No sensor data](troubleshooting.html#keys-show-no-sensor-data).

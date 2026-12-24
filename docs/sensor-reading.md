@@ -115,8 +115,8 @@ The key saves the reading's identity, so a change in the list's order never reta
 
 What you see in the usual cases:
 
-- CPU usage, Busiest core, each Core usage reading and the network and storage rates need two reads to compute. The key shows **Reading sensors** for about a quarter second when reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)), and **Sensor missing** for one read after the Mac sleeps.
-- The network or storage rates skip one read when the set of network interfaces or storage devices changes.
+- CPU usage, Busiest core, each Core usage reading and the network and storage rates need two reads to compute. The key shows **Reading sensors** for about a quarter second when reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)), and again for one read after the Mac sleeps.
+- The network or storage rates skip one read when the set of network interfaces or storage devices changes, and show **Reading sensors** for that read.
 - A failed SMC read removes that reading until a later read succeeds.
 - **GPU usage** joins the list after its first value above 0. A key saved on it shows **No value now** until then. After that it stays until the plugin restarts, and an idle graphics processor shows 0.
 - **Time to empty** has a number only on battery power and **Time to full** only while charging. Otherwise, and while macOS has no estimate, the key shows **No estimate**.
@@ -238,7 +238,7 @@ Each row shows its own reading's statistics. For a minimum and maximum pair, set
 
 Choose **Readings on this key → Three readings, rows**, then set **Reading 2** and **Reading 3**, with optional **Label 2** and **Label 3**. Each row has a left-aligned label and a right-aligned value with its unit. The layout needs the first reading and at least one more; an unpicked row stays empty.
 
-All rows show the same statistic and a press cycles them together; the badge appears once, on the first separator. Values share one size, and the value always stays whole. A name with no room beside it becomes a shorter whole name where one fits: **Core 12 usage** reads Core 12, **Perf core 12** reads Perf 12 and **Swap used** reads Swap. When all three names start with the same words, the rows show the rest, such as Active, Wired and Compr. for three RAM readings. Two readings do not get the same short name; one is cut with an ellipsis instead. If two rows still look alike, type a label. A label you type is only ever cut. The [multi-reading rules](#layout-two-readings-on-one-key) apply.
+All rows show the same statistic and a press cycles them together; the badge appears once, on the first separator. Values share one size, and the value always stays whole. A name with no room beside it becomes a shorter whole name where one fits: **Core 12 usage** reads Core 12, **Perf core 12** reads Perf 12 and **Swap used** reads Swap. When all three names start with the same words, the rows show the rest, such as Active, Wired and Compr. for three RAM readings, or Voltage, Current and Power for the DC in. Two readings do not get the same short name; one is cut with an ellipsis instead. If two rows still look alike, type a label. A label you type is only ever cut. The [multi-reading rules](#layout-two-readings-on-one-key) apply.
 
 ### Layout: four readings in a quad grid
 
@@ -400,7 +400,7 @@ A two-line status replaces the value when the key cannot show a reading. The sav
 | Key shows | Meaning | What to do |
 | --- | --- | --- |
 | **Pick a sensor** / in settings | The key works, but no reading is selected yet. | Type in the **Reading** box and choose a reading. |
-| **Reading sensors** / please wait | This key's reading has not arrived since reading started, or since the Mac woke from a sleep longer than 15 seconds. | Wait for the next read. |
+| **Reading sensors** / please wait | This key's reading has not arrived since reading started or since the Mac woke. | Wait for the next read. |
 | **Sensor missing** / pick again | A reading is selected, but this Mac does not report it right now. | Choose **Reload sensor list** or **Pick another reading**; see [Reading](#reading). |
 | The name with **No value now** or **No estimate** | This Mac has the reading, but no usable value for it right now. | Nothing. The number shows again as soon as there is one. |
 | **Source busy** / check again | 15 seconds after reading started, the first read has still not finished. | Choose **Check again**. |
