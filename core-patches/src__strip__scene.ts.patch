@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, and a graph of RAM pressure keeps its range of 0 to 4.
+Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4, and a limit between two levels keeps its decimals.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 5fc5bcb1a03d6b8881162e6c0a5d9c3aa5c380e9198045b7b09770a8e78381fc
+After: 45a6cacf3eceb37631ea79a6911ff400f9f8c95bf830cb58c12d74052ab9a942
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..5216ec2 100644
+index ed62ea5..49c9d95 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -124,7 +124,7 @@ index ed62ea5..5216ec2 100644
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
 -	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, measure.decimals);
-+	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals));
++	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals, value));
  }
  
  /** The measure the strip's limits of one reading print with: the strip's

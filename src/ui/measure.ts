@@ -178,9 +178,12 @@ function zeroBytes(canonical: number, data: DataUnit, ladder: readonly string[],
  * its battery's minutes are whole too. Set decimals still apply. */
 const COUNT_UNITS: ReadonlySet<string> = new Set(["cycles", "level", "min"]);
 
-/** The decimals a plain (not data) number in this unit prints with. */
-export function decimalsFor(unit: string, decimals: DecimalsSetting): DecimalsSetting {
-	return decimals === "auto" && COUNT_UNITS.has(unit) ? "0" : decimals;
+/** The decimals a plain (not data) number in this unit prints with. An
+ * average between two pressure levels keeps its decimals: 1.33 rounded to 1
+ * would read as Normal's own number. */
+export function decimalsFor(unit: string, decimals: DecimalsSetting, value: number): DecimalsSetting {
+	const whole = unit !== PRESSURE_UNIT || Number.isInteger(value);
+	return decimals === "auto" && COUNT_UNITS.has(unit) && whole ? "0" : decimals;
 }
 
 /** The unit both sources give HWiNFO's boolean readings. */
@@ -333,7 +336,7 @@ export function formatMeasurement(value: number, unit: string, opts: MeasureOpti
 		return pinned;
 	}
 	if (data === null || !Number.isFinite(converted.value)) {
-		return { valueText: formatValue(converted.value, decimalsFor(converted.unit, opts.decimals)), unitText: converted.unit };
+		return { valueText: formatValue(converted.value, decimalsFor(converted.unit, opts.decimals, converted.value)), unitText: converted.unit };
 	}
 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
 	// A finite reading can still overflow once normalized (AX44): it gets the
@@ -420,7 +423,7 @@ export function formatQuadMeasurement(value: number, unit: string, opts: Measure
 	const converted = convertUnit(value, unit, opts.fahrenheit);
 	const data = parseDataUnit(converted.unit);
 	if (data === null || !Number.isFinite(converted.value)) {
-		return { valueText: formatQuadValue(converted.value, decimalsFor(converted.unit, opts.decimals)), unitText: converted.unit };
+		return { valueText: formatQuadValue(converted.value, decimalsFor(converted.unit, opts.decimals, converted.value)), unitText: converted.unit };
 	}
 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
 	if (!Number.isFinite(canonical)) {
@@ -447,7 +450,7 @@ export function formatStat(value: number, unit: string, opts: MeasureOptions): s
 		return word.valueText;
 	}
 	if (!isDataUnit(unit)) {
-		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, decimalsFor(unit, opts.decimals));
+		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, decimalsFor(unit, opts.decimals, value));
 	}
 	const m = formatMeasurement(value, unit, opts);
 	return `${m.valueText}${m.unitText}`;

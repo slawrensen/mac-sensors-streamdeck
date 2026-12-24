@@ -3486,7 +3486,7 @@ export function renderLogical(scene: LogicalScene): string {
  * already in the displayed unit, so it is never converted again here).
  */
 function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
-	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals));
+	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals, value));
 }
 
 /** The measure the strip's limits of one reading print with: the strip's

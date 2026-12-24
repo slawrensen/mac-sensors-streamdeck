@@ -1158,11 +1158,11 @@
       "rewrittenSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34",
       "patch": {
         "path": "core-patches/src__ui__measure.ts.patch",
-        "sha256": "a7e64185af24d44ff85d6f8ea52c480a872c5d9183a0bfa18cf4e785f6bd138a",
+        "sha256": "d5c1ac90c93223eb2a62b3f4006677199fde11b3a2510fba60a9cb3ab9890be9",
         "seam": "S2",
-        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, with its range of 0 to 4."
+        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, with its range of 0 to 4 and the decimals of an average between two levels."
       },
-      "postPatchSha256": "f4543688484353410016c27a9c5f8b6fa704e8817655f9c7fafaf163906a7cd1"
+      "postPatchSha256": "546e7a188575dc5765e3bbc0dc29328b53b46c6ad0d6db76795fcaaf0a67ed02"
     },
     {
       "source": "src/ui/sensor-value-color.ts",
@@ -2778,11 +2778,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "5425d9eea15cd5b574200d5ebdb6e1773073435d1c57a6a3ea38dbb0d6ed3fc8",
+        "sha256": "cdb8686e6a81f3abed965d3e33158898be7b27d7a163c9faad739efb56cd4a6c",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, and a graph of RAM pressure keeps its range of 0 to 4."
+        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, a graph of RAM pressure keeps its range of 0 to 4, and a limit between two levels keeps its decimals."
       },
-      "postPatchSha256": "5fc5bcb1a03d6b8881162e6c0a5d9c3aa5c380e9198045b7b09770a8e78381fc"
+      "postPatchSha256": "45a6cacf3eceb37631ea79a6911ff400f9f8c95bf830cb58c12d74052ab9a942"
     },
     {
       "source": "src/strip/scheduler.ts",

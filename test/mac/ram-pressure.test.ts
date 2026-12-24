@@ -10,7 +10,7 @@ import {autoTarget,candidateScales,dialStops,scaleKindOf,scaleView,slotTexts,typ
 import {buildStripScene,historyWidthFor,stripAlertColors,stripBandsFor,WINDOW_MS,type StripSceneInput} from '../../src/strip/scene';
 import {stripConfigOf} from '../../src/strip/settings';
 import {computeGauge} from '../../src/ui/gauge';
-import {type MeasureOptions} from '../../src/ui/measure';
+import {formatMeasurement,formatQuadMeasurement,formatStat,type MeasureOptions} from '../../src/ui/measure';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 import {loadThemes,resolvePalette} from '../../src/ui/themes';
 applyGlobalThemeSettings({theme:'void',typeAccents:'off'});
@@ -23,6 +23,7 @@ const status=(level:number,avg=level):PollerStatus=>{
 };
 const key=(settings:object,level:number,avg?:number):string=>compose({readingKey:PRESSURE,...settings} as ReadingSettings,status(level,avg));
 const dial=(settings:object,level:number):string=>composeDialSvg({settings:{readingKey:PRESSURE,rotationKeys:[PRESSURE,CYCLES],...settings} as DialSettings,stats:new SessionStatsStore(),statMode:'current',overlay:null,pinned:false,cyclePaused:false},status(level),()=>undefined);
+const words=(svg:string):string=>svg.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
 const themes=loadThemes(),palette=resolvePalette(themes,'void',null,'normal');
 /** The scene of a strip pane whose first reading is RAM pressure, Normal until `now` arrives half way. */
 function scene(now:number,pane:object,encoders:4|6=4,others:readonly [string,string,string,number][]=[]) {
@@ -76,4 +77,16 @@ test('every strip graph prints 0 and 4 as its ends in all three states',()=>{
 		assert.match(all,/(?:^| \| )(?:0 to 4|0 \| (?:.* \| )?4(?: level)?|4 level \| 0)(?: \||$)/,at);
 		assert.doesNotMatch(all,/\d\.\d+ level|0\.99|1\.00/,at);
 	}
+});
+test('an average between two levels keeps its decimals; the levels and whole counts do not',()=>{
+	for(const [value,text] of [[4/3,'1.33'],[1.6,'1.60'],[3,'3']] as const) {
+		assert.deepEqual(formatMeasurement(value,'level',auto),{valueText:text,unitText:'level'});
+		assert.equal(formatQuadMeasurement(value,'level',auto).valueText,text);assert.equal(formatStat(value,'level',auto),text);
+	}
+	assert.equal(formatMeasurement(1,'level',auto).valueText,'Normal');
+	assert.equal(formatMeasurement(1.6,'level',{...auto,decimals:'0'}).valueText,'2','set decimals still apply');
+	assert.equal(formatMeasurement(311.6,'min',auto).valueText,'312');assert.equal(formatMeasurement(93.5,'cycles',auto).valueText,'94');
+	for(const keyLayout of [undefined,'dual','triple','quad'])assert.match(words(key({statMode:'avg',keyLayout,secondaryReadingKey:USAGE,quadReadingKey3:CYCLES},2,4/3)),/1\.33 ?level/,String(keyLayout));
+	const limit=scene(1,{style:'heat',bands:[{key:PRESSURE,warn:2.5,unit:'level'}]}).all;
+	assert.match(limit,/warn 2\.50 level/,'a typed 2.5 is not said as 3');
 });
