@@ -115,7 +115,7 @@ test('panel hints name the Option key and no Yes/No reading',()=>withStaged((rea
 		// aria-keyshortcuts keeps the ARIA key name (see below); every word a person reads says Option.
 		assert.doesNotMatch(text.replace(/aria-keyshortcuts="[^"]*"/g,''),/Alt[- +]|Alt with|Yes\/No/,name);
 	}
-	assert.match(read('sensor-reading.html'),/id="display-help" hidden>Spans 0 to 100 for percentages, otherwise the observed range,/);
+	assert.match(read('sensor-reading.html'),/id="display-help" hidden>Spans 0 to 100 for percentages<span data-pressure-help hidden> and 0 to 4 for RAM pressure<\/span>, otherwise the observed range,/);
 	const common=read('pi-common.js');
 	assert.match(common,/const TOOL_KEYS = \{ earlier: "Option\+Left", later: "Option\+Right", rename: "F2 or fn\+F2", remove: "Delete" \};/);
 	// aria-keyshortcuts keeps the ARIA key name: the Option key is "Alt" there (WAI-ARIA 1.2, aria-keyshortcuts).
@@ -147,6 +147,29 @@ test('every limit and bar field names its unit and the help says to type in it',
 	assert.deepEqual([...read('sensor-reading.html').matchAll(TAG)].map(match=>match[1]),['f-warn','f-crit','f-hyst']);
 	assert.deepEqual([...read('sensor-dial.html').matchAll(TAG)].map(match=>match[1]),['f-bar-min','f-bar-max','f-warn','f-crit','f-hyst']);
 	for(const name of ['sensor-reading.html','sensor-dial.html']){assert.match(read(name),/Type each number in the unit beside its name\./);assert.doesNotMatch(read(name),/sensor source's (?:number and )?unit/);}
+}));
+/** RAM pressure reads Normal, Warning or Critical everywhere, and its limits are the numbers behind the words (src/ui/measure.ts). */
+test('the panels say which number each RAM pressure word is, only where a reading is RAM pressure',()=>withStaged((read)=>{
+	const said='RAM pressure is 1 for Normal, 2 for Warning and 4 for Critical.';
+	for(const name of ['sensor-reading.html','sensor-dial.html']) {
+		const help=/<p class="hw-help" id="alerts-help">(.*?)<\/p>/.exec(read(name))[1];
+		assert.ok(help.includes(`<span data-pressure-help hidden> ${said}</span>`),name);
+		for(const id of ['f-warn','f-crit'])assert.match(read(name),new RegExp(`id="${id}"[^>]*aria-describedby="alerts-help `),`${name}: VoiceOver reads it with ${id}`);
+	}
+	const dial=read('sensor-dial.html');
+	assert.match(dial,/id="bar-help">Blank ends follow the session low and high\. Type ends in the unit beside their names\.<span data-pressure-help hidden> On RAM pressure blank ends are 0 and 4: 1 is Normal, 2 is Warning and 4 is Critical\.<\/span>/);
+	for(const half of [0,1])assert.ok(dial.includes(`<p class="hw-help" id="sp${half}-pressure-help" hidden>${said}</p>`));
+	const strip=read('pi-strip.js');
+	assert.match(strip,/showEl\(pane\.pressureHelp, pressureScale \|\| /);assert.match(strip,/if \(view\.unit === "level"\) input\.setAttribute\("aria-describedby", pane\.pressureHelp\.id\);/);
+	const model={};model.self=model;vm.runInNewContext(read('pi-model.js'),model);
+	const common=read('pi-common.js'),start=common.indexOf('\tconst pressureHelp = '),end=common.indexOf('\thw.on("render", syncPressureHelp);');assert.ok(start>0&&end>start);
+	const PRESSURE='mac:v1:system:memory-pressure',USAGE='mac:v1:system:memory-usage';
+	const shown=(kind,settings)=>{const el={hidden:true};vm.runInNewContext(`${common.slice(start,end)};syncPressureHelp();`,{hw:{kind,state:{settings}},model:model.hwModel,document:{querySelectorAll:()=>[el]}});return !el.hidden;};
+	assert.equal(shown('key',{readingKey:PRESSURE}),true);assert.equal(shown('key',{readingKey:USAGE}),false);assert.equal(shown('key',{}),false);
+	assert.equal(shown('key',{readingKey:USAGE,secondaryReadingKey:PRESSURE,keyLayout:'dual'}),true);
+	assert.equal(shown('key',{readingKey:USAGE,secondaryReadingKey:PRESSURE}),false,'a reading the key does not draw says nothing');
+	assert.equal(shown('dial',{readingKey:USAGE,rotationKeys:[USAGE,PRESSURE]}),true,'it stays while the dial turns');
+	assert.equal(shown('dial',{readingKey:USAGE,rotationKeys:[USAGE]}),false);
 }));
 test('the reading menus of a calculated reading wear the shared field style',()=>withStaged((read)=>{
 	assert.match(read('pi.css'),/\.hw-field select,\n\.hw-calc-input select,\n\.hw-field input\[type="text"\],/);
