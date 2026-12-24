@@ -149,6 +149,8 @@ const SMC_KEY_NOT_FOUND=0x84;
 const NATIVE_FIRMWARE_ERROR=5;
 /** Native row error 13 in native/hwmac/collectors.c: the read worked and its answer was refused as no usable value (undecodable, out of range, a parked core's placeholder, a System total of 0 W). */
 const NATIVE_REFUSED_ERROR=13;
+/** collectors.c drive(): the SMART client would not open (11), as while another app reads the drive, or its read failed (3). */
+const SSD_BUSY_ERRORS=new Set([3,11]);
 /** The health rows macOS answers only at times, which the reader adds only on a Mac whose battery is present. Every other health row has a value at all times, so one without it stays missing. */
 const RESTING_HEALTH_KEYS=new Set(['battery-time-to-empty','battery-time-to-full']);
 /** How the saved keys of each source begin (measurementKey, computedKey), so a key is not called missing before its source has answered. */
@@ -361,7 +363,9 @@ export class MacProvider implements SnapshotProvider {
 			for(const item of accepted.values())inputs.set(item.row.key,item.row);
 			computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key)this.admit(key,row,source,now,true,index,accepted);});
 		}
-		for(const [key,item] of this.rows)if(item.source===source&&!accepted.has(key)){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
+		// Another app reading the drive makes one SMART read fail. The last temperature stays, at its own age, until its TTL ends, so the key keeps its face and its statistics.
+		const held=source==='health'?rows.findIndex(row=>row.key==='ssd-temperature'&&!row.valid&&SSD_BUSY_ERRORS.has(row.error)):-1,heldKey=held<0?null:keys[held];
+		for(const [key,item] of this.rows)if(item.source===source&&key!==heldKey&&!accepted.has(key)){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
 		for(const [key,item] of accepted)this.rows.set(key,item);
 		if(this.rows.size)this.lapsedAt=null;
 		const resting=new Map<string,RestingRow>();
