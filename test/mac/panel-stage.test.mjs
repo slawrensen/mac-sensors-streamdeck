@@ -52,6 +52,17 @@ test('Read every has its own help directly under its select, and the select poin
 		assert.match(text,/<p class="hw-help" id="poll-help">Every reading key and dial updates from one shared read at this interval\. Changing it clears sparkline history\.[^<]*<\/p>/,name);
 	}
 }));
+test('Sensor Control lists every command the copied panel has, in four groups',()=>withStaged((read)=>{
+	const OPTION=/<option value="(\w+)">([^<]*)<\/option>/g,menu=(text)=>/<select id="f-command"[\s\S]*?<\/select>/.exec(text)[0];
+	const panel=read('control.html'),copied=new Map([...menu(fs.readFileSync('com.lawrensen.mac.sdPlugin/ui/control.html','utf8')).matchAll(OPTION)].map(([,value,label])=>[value,label]));
+	const groups=[...menu(panel).matchAll(/<optgroup label="([^"]+)">([\s\S]*?)<\/optgroup>/g)].map(([,name,body])=>[name,[...body.matchAll(OPTION)].map(([,value,label])=>[value,label])]);
+	assert.deepEqual(groups.map(([name])=>name),['Readings','Statistics','Alerts','Strip']);
+	const listed=groups.flatMap(([,options])=>options);
+	assert.equal(listed.length,copied.size);assert.equal(listed[0][0],'next');assert.deepEqual(new Set(listed.map(([value])=>value)),new Set(copied.keys()));
+	// Inside the Strip group a label drops the prefix; the panel header, which stands alone, keeps it.
+	for(const [name,options] of groups)for(const [value,label] of options)assert.equal(name==='Strip'?`strip: ${label.toLowerCase()}`:label,name==='Strip'?copied.get(value).toLowerCase():copied.get(value));
+	assert.doesNotMatch(panel,/G-key/);
+}));
 test('the reset menu of a dial has its own row, and says what Every dial, everywhere reaches as the control panel does',()=>withStaged((read)=>{
 	const HELP=/<p class="hw-help" id="reset-help">([^<]*)<\/p>/,dial=read('sensor-dial.html');
 	assert.match(dial,/<div class="hw-field">\s*<label for="f-reset">A stats reset clears<\/label>\s*<select id="f-reset"[^>]* aria-describedby="reset-help">/);

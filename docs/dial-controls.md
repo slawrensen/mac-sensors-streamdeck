@@ -123,22 +123,22 @@ Alert-aware cycling is opt-in, with **Auto cycle jumps to a critical reading in 
 
 *Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
-Pick a command under **When pressed**:
+Pick a command under **When pressed**, in the group **Readings**, **Statistics**, **Alerts** or **Strip**:
 
-| Command | What the matching dials do |
-| --- | --- |
-| **Next reading** (default) / **Previous reading** | Step one reading in the rotation, as a turn would |
-| **Next sensor or group** / **Previous sensor or group** | Jump to the next or previous rotation group; without groups, to the next or previous sensor group |
-| **Cycle stat mode** | Current, MIN, MAX, AVG, then current again |
-| **Show current value**, **Show session min**, **Show session max**, **Show session average** | Show that value directly |
-| **Pause auto cycle** / **Resume auto cycle** / **Pause/resume auto cycle** | Pause, resume, or toggle |
-| **Pin reading** / **Unpin reading** / **Pin/unpin reading** | Pin, unpin, or toggle |
-| **Reset session stats** | Clear session statistics, as far as **A stats reset clears** reaches |
-| **Snooze alerts** / **End alert snooze** | Silence every alert the dial shows, for the dial's own **Snooze lasts**, or end a snooze at once ([Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze)) |
-| **Strip: back to live** / **Strip: inspect (pause the view)** / **Strip: inspect or back to live** | Leave or start inspecting a [strip display](strip-display.html#controls-in-a-strip) |
-| **Strip: longer time window** / **Strip: shorter time window** | Change the strip's time window |
-| **Strip: highlight next reading** / **Strip: highlight previous reading** | Highlight another reading on the strip's graph |
-| **Strip: next screen** / **Strip: previous screen** / **Strip: first screen** | Show another of a Whole strip's [screens](strip-display.html#screens); next and previous wrap |
+| Group | Command | What the matching dials do |
+| --- | --- | --- |
+| Readings | **Next reading** (default) / **Previous reading** | Step one reading in the rotation, as a turn would |
+| Readings | **Next sensor or group** / **Previous sensor or group** | Jump to the next or previous rotation group; without groups, to the next or previous sensor group |
+| Readings | **Pause auto cycle** / **Resume auto cycle** / **Pause/resume auto cycle** | Pause, resume, or toggle |
+| Readings | **Pin reading** / **Unpin reading** / **Pin/unpin reading** | Pin, unpin, or toggle |
+| Statistics | **Cycle stat mode** | Current, MIN, MAX, AVG, then current again |
+| Statistics | **Show current value**, **Show session min**, **Show session max**, **Show session average** | Show that value directly |
+| Statistics | **Reset session stats** | Clear session statistics, as far as **A stats reset clears** reaches |
+| Alerts | **Snooze alerts** / **End alert snooze** | Silence every alert the dial shows, for the dial's own **Snooze lasts**, or end a snooze at once ([Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze)) |
+| Strip | **Back to live** / **Inspect (pause the view)** / **Inspect or back to live** | Leave or start inspecting a [strip display](strip-display.html#controls-in-a-strip) |
+| Strip | **Longer time window** / **Shorter time window** | Change the strip's time window |
+| Strip | **Highlight next reading** / **Highlight previous reading** | Highlight another reading on the strip's graph |
+| Strip | **Next screen** / **Previous screen** / **First screen** | Show another of a Whole strip's [screens](strip-display.html#screens); next and previous wrap |
 
 The panel's header restates the choice in words, for example **Reset session stats, current reading** over *Sends to dials with Link ID "cpu"*. The reset command reveals **A stats reset clears**: **The dial's current reading** (default), **The dial's rotation set**, or **Every dial, everywhere (use with care)**. The last one ignores the **Link ID** and clears session stats on all dials on all Stream Decks, including hidden ones; the header then says it sends to every dial on every Stream Deck. With a snooze command, the help under **Link ID** adds *Each uses its own snooze length.*
 
