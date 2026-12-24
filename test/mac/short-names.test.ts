@@ -32,10 +32,40 @@ test('a shortened name keeps the word and number that tell it apart',()=>{
 	const m6=['Perf core 1','Perf zone 1','Super core 1','Eff zone 1'];
 	assert.deepEqual(m6.map(name=>nameRungs(name,[...m6,'CPU average'])),[['Perf core 1','P core 1','PC1'],['Perf zone 1','P zone 1','PZ1'],['Super core 1','Super 1','S1'],['Eff zone 1','Eff 1','E1']]);
 	const times=['Time to empty','Time to full','CPU usage'];
-	assert.deepEqual(nameRungs('Time to empty',times),['Time to empty','to empty','Time'],'the end tells the two times apart');
+	assert.deepEqual(nameRungs('Time to empty',times),['Time to empty','To empty','Time'],'the end tells the two times apart');
 	assert.deepEqual(nameRungs('Time to empty',['Time to empty','CPU usage']),['Time to empty','Time']);
 	assert.deepEqual(nameRungs('DC in current',['DC in current','CPU usage']),['DC in current','DC']);
-	assert.deepEqual(nameRungs('Hottest core',['Hottest core','Hottest sensor','CPU usage']),['Hottest core','core','Hottest']);
+	assert.deepEqual(nameRungs('Hottest core',['Hottest core','Hottest sensor','CPU usage']),['Hottest core','Core','Hottest']);
+});
+test('a strip never shortens a name to the word another reading there starts with',()=>{
+	const temps=['Super core 1','Perf core 10','Hottest core','Battery hottest'];
+	assert.deepEqual(nameRungs('Battery hottest',temps),['Battery hottest','Battery']);
+	assert.deepEqual(namesIn(drawStrip(rowsOf(temps,'°C'),{style:'meters',series:temps.map(label=>({key:`k:${label}`}))},4).words).filter(word=>/ottest|Battery/.test(word)),['Battery','Hottest core']);
+	const TEMPS=['CPU average','Hottest core','Hottest sensor','Battery hottest','Battery','Battery 2','Airflow left','Airflow right'];
+	assert.deepEqual(nameRungs('Battery hottest',TEMPS),['Battery hottest','B hottest'],'neither Hottest nor Battery, which are other readings');
+	assert.deepEqual(nameRungs('Battery hottest',['Battery hottest','Battery 2','CPU average']),['Battery hottest','Hottest']);
+	const four=['Hottest core','Battery hottest','Battery','Battery 2'];
+	for(const meterLook of ['full','liquid'])assert.deepEqual(namesIn(drawStrip(rowsOf(four,'°C'),{style:'meters',meterLook,series:four.map(label=>({key:`k:${label}`}))},4).words),['B hottest','Battery','Battery 2','Hottest'],meterLook);
+	assert.deepEqual(namesIn(drawStrip(rowsOf(TEMPS,'°C'),TILES,4).words),['B hottest','B2','Battery','CPU Avg','Core','Left','Right','Sensor']);
+	const battery=[row('Battery charge','%',80),row('Time to empty','min',300),row('Time to full','min',60),row('Battery cycles','cycles',94)];
+	const words=drawStrip(battery,{style:'meters',meterLook:'full',series:battery.map(({key})=>({key}))},4).words;
+	for(const name of ['Charge','To empty','Time to full','Cycles'])assert.ok(words.includes(name),`${name}: ${words.join('|')}`);
+});
+test('the Memory folder as Tiles on a + names every tile apart',()=>{
+	const memory=['RAM total','RAM used','RAM free','RAM active','RAM inactive','RAM wired','RAM compr.','Swap used'];
+	for(const values of [[64,40.3,1.2,22.4,21.9,6.6,11.3,2.5],[8,6.1,0.12,2.4,2.3,1.2,1.9,1.5]]) {
+		const rows=memory.map((label,at)=>row(label,'B',values[at]!*1e9)),names=drawStrip(rows,{style:'group',series:[{key:rows[1]!.key}],group:{from:'folder',keys:[],view:'tiles'}},4).words.filter(word=>/^[A-Z][a-z]/.test(word));
+		assert.deepEqual(names,['Total','Used','Free','Active','Inactive','Wired','Compr.','Swap']);
+	}
+});
+test('tiles keep one form of the names, and only two that would read alike take their own',()=>{
+	const temps=['CPU average','Hottest core','Hottest sensor','Battery hottest','Battery','Battery 2','Battery gauge','Airflow left','Airflow right','Airflow top','Trackpad','Pad actuator'];
+	const tiles=(labels:readonly string[]):string[]=>namesIn(drawStrip(rowsOf(labels,'°C'),TILES,4).words);
+	assert.deepEqual(tiles(temps),['Actuator','B hottest','B2','Battery','CPU Avg','Core','Gauge','Left','Right','Sensor','Top','Trackpad']);
+	// An airflow and a port are both "Left": the port alone is named in full, where the airflow's tile has no room to be.
+	const ports=tiles([...temps.slice(0,11),'Ports left']);
+	assert.deepEqual(ports.filter(name=>/eft/.test(name)),['Left','Ports left']);
+	for(const name of ['Core','Sensor','Gauge','Right','Top'])assert.ok(ports.includes(name),`${name}: ${ports.join('|')}`);
 });
 for(const dials of [4,6] as const) {
 	test(`tiles on ${dials} dials name every core once`,()=>{
@@ -77,6 +107,9 @@ test('a three-row key drops a word from a name before it drops the number',()=>{
 	assert.equal(new Set(m6).size,3,JSON.stringify(m6));assert.ok(m6.every(label=>!label.includes('…')&&label!=='Perf 1'),JSON.stringify(m6));
 	assert.deepEqual(rowLabels([row('Fan 1 target','RPM',1820),row('Fan 2 target','RPM',1840),row('CPU usage','%',58)]),['Fan 1','Fan 2','CPU usage']);
 	assert.deepEqual(rowLabels([row('Time to empty','min',312),row('Time to full','min',120),row('Battery charge','%',100)]),['To empty','To full','Battery']);
+});
+test('a three-row key of one family names each row by what it measures',()=>{
+	for(const family of ['DC in','Battery'])assert.deepEqual(rowLabels([row(`${family} voltage`,'V',43),row(`${family} current`,'A',44),row(`${family} power`,'W',46)]),['Voltage','Current','Power'],family);
 });
 test('a three-row key never gives two readings one shortened name',()=>{
 	const widest:Record<string,[string,number]>={temperature:['°C',70.2],fan:['RPM',1820],power:['W',12.4],current:['A',1.25],voltage:['V',12.1]};

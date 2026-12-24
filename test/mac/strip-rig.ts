@@ -18,8 +18,8 @@ export function snapshotOf(rows:readonly Row[],pollTime=1):SensorSnapshot {
 /** Rows by name, each with a key and a value of its own. */
 export const rowsOf=(labels:readonly string[],unit:string):Row[]=>labels.map((label,at)=>({key:`k:${label}`,label,unit,value:41.2+at*1.3}));
 export type StripPanel={slices:string[];words:string[];autoNames:string[]};
-/** What a whole strip draws for `pane` after five reads of `rows`, on a + (4 dials) or a + XL (6). */
-export function drawStrip(rows:readonly Row[],pane:Record<string,unknown>,dials:4|6):StripPanel {
+/** What a whole strip draws for `pane` after five reads of `rows`, on a + (4 dials) or a + XL (6), and then one more read that gives `next`. */
+export function drawStrip(rows:readonly Row[],pane:Record<string,unknown>,dials:4|6,next?:SensorSnapshot):StripPanel {
 	let now=1_000_000,seq=0;
 	const timers=new Map<number,{at:number;fn:()=>void}>();
 	const clock={now:()=>now,setTimeout:(fn:()=>void,ms:number):unknown=>{timers.set(++seq,{at:now+Math.max(0,ms),fn});return seq;},clearTimeout:(id:unknown):void=>{timers.delete(id as number);}};
@@ -56,6 +56,10 @@ export function drawStrip(rows:readonly Row[],pane:Record<string,unknown>,dials:
 		status={state:'ok',snapshot,source:'mac'};controller.onTick(status);
 	}
 	advance(MIN_FRAME_MS*3);
+	if(next!==undefined) {
+		advance(1000);history.ingest({kind:'ok',at:now,snapshot:next,source:'mac',evidence:true,stampAdvanced:true,evidenceAgeMs:0});
+		status={state:'ok',snapshot:next,source:'mac'};controller.onTick(status);advance(MIN_FRAME_MS*3);
+	}
 	controller.handlePi('d0',{event:'stripGet',requestId:'r'} as never);
 	const state=panel.filter(payload=>(payload as {event?:string}).event==='stripState').at(-1) as {group?:{screens?:{autoName:string}[]}}|undefined;
 	const slices=columns.map(column=>last[column]??'');

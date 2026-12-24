@@ -201,11 +201,16 @@ function counter(value:string):bigint|null { if(!/^(0|[1-9][0-9]{0,19})$/.test(v
 function derived(packet:NativePacket,key:string,label:string,group:string,kind:string,unit:string,value:number):NativeRow {
 	return {key,label,group,kind,unit,value,valid:Number.isFinite(value),continuousMs:packet.continuousMs,wallSeconds:packet.wallSeconds,error:0,systemCode:0};
 }
+/** How far the two clocks of one read can drift apart between two reads while the Mac stays awake. */
+const AWAKE_CLOCK_DRIFT_MS=50;
+/** How long the Mac slept between two reads, by the clock that counts sleep against the one that does not. */
+function asleepMs(previous:NativePacket,packet:NativePacket):number {
+	return (packet.continuousMs-previous.continuousMs)-(packet.awakeMs-previous.awakeMs);
+}
 export function counterRows(previous:NativePacket|null,packet:NativePacket):NativeRow[] {
 	if(!previous)return [];
 	const seconds=(packet.continuousMs-previous.continuousMs)/1000;
-	const asleep=(packet.continuousMs-previous.continuousMs)-(packet.awakeMs-previous.awakeMs);
-	if(!(seconds>0)||!Number.isFinite(seconds)||!Number.isFinite(asleep)||Math.abs(asleep)>50)return [];
+	if(!(seconds>0)||!Number.isFinite(seconds)||!(Math.abs(asleepMs(previous,packet))<=AWAKE_CLOCK_DRIFT_MS))return [];
 	const rows:NativeRow[]=[];
 	if(packet.cpuValid&&previous.cpuValid&&packet.cpuTicks.length>0&&packet.cpuTicks.length===previous.cpuTicks.length) {
 		let total=0,idle=0,valid=true;
@@ -268,8 +273,8 @@ export class MacProvider implements SnapshotProvider {
 	private fontKnown=false;
 	private fontAvailable=false;
 	private readonly completed=new Set<NativeSource>();
-	/** Set once two public reads were compared, so the counter readings have had their first chance. */
-	private counted=false;
+	/** How the saved keys begin whose value is one read away, and since when: the counter readings from the start and after every lost baseline (a sleep, a failed read, a changed set of interfaces), and every system reading once its read outlived a sleep. */
+	private readonly waits=new Map<string,number>();
 	private observation=0;
 	private valueRevision=0;
 	private freshnessRevision=0;
@@ -278,7 +283,7 @@ export class MacProvider implements SnapshotProvider {
 	private catalogDirty=true;
 	private catalogRevision=0;
 	private factsValue:ProviderFacts={model:'unknown',chip:'unknown',cpu:'unknown',cores:'',smcTable:'',smcTableEvidence:'none',smcKeys:{answered:'',absent:'',withheld:''},appleSilicon:null,translation:'unknown',translationError:0,sourceRows:{public:0,smc:0,health:0},computedRows:0,sourceErrors:{}};
-	constructor(private readonly native:NativeBridge,private readonly ready:()=>void,private readonly report:(facts:ProviderFacts)=>void=()=>{}) {this.startedAt=native.now();this.session=native.open();}
+	constructor(private readonly native:NativeBridge,private readonly ready:()=>void,private readonly report:(facts:ProviderFacts)=>void=()=>{}) {this.startedAt=native.now();for(const start of COUNTER_KEY_STARTS)this.waits.set(start,this.startedAt);this.session=native.open();}
 	facts():ProviderFacts{return structuredClone(this.factsValue);}
 	/** Reads requested and not yet settled; the poller publishes a read once none remain. */
 	inFlight():number{return this.closed?0:this.pending.size;}
@@ -327,17 +332,16 @@ export class MacProvider implements SnapshotProvider {
 		const now=this.native.now();
 		// A read that settles after a long sleep can land before current() has expired the rows it would continue: expire them first, so a gap always starts a new session.
 		this.expire(now);
-		if(packet.source!==source||packet.error!==0||!Number.isFinite(now)||!Number.isFinite(packet.continuousMs)||packet.continuousMs>now||now-packet.continuousMs>=TTL_MS||packet.rows.length>128){this.removeSource(source);if(source==='public')this.previousPublic=null;if(source==='smc')this.factsValue.smcKeys={answered:'',absent:'',withheld:''};this.notice(`${source} readings unavailable; other sources continue.`);return;}
+		if(packet.source!==source||packet.error!==0||!Number.isFinite(now)||!Number.isFinite(packet.continuousMs)||packet.continuousMs>now||now-packet.continuousMs>=TTL_MS||packet.rows.length>128){this.removeSource(source);if(source==='public')this.losePublic(packet.source===source&&packet.error===0&&now-packet.continuousMs>=TTL_MS?now:null);if(source==='smc')this.factsValue.smcKeys={answered:'',absent:'',withheld:''};this.notice(`${source} readings unavailable; other sources continue.`);return;}
 		if(source==='public'){this.fontKnown=true;this.fontAvailable=packet.fontAvailable===true;}
 		if(source==='public'&&packet.rows.some(row=>row.key==='gpu-usage'&&row.valid&&row.value>0))gpuSeenBusy=true;
 		const rows=[...(gpuSeenBusy?packet.rows:packet.rows.filter(row=>row.key!=='gpu-usage')),...(source==='public'?counterRows(this.previousPublic,packet):[])];
 		if(source==='public'){
 			if(this.previousPublic===null&&!this.rebaselined)this.armRebaseline(now);
-			if(this.previousPublic!==null)this.counted=true;
-			this.previousPublic=packet;
 		}
 		// One key per row, shared by the duplicate count and the acceptance pass.
 		const keys=rows.map(row=>measurementKey(source,row,packet.model));
+		if(source==='public')this.countFrom(packet,keys,now);
 		const counts=new Map<string,number>();
 		for(const key of keys)if(key)counts.set(key,(counts.get(key)??0)+1);
 		const accepted=new Map<string,Accepted>(),inputs=new Map<string,NativeRow>();
@@ -387,6 +391,21 @@ export class MacProvider implements SnapshotProvider {
 		if(source==='smc'&&evidence==='none')this.notice('This model uses common typed sensors; its generation-specific catalog is not qualified.');
 		this.rebuild();
 	}
+	/** Drops the counter baseline with its read. A read that failed has nothing on its way; one only too old by `late` was asked before a sleep, so the next one brings every system reading back. */
+	private losePublic(late:number|null):void {
+		this.previousPublic=null;this.waits.clear();
+		if(late!==null)for(const start of SOURCE_KEY_STARTS.public)this.waits.set(start,late);
+	}
+	/** Makes `packet` the counter baseline. Counters it reads but gives no rate for had no usable baseline, so the next read brings them: they are waited for, not missing. A packet that lost the baseline itself starts that wait again, so a Mac that sleeps after every single read never runs it out; counters that give no rate for another reason keep the time their wait began. */
+	private countFrom(packet:NativePacket,keys:readonly (string|null)[],now:number):void {
+		const first=this.previousPublic===null,lost=this.previousPublic===null||asleepMs(this.previousPublic,packet)>AWAKE_CLOCK_DRIFT_MS,valid=[packet.cpuValid,packet.networkValid,packet.storageValid];
+		this.previousPublic=packet;
+		for(const start of SOURCE_KEY_STARTS.public)this.waits.delete(start);
+		COUNTER_KEY_STARTS.forEach((start,index)=>{
+			if(!valid[index]&&!first||keys.some(key=>key?.startsWith(start)))this.waits.delete(start);
+			else if(lost||!this.waits.has(start))this.waits.set(start,now);
+		});
+	}
 	/** Accepts one keyed row of the current packet into `accepted` when it is valid, in range and inside the TTL; anything else is withheld. */
 	private admit(key:string,row:NativeRow,source:NativeSource,now:number,computed:boolean,order:number,accepted:Map<string,Accepted>):void {
 		const kind=KIND[row.kind];
@@ -430,7 +449,7 @@ export class MacProvider implements SnapshotProvider {
 		try {
 			// One clock call per request: the stamps of one read agree.
 			const promise=this.session.read(source),at=this.native.now();this.pending.add(source);this.requestedAt.set(source,at);this.blocked.set(source,{seenAt:at,ms:0});if(source==='public')this.publicRequestedAt=at;if(source==='health')this.healthRequestedAt=at;
-			void promise.then(packet=>{if(!this.closed)this.accept(source,packet);}).catch(()=>{if(!this.closed){this.completed.add(source);this.removeSource(source);if(source==='public')this.previousPublic=null;this.notice(`${source} read failed; retrying.`);}}).finally(()=>{this.pending.delete(source);if(!this.closed)this.ready();}).catch(()=>{if(!this.closed)this.notice('A sensor update could not be delivered.');});
+			void promise.then(packet=>{if(!this.closed)this.accept(source,packet);}).catch(()=>{if(!this.closed){this.completed.add(source);this.removeSource(source);if(source==='public')this.losePublic(null);this.notice(`${source} read failed; retrying.`);}}).finally(()=>{this.pending.delete(source);if(!this.closed)this.ready();}).catch(()=>{if(!this.closed)this.notice('A sensor update could not be delivered.');});
 		} catch(error) {
 			if((error as {code?:string}).code==='HWMAC_BUSY') {
 				const retry=setTimeout(()=>{this.retries.delete(source);this.request(source);},250).unref();this.retries.set(source,retry);this.noteBlocked(source);
@@ -453,10 +472,10 @@ export class MacProvider implements SnapshotProvider {
 		if(!(this.native.now()-(this.healthRequestedAt??-Infinity)<HEALTH_MIN_SPACING_MS))this.request('health');
 		return this.current();
 	}
-	/** How the saved keys begin whose first value can still be on its way: for TTL_MS after the start at most, so a source that never answers does not hold a face. */
+	/** How the saved keys begin whose value can still be on its way: for TTL_MS after the start, or after its wait began, at most, so a source that never answers does not hold a face. */
 	private awaiting(now:number):string[] {
-		if(!(now-this.startedAt<TTL_MS))return [];
-		return [...NATIVE_SOURCES.filter(source=>!this.completed.has(source)).flatMap(source=>SOURCE_KEY_STARTS[source]),...(this.counted?[]:COUNTER_KEY_STARTS)];
+		const unanswered=now-this.startedAt<TTL_MS?NATIVE_SOURCES.filter(source=>!this.completed.has(source)):[];
+		return [...unanswered.flatMap(source=>SOURCE_KEY_STARTS[source]),...[...this.waits].filter(([,since])=>now-since<TTL_MS).map(([start])=>start)];
 	}
 	private rebuild():void {
 		const awaiting=this.awaiting(this.native.now());

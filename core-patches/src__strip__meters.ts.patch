@@ -1,22 +1,24 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/meters.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: On a Mac a typed scale end shared by memory and a disk prints as the same number on each meter, as Trend prints it. RAM pressure's words sit clear of the limit ticks and the bar, and a limit on the scale's top colors the end label instead of printing twice.
+Reason: On a Mac a typed scale end shared by memory and a disk prints as the same number on each meter, as Trend prints it. RAM pressure's words sit clear of the limit ticks and the bar, and a limit on the scale's top colors the end label instead of printing twice. A reading with no value, history, limit or typed end has no scale to print.
 Before: 776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d
-After: 1585853d5069bce9cdd8cdf67834040cb7a1473d3d19afcf182636f1cd126432
+After: dede1c3177cda03af91332b0c2739832f33a3eafac5f9d844a6793d2d73e6828
 
 diff --git a/src/strip/meters.ts b/src/strip/meters.ts
-index 833637c..7692a83 100644
+index 833637c..dcc949b 100644
 --- a/src/strip/meters.ts
 +++ b/src/strip/meters.ts
-@@ -35,6 +35,7 @@
+@@ -34,7 +34,9 @@
+  * cursor's time sit at the top right of the last meter, or with room beside
   * its number at the foot of that room, under its line.
   */
++import { goldenFaces } from "../ui/face-font";
  import { estimateKeyTextWidth, inkSpan } from "../ui/format";
 +import { PRESSURE_UNIT } from "../ui/measure";
  import { mixToward, readableValueColor } from "../ui/text-colors";
  import { besideOf, SLICE_W, spreadCells, type PaneExtent, type SpreadCell } from "./geometry";
  import { endText } from "./scale";
-@@ -74,6 +75,11 @@ const METER_SCREEN_SIZE = 11;
+@@ -74,6 +76,11 @@ const METER_SCREEN_SIZE = 11;
   * scale's ends ("warn 1200" on a 0 to 3000 meter). */
  export const METER_SCALE_SIZE = 12;
  export const METER_VALUE_BASELINE = 56;
@@ -28,7 +30,7 @@ index 833637c..7692a83 100644
  export const METER_UNIT_SIZE = 14;
  export const METER_BAR_Y = 63;
  export const METER_BAR_H = 8;
-@@ -119,9 +125,10 @@ const METER_TICKS = 5;
+@@ -119,9 +126,10 @@ const METER_TICKS = 5;
   * negative reading) to a round top over the window, the value now and every
   * limit (100 for a percentage), no headroom (a meter is a bar to its
   * value); a typed end for readings in its unit kept as typed (an unstamped
@@ -41,16 +43,18 @@ index 833637c..7692a83 100644
  	const fahrenheit = b.measure.fahrenheit;
  	const e = extentOf(d.bins);
  	const values: number[] = [];
-@@ -135,7 +142,7 @@ export function meterScale(b: SceneBuilder, f: PaneFrame, d: SeriesDraw): MeterS
+@@ -135,7 +143,9 @@ export function meterScale(b: SceneBuilder, f: PaneFrame, d: SeriesDraw): MeterS
  	}
  	const need = values.length === 0 ? { lo: 0, hi: 0 } : { lo: Math.min(...values), hi: Math.max(...values) };
  	const kept = b.typedEnds(d.unit, true);
 -	const fixedUnit = b.fixedUnitOf([d]);
++	// Nothing read, no limit and no typed end: there is no scale to print.
++	if (!goldenFaces() && values.length === 0 && kept === undefined) return { lo: 0, hi: 1, loText: "", hiText: "", cue: {} };
 +	const fixedUnit = b.fixedUnitOf([d], kept === undefined ? [] : b.sharingEnds(d, draws));
  	const s = b.scaleFor(`m:${d.input.key}`, d.unit, need, METER_TICKS, { ...(kept === undefined ? {} : { kept }), meter: true, ...(fixedUnit === undefined ? {} : { fixedUnit }) });
  	const st = s?.st ?? null;
  	if (s === null || st === null) return { lo: 0, hi: 1, loText: "0", hiText: "1", cue: {} };
-@@ -223,7 +230,7 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
+@@ -223,7 +233,7 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
  		const text = texts[i] as MeterText;
  		const left = cell.x0 + METER_PAD;
  		const right = cell.x1 - METER_PAD;
@@ -59,7 +63,7 @@ index 833637c..7692a83 100644
  		const nativeLo = scale.lo;
  		const nativeHi = scale.hi;
  		const xOf = (native: number): number => {
-@@ -270,19 +277,22 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
+@@ -270,19 +280,22 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
  		if (text.value !== undefined) {
  			const inkEnd = valueRight - (unitW === 0 ? 0 : unitW + UNIT_GAP);
  			const room = inkEnd - (cell.slotX0 + METER_PAD);
@@ -86,7 +90,7 @@ index 833637c..7692a83 100644
  		} else {
  			b.inkText(valueRight, METER_VALUE_BASELINE, "end", 18, 600, t0.unit, text.word ?? "no data");
  		}
-@@ -332,17 +342,24 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
+@@ -332,17 +345,24 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
  		const loPrim = b.inkText(left, METER_SCALE_BASELINE, "start", METER_SCALE_SIZE, 600, scale.cue.lo ?? t0.unit, scale.loText);
  		const hiPrim = b.inkText(offSeam(right, inkWidth(scale.hiText, METER_SCALE_SIZE, 600), seamsIn(cell.x0, cell.x1), cell.x1 + METER_PAD / 2), METER_SCALE_BASELINE, "end", METER_SCALE_SIZE, 600, scale.cue.hi ?? t0.unit, scale.hiText);
  		const free = { lo: (loPrim?.bx1 ?? left) + 4, hi: (hiPrim?.bx0 ?? right) - 4 };

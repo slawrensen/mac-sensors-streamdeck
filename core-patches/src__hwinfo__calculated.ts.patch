@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/hwinfo/calculated.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A calculated reading that only readings with no value right now keep from a value has none right now either, and names them instead of calling them missing.
+Reason: A calculated reading that only readings with no value right now keep from a value has none right now either, and names them instead of calling them missing. One that inputs still on their way keep from a value waits with them.
 Before: cb986fd80df53055a421b1a3db8c936a140b2588e0b3e2de966437dd76c7f3eb
-After: 79a7c6af8465e78428fe2bb6ac07c2c66a8fe048ab1ed140e1c76bc7c6c4b584
+After: 9363ab15c0d268de6a576f1b77cee25c1b6da8759c46750b1f2c67d57c39f1a3
 
 diff --git a/src/hwinfo/calculated.ts b/src/hwinfo/calculated.ts
-index 834d1aa..0c50ad1 100644
+index 834d1aa..8eadea5 100644
 --- a/src/hwinfo/calculated.ts
 +++ b/src/hwinfo/calculated.ts
 @@ -62,7 +62,7 @@ import { createHash, randomBytes } from "node:crypto";
@@ -17,17 +17,20 @@ index 834d1aa..0c50ad1 100644
  
  export const CALCULATED_READINGS_MAX = 32;
  export const CALCULATED_INPUTS_MIN = 2;
-@@ -601,6 +601,9 @@ export type CalculatedState =
+@@ -601,6 +601,12 @@ export type CalculatedState =
  	| "invalid-definition"
  	/** An input key resolves to nothing (asleep, withheld, removed). */
  	| "input-missing"
 +	/** Only inputs at rest (SensorSnapshot.resting) keep the value back, so
 +	 * this reading rests too. */
 +	| "input-resting"
++	/** Only inputs whose value is still on its way keep it from one: it waits
++	 * with them, and is listed nowhere until they answer. */
++	| "input-awaited"
  	/** Two inputs resolve to one measurement (a linked pair listed twice),
  	 * or a sum or average pools one measurement twice through nested sums
  	 * and averages. */
-@@ -726,6 +729,13 @@ function combine(op: CalculatedOp, percent: boolean, values: readonly number[]):
+@@ -726,6 +732,13 @@ function combine(op: CalculatedOp, percent: boolean, values: readonly number[]):
  	return Number.isFinite(value) ? { value, state: "ok" } : { value: Number.NaN, state: "overflow" };
  }
  
@@ -41,11 +44,12 @@ index 834d1aa..0c50ad1 100644
  /**
   * Evaluates one definition against the readings resolved so far. `pools`
   * holds, per sum or average already evaluated, the measurements it pooled
-@@ -736,15 +746,16 @@ function evaluate(
+@@ -736,15 +749,17 @@ function evaluate(
  	def: CalculatedDefinition,
  	plan: CalculatedPlan,
  	byKey: ReadonlyMap<string, Reading>,
 +	resting: ReadonlyMap<string, RestingPlace> | undefined,
++	awaiting: readonly string[],
  	sensorIndex: number,
  	options: CalculatedOptions | undefined,
  	pools: Map<string, ReadonlySet<string>>
@@ -53,14 +57,14 @@ index 834d1aa..0c50ad1 100644
  	// A holder, not a reassigned local: the closure's writes stay visible to
  	// the type checker at the use below.
 -	const failed: { state?: InputFailure; input?: string } = {};
-+	const failed: { state?: InputFailure | "input-resting"; input?: string } = {};
++	const failed: { state?: InputFailure | "input-resting" | "input-awaited"; input?: string } = {};
  	const fail = (state: InputFailure, input: string): void => {
 -		if (failed.state === undefined || INPUT_FAILURE_RANK[state] < INPUT_FAILURE_RANK[failed.state]) {
-+		if (failed.state === undefined || failed.state === "input-resting" || INPUT_FAILURE_RANK[state] < INPUT_FAILURE_RANK[failed.state]) {
++		if (failed.state === undefined || failed.state === "input-resting" || failed.state === "input-awaited" || INPUT_FAILURE_RANK[state] < INPUT_FAILURE_RANK[failed.state]) {
  			failed.state = state;
  			failed.input = input;
  		}
-@@ -764,14 +775,15 @@ function evaluate(
+@@ -764,14 +779,18 @@ function evaluate(
  	for (const [i, key] of def.inputs.entries()) {
  		const reading = resolved[i];
  		if (reading === undefined) {
@@ -69,7 +73,10 @@ index 834d1aa..0c50ad1 100644
 +			labelNames.push(rests === undefined ? CALCULATED_MISSING_INPUT_NAME : inputNameOf(key, rests.name, plan));
  			identities.push(key);
 -			fail("input-missing", key);
-+			if (rests === undefined) fail("input-missing", key);
++			const awaited = rests === undefined && awaiting.some((start) => key.startsWith(start));
++			if (awaited) {
++				if (failed.state === undefined || failed.state === "input-resting") Object.assign(failed, { state: "input-awaited", input: key });
++			} else if (rests === undefined) fail("input-missing", key);
 +			else if (failed.state === undefined) Object.assign(failed, { state: "input-resting", input: key });
  			continue;
  		}
@@ -80,26 +87,34 @@ index 834d1aa..0c50ad1 100644
  		const measurement = info === undefined ? liveKeyOf(reading) : reading.key;
  		identities.push(info === undefined ? measurement : info.revision);
  		if (info === undefined ? measurement !== key : info.revision !== info.definitionRevision) plain = false;
-@@ -861,6 +873,9 @@ function invalidReading(id: string, sensorIndex: number, index: number): Calcula
+@@ -861,6 +880,11 @@ function invalidReading(id: string, sensorIndex: number, index: number): Calcula
   * ids, and whose `sensors` gain the "Calculated (plugin)" source. The provider's
   * snapshot, its arrays, its map and its readings are never modified, and a
   * provider key is never shadowed. Evidence fields pass through untouched.
 + * A definition that only inputs at rest keep from a value is itself at rest:
 + * listed in `resting` with its name and place, and in neither `readings` nor
-+ * `byKey` (a platform that names no reading at rest never has one).
++ * `byKey` (a platform that names no reading at rest never has one). One that
++ * inputs still on their way keep from a value waits under its own key in
++ * `awaiting`, and is likewise in neither.
   * With nothing to publish, the same snapshot instance comes back (zero cost
   * for a deck without calculated readings).
   *
-@@ -872,21 +887,30 @@ export function withCalculatedReadings(snapshot: SensorSnapshot, plan: Calculate
+@@ -872,21 +896,37 @@ export function withCalculatedReadings(snapshot: SensorSnapshot, plan: Calculate
  	const sensorIndex = snapshot.sensors.length;
  	const byKey = new Map(snapshot.byKey);
  	const added: Reading[] = [];
 +	const resting = new Map(snapshot.resting);
++	const awaiting = [...(snapshot.awaiting ?? [])];
  	const pools = new Map<string, ReadonlySet<string>>();
  	for (const def of plan.definitions) {
  		if (byKey.has(def.id)) continue;
 -		const reading = evaluate(def, plan, byKey, sensorIndex, options, pools);
-+		const reading = evaluate(def, plan, byKey, resting, sensorIndex, options, pools);
++		const reading = evaluate(def, plan, byKey, resting, awaiting, sensorIndex, options, pools);
++		if (reading.calculated.state === "input-awaited") {
++			// Its own key waits, so a later definition on this one waits too.
++			awaiting.push(def.id);
++			continue;
++		}
 +		if (reading.calculated.state === "input-resting") {
 +			// Set at once, so a later definition on this one rests with it.
 +			resting.set(def.id, { name: reading.label, sensorIndex, at: snapshot.readings.length + added.length, reading });
@@ -119,11 +134,12 @@ index 834d1aa..0c50ad1 100644
  		readings: added.length === 0 ? snapshot.readings : [...snapshot.readings, ...added],
 -		byKey
 +		byKey,
-+		...(resting.size === (snapshot.resting?.size ?? 0) ? {} : { resting })
++		...(resting.size === (snapshot.resting?.size ?? 0) ? {} : { resting }),
++		...(awaiting.length === (snapshot.awaiting?.length ?? 0) ? {} : { awaiting })
  	};
  }
  
-@@ -912,12 +936,12 @@ function inputSourceOf(input: string, plan: CalculatedPlan, byKey: ReadonlyMap<s
+@@ -912,12 +952,12 @@ function inputSourceOf(input: string, plan: CalculatedPlan, byKey: ReadonlyMap<s
   * per-snapshot work. `snapshot` supplies the provider inputs' labels (the
   * decorated or the linked snapshot both work).
   */

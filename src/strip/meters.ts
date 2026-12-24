@@ -34,6 +34,7 @@
  * cursor's time sit at the top right of the last meter, or with room beside
  * its number at the foot of that room, under its line.
  */
+import { goldenFaces } from "../ui/face-font";
 import { estimateKeyTextWidth, inkSpan } from "../ui/format";
 import { PRESSURE_UNIT } from "../ui/measure";
 import { mixToward, readableValueColor } from "../ui/text-colors";
@@ -142,6 +143,8 @@ export function meterScale(b: SceneBuilder, f: PaneFrame, d: SeriesDraw, draws: 
 	}
 	const need = values.length === 0 ? { lo: 0, hi: 0 } : { lo: Math.min(...values), hi: Math.max(...values) };
 	const kept = b.typedEnds(d.unit, true);
+	// Nothing read, no limit and no typed end: there is no scale to print.
+	if (!goldenFaces() && values.length === 0 && kept === undefined) return { lo: 0, hi: 1, loText: "", hiText: "", cue: {} };
 	const fixedUnit = b.fixedUnitOf([d], kept === undefined ? [] : b.sharingEnds(d, draws));
 	const s = b.scaleFor(`m:${d.input.key}`, d.unit, need, METER_TICKS, { ...(kept === undefined ? {} : { kept }), meter: true, ...(fixedUnit === undefined ? {} : { fixedUnit }) });
 	const st = s?.st ?? null;

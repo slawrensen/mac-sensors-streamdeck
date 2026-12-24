@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { mock, test } from 'node:test';
 import { CORE_LABEL, MAX_CORE_USAGE_ROWS, MacProvider, TTL_MS, computedRows, counterRows, encodeModel, measurementKey } from '../../src/mac/provider';
+import { compose, type ReadingSettings } from '../../src/actions/sensor-reading';
+import { composeDialSvg, type DialSettings } from '../../src/actions/sensor-dial';
+import { SessionStatsStore } from '../../src/stats';
 import { readingStatBadge, statValue } from '../../src/ui/format';
 import type { SensorSnapshot } from '../../src/hwinfo/types';
 import type { NativeBridge, NativePacket, NativeRow, NativeSource } from '../../src/mac/native-api';
@@ -623,6 +626,37 @@ test('a source counts as awaited until its first answer, good or bad, and for 15
 	r.clock.now=1100;r.provider.read();await publish(r,'public',packet('public',1100));assert.equal(r.provider.current()!.awaiting,undefined);r.provider.close();
 	const hung=rig();for(let at=100;at<100+TTL_MS;at+=1000){hung.clock.now=at;hung.provider.read();await publish(hung,'public',packet('public',at));}
 	assert.ok(hung.provider.current()!.awaiting?.includes(HEALTH));hung.clock.now=100+TTL_MS;assert.equal(hung.provider.current()!.awaiting,undefined,'a source that never answers does not hold a face');hung.provider.close();
+});
+test('counters are waited for after every lost baseline: a sleep, a failed read, new interfaces, a read that outlived a sleep',async()=>{
+	const COUNTERS=['mac:v1:system:cpu-','mac:v1:system:network-','mac:v1:system:storage-'],KEYS=['cpu-total','cpu-core-1','network-receive','storage-read'].map(key=>`mac:v1:system:${key}`);
+	const r=rig();let asleep=0,reads=0;
+	const taken=(at:number,members='1'):NativePacket=>{const n=++reads*10;return {...packet('public',at),awakeMs:at-asleep,cpuValid:true,cpuTicks:[[n,n,2*n,0]],networkValid:true,networkIn:String(1000*n),networkOut:String(1000*n),networkMembers:members,storageValid:true,storageRead:String(1000*n),storageWrite:String(1000*n)};};
+	const read=async(at:number,members?:string):Promise<SensorSnapshot>=>{r.clock.now=at;try{r.provider.read();}catch{/* no reading is current yet */}for(const source of ['smc','health'] as const)if(r.pending.has(source))await publish(r,source);await publish(r,'public',taken(at,members));return r.provider.current()!;};
+	const live=(snapshot:SensorSnapshot,when:string):void=>assert.deepEqual([snapshot.awaiting,KEYS.map(key=>snapshot.byKey.has(key))],[undefined,KEYS.map(()=>true)],when);
+	const waits=(snapshot:SensorSnapshot,when:string):void=>{
+		assert.deepEqual([snapshot.awaiting,KEYS.some(key=>snapshot.byKey.has(key))],[COUNTERS,false],when);
+		const status={state:'ok',source:'mac',snapshot} as const;
+		for(const readingKey of KEYS)assert.deepEqual([compose({readingKey} as ReadingSettings,status),composeDialSvg({settings:{readingKey} as DialSettings,stats:new SessionStatsStore(),statMode:'current',overlay:null,pinned:false,cyclePaused:false},status,()=>[])].map(svg=>[...svg.matchAll(/<text[^>]*>([^<]*)/g)].map(match=>match[1])),[['Reading sensors','please wait'],['Reading sensors','please wait']],`${when}: ${readingKey}`);
+	};
+	waits(await read(100),'the start');let at=1100;live(await read(at),'the second read');
+	for(const slept of [5000,60_000,3_600_000]){asleep+=slept;at+=1000+slept;waits(await read(at),`${slept} ms asleep`);at+=1000;live(await read(at),`one read after ${slept} ms asleep`);}
+	// A Mac that sleeps again after one read, night after night: each wake waits anew.
+	for(const slept of [60_000,60_000,5000,4000,20_000]){asleep+=slept;at+=200+slept;waits(await read(at),`${slept} ms asleep, one read after the last sleep`);}
+	at+=1000;live(await read(at),'the first read without a sleep');
+	// Counters that give no rate for another reason are not waited for past 15 s.
+	for(let step=0;step<=TTL_MS;step+=1000){at+=1000;const reset=await read(at,step%2000===0?'8':'9');assert.equal(reset.awaiting?.includes(COUNTERS[1]!)??false,step<TTL_MS,`${step} ms of changing interfaces`);}
+	at+=1000;await read(at);at+=1000;live(await read(at),'the interfaces settle');
+	// While the source fails it is missing, not on its way; its first good read is a new baseline.
+	at+=1000;r.clock.now=at;r.provider.read();await publish(r,'smc',packet('smc',at));await publish(r,'public',{...taken(at),error:12});assert.equal(r.provider.current()!.awaiting,undefined,'a failed read');
+	at+=1000;waits(await read(at),'the first good read');at+=1000;live(await read(at),'the second good read');
+	// Only what lost its baseline waits.
+	at+=1000;const joined=await read(at,'2');assert.deepEqual([joined.awaiting,joined.byKey.has(KEYS[0]!),joined.byKey.has(KEYS[2]!)],[[COUNTERS[1]],true,false]);at+=1000;live(await read(at,'2'),'the next read');
+	// Asked before a long sleep and settled after it: too old to show, and nothing failed.
+	at+=1000;r.clock.now=at;r.provider.read();const old=taken(at,'2');asleep+=60_000;at+=60_000;r.clock.now=at;await publish(r,'public',old);await publish(r,'smc',packet('smc',at));
+	assert.deepEqual(r.provider.current()!.awaiting,['mac:v1:system:']);at+=1000;waits(await read(at,'2'),'the read after it');at+=1000;live(await read(at,'2'),'and the next');
+	// A source that then stops answering holds no face past 15 s.
+	asleep+=5000;at+=6000;waits(await read(at,'2'),'a last sleep');r.provider.read();r.clock.now=at+TTL_MS-1;assert.deepEqual(r.provider.current()!.awaiting,COUNTERS);
+	await publish(r,'smc',packet('smc',at+TTL_MS-1));r.clock.now=at+TTL_MS;assert.equal(r.provider.current()!.awaiting,undefined);r.provider.close();
 });
 test('a computed reading rests when its missing inputs all rest, and stays missing when one is absent, failed or out of range',async()=>{
 	const r=rig(),park=(next:NativePacket,key:string):void=>{const at=next.rows.findIndex(row=>row.key===key);next.rows[at]=without(next.rows[at]!);};

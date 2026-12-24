@@ -88,7 +88,7 @@ Readings in more than one unit on a Trend, Area or Compare graph draw in stacked
 - **Large values on the left**: the first dial slot shows the values, and the graph takes the rest of the width.
 - **Large values only**: no graph, so the **Graph** list goes while it is on. Up to two readings per dial slot draw, spread across the pane. With **Time span** on, each has a line of its window beside its number where the cell leaves room, otherwise under it.
 
-A reading without a current value shows a word instead of digits: **stale**, **not found**, **no value**, or **no estimate** for **Time to empty** and **Time to full**. A value inside an alert band takes the alert color.
+A reading without a current value shows a word instead of digits: **stale**, **not found**, **no value**, **no estimate** for **Time to empty** and **Time to full**, or **please wait** while its value is still on its way. A value inside an alert band takes the alert color.
 
 ### Show on the graph, bands and looks
 
@@ -128,7 +128,7 @@ Each reading, **Core 1 usage** and up included, takes one tile, with its name at
 
 | Mark | What it shows |
 | --- | --- |
-| Top left | The reading's name, with **Names** on. A name with no room shortens but keeps its number: **Perf core 12** reads Perf 12 or P12 |
+| Top left | The reading's name, with **Names** on. A name with no room shortens but keeps its number: **Perf core 12** reads Perf 12 or P12. **Battery hottest** reads B hottest where **Hottest core** and **Battery** are there too |
 | Top right | The value, with **Current value** on |
 | Border and small tab | The highlighted reading |
 | Bar along the bottom and an outline | Past a limit from **Alert bands**: 3 px tall for warn, 6 px for critical |
@@ -154,7 +154,7 @@ It takes history from up to 384 KiB of the Group share (48 readings of 5 or 15 m
 - **Full bar**: a frame as tall as the strip fills from its left end to the value, ended by a 2 px edge in the reading's full color.
 - **Liquid**: the same frame fills from its bottom to a straight surface at the level, its color strongest under the surface and fainter toward the bottom.
 
-With **Full bar** and **Liquid**, the name and the value sit beside the frame, so the fill never runs under a word. The fill and the value take the theme's accent color, or a reading's own color; where that color falls short of 4.5:1 the value takes a shade of it that does. On **Clear** the number takes the theme's value color, as the name and the unit do. A percentage always runs from 0 to 100, whatever **Scale from** and **Scale to** say: when every reading in the pane is a percentage or Yes/No, the two fields go, and beside a reading in another unit they stay for that reading. A value past 100 fills the frame and shows its own number. Another unit takes the Thin bar's scale, and its ends show under the value. Marks inside the frame show 25, 50 and 75 % of the scale and, with **Time span** on, the window's highest reading. A limit is a short mark in its alert color. Past it, the fill beyond the limit takes that color, the frame does too, and a bar runs along the bottom: 3 px for warn, 6 px for critical. The value takes the alert color, as on the Thin bar.
+With **Full bar** and **Liquid**, the name and the value sit beside the frame, so the fill never runs under a word. The fill and the value take the theme's accent color, or a reading's own color; where that color falls short of 4.5:1 the value takes a shade of it that does. On **Clear** the number takes the theme's value color, as the name and the unit do. A percentage always runs from 0 to 100, whatever **Scale from** and **Scale to** say: when every reading in the pane is a percentage or Yes/No, the two fields go, and beside a reading in another unit they stay for that reading. A value past 100 fills the frame and shows its own number. Another unit takes the Thin bar's scale, and its ends show under the value once there is one to show. Marks inside the frame show 25, 50 and 75 % of the scale and, with **Time span** on, the window's highest reading. A limit is a short mark in its alert color. Past it, the fill beyond the limit takes that color, the frame does too, and a bar runs along the bottom: 3 px for warn, 6 px for critical. The value takes the alert color, as on the Thin bar.
 
 **Events** gives each reading a row. It marks when the reading was past its alert band's limit, in the band's color, so each row needs an [alert band](#show-on-the-graph-bands-and-looks). A warn mark is half as tall as a critical mark. A thin line runs along a row only while the reading was watched. The bottom line counts the highlighted reading's events (**3 times past 85.0 °C in 15 min**), and a pressed turn highlights the next reading.
 
@@ -217,9 +217,9 @@ A strip keeps its own unit and decimals for each of its readings, as a key or a 
 
 ## Status messages in a strip
 
-A single reading without a value keeps its place and its name, with **no value**, **no estimate** or **not found** beside it. When no sensor data arrives, every dial of the strip shows the same two-line message a dial of its own would, for example **Bridge failed** and **reopen Stream Deck**. The graphs come back with the next successful read. [Status screens](status-screens.html) lists each message and what to do.
+A single reading without a value keeps its place and its name, with **no value**, **no estimate**, **please wait** or **not found** beside it. When no sensor data arrives, every dial of the strip shows the same two-line message a dial of its own would, for example **Bridge failed** and **reopen Stream Deck**. The graphs come back with the next successful read. [Status screens](status-screens.html) lists each message and what to do.
 
-While the plugin is only starting to read, or the Mac has just woken, the graphs stay and show **unavailable** in place of values. Without Tahoma Bold, every dial shows the fixed **Tahoma needed** picture. The panel's preview shows the same message as the strip.
+While the plugin is only starting to read, or the Mac has just woken, the graphs stay and show **unavailable** in place of values. When other readings are back first, one that is still on its way shows **please wait**, as CPU usage and the transfer rates do for one read after any sleep. A Group or Ambient that has found none of its readings yet shows **unavailable**. Without Tahoma Bold, every dial shows the fixed **Tahoma needed** picture. The panel's preview shows the same message as the strip.
 
 While a message shows, turning, pushing or touching a dial does nothing. Sensor Control keys still reach the strip.
 

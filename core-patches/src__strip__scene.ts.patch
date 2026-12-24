@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found.
+Reason: A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found. One whose value is still on its way says "please wait" and is not counted as not found.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 0405117c05bed03841e5b0109f1d2884f4a02d4366c54eb935f4f9128a8a1964
+After: 603a5db1bbdc31f66e57d5f315c1a81a5903caa8dff933cf305474793eabd9c5
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..646fef4 100644
+index ed62ea5..f220a6d 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -43,26 +43,31 @@ index ed62ea5..646fef4 100644
  /** The rows and sizes above, for the tests and the boards. */
  export const STRIP_ROWS = { topBaseline: TOP_BASELINE, bottomBaseline: BOTTOM_BASELINE, plotTop: PLOT_TOP, plotBottom: PLOT_BOTTOM, label: LABEL_SIZE, value: VALUE_SIZE, row: ROW_SIZE, badge: BADGE_SIZE, scale: 13, swatch: 10, chip: 10 } as const;
  /**
-@@ -200,6 +203,9 @@ export type StripSeriesInput = {
+@@ -200,6 +203,12 @@ export type StripSeriesInput = {
  	/** The history budget refused this window: no line can draw, and the
  	 * strip names the reading "no history room" instead. */
  	readonly noRoom?: true;
 +	/** Only on a "missing" series, and only when the platform knows the
 +	 * reading is at rest: the word drawn in place of "not found". */
 +	readonly resting?: string;
++	/** Only on a series whose value is still on its way: the word drawn in
++	 * place of "not found" or "unavailable". */
++	readonly awaited?: string;
  };
  
  /**
-@@ -629,7 +635,7 @@ export type SeriesDraw = {
+@@ -629,8 +638,8 @@ export type SeriesDraw = {
  };
  
  function statusWord(s: StripSeriesInput, bins: Bins): string | undefined {
 -	if (s.state === "missing") return "not found";
-+	if (s.state === "missing") return s.resting ?? "not found";
- 	if (s.state === "unavailable") return "unavailable";
+-	if (s.state === "unavailable") return "unavailable";
++	if (s.state === "missing") return s.resting ?? s.awaited ?? "not found";
++	if (s.state === "unavailable") return s.awaited ?? "unavailable";
  	if (s.state === "stale") return "stale";
  	if (s.noRoom === true && bins.n === 0) return noHistoryRoom();
-@@ -834,10 +840,11 @@ export class SceneBuilder {
+ 	return bins.n === 0 && !Number.isFinite(s.current ?? Number.NaN) ? "no data" : undefined;
+@@ -834,10 +843,11 @@ export class SceneBuilder {
  	 * deck's Data units, with the reading's own unit and decimals over them
  	 * when the strip keeps a format for it (measureFor: the same rules as a
  	 * key's or a dial's). The strip's measure itself when it keeps none, so
@@ -76,7 +81,7 @@ index ed62ea5..646fef4 100644
  		const id = `${d.input.key}\u0000${d.unit}`;
  		let m = this.measures.get(id);
  		if (m === undefined) {
-@@ -868,16 +875,32 @@ export class SceneBuilder {
+@@ -868,16 +878,32 @@ export class SceneBuilder {
  	}
  
  	/** The fixed unit a scale over these readings prints in: the one every
@@ -113,7 +118,7 @@ index ed62ea5..646fef4 100644
  	}
  
  	// The measures this module's own styles use, for the styles drawn in
-@@ -902,6 +925,15 @@ export class SceneBuilder {
+@@ -902,6 +928,16 @@ export class SceneBuilder {
  		return statusWord(d.input, d.bins);
  	}
  
@@ -122,14 +127,15 @@ index ed62ea5..646fef4 100644
 +	goneNotes(series: readonly StripSeriesInput[]): string[] {
 +		const gone = series.filter((s) => s.state === "missing");
 +		const resting = gone.filter((s) => s.resting !== undefined).length;
-+		const missing = gone.length - resting;
-+		return [...(missing > 0 ? [t("strip.group.notFound", { count: missing })] : []), ...(resting > 0 ? [`${resting} with no value`] : [])];
++		const missing = gone.filter((s) => s.resting === undefined && s.awaited === undefined).length;
++		const awaited = series.find((s) => s.awaited !== undefined)?.awaited;
++		return [...(awaited === undefined ? [] : [awaited]), ...(missing > 0 ? [t("strip.group.notFound", { count: missing })] : []), ...(resting > 0 ? [`${resting} with no value`] : [])];
 +	}
 +
  	/** A limit as text, as the band labels write it ("85.0", "12.1GB"), in
  	 * the reading's own unit and decimals when `d` has them. */
  	limitText(value: number, unit: string, d?: SeriesDraw): string {
-@@ -1123,7 +1155,8 @@ export class SceneBuilder {
+@@ -1123,7 +1159,8 @@ export class SceneBuilder {
  		if (!f.pane.overlays.minmax || draw === undefined) return undefined;
  		const e = extentOf(draw.bins);
  		if (e === null) return undefined;
@@ -139,7 +145,7 @@ index ed62ea5..646fef4 100644
  		return `min ${this.statOf(draw, e.lo)} · max ${this.statOf(draw, e.hi)}${unitSuffix}`;
  	}
  
-@@ -1257,7 +1290,7 @@ export class SceneBuilder {
+@@ -1257,7 +1294,7 @@ export class SceneBuilder {
  	 * to draw: no reading observed and not both ends typed (a scale typed
  	 * at both ends draws before its first value).
  	 */
@@ -148,7 +154,7 @@ index ed62ea5..646fef4 100644
  		// A scale whose readings print in one fixed unit prints in it too.
  		const view = scaleView(unit, this.measure, opts.fixedUnit);
  		const kept = opts.kept;
-@@ -1312,6 +1345,15 @@ export class SceneBuilder {
+@@ -1312,6 +1349,15 @@ export class SceneBuilder {
  		return { ...(hi === undefined ? {} : { hi: colorOf(hi) }), ...(lo === undefined ? {} : { lo: colorOf(lo) }) };
  	}
  
@@ -164,7 +170,7 @@ index ed62ea5..646fef4 100644
  	/** A value tick's y on a plot, on a whole pixel row so a gridline never
  	 * blurs over two (`value` in the ticks' units). */
  	tickY(map: YMap, st: ScaleTicks, value: number): number {
-@@ -1489,7 +1531,10 @@ export class SceneBuilder {
+@@ -1489,7 +1535,10 @@ export class SceneBuilder {
  			const edgeY = upward ? span.bottom - 1 : span.top;
  			this.rect(edgeLayer, f.plot.x0, edgeY, f.plot.x1 - f.plot.x0, 1, `fill="${color}"`);
  			if (labels !== undefined && band.label !== "") {
@@ -176,7 +182,7 @@ index ed62ea5..646fef4 100644
  				// The other side of its edge line, for a label the rows' bands
  				// keep off its own side.
  				const alt = upward ? edgeY + SMALL_SIZE + 1 : edgeY - 2;
-@@ -1699,7 +1744,9 @@ export class SceneBuilder {
+@@ -1699,7 +1748,9 @@ export class SceneBuilder {
  		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
  		const items = base.map((item, i) => {
  			const d = shown[i] as SeriesDraw;
@@ -187,7 +193,7 @@ index ed62ea5..646fef4 100644
  		});
  		if (shown.length > columns.length) {
  			this.readoutStacks(f, shown, items, values, extent, columns, present);
-@@ -1842,7 +1889,8 @@ export class SceneBuilder {
+@@ -1842,7 +1893,8 @@ export class SceneBuilder {
  		// unit, and no scale is ever shared across units.
  		const units = [...new Set(drawable.map((d) => d.unit))];
  		// A graph of one reading takes the scale dial (a pressed turn) while
@@ -197,7 +203,7 @@ index ed62ea5..646fef4 100644
  		const dialPane = (style === "trend" || style === "area") && draws.length === 1;
  		const bands: UnitBand[] = unitBands(Math.max(1, units.length)).map((g, i) => {
  			const unit = units[i] ?? "";
-@@ -1852,8 +1900,8 @@ export class SceneBuilder {
+@@ -1852,8 +1904,8 @@ export class SceneBuilder {
  			// for readings in its unit is kept as typed.
  			const kept = members.length === 0 ? undefined : this.typedEnds(unit, i === 0);
  			const fixedUnit = this.fixedUnitOf(members);
@@ -208,7 +214,7 @@ index ed62ea5..646fef4 100644
  		});
  		void fahrenheit;
  		const bandOf = (d: SeriesDraw): UnitBand | undefined => bands.find((b) => b.unit === d.unit);
-@@ -2131,11 +2179,11 @@ export class SceneBuilder {
+@@ -2131,11 +2183,11 @@ export class SceneBuilder {
  			// six when it does not, so the line keeps more of the lane's height;
  			// a typed end for readings in its unit is kept as typed.
  			const kept = this.typedEnds(d.unit, i === 0);
@@ -222,7 +228,7 @@ index ed62ea5..646fef4 100644
  				if (ticks !== null) this.laneGrid(f, map, ticks);
  				this.bands(f, d, map);
  				this.prims.push(...linePrims(d.runs, f.plot, map, d.color, 2, "marks", this.backing(2)));
-@@ -2242,7 +2290,7 @@ export class SceneBuilder {
+@@ -2242,7 +2294,7 @@ export class SceneBuilder {
  		// zero kind's headroom keeps the top step for what is high.
  		const kept = d === undefined ? undefined : this.typedEnds(d.unit, true);
  		const heatUnit = d === undefined ? undefined : this.fixedUnitOf([d]);
@@ -231,7 +237,7 @@ index ed62ea5..646fef4 100644
  		const scale = drawn === null ? null : { lo: drawn.held.lo, hi: drawn.held.hi };
  		const color = d?.color ?? t.value;
  		const steps = Array.from({ length: HEAT_STEPS }, (_, k) => mixToward(color, this.look.surface, 0.85 * (1 - k / (HEAT_STEPS - 1))));
-@@ -2509,8 +2557,7 @@ export class SceneBuilder {
+@@ -2509,8 +2561,7 @@ export class SceneBuilder {
  		if (thread !== undefined) parts.push(thread);
  		if (info.sameUnit > n) parts.push(t("strip.group.shown", { shown: n, total: info.sameUnit }));
  		if (info.otherUnits > 0) parts.push(t("strip.group.otherUnits", { count: info.otherUnits }));
@@ -241,7 +247,7 @@ index ed62ea5..646fef4 100644
  		if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: n - info.refused, total: n }));
  		const cursor = this.cursorNote(f);
  		if (cursor !== undefined) parts.push(cursor);
-@@ -2584,7 +2631,7 @@ export class SceneBuilder {
+@@ -2584,7 +2635,7 @@ export class SceneBuilder {
  		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
  		this.baseline(f, GROUP_BOTTOM + 1);
  		if (scale === null) return;
@@ -250,7 +256,7 @@ index ed62ea5..646fef4 100644
  		const leadDraw = draws[lead];
  		this.groupLimits(f, leadDraw ?? draws[0], map);
  		const ordered = [...draws.filter((d) => d.index !== lead), ...(leadDraw === undefined ? [] : [leadDraw])];
-@@ -2752,7 +2799,7 @@ export class SceneBuilder {
+@@ -2752,7 +2803,7 @@ export class SceneBuilder {
  			for (const level of ["warn", "crit"] as const) {
  				const value = limits[level];
  				if (value === undefined) continue;
@@ -259,7 +265,7 @@ index ed62ea5..646fef4 100644
  			}
  		}
  		const scaleItems = (swatchW: number, withUnit: boolean): LegendItem[] => [{ kind: "text", text: loText, fill: t0.unit, gap: 0, slot: loSlot }, ...ramp.map((color, k): LegendItem => ({ kind: "swatch", color, w: swatchW, gap: k === 0 ? 4 : 0 })), { kind: "text", text: `${hiText}${withUnit ? unitWord : ""}`, fill: t0.unit, gap: 4, slot: withUnit ? hiSlot : hiSlotBare }];
-@@ -2912,7 +2959,7 @@ export class SceneBuilder {
+@@ -2912,7 +2963,7 @@ export class SceneBuilder {
  		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
  		this.baseline(f, GROUP_BOTTOM + 1);
  		if (scale === null) return;
@@ -268,7 +274,7 @@ index ed62ea5..646fef4 100644
  		const leadDraw = draws[lead];
  		this.groupLimits(f, leadDraw ?? draws[0], map);
  		const buckets = f.plot.buckets;
-@@ -3479,7 +3526,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -3479,7 +3530,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -277,7 +283,7 @@ index ed62ea5..646fef4 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3534,22 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3538,22 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
@@ -301,7 +307,7 @@ index ed62ea5..646fef4 100644
  }
  
  /**
-@@ -3541,7 +3603,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
+@@ -3541,7 +3607,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
  		const shown = stampedLimits(limits, unit, measure.fahrenheit);
  		if (shown === null) continue;
  		const displayUnit = convertUnit(0, unit, measure.fahrenheit).unit;
@@ -310,7 +316,7 @@ index ed62ea5..646fef4 100644
  		const label = (level: "warn" | "crit", value: number): string => `${level} ${bandNumber(value, unit, own)}${isDataUnit(unit) || displayUnit === "" ? "" : ` ${displayUnit}`}`;
  		const { warn, crit } = shown;
  		if (!limits.below) {
-@@ -3585,6 +3647,15 @@ function usualReach(displayUnit: string): readonly number[] {
+@@ -3585,6 +3651,15 @@ function usualReach(displayUnit: string): readonly number[] {
  	return [99.9, 999];
  }
  

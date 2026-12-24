@@ -363,7 +363,8 @@ test('every M3 variant reads CPU sensors from Tp keys, and no fabric sensor is n
 	assert.deepEqual(rows('Apple M3 Pro').filter(row=>/^SoC sensor/.test(row.label)).map(row=>[row.key,row.label,row.group]),['Tf24','Tf28','Tf29'].map((key,index)=>[key,`SoC sensor ${index+1}`,'System']));
 	assert.deepEqual(named('Apple M3',/^SoC sensor/),[]);
 	// GPU: each chip's own keys. All five M3 Pro dumps have these eight Tg keys; at the end of the GPU load in iSMC m3-pro-2-run.json they read
-	// 80.5 to 83.0 °C where Tf24 read 66.7. They are withheld while the GPU is powered down. M3 Max keeps its eight Tf keys.
+	// 80.5 to 83.0 °C where Tf24 read 66.7. In m3-pro-run.json they are missing from some samples and in m3-pro-2-run.json from none; why, and what the
+	// SMC answered then, is not established. M3 Max keeps its eight Tf keys.
 	assert.deepEqual([named('Apple M3',/^GPU [0-9]/),named('Apple M3 Pro',/^GPU [0-9]/),named('Apple M3 Max',/^GPU [0-9]/)],[['Tg0D','Tg0P','Tg0X','Tg0b','Tg0j','Tg0v'],['Tg05','Tg0D','Tg0L','Tg0V','Tg0v','Tg13','Tg1B','Tg1l'],['Tf14','Tf18','Tf19','Tf1A','Tf24','Tf28','Tf29','Tf2A']]);
 	const gpuLoad=native.testSmc('Mac15,6','t6030',1,'Apple M3 Pro',scripted({Tg0D:float(82.96),Tg1B:float(82.95),Tf24:float(66.66),Tg05:float(-2.75)})).rows.filter(row=>row.valid&&row.group==='GPU');
 	assert.deepEqual(gpuLoad.map(row=>[row.key,row.label,row.value.toFixed(2)]),[['Tg0D','GPU 2','82.96'],['Tg1B','GPU 7','82.95']]);

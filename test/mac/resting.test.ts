@@ -15,6 +15,8 @@ import {frameInput,freshView,groupFrameOf,paneSeriesInputs} from '../../src/stri
 import {buildStripScene,renderLogical} from '../../src/strip/scene';
 import {stripConfigOf} from '../../src/strip/settings';
 import {effectiveTextSettings,parseTextSettings} from '../../src/ui/text-colors';
+import {drawStrip,snapshotOf} from './strip-rig';
+import {inkSpan} from '../../src/ui/format';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 import {loadThemes} from '../../src/ui/themes';
 applyGlobalThemeSettings({theme:'void',typeAccents:'off'});
@@ -99,6 +101,14 @@ test('a joined strip names the resting reading and says it has no value, where a
 		assert.deepEqual(calm.some(word=>/no estimate/.test(word)),gone.some(word=>/not found/.test(word)),`${style}: ${calm.join('|')} / ${gone.join('|')}`);
 	}
 });
+test('a meter prints no scale for a reading that never gave a value, and keeps the one its history gives',()=>{
+	for(const meterLook of ['thin','full','liquid'])for(const [status,word] of [[rest,'no estimate'],[none,'not found']] as const) {
+		const said=drawn({style:'meters',meterLook,series:[{key:EMPTY}]},status);
+		assert.ok(said.includes(word),said.join('|'));assert.ok(!said.some(text=>/^\d|\d to \d/.test(text)),`${meterLook}: ${said.join('|')}`);
+	}
+	const live=[{key:LIVE,label:'Battery charge',unit:'%',value:76},{key:FULL,label:'Time to full',unit:'min',value:41}],gone=snapshotOf(live.slice(0,1),9);
+	assert.ok(drawStrip(live,{style:'meters',meterLook:'full',series:[{key:FULL}]},4,gone).words.includes('0 to 60'));
+});
 test('a rule pane counts what rests apart from what is not found',()=>{
 	for(const style of ['group','ambient']) {
 		const pane={style,group:{from:'filter',filter:'*',keys:[],view:'auto'}},notes=(status:PollerStatus):string=>drawn(pane,status,[LIVE,EMPTY,CORE,GONE]).join('|');
@@ -139,4 +149,30 @@ test('a reading whose source has not answered yet is being read, not missing',()
 	// Another source's key is still missing, and so is this one once its source has answered.
 	assert.deepEqual([words(key({readingKey:GONE},waiting)),words(dial({readingKey:GONE},waiting))[0],words(key({readingKey:EMPTY},none))],[MISSING,'Sensor missing',MISSING]);
 	assert.equal(buildPreview(waiting,{readingKey:GONE} as never,true,{kind:'key'}).missing,true);
+});
+test('a joined strip asks to wait for a reading that is still on its way, as a dial does, and keeps its graph',()=>{
+	const waiting:Extract<PollerStatus,{state:'ok'}>={...none,snapshot:{...none.snapshot,awaiting:['mac:v1:health:battery-time']}};
+	for(const style of ['meters','lanes','trend','compare','heat','events']) {
+		const said=drawn({style,series:[{key:EMPTY},{key:LIVE}]},waiting).join('|');
+		assert.match(said,/please wait/,style);assert.doesNotMatch(said,/not found|unavailable/,style);
+	}
+	const filter=(from:object)=>({group:{keys:[],view:'auto',...from}});
+	for(const style of ['group','ambient']) {
+		const list=drawn({style,...filter({from:'list',keys:[EMPTY,LIVE,GONE]})},waiting).join('|');assert.match(list,/please wait/,style);assert.match(list,/1 not found/,style);
+		for(const pane of [{series:[{key:EMPTY}],...filter({from:'folder'})},filter({from:'filter',filter:'Time to empty'}),filter({from:'unit',unit:'min'})]) {
+			assert.match(drawn({style,...pane},waiting).join('|'),/unavailable/,style);assert.doesNotMatch(drawn({style,...pane},none).join('|'),/unavailable/,style);
+		}
+	}
+	// Beside a frame the word shrinks to its column, so on the last dial it ends inside the strip.
+	const four=['CPU usage','Busiest core','GPU usage','Core 1 usage'].map((label,at)=>({key:`k:${label}`,label,unit:'%',value:20+at}));
+	for(const meterLook of ['full','liquid'])for(const [next,word] of [[{awaiting:['k:']},'please wait'],[{},'not found']] as const) {
+		const slice=drawStrip(four,{style:'meters',meterLook,series:four.map(({key})=>({key}))},4,{...snapshotOf([],9),...next}).slices[3]!,at=new RegExp(`<text x="([\\d.]+)"[^>]*font-size="([\\d.]+)"[^>]*>${word}<`).exec(slice);
+		assert.ok(at,`${meterLook}: ${word}`);assert.ok(Number(at[1])+inkSpan([{text:word,fontSize:Number(at[2]),fontWeight:600}]).right<=200,`${meterLook}: ${word} ends inside the dial`);
+	}
+	// After a wake its line is still there: the scale of its unit stays, with the word in place of the value.
+	const before=[{key:LIVE,label:'Battery charge',unit:'%',value:76},{key:EMPTY,label:'Time to empty',unit:'min',value:300}],awake={...snapshotOf(before.slice(0,1),9),awaiting:waiting.snapshot.awaiting!};
+	for(const style of ['trend','area']) {
+		const said=(next:SensorSnapshot):string=>drawStrip(before,{style,series:[{key:EMPTY}]},4,next).words.join('|');
+		assert.match(said(awake),/^306 min\|296\|.*please wait/,style);assert.match(said({...awake,awaiting:[]}),/^Time to empty.*not found/,`${style}: a reading that is gone has no line`);
+	}
 });

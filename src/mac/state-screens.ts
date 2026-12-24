@@ -2,8 +2,10 @@ import setupArt from './setup-art';
 import type { SensorSnapshot } from '../hwinfo/types';
 import type { PollerStatus } from '../poller';
 import type { StatusKeyOptions } from '../ui/key-renderer';
+import { savedReadingName as savedMacName } from './saved-names';
 export { keyLabel, noSelectionScreen } from '../ui/state-screens';
-export { savedReadingName } from './saved-names';
+/** What a strip calls a reading no snapshot has named since the plugin started. A calculated one has the settings panel's word for it, so its key is never drawn. */
+export function savedReadingName(key: string): string | undefined { return key.startsWith('calc:') ? 'Calculated reading' : savedMacName(key); }
 /** Each face's second line is the first step its panel hint names, so the key and the settings panel never give different advice. */
 const COPY: Record<string, { lines: [string,string]; hint: string; accent: string; icon: StatusKeyOptions['icon'] }> = {
 	pending: { lines: ['Reading sensors','please wait'], hint: 'Readings appear after the first successful sample.', accent:'#4cc2ff', icon:'clock' },

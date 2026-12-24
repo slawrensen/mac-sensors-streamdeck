@@ -76,6 +76,10 @@ const NAME_BASELINE = 17;
 const FOOT_SIZE = 12;
 const FOOT_BASELINE = 96;
 const SCREEN_SIZE = 11;
+/** The word in place of a value: its size, and the least it shrinks to where
+ * the column is narrower than the word. */
+const STATUS_SIZE = 18;
+const STATUS_SIZE_MIN = 12;
 const UNIT_GAP = 4;
 /** The fill against the empty frame, and the range its strength keeps. */
 const FILL_CONTRAST = 3.2;
@@ -417,7 +421,10 @@ export function fillStyle(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesD
 			if (text.unit !== "") word(VALUE_BASELINE, unitSize, 600, t0.unit, text.unit, first ? col.x1 : col.x0 + inkWidth(valueText, valueSize) + UNIT_GAP);
 			word(VALUE_BASELINE, valueSize, 700, valueColor, valueText, first ? col.x1 - unitGap : col.x0);
 		} else {
-			word(VALUE_BASELINE, 18, 600, t0.unit, text.word ?? "no data");
+			const status = text.word ?? "no data";
+			let statusSize = STATUS_SIZE;
+			while (statusSize > STATUS_SIZE_MIN && inkWidth(status, statusSize, 600) > col.x1 - col.x0) statusSize--;
+			word(VALUE_BASELINE, statusSize, 600, t0.unit, status);
 		}
 		const room = col.x1 - col.x0;
 		const fitted = (words: string, s: number, weight: 600 | 700): boolean => b.widthOf(words, s, weight) <= room;
@@ -427,7 +434,7 @@ export function fillStyle(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesD
 			word(FOOT_BASELINE, FOOT_SIZE, 700, t0.badge, fitted(full, FOOT_SIZE, 700) ? full : "PAUSED");
 		} else if (said !== undefined) {
 			word(FOOT_BASELINE, SCREEN_SIZE, 700, t0.unit, said);
-		} else if (scale !== null) {
+		} else if (scale !== null && scale.hiText !== "") {
 			const ends = `${scale.loText} to ${scale.hiText}`;
 			if (fitted(ends, FOOT_SIZE, 600)) word(FOOT_BASELINE, FOOT_SIZE, 600, scale.cue.hi ?? scale.cue.lo ?? t0.unit, ends);
 		}

@@ -237,7 +237,7 @@ System readings use the same identity on every Mac. An SMC reading's identity in
 
 ### What happens when my Mac sleeps?
 
-After a sleep longer than 15 seconds, keys and dials show **Reading sensors** / **please wait** until the first read after waking returns, because every older reading is past its 15-second limit. You do not have to press anything. After any sleep, CPU usage and transfer rates return one **Read every** interval later. This comes from the code and its software tests; real sleep and wake with a deck attached has not been checked yet. See [Sleep and wake](data-sources.html#sleep-and-wake).
+After a sleep longer than 15 seconds, keys and dials show **Reading sensors** / **please wait** until the first read after waking returns, because every older reading is past its 15-second limit. You do not have to press anything. After any sleep, CPU usage and transfer rates show **Reading sensors** and return one **Read every** interval later. This comes from the code and its software tests; real sleep and wake with a deck attached has not been checked yet. See [Sleep and wake](data-sources.html#sleep-and-wake).
 
 ### What do the two-line screens on my keys mean?
 

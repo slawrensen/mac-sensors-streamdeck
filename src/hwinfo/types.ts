@@ -90,7 +90,7 @@ export interface SensorSnapshot {
 	/** Saved keys of readings this Mac has but which give no value right now, with each reading's own name and place: at
 	 * rest, not missing. Absent from a provider that cannot tell. A key in here is never in {@link SensorSnapshot.byKey}. */
 	readonly resting?: ReadonlyMap<string, RestingPlace>;
-	/** How the saved keys begin whose source has not answered since reading started: not known to be missing yet. Absent once every source has. */
+	/** How the saved keys begin whose value is still on its way: the first after reading started, or the next after a sleep or a failed read. Not known to be missing. Absent when nothing is. */
 	readonly awaiting?: readonly string[];
 	/** Rendering invalidation for changed explicit provider links. */
 	readonly bindingRevision?: number;

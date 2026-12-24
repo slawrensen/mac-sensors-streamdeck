@@ -481,11 +481,15 @@ const UNIT_WORDS = /^(temp|temperature|usage|load|power|speed|clock|freq|frequen
  * words every reading of the pane shares (e.g. "GPU"
  * across "GPU Temperature" and "GPU Hot Spot"); without a last word the
  * unit already says ("CPU Pkg Temp" with °C reads "CPU Pkg"); without
- * its leading word ("Hot Spot"), unless only a unit word is left; its
- * first word. A numbered name keeps its number and what tells it from its
+ * its leading word ("Hot Spot"), unless only a unit word is left or
+ * another reading's name starts so ("Hottest" of "Battery hottest" beside
+ * "Hottest core"); its first word, unless that is another reading's name or
+ * all of it but its number ("Battery" beside "Battery 2"); where both are
+ * taken, its first letter and the rest ("B hottest"). A shortened form
+ * starts with a capital where the name does. A numbered name keeps its number and what tells it from its
  * peers instead of those last two (numberedRungs), and a leading word goes
- * only when what is left still names something (saysLittle). Duplicates and
- * empty rungs are left out. `peers` are the names of every reading in the same
+ * only when what is left still names something (saysLittle). Duplicates,
+ * whatever their case, and empty rungs are left out. `peers` are the names of every reading in the same
  * pane, this one included.
  */
 export function nameRungs(name: string, peers: readonly string[]): string[] {
@@ -507,7 +511,8 @@ export interface KeyNames {
  * never a bare "Used"), "Fan 1 target" at "Fan 1", and neither where another
  * reading starts with those words too. Without its family's words it is a
  * shorter name only when the whole key is that family ("Active", "Wired" and
- * "Compr." of the RAM).
+ * "Compr." of the RAM; "Voltage", "Current" and "Power" of the DC in, where
+ * every row's own word is what it measures).
  */
 export function keyNames(name: string, peers: readonly string[]): KeyNames {
 	const same = (a: string | undefined, b: string | undefined): boolean => a?.toLowerCase() === b?.toLowerCase();
@@ -518,6 +523,8 @@ export function keyNames(name: string, peers: readonly string[]): KeyNames {
 	const family = others.filter((w) => same(w[0], own[0]));
 	let shared = 0;
 	while (family.length > 0 && shared < own.length - 1 && family.every((w) => same(w[shared], own[shared]))) shared++;
+	const measured = wordsOf(plainName(name))[shared];
+	if (shared > 0 && measured !== undefined && family.length === others.length && [own, ...family].every((w) => w.length === shared + 1 && /^(current|power|volt|temp|speed)$/i.test(w[shared] as string))) return { shorter: [measured], apart: measured };
 	while (shared > 1 && JOINING_WORDS.test(own[shared - 1] as string)) shared--;
 	const rest = shared > 0 ? own.slice(shared) : [];
 	// "1 max" of "Fan 1 max" reads as a time, and a bare "Temp" as anything.
@@ -629,11 +636,24 @@ function readingRungs(name: string, peers: readonly string[], onKey = false): st
 	} else if (!onKey) {
 		// "GPU Hot Spot" reads "Hot Spot" before plain "GPU"; "GPU Temp" never
 		// becomes a bare "Temp"; "Hottest core" reads "Hottest", unless a
-		// "Hottest sensor" is there too.
+		// "Hottest sensor" is there too. Neither is another reading's name:
+		// "Battery hottest" is no "Hottest" beside "Hottest core", no "Battery"
+		// beside "Battery" or "Battery 2", and "B hottest" beside both.
+		const same = (a: string | undefined, b: string | undefined): boolean => a?.toLowerCase() === b?.toLowerCase();
 		const rest = shared === 0 ? own.slice(1) : [];
-		const lone = !others.some((w) => w[0]?.toLowerCase() === own[0]?.toLowerCase());
-		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest))) out.push(rest.join(" "));
-		if (own.length > 0) out.push(own[0] as string);
+		const lone = !others.some((w) => same(w[0], own[0]));
+		const restTaken = others.some((w) => rest.every((word, k) => same(word, w[k])));
+		const firstTaken = others.some((w) => same(w[0], own[0]) && (w.length === 1 || (w.length === 2 && WHOLE_NUMBER.test(w[1] as string))));
+		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest))) {
+			const initial = (own[0] as string).charAt(0);
+			if (!restTaken) out.push(rest.join(" "));
+			else if (firstTaken && !others.some((w) => same(w[0]?.charAt(0), initial) && same(w.slice(1).join(" "), rest.join(" ")))) out.push(`${initial} ${rest.join(" ")}`);
+		}
+		if (own.length > 0 && !firstTaken) out.push(own[0] as string);
 	}
-	return out.filter((rung, i) => rung !== "" && out.indexOf(rung) === i);
+	// A name that lost its leading words starts as the whole one does.
+	const capital = /^[A-Z]/.test(shortWords[0] ?? "");
+	const cased = out.map((rung, i) => (i === 0 || !capital ? rung : rung.charAt(0).toUpperCase() + rung.slice(1)));
+	const lower = cased.map((rung) => rung.toLowerCase());
+	return cased.filter((rung, i) => rung !== "" && lower.indexOf(lower[i] as string) === i);
 }

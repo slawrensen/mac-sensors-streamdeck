@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing.
+Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing. A calculated reading that only waits for its inputs has no fault to name.
 Before: c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106
-After: fa9f27e1aa998d2eb825e820c07ca3fb7922d00249689090e921b771d5c5eb50
+After: 2c3ffa8db79ed82020210bc2d528c5db366cbeb373f390ae1da988166ebd63e5
 
 diff --git a/src/editors/calc-editor.ts b/src/editors/calc-editor.ts
-index 6005c24..d3c6a32 100644
+index 6005c24..d39ae56 100644
 --- a/src/editors/calc-editor.ts
 +++ b/src/editors/calc-editor.ts
 @@ -39,6 +39,7 @@ import {
@@ -34,7 +34,13 @@ index 6005c24..d3c6a32 100644
  		case "input-ambiguous":
  			return "Two inputs are the same measurement (a linked pair, or one reading counted twice).";
  		case "label":
-@@ -177,6 +178,8 @@ export function calcStateText(state: CalculatedState, failedInputLabel?: string)
+@@ -172,11 +173,14 @@ export function calcStateText(state: CalculatedState, failedInputLabel?: string)
+ 	const named = failedInputLabel === undefined ? "" : `: ${failedInputLabel}`;
+ 	switch (state) {
+ 		case "ok":
++		case "input-awaited":
+ 			return "";
+ 		case "invalid-definition":
  			return "Not valid; it shows no value.";
  		case "input-missing":
  			return `No value: an input is missing${named}.`;
@@ -43,7 +49,7 @@ index 6005c24..d3c6a32 100644
  		case "input-ambiguous":
  			return "No value: two inputs are the same measurement.";
  		case "unit-mismatch":
-@@ -206,9 +209,16 @@ function sameList(a: readonly unknown[], b: readonly unknown[]): boolean {
+@@ -206,9 +210,16 @@ function sameList(a: readonly unknown[], b: readonly unknown[]): boolean {
  	return a.length === b.length && a.every((item, i) => item === b[i]);
  }
  
@@ -63,7 +69,7 @@ index 6005c24..d3c6a32 100644
  }
  
  export interface CalcEditorDeps {
-@@ -282,7 +292,7 @@ export class CalcEditor {
+@@ -282,7 +293,7 @@ export class CalcEditor {
  
  	private format(reading: Reading | undefined): { display: string; unit: string } {
  		if (reading === undefined) return { display: "", unit: "" };
@@ -72,7 +78,7 @@ index 6005c24..d3c6a32 100644
  		return { display: `${m.valueText} ${m.unitText}`.trim(), unit: reading.unit };
  	}
  
-@@ -345,7 +355,7 @@ export class CalcEditor {
+@@ -345,7 +356,7 @@ export class CalcEditor {
  		const broken = plan.rows.find((r) => r.index !== at && r.id !== undefined && okBefore.has(r.id) && !r.ok);
  		if (broken?.id !== undefined) return { ok: false, reason: "breaks-dependent", dependent: broken.id };
  		const decorated = this.decorated(plan);
@@ -81,7 +87,7 @@ index 6005c24..d3c6a32 100644
  		const state = reading === undefined ? undefined : calculatedInfoOf(reading)?.state;
  		// Counting one measurement twice depends on the operation too, so it
  		// is judged on every save. A missing input or a drifted unit on
-@@ -377,10 +387,10 @@ export class CalcEditor {
+@@ -377,10 +388,10 @@ export class CalcEditor {
  		if (!result.ok) return { ...empty, reason: result.reason, reasonText: calcRefusalText(result.reason, { dependentLabel: result.dependent === undefined ? undefined : labelOfId(current, result.dependent) }), allowedOps, labelRefusal: labelRefusal ?? null, labelRefusalText: labelRefusal === undefined ? "" : calcLabelRefusalText(labelRefusal) };
  		const plan = parseCalculatedReadings(result.next);
  		const decorated = this.decorated(plan);
@@ -94,7 +100,7 @@ index 6005c24..d3c6a32 100644
  		return {
  			ok: true,
  			reason: null,
-@@ -413,11 +423,11 @@ export class CalcEditor {
+@@ -413,11 +424,11 @@ export class CalcEditor {
  			const record = isRecord(row) ? row : null;
  			const id = typeof record?.id === "string" ? record.id : null;
  			const verdict = plan.rows.find((r) => r.index === index);
@@ -108,7 +114,7 @@ index 6005c24..d3c6a32 100644
  			const ok = verdict?.ok === true;
  			const labelRefusal = verdict?.ok === true ? (verdict.labelRefusal ?? null) : null;
  			out.push({
-@@ -433,7 +443,8 @@ export class CalcEditor {
+@@ -433,7 +444,8 @@ export class CalcEditor {
  				opText: typeof record?.op === "string" && Object.hasOwn(OP_TEXT, record.op) ? `${OP_TEXT[record.op as CalculatedOp]}${record.op === "ratio" && record.percent === true ? " as a percentage" : ""}` : "",
  				inputs: inputs.map((key) => {
  					const input = snapshot?.byKey.get(key);
