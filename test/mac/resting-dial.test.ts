@@ -124,11 +124,19 @@ test('a multi-row view keeps the resting selection in its row, and one that has 
 	const face=(settings:DialSettings,status:PollerStatus,more:object={})=>composeDialSvg({settings,stats:new SessionStatsStore(),statMode:'current',overlay:null,pinned:false,cyclePaused:false,...more},status,()=>[1,2,3]);
 	const words=(svg:string):string[]=>[...svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map(match=>match[1]!.replace(/<[^>]+>/g,'').trim().toLowerCase()).filter(word=>word!=='%');
 	const DASH=String.fromCharCode(0x2014),rows={readingKey:'empty',rotationKeys:SET} as DialSettings;
-	assert.deepEqual(words(face({...rows,dialView:'overview'},ok(['empty']))).sort(),['cpu usage','21.0','time to empty',DASH,'ram used','18.0','no value now · back by itself'].sort());
-	const two=words(face({...rows,dialView:'tworow'},ok(['empty'])));assert.ok(['time to empty',DASH,'ram used','18.0','no value now · back by itself'].every(word=>two.includes(word)),two.join('|'));
-	assert.ok(words(face({...rows,dialView:'tworow'},ok(['empty']),{pinned:true})).includes('no value now · pinned'));
+	assert.deepEqual(words(face({...rows,dialView:'overview'},ok(['empty']))).sort(),['cpu usage','21.0','time to empty',DASH,'ram used','18.0','no value now'].sort());
+	const two=words(face({...rows,dialView:'tworow'},ok(['empty'])));assert.ok(['time to empty',DASH,'ram used','18.0','no value now'].every(word=>two.includes(word)),two.join('|'));
+	// The footer: the shown stat first, then the words, then the tag that says whether the dial moves on. Each fits whole.
+	const cycling={...rows,autoCycleMs:'5000'} as DialSettings;
+	for(const dialView of ['overview','tworow'])for(const [more,footer] of [[{pinned:true},'no value now · pinned'],[{cyclePaused:true},'no value now · cycle paused'],[{statMode:'min'},'min · no value now'],[{statMode:'avg',pinned:true},'avg · no value now · pinned'],[{statMode:'max',cyclePaused:true},'max · no value now · paused']] as const) {
+		const said=words(face({...cycling,dialView},ok(['empty']),more));assert.ok(said.includes(footer),`${dialView}: ${footer} in ${said.join('|')}`);
+	}
+	// The words the names share would only be said by the footer, so while the selection rests every row keeps its whole name.
+	const times=ok(['empty']),shared={readingKey:'empty',rotationKeys:['empty','full'],dialView:'tworow'} as DialSettings;
+	assert.ok(['time to empty','time to full'].every(name=>words(face(shared,times)).includes(name)),words(face(shared,times)).join('|'));
+	assert.ok(words(face({...shared,readingKey:'full'},ok([]))).includes('full'),'shortened again once it is live');
 	for(const dialView of ['overview','tworow']) {
-		assert.deepEqual(words(face({readingKey:'empty',rotationKeys:['empty','full'],dialView},ok(['empty','full']))),['time to empty','no value now','back by itself'],dialView);
+		assert.deepEqual(words(face({readingKey:'empty',rotationKeys:['empty','full'],dialView},ok(['empty','full']))),['time to empty','no value now','waiting for a value'],dialView);
 		assert.deepEqual(words(face({...rows,dialView},ok([],['empty']))),['sensor missing','waiting','reselect in settings'],dialView);
 		assert.match(buildPreview(ok(['empty']),{...rows,dialView} as never,false,{kind:'dial'}).resting!.hint,/^The dial shows a dash for Time to empty\. /);
 	}

@@ -62,7 +62,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { parseDataUnit } from "../ui/measure";
 import { CALCULATED_KEY, CALCULATED_KEY_PREFIX, keyProducerOf } from "./key-namespace";
 import { liveKeyOf } from "./reading-links";
-import { SensorType, type Reading, type SensorSnapshot } from "./types";
+import { SensorType, type Reading, type RestingPlace, type SensorSnapshot } from "./types";
 
 export const CALCULATED_READINGS_MAX = 32;
 export const CALCULATED_INPUTS_MIN = 2;
@@ -601,6 +601,9 @@ export type CalculatedState =
 	| "invalid-definition"
 	/** An input key resolves to nothing (asleep, withheld, removed). */
 	| "input-missing"
+	/** Only inputs at rest (SensorSnapshot.resting) keep the value back, so
+	 * this reading rests too. */
+	| "input-resting"
 	/** Two inputs resolve to one measurement (a linked pair listed twice),
 	 * or a sum or average pools one measurement twice through nested sums
 	 * and averages. */
@@ -726,6 +729,13 @@ function combine(op: CalculatedOp, percent: boolean, values: readonly number[]):
 	return Number.isFinite(value) ? { value, state: "ok" } : { value: Number.NaN, state: "overflow" };
 }
 
+/** An input's name inside a generated label: a calculated input without a
+ * label of its own goes in parentheses, so "(A + B) - C" groups. */
+function inputNameOf(key: string, name: string, plan: CalculatedPlan): string {
+	const def = plan.byId.get(key);
+	return def !== undefined && def.label === undefined ? `(${name})` : name;
+}
+
 /**
  * Evaluates one definition against the readings resolved so far. `pools`
  * holds, per sum or average already evaluated, the measurements it pooled
@@ -736,15 +746,16 @@ function evaluate(
 	def: CalculatedDefinition,
 	plan: CalculatedPlan,
 	byKey: ReadonlyMap<string, Reading>,
+	resting: ReadonlyMap<string, RestingPlace> | undefined,
 	sensorIndex: number,
 	options: CalculatedOptions | undefined,
 	pools: Map<string, ReadonlySet<string>>
 ): CalculatedReading {
 	// A holder, not a reassigned local: the closure's writes stay visible to
 	// the type checker at the use below.
-	const failed: { state?: InputFailure; input?: string } = {};
+	const failed: { state?: InputFailure | "input-resting"; input?: string } = {};
 	const fail = (state: InputFailure, input: string): void => {
-		if (failed.state === undefined || INPUT_FAILURE_RANK[state] < INPUT_FAILURE_RANK[failed.state]) {
+		if (failed.state === undefined || failed.state === "input-resting" || INPUT_FAILURE_RANK[state] < INPUT_FAILURE_RANK[failed.state]) {
 			failed.state = state;
 			failed.input = input;
 		}
@@ -764,14 +775,15 @@ function evaluate(
 	for (const [i, key] of def.inputs.entries()) {
 		const reading = resolved[i];
 		if (reading === undefined) {
-			labelNames.push(CALCULATED_MISSING_INPUT_NAME);
+			const rests = resting?.get(key);
+			labelNames.push(rests === undefined ? CALCULATED_MISSING_INPUT_NAME : inputNameOf(key, rests.name, plan));
 			identities.push(key);
-			fail("input-missing", key);
+			if (rests === undefined) fail("input-missing", key);
+			else if (failed.state === undefined) Object.assign(failed, { state: "input-resting", input: key });
 			continue;
 		}
 		const info = calculatedInfoOf(reading);
-		const generated = info !== undefined && plan.byId.get(key)?.label === undefined;
-		labelNames.push(generated ? `(${reading.label})` : reading.label);
+		labelNames.push(info === undefined ? reading.label : inputNameOf(key, reading.label, plan));
 		const measurement = info === undefined ? liveKeyOf(reading) : reading.key;
 		identities.push(info === undefined ? measurement : info.revision);
 		if (info === undefined ? measurement !== key : info.revision !== info.definitionRevision) plain = false;
@@ -861,6 +873,9 @@ function invalidReading(id: string, sensorIndex: number, index: number): Calcula
  * ids, and whose `sensors` gain the "Calculated (plugin)" source. The provider's
  * snapshot, its arrays, its map and its readings are never modified, and a
  * provider key is never shadowed. Evidence fields pass through untouched.
+ * A definition that only inputs at rest keep from a value is itself at rest:
+ * listed in `resting` with its name and place, and in neither `readings` nor
+ * `byKey` (a platform that names no reading at rest never has one).
  * With nothing to publish, the same snapshot instance comes back (zero cost
  * for a deck without calculated readings).
  *
@@ -872,21 +887,30 @@ export function withCalculatedReadings(snapshot: SensorSnapshot, plan: Calculate
 	const sensorIndex = snapshot.sensors.length;
 	const byKey = new Map(snapshot.byKey);
 	const added: Reading[] = [];
+	const resting = new Map(snapshot.resting);
 	const pools = new Map<string, ReadonlySet<string>>();
 	for (const def of plan.definitions) {
 		if (byKey.has(def.id)) continue;
-		const reading = evaluate(def, plan, byKey, sensorIndex, options, pools);
+		const reading = evaluate(def, plan, byKey, resting, sensorIndex, options, pools);
+		if (reading.calculated.state === "input-resting") {
+			// Set at once, so a later definition on this one rests with it.
+			resting.set(def.id, { name: reading.label, sensorIndex, at: snapshot.readings.length + added.length, reading });
+			continue;
+		}
 		byKey.set(def.id, reading);
 		added.push(reading);
 	}
 	for (const { id, index } of plan.invalid) {
 		if (!byKey.has(id)) byKey.set(id, invalidReading(id, sensorIndex, index));
 	}
+	// The calculated source lists nothing live, which a place says with -1.
+	if (added.length === 0) for (const [id, place] of resting) if (place.sensorIndex === sensorIndex) resting.set(id, { ...place, sensorIndex: -1 });
 	return {
 		...snapshot,
 		sensors: [...snapshot.sensors, { index: sensorIndex, id: 0, instance: 0, name: CALCULATED_SOURCE_NAME }],
 		readings: added.length === 0 ? snapshot.readings : [...snapshot.readings, ...added],
-		byKey
+		byKey,
+		...(resting.size === (snapshot.resting?.size ?? 0) ? {} : { resting })
 	};
 }
 
@@ -912,12 +936,12 @@ function inputSourceOf(input: string, plan: CalculatedPlan, byKey: ReadonlyMap<s
  * per-snapshot work. `snapshot` supplies the provider inputs' labels (the
  * decorated or the linked snapshot both work).
  */
-export function calculatedExpressionOf(key: string, plan: CalculatedPlan, snapshot: Pick<SensorSnapshot, "byKey">): string | undefined {
+export function calculatedExpressionOf(key: string, plan: CalculatedPlan, snapshot: Pick<SensorSnapshot, "byKey" | "resting">): string | undefined {
 	const def = plan.byId.get(key);
 	if (def === undefined) return undefined;
 	const names = def.inputs.map((input) => {
 		const source = inputSourceOf(input, plan, snapshot.byKey);
-		if ("reading" in source) return source.reading?.label ?? CALCULATED_MISSING_INPUT_NAME;
+		if ("reading" in source) return source.reading?.label ?? snapshot.resting?.get(input)?.name ?? CALCULATED_MISSING_INPUT_NAME;
 		return source.def.label ?? `(${calculatedExpressionOf(input, plan, snapshot) ?? CALCULATED_MISSING_INPUT_NAME})`;
 	});
 	return calculatedExpression(def, names);

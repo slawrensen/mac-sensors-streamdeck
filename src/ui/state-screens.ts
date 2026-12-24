@@ -72,6 +72,14 @@ export function restingReading(_snapshot: Pick<SensorSnapshot, "resting"> | unde
 	return null;
 }
 
+/** The status a saved key is in while its own source has yet to answer. This
+ * platform reads its sources in one piece, so no key ever is. */
+export function awaitedStatus(_snapshot: Pick<SensorSnapshot, "awaiting"> | undefined, _key: string | undefined): PollerStatus | null {
+	void _snapshot;
+	void _key;
+	return null;
+}
+
 /** Short two-line text for the Stream Deck + touchscreen. */
 export function statusDialText(status: PollerStatus): { title: string; value: string; rasterSVG?: string } | null {
 	if (status.state === "ok") {

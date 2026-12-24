@@ -1,22 +1,13 @@
 Source: slawrensen/hwinfo-streamdeck/src/pi-protocol.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2
-Reason: Expose Mac catalog revisions, an explicit manual refresh flag and the readings with no value right now; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does.
+Reason: Expose Mac catalog revisions, an explicit manual refresh flag, the readings with no value right now and a reading whose source has not answered yet; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does.
 Before: 8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330
-After: b798b75e0eda90bb2446a226ad20cdf3dace9e6211d6c06883966a4b55bec896
+After: 9a789a043c2278f93fb3a63b28ab9d84124c3008440ec5f8ae2b50f2d268c1a7
 
 diff --git a/src/pi-protocol.ts b/src/pi-protocol.ts
-index 6561fef..e975970 100644
+index 6561fef..360fc82 100644
 --- a/src/pi-protocol.ts
 +++ b/src/pi-protocol.ts
-@@ -8,7 +8,7 @@ import type { JsonValue } from "@elgato/utils";
- import type { DialAlertView } from "./alerts/dial";
- import { NORMAL_SHOWN } from "./alerts/engine";
- import { instantAlert } from "./alerts/instant";
--import { immediateLevel, legacyLimitUnit, type KeyAlertPanel } from "./alerts/key-alerts";
-+import { immediateLevel, legacyLimitUnit, referencedSlotKeys, type KeyAlertPanel } from "./alerts/key-alerts";
- import { alertFlags, DEFAULT_COMMAND_SNOOZE_MS, legacyScopeApplies, parseAlertConfig, readingRuleOf, ruleFor, valueInUnit, type AlertSettings } from "./alerts/rules";
- import type { ShownAlert } from "./alerts/types";
- import { detailDensityOf, detailModeOf, detailRoleOf, pressBehaviorOf } from "./detail/detail-settings";
 @@ -21,17 +21,17 @@ import type { Reading } from "./hwinfo/types";
  import { t } from "./i18n";
  import { panelFolds, panelKindOf } from "./panel-folds";
@@ -34,7 +25,7 @@ index 6561fef..e975970 100644
  import { ownLooksCount } from "./ui/shared-looks";
  import { formatFallbackOf, type DialStatView, type FormatFallback } from "./ui/reading-format-fit";
 -import { statusSentence } from "./ui/state-screens";
-+import { missingReadingScreen, restingReading, statusSentence } from "#platform/status";
++import { awaitedStatus, restingReading, statusSentence } from "#platform/status";
  import { appliedTextMode, parseTextSettings, resolveTextColors } from "./ui/text-colors";
  import { effectiveTextFor, effectiveThemeFor, getDataUnits, getDeckTheme, measureOptionsFrom, typeAccentsEnabled } from "./ui/theme-store";
  import { loadThemes, resolvePalette } from "./ui/themes";
@@ -63,7 +54,7 @@ index 6561fef..e975970 100644
  	};
  	/** True when a reading is selected but absent from the current snapshot. */
  	missing: boolean;
-+	/** Only with `missing`: the reading is at rest and comes back by itself.
++	/** Only with `missing`: the reading is at rest: it has no value right now.
 +	 * Its own name, and what to say instead of offering a new pick. */
 +	resting?: { name: string; hint: string };
  	/** Present (true) while the poller rides out a transient source failure
@@ -95,22 +86,24 @@ index 6561fef..e975970 100644
  		if (extras.holding === true) {
  			payload.holding = true;
  		}
-@@ -517,6 +528,14 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
+@@ -516,7 +527,16 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
+ 	}
  	const reading = status.snapshot.byKey.get(readingKey);
  	if (reading === undefined) {
++		const awaited = awaitedStatus(status.snapshot, readingKey);
++		if (awaited !== null) return { ...payload, state: awaited.state, hint: statusSentence(awaited) };
  		payload.missing = true;
 +		const resting = restingReading(status.snapshot, readingKey);
 +		if (resting !== null) {
 +			const kind = extras.kind ?? "key";
-+			const drawn = kind === "dial" ? [readingKey] : referencedSlotKeys(settings).filter((key) => key !== undefined);
-+			// A multi-row dial keeps its rows and gives this one a dash.
-+			const wholeFace = kind === "dial" ? restingRowsOf(settings, readingKey, status.snapshot) === null : drawn.every((key) => status.snapshot.resting?.has(key) === true);
-+			payload.resting = { name: resting.name, hint: resting.hint(kind, wholeFace ? missingReadingScreen(status.snapshot, drawn).lines[0] : undefined) };
++			// A face with several rows keeps them and gives this one a dash.
++			const wholeFace = kind === "dial" ? restingRowsOf(settings, readingKey, status.snapshot) === null : drawnKeyLayout(settings) === "single";
++			payload.resting = { name: resting.name, hint: resting.hint(kind, wholeFace ? resting.lines[0] : undefined) };
 +		}
  		return payload;
  	}
  	const opts = measureOptionsFrom(settings);
-@@ -684,6 +703,7 @@ export function handlePiRequest(payload: JsonValue): void {
+@@ -684,6 +704,7 @@ export function handlePiRequest(payload: JsonValue): void {
  	// The Reading links and Calculated readings editors (both plugin-wide).
  	if (handleEditorRequest(payload)) return;
  	if (payload.event === "getSensorTree") {

@@ -23,11 +23,11 @@ import { ZONE_BG_BLEND } from "../ui/gauge";
 import { renderDetailBlankKey, renderDetailIdleBackKey, renderDetailIdleKey, renderDetailPagerKey, renderDetailTitleKey, renderDetailVoidKey } from "../ui/detail-renderer";
 import { readingStatBadge, sharedStatBadge, statValue, type AlertLevel } from "../ui/format";
 import { backgroundOption, keyIdentitySurface, keyLookOf, type KeyBackground } from "../ui/key-background";
-import { quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DualKeyRow, type QuadKeyCell, type TripleKeyRow } from "../ui/key-renderer";
+import { quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderRestingKey, renderStatusKey, renderTripleKey, type DualKeyRow, type QuadKeyCell, type TripleKeyRow } from "../ui/key-renderer";
 import { keyNames } from "../strip/readout";
 import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
-import { keyLabel, missingReadingScreen, missingRowLabel, statusScreen } from "#platform/status";
+import { keyLabel, missingReadingScreen, missingRowLabel, restingReading, statusScreen } from "#platform/status";
 import { mixToward, quadIdentityColor, type TextColors, type TextSettings } from "../ui/text-colors";
 import { classifyTypeAccent, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
 import type { DetailPage } from "./detail-group";
@@ -75,6 +75,16 @@ function lookFor(state: DeviceDetailState, ctx: DetailFaceContext, palette: Pale
 	return keyLookOf(state.presentation, palette, ctx.text, level);
 }
 
+/** The key face of a reading at rest (its name, the clock, one line) in the
+ * opener's look, or null for one that is live or missing. */
+function restingFace(state: DeviceDetailState, snapshot: SensorSnapshot, key: string, ctx: DetailFaceContext, customLabel: string | undefined, returnMark = false): string | null {
+	const resting = restingReading(snapshot, key);
+	if (resting === null) return null;
+	const palette = themePaletteFor(state, ctx, null, "normal");
+	const { background, text } = lookFor(state, ctx, palette);
+	return renderRestingKey({ label: keyLabel(customLabel, resting.name), line: resting.lines[0], palette, text, returnMark, ...backgroundOption(background) });
+}
+
 /** The Back tile: the opener's live reading (its theme, text, units and
  * thresholds) plus the return mark; on any non-ok status the ordinary
  * status screen rides under the same mark, so the way out never blanks. */
@@ -85,10 +95,10 @@ export function composeBackFace(state: DeviceDetailState, status: PollerStatus, 
 	}
 	const { snapshot } = status as Extract<PollerStatus, { state: "ok" }>;
 	const reading = snapshot.byKey.get(state.primaryKey);
-	if (reading === undefined) {
-		return renderStatusKey({ ...missingReadingScreen(snapshot, [state.primaryKey]), returnMark: true });
-	}
 	const p = state.presentation;
+	if (reading === undefined) {
+		return restingFace(state, snapshot, state.primaryKey, ctx, p.label, true) ?? renderStatusKey({ ...missingReadingScreen(snapshot, [state.primaryKey]), returnMark: true });
+	}
 	const shown = ctx.openerAlert?.(alertIdentityOf(reading));
 	const level = shown?.level ?? immediateLevel(parseAlertConfig(p), reading, 0, ctx.measure.fahrenheit);
 	const accent = ctx.typeAccents ? classifyTypeAccent(reading.type, reading.unit, reading.label) : null;
@@ -126,15 +136,14 @@ export function composeReadingFace(state: DeviceDetailState, key: string | undef
 	}
 	const { snapshot } = status as Extract<PollerStatus, { state: "ok" }>;
 	const reading: Reading | undefined = snapshot.byKey.get(key);
-	if (reading === undefined && snapshot.resting?.has(key) === true) {
-		return renderStatusKey(missingReadingScreen(snapshot, [key]));
-	}
+	const resting = reading === undefined ? restingFace(state, snapshot, key, ctx, customLabel) : null;
+	if (resting !== null) return resting;
 	if (reading === undefined) {
 		// A configured reading the snapshot does not publish keeps its slot
 		// (custom-mode order is positional); the placeholder value is the
 		// key face's one permitted em dash.
 		return renderReadingKey({
-			label: keyLabel(customLabel, missingRowLabel()),
+			label: keyLabel(customLabel, missingRowLabel(snapshot, key)),
 			valueText: "—",
 			unitText: "",
 			statBadge: "",
@@ -275,9 +284,6 @@ export function composeChunkFace(state: DeviceDetailState, keys: readonly string
 	}
 	const { snapshot } = status as Extract<PollerStatus, { state: "ok" }>;
 	const readings = keys.map((key) => snapshot.byKey.get(key));
-	if (keys.every((key) => snapshot.resting?.has(key) === true)) {
-		return renderStatusKey(missingReadingScreen(snapshot, keys));
-	}
 	const first = readings[0];
 	const accent = ctx.typeAccents && first !== undefined ? classifyTypeAccent(first.type, first.unit, first.label) : null;
 	const palette = themePaletteFor(state, ctx, accent, "normal");

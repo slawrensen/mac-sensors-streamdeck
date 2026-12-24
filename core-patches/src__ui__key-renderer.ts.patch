@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/ui/key-renderer.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S5
-Reason: Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A word in a ring keeps 4 px to the arc, and one on a four-reading key fits as any cell does. A status key's second line reads at 8.27:1. A three-reading name with no room draws a shorter whole name before it is cut, and never the same shortened name as another row.
+Reason: Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A word in a ring keeps 4 px to the arc, and one on a four-reading key fits as any cell does. A status key's second line reads at 8.27:1. A three-reading name with no room draws a shorter whole name before it is cut, and never the same shortened name as another row. A key whose reading has no value right now keeps its name and look, with a clock and one line.
 Before: 95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836
-After: 68f59eff8ceb7e1afb7883f3c9298283836bf566f3a4bb76fa05ad636d4a3429
+After: d0f92a5c3b2412cd60da45ba792fcd87dab99bffac2f3c87b9d928226cf68674
 
 diff --git a/src/ui/key-renderer.ts b/src/ui/key-renderer.ts
-index a10c4fd..de3ff5a 100644
+index a10c4fd..a5b7bdf 100644
 --- a/src/ui/key-renderer.ts
 +++ b/src/ui/key-renderer.ts
 @@ -10,11 +10,11 @@
@@ -201,7 +201,37 @@ index a10c4fd..de3ff5a 100644
  		if (stripDrawn && !see) {
  			face.mark(`<rect x="0" y="116" width="40" height="28" fill="${palette.bg}"/>`);
  		}
-@@ -695,36 +744,61 @@ function dualValueFit(valueText: string, unitText: string, gapPx: number): DualV
+@@ -593,6 +642,29 @@ export function renderReadingKey(opts: ReadingKeyOptions): string {
+ 	return face.end();
+ }
+ 
++/** How far the resting face's clock sits below the status faces' icon row:
++ * centered at y=71, between the label's band and the line under it. */
++const RESTING_CLOCK_DROP = 25;
++/** The resting face's one line: the status headline's ladder, on the unit's
++ * baseline, which keeps the return hook's rows (y=119 on) clear. */
++const RESTING_LINE_SIZES = [19, 18, 17, 16, 15, 14] as const;
++const RESTING_LINE_Y = 114;
++
++/** One reading that has no value right now: the live face's label, look and
++ * colors, with a clock and one line where the number stands, so the key
++ * still says whose value it waits for. */
++export function renderRestingKey(opts: Pick<ReadingKeyOptions, "label" | "palette" | "text" | "background" | "returnMark"> & { line: string }): string {
++	const text = opts.text ?? themeTextColors(opts.palette);
++	const label = isTahoma() ? fitLensLabel(opts.label, LABEL_SIZES) : fitTextLadder(opts.label, labelBand(), LABEL_SIZES);
++	const line = isTahoma() ? fitLensLabel(opts.line, RESTING_LINE_SIZES) : fitTextLadder(opts.line, labelBand(), RESTING_LINE_SIZES);
++	const face = keyFace(opts.background, opts.palette);
++	face.mark(`<text x="72" y="32" text-anchor="middle" font-family="${fontFamily()}" font-size="${label.fontSize}" font-weight="600" fill="${text.label}">${escapeXml(label.text)}</text>`);
++	face.mark(`<g transform="translate(0 ${RESTING_CLOCK_DROP})">${ICONS.clock(text.unit)}</g>`);
++	face.mark(`<text x="72" y="${RESTING_LINE_Y}" text-anchor="middle" font-family="${fontFamily()}" font-size="${line.fontSize}" font-weight="600" fill="${text.value}">${escapeXml(line.text)}</text>`);
++	if (opts.returnMark === true) face.mark(returnMarkSvg(text.unit));
++	return face.end();
++}
++
+ /** Dual rows: label baselines y=22/94, value baselines y=56/128 — row B is
+  * row A shifted exactly 72 px, the key's midline, with a 2 px track-color
+  * divider centered between them. Everything centers on x=72 like the single
+@@ -695,36 +767,61 @@ function dualValueFit(valueText: string, unitText: string, gapPx: number): DualV
   * the badge. The 1.7 gaps stay while the spaced line keeps inside the lens;
   * else the line draws tight, as 1.6.0 drew it on the device, and only a line
   * 1.6.0 itself ran past the lens steps its value (two steps at most) or
@@ -282,7 +312,7 @@ index a10c4fd..de3ff5a 100644
  }
  
  /**
-@@ -748,9 +822,9 @@ export function dualExactRung(rungs: ExactTexts): ExactPick {
+@@ -748,9 +845,9 @@ export function dualExactRung(rungs: ExactTexts): ExactPick {
  }
  
  function badgedValueSvg(valueText: string, fit: BadgedLine, badge: string, valueY: number, text: TextColors): string {
@@ -295,7 +325,7 @@ index a10c4fd..de3ff5a 100644
  }
  
  export interface DualKeyRow {
-@@ -828,15 +902,15 @@ export function renderDualKey(opts: DualKeyOptions): string {
+@@ -828,15 +925,15 @@ export function renderDualKey(opts: DualKeyOptions): string {
  	const onValue = rows.map((row, i) => {
  		const fit = plain[i];
  		if (fit === null || fit === undefined || row.statBadge === "") return false;
@@ -314,7 +344,7 @@ index a10c4fd..de3ff5a 100644
  			onValue[i] = false;
  			badgedFits[i] = null;
  		}
-@@ -852,7 +926,7 @@ export function renderDualKey(opts: DualKeyOptions): string {
+@@ -852,7 +949,7 @@ export function renderDualKey(opts: DualKeyOptions): string {
  	const shared = rows.every((row, i) => row.exact === true && picks[i]?.index === 0 && onValue[i] !== true) ? Math.min(...ownFits.map((fit) => fit.valueSize)) : undefined;
  	const fits = shared === undefined ? ownFits : ownFits.map((fit) => ({ ...fit, valueSize: shared }));
  	rows.forEach((row, i) => {
@@ -323,7 +353,7 @@ index a10c4fd..de3ff5a 100644
  		const valueY = DUAL.valueY + i * DUAL.rowPitch;
  		const badge = row.statBadge.toUpperCase();
  		const lensFit = plain[i];
-@@ -932,9 +1006,16 @@ const TRIPLE_CHUNK_MAX = 84;
+@@ -932,9 +1029,16 @@ const TRIPLE_CHUNK_MAX = 84;
  const TRIPLE_CHUNK_MAX_16_TAHOMA = 94;
  /** Optical gap between a fitted label and its row's value chunk. */
  const TRIPLE_LABEL_GAP = 8;
@@ -341,7 +371,7 @@ index a10c4fd..de3ff5a 100644
  const TRIPLE_LABEL_WHOLE_MIN = 11;
  /** No label renders below this budget: a lone ellipsis is noise, and the
   * band reads cleaner as value-only. */
-@@ -946,6 +1027,13 @@ const TRIPLE_BADGE_TEXT_Y = 52;
+@@ -946,6 +1050,13 @@ const TRIPLE_BADGE_TEXT_Y = 52;
  
  export interface TripleKeyRow {
  	label: string;
@@ -355,18 +385,18 @@ index a10c4fd..de3ff5a 100644
  	valueText: string;
  	unitText: string;
  	/** This row's value color in place of the text value token (see
-@@ -1066,14 +1154,33 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
+@@ -1066,14 +1177,33 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
  		const chunkInk = tahoma ? inkEdges([{ text: row.valueText, fontSize: valueSize, fontWeight: 700, fallbackAdvance12: fallback }, { text: row.unitText, fontSize: TRIPLE_UNIT_SIZE, fallbackAdvance12: fallback }], "end", TRIPLE.valueRight).left : 0;
  		const labelBudget = tahoma ? chunkInk - INK_CLEAR_GAP - TRIPLE.labelX : TRIPLE.rowWidth - chunkWidth - TRIPLE_LABEL_GAP;
  		if (labelBudget < TRIPLE_LABEL_MIN_BUDGET) {
 -			return { chunkWidth, chunkInk, label: null };
--		}
++			return { chunkWidth, chunkInk, label: null, cut: null, apart: null };
+ 		}
 -		const fitsInk = (line: string, size: number): boolean => inkEdges([{ text: line, fontSize: size, fallbackAdvance12: fallback }], "start", TRIPLE.labelX).right <= chunkInk - INK_CLEAR_GAP;
 -		let label = tahoma ? fitLadderBy(row.label, TRIPLE_LABEL_SIZES, fitsInk) : fitTextLadder(row.label, labelBudget, TRIPLE_LABEL_SIZES, see ? { minimumSlack: 2, fallbackAdvance12: fallback } : { minimumSlack: 2 });
 -		if (tahoma && label.text !== row.label && fitsInk(row.label, TRIPLE_LABEL_WHOLE_MIN)) {
 -			label = { text: row.label, fontSize: TRIPLE_LABEL_WHOLE_MIN };
-+			return { chunkWidth, chunkInk, label: null, cut: null, apart: null };
- 		}
+-		}
 -		return { chunkWidth, chunkInk, label: label.text === "" || label.text === "…" ? null : label };
 +		const fitInk = (name: string, gap: number): FittedText => {
 +			const fitsInk = (line: string, size: number): boolean => inkEdges([{ text: line, fontSize: size, fallbackAdvance12: fallback }], "start", TRIPLE.labelX).right <= chunkInk - gap;
@@ -396,7 +426,7 @@ index a10c4fd..de3ff5a 100644
  	});
  	const minLabelSize = Math.min(...fitted.map((f) => (f !== null && f.label !== null ? f.label.fontSize : Number.POSITIVE_INFINITY)));
  	const face = keyFace(background, palette);
-@@ -1085,7 +1192,9 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
+@@ -1085,7 +1215,9 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
  			return;
  		}
  		const baseline = TRIPLE.baselines[i] as number;
@@ -407,7 +437,7 @@ index a10c4fd..de3ff5a 100644
  		const fit = fitted[i] as { chunkWidth: number; chunkInk: number; label: FittedText | null };
  		if (fit.label !== null) {
  			// A size already fitted only shrinks under the cap, never grows,
-@@ -1098,8 +1207,8 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
+@@ -1098,8 +1230,8 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
  					// Tahoma: the mask starts 1.5 px before the chunk's ink, past the
  					// label's last ink column, which ends the clear gap before it.
  					isTahoma()
@@ -418,7 +448,7 @@ index a10c4fd..de3ff5a 100644
  				);
  			}
  		}
-@@ -1168,9 +1277,14 @@ export function quadIdentityOf(chosen: string | null | undefined, slot: number):
+@@ -1168,9 +1300,14 @@ export function quadIdentityOf(chosen: string | null | undefined, slot: number):
   * shares the cell); anything longer steps down 4 px per extra glyph rather
   * than overflow a 72 px cell, never below the 12 px legibility floor.
   */
@@ -434,7 +464,7 @@ index a10c4fd..de3ff5a 100644
  	if (count <= 4) {
  		return base;
  	}
-@@ -1302,8 +1416,9 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+@@ -1302,8 +1439,9 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
  		face.structure(snoozeBandSvg(opts.snoozeBand));
  	}
  	// Cells with their own format: their text and size by quadExactRung,
@@ -446,7 +476,7 @@ index a10c4fd..de3ff5a 100644
  	const drawnSizes = quadExactCellSizes(picks);
  	for (let i = 0; i < 4; i++) {
  		const cell = opts.cells[i] ?? null;
-@@ -1315,7 +1430,7 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+@@ -1315,7 +1453,7 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
  		const pick = picks[i] ?? null;
  		const valueText = pick !== null ? pick.rung.valueText : truncateLabel(cell.valueText, QUAD_VALUE_MAX);
  		const unitText = pick !== null ? pick.rung.unitText : cell.unitText;
@@ -455,7 +485,7 @@ index a10c4fd..de3ff5a 100644
  		if (labeled) {
  			// Uppercase before the cut: locale expansions (ß to SS) must never
  			// push a micro-label past its 4-glyph budget.
-@@ -1331,7 +1446,8 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+@@ -1331,7 +1469,8 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
  				const fit = isTahoma()
  					? fitLadderBy(micro, QUAD_LABEL_SIZES, (line, size) => inksWithin([{ text: line, fontSize: size, fontWeight: 700 }], "middle", cx, Math.max(LENS.first, cx - 26), Math.min(LENS.last, cx + 26)))
  					: fitTextLadder(micro, QUAD_LABEL_BUDGET, QUAD_LABEL_SIZES, { fontWeight: 700 });
@@ -465,7 +495,7 @@ index a10c4fd..de3ff5a 100644
  			}
  		}
  		face.mark(`<text x="${cx}" y="${top + (labeled ? 45 : 40)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${valueSize}" font-weight="700" fill="${labeled ? (cell.valueColor ?? text.value) : cell.color}">${escapeXml(valueText)}</text>`);
-@@ -1386,6 +1502,8 @@ const ICONS: Record<StatusIcon, (accent: string) => string> = {
+@@ -1386,6 +1525,8 @@ const ICONS: Record<StatusIcon, (accent: string) => string> = {
  };
  
  export interface StatusKeyOptions {
@@ -474,7 +504,7 @@ index a10c4fd..de3ff5a 100644
  	icon: StatusIcon;
  	accent: string;
  	/** 1–3 short lines below the icon. */
-@@ -1395,11 +1513,15 @@ export interface StatusKeyOptions {
+@@ -1395,11 +1536,15 @@ export interface StatusKeyOptions {
  	returnMark?: boolean;
  }
  
@@ -490,7 +520,7 @@ index a10c4fd..de3ff5a 100644
  	// True black so the key vanishes into an OLED panel (no backlight glow,
  	// no burn-in worry) and stays calm on the desk.
  	const parts: string[] = [...svgOpen(144, 144, "#000000"), ICONS[opts.icon](opts.accent)];
-@@ -1426,7 +1548,7 @@ export function renderStatusKey(opts: StatusKeyOptions): string {
+@@ -1426,7 +1571,7 @@ export function renderStatusKey(opts: StatusKeyOptions): string {
  		// Hierarchy comes from size + color, not weight — both stay >=600 so the
  		// strokes survive the 0.5x downscale to the 72 px physical key.
  		parts.push(

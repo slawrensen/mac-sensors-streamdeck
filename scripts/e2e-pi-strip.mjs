@@ -761,7 +761,7 @@ try {
 		const taken = resolveGroup(snap, stripPaneOf(all[1]));
 		const labels = taken.keys.map((key) => snap.byKey.get(key)?.label);
 		// This list is a PC's, whose CPU is named "...-Core Processor", so the Mac filter takes its two totals too; on a Mac it takes Core 1 usage and up (test/mac/panel-words.test.ts).
-		check("build (CPU cores): the plugin takes the 32 per-thread usages and the two totals of a CPU named by its cores", taken.sameUnit === 34 && labels.filter((label) => /^Core \d+ T\d Usage$/.test(label ?? "")).length === 32, JSON.stringify(labels.filter((label) => !/^Core \d+ T\d Usage$/.test(label ?? ""))));
+		check("build (CPU cores): the plugin takes the 32 per-thread usages and the two totals of a CPU named by its cores", taken.sameUnit === 34 && labels.filter((label) => /^Core \d+ T\d Usage$/.test(label ?? "")).length === labels.length - 2, JSON.stringify(labels.filter((label) => !/^Core \d+ T\d Usage$/.test(label ?? ""))));
 		check("build (CPU cores): the panel wrote nothing itself", panelWrites() === 0);
 	}
 

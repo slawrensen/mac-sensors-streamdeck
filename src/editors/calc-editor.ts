@@ -178,6 +178,8 @@ export function calcStateText(state: CalculatedState, failedInputLabel?: string)
 			return "Not valid; it shows no value.";
 		case "input-missing":
 			return `No value: an input is missing${named}.`;
+		case "input-resting":
+			return `No value now: an input has no value right now${named}.`;
 		case "input-ambiguous":
 			return "No value: two inputs are the same measurement.";
 		case "unit-mismatch":
@@ -207,9 +209,16 @@ function sameList(a: readonly unknown[], b: readonly unknown[]): boolean {
 	return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-/** The definition label for a stored id in a decorated snapshot. */
-function labelOfId(decorated: SensorSnapshot | null, id: string): string | undefined {
-	return decorated?.byKey.get(id)?.label;
+/** A calculated reading in a decorated snapshot, live or at rest: a resting
+ * one still has a label and a state to show. */
+function calculatedIn(decorated: SensorSnapshot | null, id: string): Reading | undefined {
+	return decorated?.byKey.get(id) ?? decorated?.resting?.get(id)?.reading;
+}
+
+/** The name of a saved key in a decorated snapshot: a reading at rest keeps
+ * its own, so it is never called missing. */
+function labelOfId(decorated: SensorSnapshot | null, id: string | undefined): string | undefined {
+	return id === undefined ? undefined : (decorated?.byKey.get(id)?.label ?? decorated?.resting?.get(id)?.name);
 }
 
 export interface CalcEditorDeps {
@@ -346,7 +355,7 @@ export class CalcEditor {
 		const broken = plan.rows.find((r) => r.index !== at && r.id !== undefined && okBefore.has(r.id) && !r.ok);
 		if (broken?.id !== undefined) return { ok: false, reason: "breaks-dependent", dependent: broken.id };
 		const decorated = this.decorated(plan);
-		const reading = decorated?.byKey.get(id);
+		const reading = calculatedIn(decorated, id);
 		const state = reading === undefined ? undefined : calculatedInfoOf(reading)?.state;
 		// Counting one measurement twice depends on the operation too, so it
 		// is judged on every save. A missing input or a drifted unit on
@@ -378,10 +387,10 @@ export class CalcEditor {
 		if (!result.ok) return { ...empty, reason: result.reason, reasonText: calcRefusalText(result.reason, { dependentLabel: result.dependent === undefined ? undefined : labelOfId(current, result.dependent) }), allowedOps, labelRefusal: labelRefusal ?? null, labelRefusalText: labelRefusal === undefined ? "" : calcLabelRefusalText(labelRefusal) };
 		const plan = parseCalculatedReadings(result.next);
 		const decorated = this.decorated(plan);
-		const reading = decorated?.byKey.get(result.id);
+		const reading = calculatedIn(decorated, result.id);
 		const info = reading === undefined ? undefined : calculatedInfoOf(reading);
 		const formatted = this.format(reading);
-		const failed = info?.failedInput === undefined ? undefined : decorated?.byKey.get(info.failedInput)?.label;
+		const failed = labelOfId(decorated, info?.failedInput);
 		return {
 			ok: true,
 			reason: null,
@@ -414,11 +423,11 @@ export class CalcEditor {
 			const record = isRecord(row) ? row : null;
 			const id = typeof record?.id === "string" ? record.id : null;
 			const verdict = plan.rows.find((r) => r.index === index);
-			const reading = id === null ? undefined : snapshot?.byKey.get(id);
+			const reading = id === null ? undefined : calculatedIn(snapshot, id);
 			const info = reading === undefined ? undefined : calculatedInfoOf(reading);
 			const inputs = Array.isArray(record?.inputs) ? (record.inputs as unknown[]).filter((key): key is string => typeof key === "string") : [];
 			const formatted = this.format(info === undefined || info.state === "invalid-definition" ? undefined : reading);
-			const failed = info?.failedInput === undefined ? undefined : snapshot?.byKey.get(info.failedInput)?.label;
+			const failed = labelOfId(snapshot, info?.failedInput);
 			const ok = verdict?.ok === true;
 			const labelRefusal = verdict?.ok === true ? (verdict.labelRefusal ?? null) : null;
 			out.push({
@@ -434,7 +443,8 @@ export class CalcEditor {
 				opText: typeof record?.op === "string" && Object.hasOwn(OP_TEXT, record.op) ? `${OP_TEXT[record.op as CalculatedOp]}${record.op === "ratio" && record.percent === true ? " as a percentage" : ""}` : "",
 				inputs: inputs.map((key) => {
 					const input = snapshot?.byKey.get(key);
-					return { key, label: input?.label ?? "Missing reading", source: input === undefined ? "" : (snapshot?.sensors[input.sensorIndex]?.name ?? ""), present: input !== undefined };
+					const rests = input === undefined && snapshot?.resting?.has(key) === true;
+					return { key, label: labelOfId(snapshot, key) ?? "Missing reading", source: input !== undefined ? (snapshot?.sensors[input.sensorIndex]?.name ?? "") : rests ? "no value right now" : "", present: input !== undefined || rests };
 				}),
 				display: formatted.display,
 				unit: formatted.unit,

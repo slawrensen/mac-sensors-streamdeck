@@ -63,7 +63,7 @@ import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
 import { nonEmptyKey } from "../ui/key-layout";
 import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, PRESSURE_UNIT, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
-import { restingReading, statusDialText } from "#platform/status";
+import { awaitedStatus, restingReading, statusDialText } from "#platform/status";
 import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
 import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
 import { classifyTypeAccent, loadThemes, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
@@ -1682,6 +1682,8 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
 			const title = customLabelOf(settings) ?? readingNameOf(rotationNamesOf(settings), { key: settings.readingKey }) ?? resting.name;
 			return renderDial({ title, valueText: resting.lines[0], unitText: "", statsText: resting.lines[1], fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
 		}
+		const awaited = awaitedStatus(snapshot, settings.readingKey);
+		if (awaited !== null) return composeDialFace(state, awaited, historyOf, timelineOf);
 		return renderDial({ title: t("dial.missing.title"), valueText: t("dial.missing.value"), unitText: "", statsText: t("dial.missing.hint"), fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
 	}
 
@@ -1875,7 +1877,9 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
 		const override = index === selectedIndex && customLabel !== undefined ? customLabel : readingNameOf(names, member);
 		return { text: override ?? member.label, locked: override !== undefined };
 	});
-	const shorten = settings.overviewLabels !== "full";
+	// While the selection rests its own words take the footer, so nothing is
+	// dropped from the names that only the footer would say.
+	const shorten = settings.overviewLabels !== "full" && resting === null;
 	const deduped = shorten
 		? dedupeSharedLabelPrefix(
 				candidates.map((c) => c.text),
@@ -1931,13 +1935,16 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
 	// A resting selection has no stats: its own words stand in their place,
 	// with the tag that says whether the dial moves on.
 	const held = state.pinned ? "pinned" : state.cyclePaused && parseAutoCycleMs(settings.autoCycleMs) !== null ? "cycle paused" : undefined;
-	const restingLine = resting === null ? undefined : [resting.lines[0], held ?? resting.lines[1], deduped.prefix].filter((part) => part !== "").join(" · ");
 	const stats = state.stats.get(reading.key) ?? { min: reading.value, max: reading.value, sum: reading.value, count: 1 };
 	// The footer's stats are the reading on the dial's, in its own format.
 	const measureOpts = optsOf(reading);
 	const minText = formatStat(stats.min, reading.unit, measureOpts);
 	const maxText = formatStat(stats.max, reading.unit, measureOpts);
 	const badge = STAT_BADGE[state.statMode];
+	// The badge leads: the other rows still show that stat. Beside it "cycle
+	// paused" is wider than the line, so it says "paused".
+	const restingTag = badge !== "" && held === "cycle paused" ? "paused" : (held ?? "");
+	const restingLine = resting === null ? undefined : [badge, resting.lines[0], restingTag].filter((part) => part !== "").join(" · ");
 	// One tag slot: pinned wins, then paused, then the stat badge; "session"
 	// fills the quiet default, but yields to the shared-prefix context.
 	const stateTag = held ?? (badge !== "" || deduped.prefix !== "" ? "" : "session");

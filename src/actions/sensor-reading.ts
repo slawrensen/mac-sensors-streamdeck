@@ -36,10 +36,10 @@ import { convertUnit, isStatMode, nextStatMode, parseThreshold, readingStatBadge
 import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
 import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
-import { KEY_TREND_WIDTH_PX, QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
+import { KEY_TREND_WIDTH_PX, QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderRestingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
 import { renderDetailBlankKey, renderDetailIdleBackKey } from "../ui/detail-renderer";
 import { drawnKeyLayout, nonEmptyKey } from "../ui/key-layout";
-import { keyLabel, missingReadingScreen, missingRowLabel, noSelectionScreen, statusScreen } from "#platform/status";
+import { keyLabel, missingReadingScreen, missingRowLabel, noSelectionScreen, restingReading, statusScreen } from "#platform/status";
 import { artPlace, paintArt, withArtSky } from "../ui/deck-art";
 import { lookOn } from "../ui/dial-background";
 import { backgroundOption, keyIdentitySurface, keyLookOf } from "../ui/key-background";
@@ -909,7 +909,12 @@ function composeFace(settings: ReadingSettings, status: PollerStatus, returnMark
 	}
 	const reading = snapshot.byKey.get(primaryKey);
 	if (reading === undefined) {
-		return renderStatusKey({ ...missingReadingScreen(snapshot, [primaryKey]), returnMark });
+		const resting = restingReading(snapshot, primaryKey);
+		if (resting === null) return renderStatusKey({ ...missingReadingScreen(snapshot, [primaryKey]), returnMark });
+		const { level, themeId, accent } = primaryContext(settings, undefined, view);
+		const palette = resolvePalette(loadThemes(), themeId, accent, level);
+		const { background, text } = keyLookOf(settings, palette, effectiveTextFor(settings), level);
+		return renderRestingKey({ label: keyLabel(settings.label, resting.name), line: resting.lines[0], palette, text, returnMark, ...backgroundOption(background) });
 	}
 
 	const fahrenheit = settings.fahrenheit === true;
@@ -1049,12 +1054,10 @@ function primaryContext(settings: ReadingSettings, primary: Reading | undefined,
 }
 
 /** Whether a key with several readings draws one status face: none of them
- * reports, and either all are at rest or none is. A mix keeps its rows, so
- * a resting reading's own name stands beside the one to pick again. */
+ * reports and none is at rest. A resting reading keeps the rows, so its own
+ * name stays on the key. */
 function drawsNoRow(snapshot: SensorSnapshot, slotKeys: ReadonlyArray<string | undefined>): boolean {
-	const keys = slotKeys.filter((key) => key !== undefined);
-	const resting = keys.filter((key) => snapshot.resting?.has(key) === true).length;
-	return keys.every((key) => snapshot.byKey.get(key) === undefined) && (resting === 0 || resting === keys.length);
+	return slotKeys.every((key) => key === undefined || (snapshot.byKey.get(key) === undefined && snapshot.resting?.has(key) !== true));
 }
 
 /** A row's value color: the alert palette's unit token for a row that

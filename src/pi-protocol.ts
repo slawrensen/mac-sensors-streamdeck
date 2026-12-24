@@ -8,7 +8,7 @@ import type { JsonValue } from "@elgato/utils";
 import type { DialAlertView } from "./alerts/dial";
 import { NORMAL_SHOWN } from "./alerts/engine";
 import { instantAlert } from "./alerts/instant";
-import { immediateLevel, legacyLimitUnit, referencedSlotKeys, type KeyAlertPanel } from "./alerts/key-alerts";
+import { immediateLevel, legacyLimitUnit, type KeyAlertPanel } from "./alerts/key-alerts";
 import { alertFlags, DEFAULT_COMMAND_SNOOZE_MS, legacyScopeApplies, parseAlertConfig, readingRuleOf, ruleFor, valueInUnit, type AlertSettings } from "./alerts/rules";
 import type { ShownAlert } from "./alerts/types";
 import { detailDensityOf, detailModeOf, detailRoleOf, pressBehaviorOf } from "./detail/detail-settings";
@@ -31,7 +31,7 @@ import { formatMeasurement, formatStat, type MeasureOptions } from "./ui/measure
 import { fixedUnitsFor, measureFor } from "./ui/reading-format";
 import { ownLooksCount } from "./ui/shared-looks";
 import { formatFallbackOf, type DialStatView, type FormatFallback } from "./ui/reading-format-fit";
-import { missingReadingScreen, restingReading, statusSentence } from "#platform/status";
+import { awaitedStatus, restingReading, statusSentence } from "#platform/status";
 import { appliedTextMode, parseTextSettings, resolveTextColors } from "./ui/text-colors";
 import { effectiveTextFor, effectiveThemeFor, getDataUnits, getDeckTheme, measureOptionsFrom, typeAccentsEnabled } from "./ui/theme-store";
 import { loadThemes, resolvePalette } from "./ui/themes";
@@ -131,7 +131,7 @@ type PreviewPayload = {
 	};
 	/** True when a reading is selected but absent from the current snapshot. */
 	missing: boolean;
-	/** Only with `missing`: the reading is at rest and comes back by itself.
+	/** Only with `missing`: the reading is at rest: it has no value right now.
 	 * Its own name, and what to say instead of offering a new pick. */
 	resting?: { name: string; hint: string };
 	/** Present (true) while the poller rides out a transient source failure
@@ -527,14 +527,15 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
 	}
 	const reading = status.snapshot.byKey.get(readingKey);
 	if (reading === undefined) {
+		const awaited = awaitedStatus(status.snapshot, readingKey);
+		if (awaited !== null) return { ...payload, state: awaited.state, hint: statusSentence(awaited) };
 		payload.missing = true;
 		const resting = restingReading(status.snapshot, readingKey);
 		if (resting !== null) {
 			const kind = extras.kind ?? "key";
-			const drawn = kind === "dial" ? [readingKey] : referencedSlotKeys(settings).filter((key) => key !== undefined);
-			// A multi-row dial keeps its rows and gives this one a dash.
-			const wholeFace = kind === "dial" ? restingRowsOf(settings, readingKey, status.snapshot) === null : drawn.every((key) => status.snapshot.resting?.has(key) === true);
-			payload.resting = { name: resting.name, hint: resting.hint(kind, wholeFace ? missingReadingScreen(status.snapshot, drawn).lines[0] : undefined) };
+			// A face with several rows keeps them and gives this one a dash.
+			const wholeFace = kind === "dial" ? restingRowsOf(settings, readingKey, status.snapshot) === null : drawnKeyLayout(settings) === "single";
+			payload.resting = { name: resting.name, hint: resting.hint(kind, wholeFace ? resting.lines[0] : undefined) };
 		}
 		return payload;
 	}
