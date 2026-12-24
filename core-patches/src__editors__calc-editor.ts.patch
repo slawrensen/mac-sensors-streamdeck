@@ -1,6 +1,6 @@
 Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing. A calculated reading that only waits for its inputs has no fault to name. An input or a dependent reading with no value right now keeps its own name and is not called missing, and the reason line leads with that name so it is not cut.
+Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. A calculated reading that only waits for its inputs has no fault to name. An input or a dependent reading with no value right now keeps its own name and is not called missing, and the reason line leads with that name so it is not cut.
 Before: c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106
 After: 23d0657ee4d34044b93525b7563d7a0bdcbe78b1f36bb2001d7ceae294df0631
 
