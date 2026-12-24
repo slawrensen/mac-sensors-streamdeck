@@ -2750,7 +2750,7 @@ export class SceneBuilder {
 					return;
 				}
 				const level = levelAt(d, v);
-				const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
+				const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
 				base.put(level === "crit" ? paintOf(d, this.alertColors.crit, true) : paintOf(d, ramp[k] as string, false), x);
 				cap.put(level === "warn" ? paintOf(d, this.alertColors.warn, true) : null, x);
 			});
@@ -2902,7 +2902,7 @@ export class SceneBuilder {
 			}
 			if (v === undefined) return;
 			const level = this.levelOf(f, d, v);
-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
+			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
 			const color = level !== null ? this.alertColors[level] : i === lead ? highlight : (ramp[k] as string);
 			const y = yOf(map, v);
 			add(`fill="${this.dimIfStale(d, color)}" fill-opacity="${GROUP_BAR_OPACITY}"`, col.x0, y, w, Math.max(1, GROUP_BOTTOM - y));
