@@ -1026,7 +1026,7 @@
       },
       {
         "before": "Snooze with a Custom gesture or an HWiNFO Control key.",
-        "after": "An alert stays until the value is back by the Clear by amount. Snooze with a Custom gesture or a Sensor Control key.",
+        "after": "Snooze with a Custom gesture or a Sensor Control key.",
         "count": 1
       },
       {
@@ -1248,12 +1248,7 @@
       },
       {
         "before": "data-validate=\"number\" placeholder=\"0\" aria-describedby=\"f-hyst-error\" autocomplete=\"off\" />",
-        "after": "data-validate=\"number\" placeholder=\"0 (at the limit)\" data-l10n-placeholder=\"pi.timing.zeroAtLimitPlaceholder\" aria-describedby=\"clear-help f-hyst-error\" autocomplete=\"off\" />",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t\t<div class=\"hw-field\" id=\"snooze-item\">",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"clear-help\">An alert stays until the value is back by the Clear by amount.</p>\n\t\t\t\t\t\t<div class=\"hw-field\" id=\"snooze-item\">",
+        "after": "data-validate=\"number\" placeholder=\"0 (at the limit)\" data-l10n-placeholder=\"pi.timing.zeroAtLimitPlaceholder\" aria-describedby=\"f-hyst-error\" autocomplete=\"off\" />",
         "count": 1
       },
       {
@@ -1319,7 +1314,7 @@
       },
       {
         "before": "Snooze with a Custom gesture or an HWiNFO Control key.",
-        "after": "An alert stays until the value is back by the Clear by amount. Snooze with a Custom gesture or a Sensor Control key.",
+        "after": "Snooze with a Custom gesture or a Sensor Control key.",
         "count": 1
       },
       {

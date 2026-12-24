@@ -69,13 +69,10 @@ test('the reset menu of a dial has its own row, and says what Every dial, everyw
 	assert.match(dial,/<\/p>\s*<\/div>\s*<div class="hw-field">\s*<label for="f-reset">/,'no pair around it');
 	assert.equal(HELP.exec(dial)?.[1],HELP.exec(read('control.html'))[1]);
 }));
-test('Clear by says what it does, in the same words on a key and a dial',()=>withStaged((read)=>{
-	const LINE='An alert stays until the value is back by the Clear by amount.',key=read('sensor-reading.html'),dial=read('sensor-dial.html');
-	assert.ok(key.includes(`<p class="hw-help" id="clear-help">${LINE}</p>`));
-	assert.match(dial,new RegExp(`id="timing-help"[^>]*>${LINE.replaceAll('.','\\.')} Snooze with`));
+test('an empty Clear by says it clears at the limit, on a key and a dial',()=>withStaged((read)=>{
 	const field=(text)=>/<input id="f-hyst"[^>]*>/.exec(text)[0];
-	assert.match(field(key),/aria-describedby="clear-help /);assert.match(field(dial),/aria-describedby="timing-help /);
-	for(const text of [key,dial])assert.match(field(text),/placeholder="0 \(at the limit\)" data-l10n-placeholder="pi\.timing\.zeroAtLimitPlaceholder"/);
+	for(const name of ['sensor-reading.html','sensor-dial.html'])assert.match(field(read(name)),/placeholder="0 \(at the limit\)" data-l10n-placeholder="pi\.timing\.zeroAtLimitPlaceholder"/);
+	assert.doesNotMatch(field(read('sensor-reading.html')),/clear-help/);
 }));
 test('the panel style names Mac fonts alone',()=>withStaged((read)=>{
 	const css=read('pi.css'),font=(name)=>new RegExp(`--hw-${name}: ([^;]*);`).exec(css)[1];

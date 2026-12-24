@@ -64,7 +64,7 @@
       "file": "crops/settings-control-header.png",
       "source": {
         "file": "docs/assets/img/settings-control.png",
-        "sha256": "eb03c58b2de150acf460fb29bcc5bfb94255f3c2d0f5e6915a44181fcff64038"
+        "sha256": "41fa228fdd243a836b0c62de8a36c9417c5d85cea1f64fdf371baac043cab30f"
       },
       "regions": [
         {
@@ -76,8 +76,8 @@
       ],
       "width": 756,
       "height": 300,
-      "bytes": 29944,
-      "sha256": "2e42a88530b6307017d29fbca30fcaf8d89b20215bb6d49de951de9e4bda283d"
+      "bytes": 28927,
+      "sha256": "c5c8b60286e0d3b3026587dc2ac395dc63789f17129af285bcde9f8f8f33c8ef"
     },
     {
       "file": "crops/readme-hero.png",
@@ -178,7 +178,7 @@
       "file": "crops/settings-reading-colors-display.png",
       "source": {
         "file": "docs/assets/img/settings-reading-colors.png",
-        "sha256": "10be685291e55d95d60b772cbe582f3b5f104cd14e54ccf3513e45d86078b4b1"
+        "sha256": "9364b360bb12b1bd88933c267b4c4758a440ce74693fea7fbed4e378ba3a283c"
       },
       "regions": [
         {
@@ -196,8 +196,8 @@
       ],
       "width": 756,
       "height": 1180,
-      "bytes": 66282,
-      "sha256": "3ce6c84e9d8fa5a72a53de39f8f8a25f5146ec19a11c2c02b11ff416da4354d7"
+      "bytes": 67620,
+      "sha256": "16cc24af13ff358b357ddbf4ffed1913e226d025e974269ddcc3683d1d95cdf0"
     },
     {
       "file": "crops/settings-dial-display.png",
