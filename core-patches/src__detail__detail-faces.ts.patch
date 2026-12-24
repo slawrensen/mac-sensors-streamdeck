@@ -1,6 +1,6 @@
 Source: slawrensen/hwinfo-streamdeck/src/detail/detail-faces.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2
-Reason: Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair. Three-reading rows carry the shorter names of their Mac readings and the words that tell two of a family apart, never of a typed label. A reading with no value right now keeps its own name and look on its tile or its row and asks for no repair.
+Reason: Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name and look on its tile or its row and asks for no repair. Three-reading rows carry the shorter names of their Mac readings and the words that tell two of a family apart, never of a typed label.
 Before: 0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638
 After: 6bdc86d43bfd68bc637f0bd4c37d08e631873dfe972ae2eaffe726badcb254ee
 

@@ -64,7 +64,7 @@ test('a detail tile and its Back tile follow the key',()=>{
 	assert.deepEqual(words(tile([CORE])),['Perf core 3','No value now']);
 	assert.deepEqual(words(tile([EMPTY,FULL])),['Time to empty',DASH,'Time to full',DASH],'all at rest keeps the rows');
 	assert.deepEqual(words(tile([LIVE,EMPTY])).slice(-2),['Time to empty',DASH]);assert.ok(words(tile([LIVE,EMPTY,CORE])).includes('Perf core 3'));
-	const quad=words(tile([LIVE,EMPTY,FULL,CORE]));for(const name of ['TIME','P3'])assert.ok(quad.includes(name),quad.join());
+	const quad=words(tile([LIVE,EMPTY,FULL,CORE]));for(const name of ['TIME','PERF'])assert.ok(quad.includes(name),quad.join());
 	assert.deepEqual(words(tile([GONE])),['Sensor missing',DASH]);
 	for(const keys of [[GONE],[GONE,GONE+'2'],[LIVE,GONE,GONE+'2',GONE+'3']])assert.equal(tile(keys),tile(keys,none));
 	const named={...state,presentation:{label:'Left'}} as DeviceDetailState;assert.deepEqual(words(composeBackFace(named,rest,ctx)),['Left','No estimate']);
