@@ -214,4 +214,10 @@ test('release copy keeps retired panel names out of current guidance and em dash
 		'CHANGELOG.md:5: "A snooze lasts" is a retired name; the panels say Snooze lasts',
 		'build/plugin/ui/pi-strip.js:1: em dash (use a period, comma, colon or parentheses)'
 	].sort());
+	// Apple's property name, quoted as code, is a name; the same word anywhere else is still refused.
+	put('docs/guide.md','Read from `Device Utilization %`.\n');put('CHANGELOG.md','## 1.2.3.0 - 2026-11-11\n');put('build/plugin/ui/pi-strip.js','// one\n');
+	result=copy();assert.equal(result.status,0,result.stderr);
+	put('docs/guide.md','GPU utilization.\nDevice Utilization %\n`Device Utilization`\n`Device Utilization %` to utilize it.\n');
+	result=copy();assert.equal(result.status,1);
+	assert.deepEqual(result.stderr.trim().split('\n'),[1,2,3,4].map(line=>`docs/guide.md:${line}: "utilize"`));
 });

@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
 const GLYPH_ALLOW = [/"—"/g, /'—'/g, />—</g];
+// Apple's own name for the property GPU usage is read from, quoted as code.
+const APPLE_PROPERTY = /`Device Utilization %`/g;
 const BANNED = [
 	{ re: /—/, why: "em dash (use a period, comma, colon or parentheses)" },
 	{ re: /\bnot just\b/i, why: '"not just X" construction' },
@@ -39,7 +41,7 @@ docs('docs');
 const plugin='build/plugin',manifestPath=plugin+'/manifest.json';files.push(manifestPath);
 for(const file of ['sensor-reading.html','sensor-dial.html','control.html','detail-slot.html'])files.push(plugin+'/ui/'+file);
 if(full)files.push('MARKETPLACE.md','docs/release/STREAM_DECK_MARKETPLACE.md');
-for(const file of files){if(!fs.existsSync(file)){failures.push(file+': missing');continue;}const text=fs.readFileSync(file,'utf8');text.split(/\r?\n/).forEach((raw,index)=>{let line=raw;for(const allow of GLYPH_ALLOW)line=line.replace(allow,'');for(const {re,why} of [...BANNED,...STALE_GUIDANCE])if(re.test(line))failures.push(`${file}:${index+1}: ${why}`);if(/HWiNFO|REALiX/.test(line)&&!(file==="MARKETPLACE.md"&&line.startsWith("The copied core baseline is ")))failures.push(`${file}:${index+1}: wrong product name`);});}
+for(const file of files){if(!fs.existsSync(file)){failures.push(file+': missing');continue;}const text=fs.readFileSync(file,'utf8');text.split(/\r?\n/).forEach((raw,index)=>{let line=raw;for(const allow of [...GLYPH_ALLOW,APPLE_PROPERTY])line=line.replace(allow,'');for(const {re,why} of [...BANNED,...STALE_GUIDANCE])if(re.test(line))failures.push(`${file}:${index+1}: ${why}`);if(/HWiNFO|REALiX/.test(line)&&!(file==="MARKETPLACE.md"&&line.startsWith("The copied core baseline is ")))failures.push(`${file}:${index+1}: wrong product name`);});}
 // Runtime strings on keys, dials and the settings panels: the Mac status words, the shared catalog bundled into bin/plugin.js, and
 // every staged panel script. Em dash only, as upstream: identifiers like unlock() would trip the word list.
 const runtime=['src/mac/state-screens.ts','src/i18n-catalog.ts',...(fs.existsSync(plugin+'/ui')?fs.readdirSync(plugin+'/ui').filter(file=>file.endsWith('.js')).sort().map(file=>plugin+'/ui/'+file):[])];
