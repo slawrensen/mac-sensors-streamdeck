@@ -126,6 +126,11 @@ test('Warning clears the ticks and the bar of its meter, and the three words sha
 	const cpu=scene(1,{style:'meters'},4,FOUR).texts.find(prim=>prim.text==='61.3')!;
 	assert.deepEqual([cpu.y,cpu.size],[56,43],'numbers keep their size and line');
 });
+test('a limit on the top of a narrow meter colors the end label and is not printed twice',()=>{
+	const row=(bands:object[],others=FOUR)=>{const {texts,alertColors}=scene(1,{style:'meters',bands},4,others);return texts.filter(prim=>prim.y===94&&prim.x<200).map(prim=>[prim.text,prim.fill===alertColors.crit?'crit':prim.fill===alertColors.warn?'warn':'']);};
+	assert.deepEqual(row([{key:PRESSURE,warn:2,crit:4,unit:'level'}]),[['0',''],['4','crit'],['2','warn']]);
+	assert.deepEqual(row([{key:PRESSURE,warn:2,crit:3,unit:'level'}]).filter(([text])=>text==='4'),[['4','']],'an end no limit sits on stays plain');
+});
 test('a word in a ring keeps 4 px to the arc; numbers keep their sizes',()=>{
 	for(const [word,size] of [['Normal',20],['Warning',17],['Critical',18]] as const) {
 		assert.equal(ringValueFontSize(word),size);

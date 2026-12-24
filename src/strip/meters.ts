@@ -341,17 +341,24 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
 		const loPrim = b.inkText(left, METER_SCALE_BASELINE, "start", METER_SCALE_SIZE, 600, scale.cue.lo ?? t0.unit, scale.loText);
 		const hiPrim = b.inkText(offSeam(right, inkWidth(scale.hiText, METER_SCALE_SIZE, 600), seamsIn(cell.x0, cell.x1), cell.x1 + METER_PAD / 2), METER_SCALE_BASELINE, "end", METER_SCALE_SIZE, 600, scale.cue.hi ?? t0.unit, scale.hiText);
 		const free = { lo: (loPrim?.bx1 ?? left) + 4, hi: (hiPrim?.bx0 ?? right) - 4 };
-		const ticks = bands.filter(({ edge }) => Number.isFinite(edge)).map(({ band, edge }) => ({ band, x: Math.min(right - 2, Math.max(left, xOf(edge) - 1)) })).sort((a, c) => a.x - c.x);
+		const ticks = bands.filter(({ edge }) => Number.isFinite(edge)).map(({ band, edge }) => ({ band, edge, x: Math.min(right - 2, Math.max(left, xOf(edge) - 1)) })).sort((a, c) => a.x - c.x);
 		for (const { band, x } of ticks) {
 			if (clear) backs.add(`fill="${b.look.palette.track}"`, x - 1, METER_LIMIT_Y - 1, 4, METER_LIMIT_H + 2);
 			bars.add(fillOf(b.alertColors[band.level]), x, METER_LIMIT_Y, 2, METER_LIMIT_H);
 		}
 		if (ticks.length > 0) {
 			const GAP = 6;
-			const minX = (ticks[0] as { x: number }).x;
-			const maxX = (ticks[ticks.length - 1] as { x: number }).x + 2;
+			const limits = ticks.map(({ band, edge, x }) => ({ x, color: b.alertColors[band.level], level: band.level, number: b.limitText(bandEdge(band, upward), d.unit, d), onTop: xOf(edge) === right }));
 			for (const named of [true, false]) {
-				const parts = ticks.map(({ band }) => ({ color: b.alertColors[band.level], text: `${named ? `${band.level} ` : ""}${b.limitText(bandEdge(band, upward), d.unit, d)}` }));
+				// Alone, the number of a limit on the scale's top is the top's
+				// own label, in the limit's color under its tick, never twice.
+				const top = named ? undefined : limits.find((l) => l.onTop && l.number === scale.hiText);
+				if (top !== undefined && hiPrim !== undefined && scale.cue.hi === undefined) b.prims[b.prims.indexOf(hiPrim)] = { ...hiPrim, fill: top.color };
+				const parts = limits.filter((l) => l !== top).map((l) => ({ x: l.x, color: l.color, text: named ? `${l.level} ${l.number}` : l.number }));
+				const first = parts[0];
+				if (first === undefined) break;
+				const minX = first.x;
+				const maxX = (parts[parts.length - 1] ?? first).x + 2;
 				const widths = parts.map((p) => b.widthOf(p.text, METER_SCALE_SIZE, 600));
 				const total = widths.reduce((a, w) => a + w, 0) + GAP * (parts.length - 1);
 				// Beside the ticks where that clears the scale's ends and every

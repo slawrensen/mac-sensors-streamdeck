@@ -2687,11 +2687,11 @@
       "rewrittenSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d",
       "patch": {
         "path": "core-patches/src__strip__meters.ts.patch",
-        "sha256": "d879f1d22b7ee6f489447e4c3de57c2ea11cda5fdf5c950b7fec3aa0215575da",
+        "sha256": "8992f7122aa86ace01e087a4a330d875ccf7bc65245ad930f9334058b934e6bd",
         "seam": "S5",
-        "reason": "RAM pressure's words sit clear of the limit ticks and the bar."
+        "reason": "RAM pressure's words sit clear of the limit ticks and the bar, and a limit on the scale's top colors the end label instead of printing twice."
       },
-      "postPatchSha256": "5a52f5d6cc107d18afc857f7d2d5bfdaa4f0faf6b1004840384db318fbab64e9"
+      "postPatchSha256": "d745cfe6010ef2319284d2096afa1e1d8c561b9c7e57605cff8366fbe339b6c4"
     },
     {
       "source": "src/strip/patterned.ts",
