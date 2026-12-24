@@ -2,6 +2,8 @@
 // settle at different times, and consumers must see them together, without
 // a slow SMC holding public readings past a bounded window and without any
 // change to how observations become samples.
+import { KeyAlerts } from '../../src/alerts/key-alerts';
+import { AlertStore } from '../../src/alerts/store';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { MacPoller, type PollerStatus } from '../../src/mac/poller';
@@ -45,7 +47,7 @@ const HEALTH_MIN_SPACING_MS = 1500;
  * Real MacPoller and MacProvider over a fake bridge whose reads settle after a delay per source. The health source answers
  * with no rows after public's delay unless a test sets its own, so it never changes when a read's last source settles.
  */
-function rig(delay: { public: Delay; smc: Delay; health?: Delay }, options: { smcError?: boolean; publicError?: (n: number) => boolean; cpu?: boolean; intervalMs?: number; clock?: false; asleepMs?: () => number; clockFails?: () => boolean; network?: (n: number) => bigint; hold?: () => boolean } = {}): Rig {
+function rig(delay: { public: Delay; smc: Delay; health?: Delay }, options: { smcError?: boolean; publicError?: (n: number) => boolean; cpu?: boolean; intervalMs?: number; clock?: false; asleepMs?: () => number; clockFails?: () => boolean; network?: (n: number) => bigint; hold?: () => boolean; temperature?: (n: number) => number } = {}): Rig {
 	const reads: Record<NativeSource, number[]> = { public: [], smc: [], health: [] };
 	// asleepMs: time the Mac spent asleep so far. The native continuous clock counts it; the awake clock and Node timers do not.
 	// clockFails: the native clock reads NaN, as when mach_timebase_info fails.
@@ -54,7 +56,7 @@ function rig(delay: { public: Delay; smc: Delay; health?: Delay }, options: { sm
 	const row = (key: string, kind: string, unit: string, value: number, at: number): NativeRow => ({ key, label: key, group: kind === 'temperature' ? 'Battery' : 'Memory', kind, unit, value, valid: true, continuousMs: at, wallSeconds: 1.7e9 + at / 1000, error: 0, systemCode: 0 });
 	const packet = (source: NativeSource, n: number, at: number): NativePacket => ({
 		source, continuousMs: at, awakeMs: at - (options.asleepMs?.() ?? 0), wallSeconds: 1.7e9 + at / 1000, durationMs: 1, error: (source === 'smc' && options.smcError) || (source === 'public' && options.publicError?.(n)) ? 12 : 0, code: (source === 'smc' && options.smcError) || (source === 'public' && options.publicError?.(n)) ? 'HWMAC_BOUNDS' : 'HWMAC_OK', systemCode: 0, operation: 'fixture',
-		rows: source === 'public' ? [row('memory-free', 'other', 'B', 1e9 + n * 4096, at)] : source === 'health' || options.smcError ? [] : [row('TB1T', 'temperature', '°C', 40 + (n % 9), at)],
+		rows: source === 'public' ? [row('memory-free', 'other', 'B', 1e9 + n * 4096, at)] : source === 'health' || options.smcError ? [] : [row('TB1T', 'temperature', '°C', options.temperature?.(n) ?? 40 + (n % 9), at)],
 		model: 'Mac17,9', chip: 't6050', cpu: 'Apple M5 Pro', table: 'm5', tableMeasured: true, appleSilicon: 1, translated: 0, translationError: 0, fontAvailable: true, cpuValid: options.cpu === true, cpuTicks: [[Math.floor(at / CPU_TICK_MS) * 3, 0, Math.floor(at / CPU_TICK_MS) * 7, 0]],
 		networkValid: options.network !== undefined, networkIn: String(options.network?.(n) ?? 0n), networkOut: String(options.network?.(n) ?? 0n), networkMembers: '1', storageValid: false, storageRead: '0', storageWrite: '0', storageMembers: '1'
 	});
@@ -122,7 +124,7 @@ test('a read whose sources settle 35 ms apart publishes its new readings once', 
 	await advance(5 * INTERVAL_MS);
 	poller.release();
 	for (let k = 1; k < 5; k++) assert.deepEqual(changes(emits)[k], [40], `interval ${k}`);
-	for (let k = 1; k < 5; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}: the timer tick, then one settled publication and no repeat at the window deadline`);
+	for (let k = 1; k < 5; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}: one settled publication, no repeat of the last read at the timer tick or the window deadline`);
 });
 
 test('the first publication carries every source that settles inside the window', async () => {
@@ -160,7 +162,7 @@ test('after eight fast reads in a row a read waits for its last source without a
 		await advance(READS * INTERVAL_MS);
 		poller.release();
 		assert.deepEqual(timedReads(timers.at), range(0, TRUSTED_READS), 'one settle timer for each of the first reads, then none');
-		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}: the timer tick, then one publication when the last source settles`);
+		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}: one publication, when the last source settles`);
 		for (let k = 1; k < READS; k++) assert.deepEqual(changes(emits)[k], [40], `interval ${k}`);
 	} finally { timers.restore(); }
 });
@@ -180,7 +182,7 @@ test('the first slow SMC read after a fast run holds public readings at most unt
 		for (const at of [slowAt + INTERVAL_MS, slowAt + 2 * INTERVAL_MS]) assert.ok(published.get(at)! - at <= 5 + SETTLE_WINDOW_MS, `with the slow SMC read still out, public read at ${at} ms published at ${published.get(at)} ms`);
 		const slowInterval = slowAt / INTERVAL_MS;
 		assert.deepEqual(timedReads(timers.at), [...range(0, TRUSTED_READS), ...range(slowInterval + 1, slowInterval + 3 + TRUSTED_READS)], 'timed for the two reads the slow one overlaps and the fast ones that rebuild trust, then untimed');
-		for (let k = slowInterval + 3; k < READS; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}: one publication per read again`);
+		for (let k = slowInterval + 3; k < READS; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}: one publication per read again`);
 	} finally { timers.restore(); }
 });
 
@@ -210,7 +212,7 @@ test('a provider that cannot time its reads keeps the settle timer on every read
 		await advance(READS * INTERVAL_MS);
 		poller.release();
 		assert.deepEqual(timedReads(timers.at), range(0, READS));
-		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}`);
+		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}`);
 	} finally { timers.restore(); }
 });
 
@@ -500,7 +502,8 @@ test('sources that stop answering while the Mac is awake keep their last values 
 		await advance(20_000);
 		poller.release();
 		// The last good read began half an interval before the hold; its newest row was acquired at its request.
-		assert.deepEqual(statusChanges(emits, from), [[intervalMs / 2, 'ok'], [15_000 - intervalMs / 2, 'no-readable-sensors']], `${intervalMs} ms`);
+		// Nothing is told again while the reads hang, so the first word after the hold is the end of the TTL.
+		assert.deepEqual(statusChanges(emits, from), [[15_000 - intervalMs / 2, 'no-readable-sensors']], `${intervalMs} ms`);
 	}
 });
 
@@ -597,4 +600,25 @@ test('a network counter that decreases is a reset: that read withholds the netwo
 	const samples = poller.getSeries(NET)?.length;
 	poller.release();
 	assert.equal(samples, reads.public.length - 3, 'the baseline, the sample before the decrease and the withheld read are gone');
+});
+
+test('an alert with Alert after does not show for a value read once, at a slow Read every or across a short sleep', async () => {
+	const SPIKE_C = 90, WARN_C = '80', READ_EVERY_MS = 5000, SHORT_SLEEP_MS = 9000;
+	for (const [name, intervalMs, dwellMs, slept] of [['Read every 5 s, Alert after 2 s', READ_EVERY_MS, '2000', 0], ['a 9 s sleep, Alert after 5 s', INTERVAL_MS, '5000', SHORT_SLEEP_MS]] as const) for (const readsPast of [1, 3]) {
+		let asleep = 0;
+		const SPIKE_READ = 4;
+		const { poller } = rig({ public: 3, smc: 11 }, { intervalMs, asleepMs: () => asleep, temperature: (n) => (n >= SPIKE_READ && n < SPIKE_READ + readsPast ? SPIKE_C : 40) });
+		const alerts = new KeyAlerts(new AlertStore()), settings = { readingKey: SMC, warnValue: WARN_C, alertDwellMs: dwellMs }, levels: string[] = [];
+		poller.onTick((status) => {
+			const now = Date.now() + asleep;
+			if (!alerts.isTracked('k')) alerts.appear('k', settings, status, now); else alerts.tick(status, now);
+			levels.push(alerts.view('k').face.level);
+		});
+		poller.retain();
+		await advance((SPIKE_READ - 1) * intervalMs + intervalMs / 2);
+		asleep = slept;
+		await advance(4 * intervalMs);
+		poller.release();
+		assert.equal(levels.includes('warn'), readsPast > 1, `${name}, ${readsPast} reads past the limit`);
+	}
 });

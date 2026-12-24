@@ -465,11 +465,11 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "eff6582359e8968a9432331d327f919d0f39dce12d691da258717f9d1a3ae850",
+        "sha256": "ff43b74df11122f419e084784d73f0580eb2f0b762bc17d97e3313b7044b84ec",
         "seam": "S1/S2/S5",
-        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. One whose source has not answered yet says it is being read."
+        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. One whose source has not answered yet says it is being read. A limit typed while the reading has no value takes that reading's unit, and one typed for a reading in another unit clears the numbers left in the old one."
       },
-      "postPatchSha256": "3e370661269c41967c15dfc2ccf7c3efd7f491609eca0bbe9a26fb51c65ef5a3"
+      "postPatchSha256": "9874d54882b03e0d1e0bd536b3dde97561733f053ac0980e7c1d9f7b40ff2267"
     },
     {
       "source": "src/actions/sensor-reading.ts",
@@ -574,8 +574,13 @@
         0
       ],
       "rewrittenSha256": "391ee79345091c08aa3126101e8c95e5912d6c4022f685535bfabdcdf77bc644",
-      "patch": null,
-      "postPatchSha256": "391ee79345091c08aa3126101e8c95e5912d6c4022f685535bfabdcdf77bc644"
+      "patch": {
+        "path": "core-patches/src__detail__detail-group.ts.patch",
+        "sha256": "dcdf093bca24e14c58c4214d6be3413d872fe450d9c8e2fee7d18c541079b307",
+        "seam": "S2",
+        "reason": "Details also open from a key whose reading has no value right now, on the other readings of its sensor."
+      },
+      "postPatchSha256": "0fd995b201a21de778177435bdfcd0e1d2e054128ec507fb0b97a5b0d990fd99"
     },
     {
       "source": "src/detail/detail-settings.ts",
@@ -851,11 +856,11 @@
       "rewrittenSha256": "8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27",
       "patch": {
         "path": "core-patches/src__hwinfo__types.ts.patch",
-        "sha256": "6017d8ca546b68ca5dd27cc20089d767cf1722aca928a68f8336c058ae260256",
+        "sha256": "b70119ca8a41e1b39aa01a462ef665c0954d0443a345b26687cede406979103b",
         "seam": "S1/S2",
-        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional starts of the keys whose value is still on its way without changing upstream snapshots."
+        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional starts of the keys whose value is still on its way without changing upstream snapshots. A reading with no value right now also names its unit."
       },
-      "postPatchSha256": "db1eb16a02b7192895e1543ccf3d1564e79a69e9985c2a2406a3279b81026aa0"
+      "postPatchSha256": "6f460e4c78afa9eda250189e0d74f9f12d14dc32849a1e228270db9d564b181c"
     },
     {
       "source": "src/panel-folds.ts",
@@ -2456,11 +2461,11 @@
       "rewrittenSha256": "cb986fd80df53055a421b1a3db8c936a140b2588e0b3e2de966437dd76c7f3eb",
       "patch": {
         "path": "core-patches/src__hwinfo__calculated.ts.patch",
-        "sha256": "083f571b7e916e2a562a22998704efbfed13a856111cf566c86021d08a9e7a3f",
+        "sha256": "85d788c497f1f8378a1beaa4aee7b0eaf4e209158d8322e4e15cb335e98aee12",
         "seam": "S2",
         "reason": "A calculated reading that only readings with no value right now keep from a value has none right now either, and names them instead of calling them missing. One that inputs still on their way keep from a value waits with them."
       },
-      "postPatchSha256": "9363ab15c0d268de6a576f1b77cee25c1b6da8759c46750b1f2c67d57c39f1a3"
+      "postPatchSha256": "af91e918d3a53773a06068688939ebdce9665f0ee778dcd160fda9744d1cf494"
     },
     {
       "source": "src/hwinfo/key-namespace.ts",

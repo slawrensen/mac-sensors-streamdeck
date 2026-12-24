@@ -28,7 +28,7 @@ import type { JsonValue } from "@elgato/utils";
 import { alertStepGapMs, criticalKeysOf, NO_DIAL_ALERTS, stepDialAlerts, type DialAlertView } from "../alerts/dial";
 import { aggregateShown, NORMAL_SHOWN } from "../alerts/engine";
 import { instantAlert, ruleLimitsOnFace } from "../alerts/instant";
-import { DEFAULT_COMMAND_SNOOZE_MS, parseAlertConfig, parseAlertSnoozeMs, readingRuleOf, ruleFor } from "../alerts/rules";
+import { ALERT_STAMP_FIELDS, DEFAULT_COMMAND_SNOOZE_MS, parseAlertConfig, parseAlertSnoozeMs, readingRuleOf, ruleFor } from "../alerts/rules";
 import { alertStore } from "../alerts/store";
 import type { ShownAlert } from "../alerts/types";
 import { monotonicNow } from "../clock";
@@ -271,6 +271,10 @@ export type InstanceState = {
 	/** The reading on screen when that edit landed: the stamp takes its
 	 * unit even if the selection moves before data returns (AX28). */
 	pendingAlertUnitKey?: string;
+	/** The unit the limits had before that edit, and the numbers it left
+	 * alone: once the stamp gives the pair another unit, those would be
+	 * read in it (95 °C as 95 bytes), so they go. */
+	pendingAlertUnitFrom?: { readonly unit: string; readonly untouched: readonly LimitField[] };
 	/** A stale or unavailable tick ended this dial's sessions; the first live
 	 * frame afterwards says so once, so a collapsed min/max is explained. */
 	gapReset?: boolean;
@@ -294,6 +298,26 @@ const HIDDEN_STATE_TTL_MS = 30 * 60_000;
 const HIDDEN_STATE_CAP = 64;
 /** On-device hint duration. */
 const OVERLAY_MS = 1600;
+
+/** The numbers a dial's alertUnit anchors. Clear by is in the limits' unit
+ * too, but an edit of it alone anchors nothing. */
+const UNIT_ANCHOR_FIELDS = ["warnValue", "critValue", "barMin", "barMax"] as const;
+const LIMIT_FIELDS = [...UNIT_ANCHOR_FIELDS, "alertHysteresis"] as const;
+type LimitField = (typeof LIMIT_FIELDS)[number];
+
+/** The settings without these limits. The °C or °F the remaining ones were
+ * typed in is kept: its record (rules.ts stampCounts) stops naming the
+ * numbers that went. */
+function withoutLimits(settings: DialSettings, fields: readonly LimitField[]): DialSettings {
+	const next: DialSettings = { ...settings };
+	for (const field of fields) next[field] = undefined;
+	const record = settings.alertDisplayUnitFor;
+	if (typeof record === "object" && record !== null && !Array.isArray(record)) {
+		const gone = ALERT_STAMP_FIELDS.filter(([field]) => fields.includes(field)).map(([, name]): string => name);
+		next.alertDisplayUnitFor = Object.fromEntries(Object.entries(record).filter(([name]) => !gone.includes(name)));
+	}
+	return next;
+}
 
 /** What the release of a held press acts on: the gesture map, the reset
  * reach and the reading or rotation it targets. Equal for an unchanged
@@ -484,6 +508,7 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 			deviceId: ev.action.device.id,
 			pendingAlertUnitStamp: restored?.pendingAlertUnitStamp ?? false,
 			pendingAlertUnitKey: restored?.pendingAlertUnitKey,
+			pendingAlertUnitFrom: restored?.pendingAlertUnitFrom,
 			// A gap that ended this dial's sessions while it was hidden, or
 			// before a replayed appear, is still owed its one explanation.
 			gapReset: restored?.gapReset ?? false,
@@ -621,16 +646,23 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 		// clear the old unit anchor, PERSIST the clear (a stale stamp must not
 		// resurrect from a later whole-settings write), then stamp the new unit
 		// as soon as the reading is resolvable (immediately, or a later tick).
-		const thresholdsChanged =
-			previous.warnValue !== state.settings.warnValue || previous.critValue !== state.settings.critValue || previous.barMin !== state.settings.barMin || previous.barMax !== state.settings.barMax;
-		if (thresholdsChanged && action.isDial()) {
+		const edited = UNIT_ANCHOR_FIELDS.filter((field) => previous[field] !== state.settings[field]);
+		const holds = (field: LimitField): boolean => parseThreshold(state.settings[field]) !== undefined;
+		const anyLeft = UNIT_ANCHOR_FIELDS.some(holds);
+		// Emptying a field types no number, so what is left keeps its unit.
+		const onlyEmptied = state.settings.alertUnit !== undefined && anyLeft && !edited.some(holds);
+		if (edited.length > 0 && !onlyEmptied && action.isDial()) {
+			const from = previous.alertUnit ?? state.pendingAlertUnitFrom?.unit;
+			const kept = previous.alertUnit === undefined ? (state.pendingAlertUnitFrom?.untouched ?? []) : LIMIT_FIELDS;
+			state.pendingAlertUnitFrom = from === undefined ? undefined : { unit: from, untouched: kept.filter((field) => previous[field] === state.settings[field]) };
 			state.settings = { ...state.settings, alertUnit: undefined };
-			state.pendingAlertUnitStamp = [state.settings.warnValue, state.settings.critValue, state.settings.barMin, state.settings.barMax].some((v) => parseThreshold(v) !== undefined);
+			state.pendingAlertUnitStamp = anyLeft;
 			// Only a reading actually on screen anchors the stamp: one the
-			// dial showed as missing leaves it to the next reading chosen.
+			// dial showed as missing leaves it to the next reading chosen. One
+			// with no value right now, or still on its way, is on screen.
 			const onScreen = nonEmptyKey(state.settings.readingKey);
 			const seen = poller.getStatus();
-			state.pendingAlertUnitKey = onScreen !== undefined && (seen.state === "unavailable" || seen.snapshot.byKey.has(onScreen)) ? onScreen : undefined;
+			state.pendingAlertUnitKey = onScreen !== undefined && (seen.state === "unavailable" || seen.snapshot.byKey.has(onScreen) || seen.snapshot.resting?.has(onScreen) === true || awaitedStatus(seen.snapshot, onScreen) !== null) ? onScreen : undefined;
 			void action.setSettings(state.settings);
 			// A joined member stamps once it is an independent dial again.
 			if (!joined) this.stampAlertUnit(action, state);
@@ -1235,13 +1267,16 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 			return; // stamped by a later tick, once the reading resolves
 		}
 		const key = state.pendingAlertUnitKey ?? nonEmptyKey(state.settings.readingKey);
-		const reading = key === undefined ? undefined : status.snapshot.byKey.get(key);
-		if (reading === undefined) {
+		const unit = key === undefined ? undefined : (status.snapshot.byKey.get(key)?.unit ?? status.snapshot.resting?.get(key)?.unit);
+		if (unit === undefined) {
 			return;
 		}
+		const from = state.pendingAlertUnitFrom;
 		state.pendingAlertUnitStamp = false;
 		state.pendingAlertUnitKey = undefined;
-		state.settings = { ...state.settings, alertUnit: reading.unit };
+		state.pendingAlertUnitFrom = undefined;
+		const kept = from === undefined || thresholdsApplyTo(from.unit, unit) ? state.settings : withoutLimits(state.settings, from.untouched);
+		state.settings = { ...kept, alertUnit: unit };
 		this.tickDirty = true;
 		void action.setSettings(state.settings);
 	}

@@ -69,6 +69,8 @@ export interface RestingPlace {
 	readonly sensorIndex: number;
 	/** How many of the snapshot's readings come before it. */
 	readonly at: number;
+	/** The unit it reports in, so a limit typed while it has no value is saved for it. */
+	readonly unit?: string;
 	/** A calculated reading as evaluated, with the state that says why it has no value. */
 	readonly reading?: Reading;
 }

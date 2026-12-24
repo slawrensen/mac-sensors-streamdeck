@@ -1,13 +1,22 @@
 Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. One whose source has not answered yet says it is being read.
+Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. One whose source has not answered yet says it is being read. A limit typed while the reading has no value takes that reading's unit, and one typed for a reading in another unit clears the numbers left in the old one.
 Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
-After: 3e370661269c41967c15dfc2ccf7c3efd7f491609eca0bbe9a26fb51c65ef5a3
+After: 9874d54882b03e0d1e0bd536b3dde97561733f053ac0980e7c1d9f7b40ff2267
 
 diff --git a/src/actions/sensor-dial.ts b/src/actions/sensor-dial.ts
-index d8888e6..780280f 100644
+index d8888e6..c994799 100644
 --- a/src/actions/sensor-dial.ts
 +++ b/src/actions/sensor-dial.ts
+@@ -28,7 +28,7 @@ import type { JsonValue } from "@elgato/utils";
+ import { alertStepGapMs, criticalKeysOf, NO_DIAL_ALERTS, stepDialAlerts, type DialAlertView } from "../alerts/dial";
+ import { aggregateShown, NORMAL_SHOWN } from "../alerts/engine";
+ import { instantAlert, ruleLimitsOnFace } from "../alerts/instant";
+-import { DEFAULT_COMMAND_SNOOZE_MS, parseAlertConfig, parseAlertSnoozeMs, readingRuleOf, ruleFor } from "../alerts/rules";
++import { ALERT_STAMP_FIELDS, DEFAULT_COMMAND_SNOOZE_MS, parseAlertConfig, parseAlertSnoozeMs, readingRuleOf, ruleFor } from "../alerts/rules";
+ import { alertStore } from "../alerts/store";
+ import type { ShownAlert } from "../alerts/types";
+ import { monotonicNow } from "../clock";
 @@ -45,9 +45,9 @@ import { measurementIdentityOf } from "../hwinfo/calculated";
  import { readingMatchesKey } from "../hwinfo/reading-links";
  import type { Reading, SensorSnapshot } from "../hwinfo/types";
@@ -38,7 +47,83 @@ index d8888e6..780280f 100644
  import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
  import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
  import { classifyTypeAccent, loadThemes, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
-@@ -935,24 +935,34 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
+@@ -271,6 +271,10 @@ export type InstanceState = {
+ 	/** The reading on screen when that edit landed: the stamp takes its
+ 	 * unit even if the selection moves before data returns (AX28). */
+ 	pendingAlertUnitKey?: string;
++	/** The unit the limits had before that edit, and the numbers it left
++	 * alone: once the stamp gives the pair another unit, those would be
++	 * read in it (95 °C as 95 bytes), so they go. */
++	pendingAlertUnitFrom?: { readonly unit: string; readonly untouched: readonly LimitField[] };
+ 	/** A stale or unavailable tick ended this dial's sessions; the first live
+ 	 * frame afterwards says so once, so a collapsed min/max is explained. */
+ 	gapReset?: boolean;
+@@ -295,6 +299,26 @@ const HIDDEN_STATE_CAP = 64;
+ /** On-device hint duration. */
+ const OVERLAY_MS = 1600;
+ 
++/** The numbers a dial's alertUnit anchors. Clear by is in the limits' unit
++ * too, but an edit of it alone anchors nothing. */
++const UNIT_ANCHOR_FIELDS = ["warnValue", "critValue", "barMin", "barMax"] as const;
++const LIMIT_FIELDS = [...UNIT_ANCHOR_FIELDS, "alertHysteresis"] as const;
++type LimitField = (typeof LIMIT_FIELDS)[number];
++
++/** The settings without these limits. The °C or °F the remaining ones were
++ * typed in is kept: its record (rules.ts stampCounts) stops naming the
++ * numbers that went. */
++function withoutLimits(settings: DialSettings, fields: readonly LimitField[]): DialSettings {
++	const next: DialSettings = { ...settings };
++	for (const field of fields) next[field] = undefined;
++	const record = settings.alertDisplayUnitFor;
++	if (typeof record === "object" && record !== null && !Array.isArray(record)) {
++		const gone = ALERT_STAMP_FIELDS.filter(([field]) => fields.includes(field)).map(([, name]): string => name);
++		next.alertDisplayUnitFor = Object.fromEntries(Object.entries(record).filter(([name]) => !gone.includes(name)));
++	}
++	return next;
++}
++
+ /** What the release of a held press acts on: the gesture map, the reset
+  * reach and the reading or rotation it targets. Equal for an unchanged
+  * settings echo. */
+@@ -484,6 +508,7 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
+ 			deviceId: ev.action.device.id,
+ 			pendingAlertUnitStamp: restored?.pendingAlertUnitStamp ?? false,
+ 			pendingAlertUnitKey: restored?.pendingAlertUnitKey,
++			pendingAlertUnitFrom: restored?.pendingAlertUnitFrom,
+ 			// A gap that ended this dial's sessions while it was hidden, or
+ 			// before a replayed appear, is still owed its one explanation.
+ 			gapReset: restored?.gapReset ?? false,
+@@ -621,16 +646,23 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
+ 		// clear the old unit anchor, PERSIST the clear (a stale stamp must not
+ 		// resurrect from a later whole-settings write), then stamp the new unit
+ 		// as soon as the reading is resolvable (immediately, or a later tick).
+-		const thresholdsChanged =
+-			previous.warnValue !== state.settings.warnValue || previous.critValue !== state.settings.critValue || previous.barMin !== state.settings.barMin || previous.barMax !== state.settings.barMax;
+-		if (thresholdsChanged && action.isDial()) {
++		const edited = UNIT_ANCHOR_FIELDS.filter((field) => previous[field] !== state.settings[field]);
++		const holds = (field: LimitField): boolean => parseThreshold(state.settings[field]) !== undefined;
++		const anyLeft = UNIT_ANCHOR_FIELDS.some(holds);
++		// Emptying a field types no number, so what is left keeps its unit.
++		const onlyEmptied = state.settings.alertUnit !== undefined && anyLeft && !edited.some(holds);
++		if (edited.length > 0 && !onlyEmptied && action.isDial()) {
++			const from = previous.alertUnit ?? state.pendingAlertUnitFrom?.unit;
++			const kept = previous.alertUnit === undefined ? (state.pendingAlertUnitFrom?.untouched ?? []) : LIMIT_FIELDS;
++			state.pendingAlertUnitFrom = from === undefined ? undefined : { unit: from, untouched: kept.filter((field) => previous[field] === state.settings[field]) };
+ 			state.settings = { ...state.settings, alertUnit: undefined };
+-			state.pendingAlertUnitStamp = [state.settings.warnValue, state.settings.critValue, state.settings.barMin, state.settings.barMax].some((v) => parseThreshold(v) !== undefined);
++			state.pendingAlertUnitStamp = anyLeft;
+ 			// Only a reading actually on screen anchors the stamp: one the
+-			// dial showed as missing leaves it to the next reading chosen.
++			// dial showed as missing leaves it to the next reading chosen. One
++			// with no value right now, or still on its way, is on screen.
+ 			const onScreen = nonEmptyKey(state.settings.readingKey);
+ 			const seen = poller.getStatus();
+-			state.pendingAlertUnitKey = onScreen !== undefined && (seen.state === "unavailable" || seen.snapshot.byKey.has(onScreen)) ? onScreen : undefined;
++			state.pendingAlertUnitKey = onScreen !== undefined && (seen.state === "unavailable" || seen.snapshot.byKey.has(onScreen) || seen.snapshot.resting?.has(onScreen) === true || awaitedStatus(seen.snapshot, onScreen) !== null) ? onScreen : undefined;
+ 			void action.setSettings(state.settings);
+ 			// A joined member stamps once it is an independent dial again.
+ 			if (!joined) this.stampAlertUnit(action, state);
+@@ -935,24 +967,34 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
  		// A saved reading the snapshot doesn't publish right now (HWiNFO
  		// restart, sensor dropout) is a transient state: never let a turn
  		// replace the saved selection with an unrelated reading.
@@ -77,7 +162,7 @@ index d8888e6..780280f 100644
  		// Landing on the measurement already selected (its other confirmed
  		// spelling) is no move: never rewrite the saved key for nothing.
  		if (next === undefined || readingMatchesKey(next, state.settings.readingKey)) {
-@@ -1097,7 +1107,7 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
+@@ -1097,7 +1139,7 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
  		// set; without this its non-selected rows would show live values under
  		// a MIN badge). prune() below bounds the total by relevance as always.
  		if (dialViewOf(state.settings) !== "single") {
@@ -86,7 +171,7 @@ index d8888e6..780280f 100644
  				keys.add(member.key);
  			}
  		}
-@@ -1165,17 +1175,19 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
+@@ -1165,17 +1207,19 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
  				state.nextCycleAt = now + interval;
  			} else if (now >= state.nextCycleAt) {
  				const key = nonEmptyKey(state.settings.readingKey);
@@ -109,7 +194,27 @@ index d8888e6..780280f 100644
  				const target = autoCycleTarget(list, alertList, key, this.criticalKeys(state, alertList), state.settings.alertInterrupt === true);
  				if (target === undefined || readingMatchesKey(target, key)) {
  					// Held (critical member on screen, or nowhere to go):
-@@ -1572,9 +1584,10 @@ export function dialHistoryWindowOf(settings: DialSettings): HistoryWindowId | u
+@@ -1223,13 +1267,16 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
+ 			return; // stamped by a later tick, once the reading resolves
+ 		}
+ 		const key = state.pendingAlertUnitKey ?? nonEmptyKey(state.settings.readingKey);
+-		const reading = key === undefined ? undefined : status.snapshot.byKey.get(key);
+-		if (reading === undefined) {
++		const unit = key === undefined ? undefined : (status.snapshot.byKey.get(key)?.unit ?? status.snapshot.resting?.get(key)?.unit);
++		if (unit === undefined) {
+ 			return;
+ 		}
++		const from = state.pendingAlertUnitFrom;
+ 		state.pendingAlertUnitStamp = false;
+ 		state.pendingAlertUnitKey = undefined;
+-		state.settings = { ...state.settings, alertUnit: reading.unit };
++		state.pendingAlertUnitFrom = undefined;
++		const kept = from === undefined || thresholdsApplyTo(from.unit, unit) ? state.settings : withoutLimits(state.settings, from.untouched);
++		state.settings = { ...kept, alertUnit: unit };
+ 		this.tickDirty = true;
+ 		void action.setSettings(state.settings);
+ 	}
+@@ -1572,9 +1619,10 @@ export function dialHistoryWindowOf(settings: DialSettings): HistoryWindowId | u
  function twoRowKeys(settings: DialSettings, snapshot: SensorSnapshot): string[] {
  	if (dialViewOf(settings) !== "tworow") return [];
  	const key = nonEmptyKey(settings.readingKey);
@@ -122,7 +227,7 @@ index d8888e6..780280f 100644
  	return overviewWindow(list.length === 0 ? [reading] : list, key, 2).rows.map((member) => member.key);
  }
  
-@@ -1644,6 +1657,7 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
+@@ -1644,6 +1692,7 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
  
  	const problem = statusDialText(status);
  	if (problem !== null) {
@@ -130,7 +235,7 @@ index d8888e6..780280f 100644
  		const palette = resolvePalette(config, themeId, null, "normal");
  		return renderDial({ title: problem.title, valueText: problem.value, unitText: "", statsText: "", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
-@@ -1657,6 +1671,19 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
+@@ -1657,6 +1706,19 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
  		// Turns are ignored here on purpose (see advance): the saved selection
  		// survives a transient HWiNFO outage instead of being rotated away.
  		const palette = resolvePalette(config, themeId, null, "normal");
@@ -150,7 +255,7 @@ index d8888e6..780280f 100644
  		return renderDial({ title: t("dial.missing.title"), valueText: t("dial.missing.value"), unitText: "", statsText: t("dial.missing.hint"), fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
  
-@@ -1702,6 +1729,8 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
+@@ -1702,6 +1764,8 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
  		manualMin: scoped ? parseThreshold(settings.barMin) : undefined,
  		manualMax: scoped ? parseThreshold(settings.barMax) : undefined,
  		evidence: { min, max },
@@ -159,7 +264,7 @@ index d8888e6..780280f 100644
  		warn,
  		crit,
  		alertBelow: own ? limits?.below === true : settings.alertBelow === true
-@@ -1828,6 +1857,8 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1828,6 +1892,8 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  	const window = rowCount === 2 ? dialHistoryWindowOf(settings) : undefined;
  	const baseOpts = measureOptionsFrom(settings);
  	const optsOf = (member: Reading): MeasureOptions => measureFor(baseOpts, settings.readingFormats, member);
@@ -168,7 +273,7 @@ index d8888e6..780280f 100644
  	const stepList = stepListOf(settings, reading.key, rotationGroupsOf(settings.rotationGroups), snapshot);
  	// A set whose members are all absent from the snapshot (sensor asleep)
  	// still has a live selection to show; never render an empty face.
-@@ -1846,7 +1877,9 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1846,7 +1912,9 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  		const override = index === selectedIndex && customLabel !== undefined ? customLabel : readingNameOf(names, member);
  		return { text: override ?? member.label, locked: override !== undefined };
  	});
@@ -179,7 +284,7 @@ index d8888e6..780280f 100644
  	const deduped = shorten
  		? dedupeSharedLabelPrefix(
  				candidates.map((c) => c.text),
-@@ -1885,6 +1918,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1885,6 +1953,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// An alerting row's value is the alert indicator and stays fixed;
  			// custom text never recolors it.
  			valueColor: colors.value,
@@ -187,7 +292,7 @@ index d8888e6..780280f 100644
  			// The selected two-row band resolves its label on the track like its unit.
  			selectedLabelColor: rowText.label,
  			unitColor: rowText.unit,
-@@ -1892,20 +1926,28 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1892,20 +1961,28 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// poller's series store, which syncRowSeries keeps subscribed; a
  			// Trend window draws from the history store instead (the series
  			// stays the fallback when the budget refuses the window).
@@ -218,7 +323,7 @@ index d8888e6..780280f 100644
  	const tags = [badge, stateTag].filter((part) => part !== "").join(" · ");
  	const overlay = state.overlay;
  	const overlayActive = overlay !== null && overlay.until > monotonicNow();
-@@ -1927,19 +1969,19 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1927,19 +2004,19 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			const lines = statPairs(stats, reading.unit, measureOpts).flatMap(([min, max]) => [[`▼${min}`, `▲${max}`, tags, context].filter((part) => part !== "").join(" "), `▼${min} ▲${max}`]);
  			return lines.find(footerFits) ?? (lines[lines.length - 1] as string);
  		};

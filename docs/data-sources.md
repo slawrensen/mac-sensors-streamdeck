@@ -92,12 +92,12 @@ The chip family is taken from the CPU name macOS reports (`machdep.cpu.brand_str
 | --- | --- | --- |
 | Apple M1 | 8 | CPU sensor 1 to 7, Eff zone 1. No GPU or RAM temperature |
 | Apple M1 Pro, M1 Max, M1 Ultra | 18 | Perf core 1 to 8, Eff core 1 and 2, GPU 1 to 4, RAM 1 to 4 |
-| Apple M2 | 11 | Perf core 1 to 8, Eff zone 1, GPU 1 and 2 |
+| Apple M2 | 11 | CPU sensor 1 to 8, Eff zone 1, GPU 1 and 2 |
 | Apple M2 Pro, M2 Max, M2 Ultra | 15 | Perf core 1 to 8, Perf zone 1 to 4, Eff zone 1, GPU 1 and 2 |
 | Apple M3 | 17 | CPU sensor 1 to 8, Eff core 1 and 2, Eff zone 1, GPU 1 to 6 |
 | Apple M3 Pro | 27 | CPU sensor 1 to 12, Eff core 1 to 3, Eff zone 1, GPU 1 to 8, SoC sensor 1 to 3 |
 | Apple M3 Max, M3 Ultra | 36 | CPU sensor 1 to 12, Eff core 1 and 2, Eff zone 1 and 2, GPU 1 to 8, SoC sensor 1 to 12 |
-| Apple M4 | 23 | Perf core 1 to 8, Eff core 1 to 4, GPU 1 to 8, RAM 1 to 3 |
+| Apple M4 | 23 | Perf zone 1 to 8, Eff core 1 to 4, GPU 1 to 8, RAM 1 to 3 |
 | Apple M4 Pro, M4 Max | 33 | Perf core 1 to 10, CPU sensor 1 to 10, Eff core 1 and 2, GPU 1 to 8, RAM 1 to 3 |
 | Apple M5 | 23 | CPU sensor 1 to 11, Eff zone 1 to 4, GPU 1 to 8 |
 | Apple M5 Pro, M5 Max | 26 | Super core 1 to 6, Perf core 1 to 12, GPU 1 to 8 |
@@ -108,7 +108,7 @@ The chip family is taken from the CPU name macOS reports (`machdep.cpu.brand_str
 The names follow one pattern on every chip:
 
 - **Super core**, **Perf core** and **Eff core** name a sensor after one super, performance or efficiency core.
-- **Super zone**, **Perf zone** and **Eff zone** are other sensors on that core cluster.
+- **Super zone**, **Perf zone** and **Eff zone** are sensors on that core cluster that I cannot tie to one core.
 - **CPU sensor** is a CPU temperature whose core and cluster I cannot name.
 - **SoC sensor** is a sensor on the chip that follows no one core cluster. It is in the System group and does not count toward **CPU average** or **Hottest core**.
 
@@ -119,15 +119,19 @@ Every reading name fits whole on a key at its smallest label size, so the number
 I have measured one Mac: a MacBook Pro (Mac17,9) with the 18-core M5 Pro, 6 super and 12 performance cores. 68 of its 110 rows answer. On every other chip the rows rest on public evidence. When your Mac is not the measured one, the plugin log records `This Mac reads the m2 chip family sensor table, which has not been measured on this Mac.` with its own family name. [Hardware compatibility](hardware.html#send-a-reading-report-from-your-mac) says how to send me which keys your Mac answers.
 
 - **The starting point** for the common, Apple silicon and chip family rows is the sensor table of [Stats](https://github.com/exelban/stats) by Serhiy Mytrovtsiy. The fan rows and DC in rail are not from that table.
-- **The corrections** for M1, M2, M3, M4 Pro, M4 Max, M5 and M6 in 1.2 come from key dumps and load runs that owners published with [iSMC](https://github.com/dkorunic/iSMC), and from Stats issues. [The native reader's evidence table](https://github.com/slawrensen/mac-sensors-streamdeck/blob/main/native/hwmac/TESTING.md#native-120) names the file or issue behind each change. One M3 Ultra owner and one M5 Ultra owner have published key reports ([SiliconScope issues 93 to 95](https://github.com/kennss/SiliconScope/issues/93)); the 1.2 tables were not built from them.
+- **The corrections** for M1, M2, M3, M4 Pro, M4 Max, M5 and M6 in 1.2 come from key dumps and load runs that owners published with [iSMC](https://github.com/dkorunic/iSMC), and from Stats issues. [The native reader's evidence table](https://github.com/slawrensen/mac-sensors-streamdeck/blob/main/native/hwmac/TESTING.md#native-120) names the file or issue behind each change. One M3 Ultra owner and one M5 Ultra owner have published key reports ([SiliconScope issues 93 to 95](https://github.com/kennss/SiliconScope/issues/93)); the 1.2 tables were not built from them, only checked against them.
 - **The M5 Pro and M5 Max core rows** follow my own measurement. A load on the six super cores alone warmed 18 `Tp` keys by 17 to 19 °C within 10 seconds, all alike, while Stats names 12 of those keys performance cores. The core rows use the keys that follow TG Pro's Super Core and Performance Core columns through CPU and GPU load swings.
 - **A 15-core M5 Pro** (5 super and 10 performance cores) is also a Mac17,9. It reads the same rows, so a saved key keeps working, but I have not measured it: its support report says `source`, its chip family rows take the 10 to 120 °C window, and its computed readings cover the rows that answered.
 
-A table lists a fixed set of rows. A chip with fewer cores answers for fewer, on a chip with more cores the readings cover only the listed ones, and a name can be wrong for a chip I have not seen. What the public evidence says about single chips:
+A table lists a fixed set of rows. A chip with fewer cores can answer for fewer, on a chip with more cores the readings cover only the listed ones, and a name can be wrong for a chip I have not seen. What the public evidence says about single chips:
 
 - **M4 Pro and M4 Max.** A single **Perf core** or **CPU sensor** key can show **No value now** while the Mac is idle. The chip parks its performance core sensors in two banks, and a parked one reports exactly 40.0 °C, which the plugin withholds. **CPU average** and **Hottest core** cover whichever sensors are awake; at idle that can be **Eff core 1** and **Eff core 2** alone. Pick one of those two for a key that keeps a number.
 - **M3 Pro.** **GPU 1** to **GPU 8** can have no value while the GPU is idle. In one public load run they came and went, and had a value once the GPU was under load; in another they had one throughout. I have not measured an M3 Pro, so I do not know whether a key shows **No value now** or **Sensor missing** then. Leave the key as it is: once the GPU is in use, the number can take up to 96 reads to return.
+- **M4.** The chip has four performance cores and answers on eight sensors there. In a public load run on a Mac mini all eight warmed alike, 12 to 14 °C, while the efficiency cores' four warmed 4 to 5 °C. Which belong to which core is unknown, so they are **Perf zone 1** to **8**.
+- **M2.** The chip has four performance cores too, and the one public dump has seven of the eight **CPU sensor** rows. **CPU sensor 5** is the one it lacks, and shows **Sensor missing** there.
 - **M3 Max.** **SoC sensor 5** and **6** repeat **SoC sensor 1**, and **11** and **12** repeat **SoC sensor 7**. They stay in the list so a saved key keeps its sensor.
+- **M3 Ultra.** On the one 28-core chip with a public report, **SoC sensor 5** and **11** do not exist and show **Sensor missing**, **6** repeats **1** and **12** repeats **7**.
+- **M5 Ultra.** On the one 30-core chip with a public report, **CPU sensor 9**, **10** and **14** and **GPU 4** do not exist and show **Sensor missing**.
 - **Ultra chips.** An M1, M2 or M3 Ultra reads the same table as the Max chip, which can cover only part of its cores. On an M1 Ultra, **CPU average** and **Hottest core** cover **Perf core 1** to **8** and **Eff core 1** and **2**, half of the chip.
 - **M5 Pro and M5 Max.** **GPU 8** answers in none of the public reports of these chips, and not on the Mac I measured. It is in the table for the base M5 and the M5 Ultra.
 - **MacBook Neo (A18 Pro).** **GPU 1** to **4** can have no value while the GPU is idle.
@@ -144,6 +148,7 @@ Most of the missing ones never answered in 1.0.2 either. In the public dumps, on
 | Chip | Saved in 1.0.2 as | Now |
 | --- | --- | --- |
 | M1 | Any CPU core, GPU or Memory temperature | **Sensor missing**. Pick **CPU sensor 1** to **7** |
+| M2 | CPU performance core 1 to 8 | The same sensors, named **CPU sensor 1** to **8** |
 | M2 | CPU efficiency core 1 to 4 | **Sensor missing**. Pick **Eff zone 1** |
 | M2 Pro, Max, Ultra | CPU efficiency core 1 to 4 | The same sensors, named **Perf zone 1** to **4** |
 | M3 | CPU efficiency core 3 | The same sensor, named **Eff zone 1** |
@@ -153,6 +158,7 @@ Most of the missing ones never answered in 1.0.2 either. In the public dumps, on
 | M3 Pro | CPU efficiency core 2, CPU performance core 1 to 12, GPU 1 to 4 and GPU 8 | **Sensor missing**. Pick **Eff core 2**, **CPU sensor 1** to **12** or **GPU 1** to **8** |
 | M3 Max, Ultra | CPU efficiency core 3 and 4 | The same sensors, named **Eff zone 1** and **2** |
 | M3 Max, Ultra | CPU performance core 1 to 12 | The same sensors, named **SoC sensor 1** to **12** in System. They read lower than the cores under load, so pick **CPU sensor 1** to **12** for the cores |
+| M4 | CPU performance core 1 to 8 | The same sensors, named **Perf zone 1** to **8** |
 | M4 Pro, Max | CPU performance core 7 | The same sensor, named **Perf core 10** |
 | M4 Pro, Max | CPU performance core 5, 6 and 8, CPU efficiency core 3 and 4 | **Sensor missing**. Pick **Perf core 1** to **10** or **Eff core 1** and **2** |
 | M5 | CPU sensor 3, 6, 9 and 12 to 15 | **Sensor missing**. The other eleven keep their sensor and are numbered 1 to 11 |
@@ -170,6 +176,7 @@ Each kind of reading has a range. A value outside it is withheld, never shown:
 | --- | --- | --- |
 | Temperature | °C | -50 to 150 |
 | Chip family temperature on a Mac I have not measured | °C | 10 to 120 |
+| Virtual diode, which reads about -40 to -70 in public dumps of some Intel iMacs | °C | 10 to 150 |
 | Fan | RPM | 0 to 30,000 |
 | Voltage | V | 0 to 100 |
 | Current | A | -500 to 500 |

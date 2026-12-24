@@ -446,7 +446,7 @@ const wholeCatalog=JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8'
 test('the per-core label pattern matches every chip family and model core row in the catalog and no other row',()=>{
 	const families=Object.keys(wholeCatalog.families);let cores=0;
 	for(const row of wholeCatalog.rows){const core=(families.includes(row.scope)||row.scope==='Mac17,9')&&row.group==='CPU';if(core)cores++;assert.equal(CORE_LABEL.test(row.label),core,`${row.scope} ${row.key} ${row.label}`);}
-	assert.equal(cores,(8+10)+13+(8+12+6)+(14+4+10)+(18+18+15)+15+4+12,'M1 (base, then the rest), M2, M3 (base, the rest, efficiency), M4 (first bank, efficiency, second bank), M5 (Pro and Max, Ultra, base), M6 and A18 Pro core rows, and the Mac17,9 super zones');
+	assert.equal(cores,(8+10)+(8+13)+(8+12+6)+(18+4+10)+(18+18+15)+15+4+12,'M1 (base, then the rest), M2, M3 (base, the rest, efficiency), M4 (first bank, efficiency, second bank), M5 (Pro and Max, Ultra, base), M6 and A18 Pro core rows, and the Mac17,9 super zones');
 	// On an M6, CPU average and Hottest core cover all 15 CPU rows of its table: the zones and CPU sensors are real cluster temperatures.
 	// Its three SoC sensors are System rows, so they stay out of both.
 	const m6=(wholeCatalog.rows as {key:string;label:string;group:string;scope:string}[]).filter(row=>row.scope==='m6'&&row.group==='CPU');
@@ -755,13 +755,13 @@ test('readings are listed by group, then system counters, computed, SMC and heal
 	assert.deepEqual(m5.sensors.map(sensor=>sensor.name),['CPU','GPU','Memory','Storage','Network','Battery','Fans','System']);
 	r.provider.close();
 	// An M2: the second bank's sensors 1 to 4 in order. Sorted by the hex of their identity they listed 1, 4, 3, 2.
-	const m2=rig();await readM2(m2,100,catalogPacket(100,M2_MODEL,'t6021','Apple M2',row=>row.scope==='m2'));
+	const m2=rig();await readM2(m2,100,catalogPacket(100,M2_MODEL,'t6021','Apple M2 Max',row=>row.scope==='m2'&&row.variants?.includes('base')!==true));
 	assert.deepEqual(numbered(labelsIn(m2.provider.current()!,'CPU')),[...Array.from({length:8},(_,i)=>`Perf core ${i+1}`),...Array.from({length:4},(_,i)=>`Perf zone ${i+1}`),'Eff zone 1']);
 	m2.provider.close();
 });
 test('a reading that moves in the list starts a new catalog revision, so a cached list never keeps the old order',async()=>{
-	const r=rig();await readM2(r,100,catalogPacket(100,M2_MODEL,'t6021','Apple M2',row=>row.scope==='m2'));const before=r.provider.current()!;
-	const swapped=catalogPacket(1100,M2_MODEL,'t6021','Apple M2',row=>row.scope==='m2'),first=swapped.rows.findIndex(row=>row.label==='Perf zone 1'),second=swapped.rows.findIndex(row=>row.label==='Perf zone 2');
+	const r=rig();await readM2(r,100,catalogPacket(100,M2_MODEL,'t6021','Apple M2 Max',row=>row.scope==='m2'&&row.variants?.includes('base')!==true));const before=r.provider.current()!;
+	const swapped=catalogPacket(1100,M2_MODEL,'t6021','Apple M2 Max',row=>row.scope==='m2'&&row.variants?.includes('base')!==true),first=swapped.rows.findIndex(row=>row.label==='Perf zone 1'),second=swapped.rows.findIndex(row=>row.label==='Perf zone 2');
 	[swapped.rows[first],swapped.rows[second]]=[swapped.rows[second]!,swapped.rows[first]!];
 	const after=await readM2(r,1100,swapped);
 	assert.ok(after.catalogRevision!>before.catalogRevision!);assert.deepEqual(numbered(labelsIn(after,'CPU')).slice(-5),['Perf zone 2','Perf zone 1','Perf zone 3','Perf zone 4','Eff zone 1']);

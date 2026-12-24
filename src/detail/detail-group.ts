@@ -97,7 +97,10 @@ export function resolveDetailGroup(snapshot: SensorSnapshot | null, settings: De
 			keys
 		};
 	}
-	const primary = snapshot.byKey.get(primaryKey);
+	// A reading with no value right now is not listed, but its sensor is
+	// known, so its details open on the readings beside it.
+	const resting = snapshot.resting?.get(primaryKey);
+	const primary = snapshot.byKey.get(primaryKey) ?? (resting === undefined ? undefined : { sensorIndex: resting.sensorIndex, label: resting.name });
 	if (primary === undefined) {
 		return null;
 	}

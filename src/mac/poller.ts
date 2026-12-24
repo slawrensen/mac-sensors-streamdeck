@@ -5,6 +5,7 @@ import { HwinfoError, type Reading, type SensorSnapshot } from '../hwinfo/types'
 import { pushSample } from '../series';
 import {trace,traceEnabled} from '../recorder';
 import type { PollerStatus, SourceMode } from '../poller';
+import { tickSignature } from '../detail/tick-signature';
 import { monotonicNow } from '../clock';
 import { HistoryStore, type HistoryTick } from '../history/store';
 import { calculatedInfoOf, calculatedReadingsSignature, measurementIdentityOf, NO_CALCULATED_READINGS, parseCalculatedReadings, withCalculatedReadings, type CalculatedPlan } from '../hwinfo/calculated';
@@ -117,6 +118,8 @@ export class MacPoller extends EventEmitter {
 	readonly catalog = new ReadingCatalog();
 	private calculated: CalculatedPlan = NO_CALCULATED_READINGS;
 	private calculatedSignature = calculatedReadingsSignature(NO_CALCULATED_READINGS);
+	/** Counts changes to the calculated readings: the faces repaint a held read only when the snapshot says its bindings moved (tick-signature.ts). */
+	private bindingRevision = 0;
 	/** The provider's own snapshot behind the published one, before calculated readings; null while there is none. */
 	private lastRaw: SensorSnapshot | null = null;
 	/** Newest observation revision already given to history, per reading: a reading whose own revision moved is new evidence for its series only, so a held source adds no sample while another source reads. */
@@ -132,11 +135,11 @@ export class MacPoller extends EventEmitter {
 	setCalculatedReadings(raw: unknown): void {
 		const plan = parseCalculatedReadings(raw), signature = calculatedReadingsSignature(plan);
 		if (signature === this.calculatedSignature) return;
-		this.calculated = plan; this.calculatedSignature = signature;
+		this.calculated = plan; this.calculatedSignature = signature; this.bindingRevision++;
 		// Ahead of the republish below, which every face formats at once.
 		setMemoryCalculations(plan.definitions);
 		if (this.lastRaw === null || this.status.state === 'unavailable') return;
-		const snapshot = calculatedSnapshot(this.lastRaw, plan);
+		const snapshot = this.published(this.lastRaw);
 		this.status = { state: 'ok', source: 'mac', snapshot };
 		for (const [key, ring] of this.series) {
 			const reading = snapshot.byKey.get(key);
@@ -211,10 +214,14 @@ export class MacPoller extends EventEmitter {
 		const status = this.status;
 		return { state: status.state, ...(status.state === 'unavailable' ? { reason: status.reason, detail: status.message } : { source: 'mac', readings: status.snapshot.readings.length }), intervalMs: this.intervalMs, polling: this.timer !== null, retained: this.refs, sampleAgeMs: this.provider?.age() ?? null };
 	}
+	private published(raw: SensorSnapshot): SensorSnapshot {
+		const snapshot = calculatedSnapshot(raw, this.calculated);
+		return this.bindingRevision === 0 ? snapshot : { ...snapshot, bindingRevision: this.bindingRevision };
+	}
 	private accept(raw: SensorSnapshot): void {
 		if (!raw.readings.length) throw new HwinfoError('no-readable-sensors', 'No readable sensors were found.');
 		this.lastRaw = raw;
-		const snapshot = calculatedSnapshot(raw, this.calculated);
+		const snapshot = this.published(raw);
 		this.status = { state: 'ok', source: 'mac', snapshot };
 		if (traceEnabled()) {
 			const revision = Math.max(0, ...snapshot.readings.map(reading => reading.observationRevision ?? 0));
@@ -296,12 +303,16 @@ export class MacPoller extends EventEmitter {
 		if (!this.refs) return;
 		// A read that has already waited longer than FAST_SETTLE_MS when the next one starts was slow: the timer bounds the reads that follow.
 		if (this.waitingSince !== null && !this.waitIsFast(this.provider?.now?.() ?? NaN)) this.fastReads = 0;
+		const held = this.waitingSince !== null, before = tickSignature(this.status);
 		try {
 			if (!this.provider) this.provider = this.factory(() => this.settled());
 			this.provider.read();
 		} catch (error) { this.failure(error); }
 		// refresh accepts current() and arms expiry once; a read() that threw fails again there, or stays failed without a provider.
-		this.refresh(false); this.emit('tick', this.status);
+		this.refresh(false);
+		// The read just started publishes when it settles. Telling the faces the held values again here would count them as seen
+		// a second time, and an alert waiting for Alert after would show for a value read once.
+		if (held || this.status.state !== 'ok' || (this.provider?.inFlight?.() ?? 0) === 0 || tickSignature(this.status) !== before) this.emit('tick', this.status);
 	}
 }
 export const poller = new MacPoller();

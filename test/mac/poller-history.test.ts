@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { SessionStatsStore } from '../../src/stats';
+import { tickSignature } from '../../src/detail/tick-signature';
 import { MacPoller } from '../../src/mac/poller';
 import { HwinfoError, SensorType, type Reading, type SensorSnapshot } from '../../src/hwinfo/types';
 import type { PollerStatus } from '../../src/poller';
@@ -223,7 +224,11 @@ test('a changed calculation starts its sparkline over at once, with no sample of
 	assert.deepEqual(m.poller.getSeries(CALC), [60, 60]);
 	m.poller.setCalculatedReadings([{ ...calculation(CALC, 'max', [SMC, SMC2]), label: 'Hotter' }]);
 	assert.deepEqual(m.poller.getSeries(CALC), [60, 60]);
+	const repainted: string[] = [];
+	m.poller.onTick((status) => repainted.push(tickSignature(status)));
+	const held = tickSignature(m.poller.getStatus());
 	m.poller.setCalculatedReadings([calculation(CALC, 'min', [SMC, SMC2])]);
+	assert.equal(repainted.length === 1 && repainted[0] !== held, true, 'the faces, which repaint only for a new signature, show the edit at once');
 	assert.deepEqual(m.poller.getSeries(CALC), []);
 	m.poller.getStatus();
 	assert.deepEqual(m.poller.getSeries(CALC), [], 'the held read adds nothing');

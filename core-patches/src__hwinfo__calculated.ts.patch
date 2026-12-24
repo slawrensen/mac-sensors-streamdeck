@@ -2,10 +2,10 @@ Source: slawrensen/hwinfo-streamdeck/src/hwinfo/calculated.ts@d2d5305bcdc6864b9e
 Seam: S2
 Reason: A calculated reading that only readings with no value right now keep from a value has none right now either, and names them instead of calling them missing. One that inputs still on their way keep from a value waits with them.
 Before: cb986fd80df53055a421b1a3db8c936a140b2588e0b3e2de966437dd76c7f3eb
-After: 9363ab15c0d268de6a576f1b77cee25c1b6da8759c46750b1f2c67d57c39f1a3
+After: af91e918d3a53773a06068688939ebdce9665f0ee778dcd160fda9744d1cf494
 
 diff --git a/src/hwinfo/calculated.ts b/src/hwinfo/calculated.ts
-index 834d1aa..8eadea5 100644
+index 834d1aa..bd9167f 100644
 --- a/src/hwinfo/calculated.ts
 +++ b/src/hwinfo/calculated.ts
 @@ -62,7 +62,7 @@ import { createHash, randomBytes } from "node:crypto";
@@ -117,7 +117,7 @@ index 834d1aa..8eadea5 100644
 +		}
 +		if (reading.calculated.state === "input-resting") {
 +			// Set at once, so a later definition on this one rests with it.
-+			resting.set(def.id, { name: reading.label, sensorIndex, at: snapshot.readings.length + added.length, reading });
++			resting.set(def.id, { name: reading.label, sensorIndex, at: snapshot.readings.length + added.length, unit: reading.unit, reading });
 +			continue;
 +		}
  		byKey.set(def.id, reading);

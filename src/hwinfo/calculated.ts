@@ -909,7 +909,7 @@ export function withCalculatedReadings(snapshot: SensorSnapshot, plan: Calculate
 		}
 		if (reading.calculated.state === "input-resting") {
 			// Set at once, so a later definition on this one rests with it.
-			resting.set(def.id, { name: reading.label, sensorIndex, at: snapshot.readings.length + added.length, reading });
+			resting.set(def.id, { name: reading.label, sensorIndex, at: snapshot.readings.length + added.length, unit: reading.unit, reading });
 			continue;
 		}
 		byKey.set(def.id, reading);

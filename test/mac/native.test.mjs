@@ -73,8 +73,8 @@ test('the measured Mac17,9 keeps its rows, also when a translated process reads 
 	assert.deepEqual(native.testCatalog('Unknown','t6050',1,'Apple M5 Pro').rows.map(row=>row.key).sort(),rowsFor('m5','pro',null).map(row=>row.key).sort());
 });
 test('every chip family and variant the catalog lists gets its own rows, each key once, from the exact CPU name',()=>{
-	assert.deepEqual(Object.fromEntries(Object.keys(catalog.families).map(name=>[name,catalog.rows.filter(row=>row.scope===name).length])),{m1:26,m2:15,m3:63,m4:41,m5:59,m6:30,a18pro:8});
-	assert.equal(catalog.rows.length,326);
+	assert.deepEqual(Object.fromEntries(Object.keys(catalog.families).map(name=>[name,catalog.rows.filter(row=>row.scope===name).length])),{m1:26,m2:23,m3:63,m4:45,m5:59,m6:30,a18pro:8});
+	assert.equal(catalog.rows.length,338);
 	for(const [name,family] of Object.entries(catalog.families))for(const variant of family.variants) {
 		const answer=native.testCatalog('Mac0,0','t0000',1,family.brand+VARIANT_SUFFIX[variant]),expected=rowsFor(name,variant,null);
 		assert.deepEqual([answer.table,answer.variant,answer.measured],[name,VARIANT_BITS[variant],false],`${name} ${variant}`);
@@ -100,8 +100,8 @@ test('every chip family and variant the catalog lists gets its own rows, each ke
 	assert.deepEqual(native.testCatalog('Mac0,0','t0000',1,'Apple M6').rows.filter(row=>/^SoC sensor/.test(row.label)).map(row=>[row.key,row.label,row.group]),[['Te0c','SoC sensor 1','System'],['Te0h','SoC sensor 2','System'],['Te0i','SoC sensor 3','System']]);
 	// One key means different cores on different families, so the label comes from the family, never from the key alone.
 	const label=(cpu,key)=>native.testCatalog('Mac0,0','t0000',1,cpu).rows.find(row=>row.key===key)?.label;
-	assert.deepEqual([label('Apple M1 Pro','Tp09'),label('Apple M2','Tp09'),label('Apple M6','Tp09'),label('Apple M1','Tp09')],['Eff core 1','Perf core 3','Super core 2',undefined]);
-	assert.deepEqual([label('Apple M4','Tp0b'),label('Apple M4 Pro','Tp0b'),label('Apple M4 Max','Tp0b')],['Perf core 7','Perf core 10','Perf core 10']);
+	assert.deepEqual([label('Apple M1 Pro','Tp09'),label('Apple M2','Tp09'),label('Apple M6','Tp09'),label('Apple M1','Tp09')],['Eff core 1','CPU sensor 3','Super core 2',undefined]);
+	assert.deepEqual([label('Apple M4','Tp0b'),label('Apple M4 Pro','Tp0b'),label('Apple M4 Max','Tp0b')],['Perf zone 7','Perf core 10','Perf core 10']);
 	// M5 Pro and Max read the layout measured on the M5 Pro; M5 and M5 Ultra keep the source's keys under names that claim no core type.
 	// The base M5 lists the 11 of those 18 keys both public base M5 key dumps have (iSMC report-m5 and report-m5-2), then the four
 	// efficiency cluster keys of those dumps. No M5 Ultra dump is public, so it keeps all 18.
@@ -146,9 +146,11 @@ test('the read loop reads another chip family through a scripted SMC: its labels
 	for(const key of ['Tp1p','Tp0j','Tg0j','TC0D','F2Ac'])assert.deepEqual([row(key).valid,row(key).code,row(key).operation,row(key).firmwareCode],[false,'HWMAC_FIRMWARE','smc.keyInfo',0x84],key);
 	// No row of another family or of the measured model is asked for.
 	assert.equal(row('Tp00'),undefined);assert.equal(row('TaTP'),undefined);assert.equal(row('Te07'),undefined);
-	// The window is inclusive at both ends and belongs to chip family rows only: a common temperature keeps -50 to 150.
+	// The window is inclusive at both ends and belongs to chip family rows: a common temperature keeps -50 to 150.
 	const edge=(key,value)=>native.testSmc('Mac14,6','t6021',1,'Apple M2 Max',scripted({[key]:float(value)})).rows.find(item=>item.key===key);
 	for(const [key,value,valid] of [['Tp01',FAMILY_MINIMUM_C,true],['Tp01',FAMILY_MAXIMUM_C,true],['Tp01',FAMILY_MINIMUM_C-0.5,false],['Tp01',FAMILY_MAXIMUM_C+0.5,false],['Tg0f',0,false],['Tg0f',FAMILY_MINIMUM_C,true],
+		// Virtual diode reads far below zero on some Intel iMacs (-43.9 in VirtualSMC's iMac18,3 dump), so it has the 10 °C floor and its own ceiling.
+		['TC0E',-43.9,false],['TC0E',9.5,false],['TC0E',10,true],['TC0E',130,true],
 		['TB1T',5,true],['TB1T',-50,true],['TB1T',150,true],['TB1T',-50.5,false],['TB1T',150.5,false],['TW0P',0,true]])assert.equal(edge(key,value).valid,valid,`${key} at ${value}`);
 });
 test('a Mac17,9 with another core layout keeps the model rows, but is not measured and its family rows take the 10 to 120 °C window',()=>{
@@ -316,9 +318,9 @@ test('an M4 Pro or Max core sensor parked at exactly 40.0 °C is withheld, and b
 		const near=read(cpu,{Tp01:float(40.5),Tp1j:float(39.75)});assert.deepEqual([near('Tp01').value,near('Tp1j').value],[40.5,39.75],cpu);
 		for(const key of BASE_ONLY)assert.equal(parkedA(key),undefined,`${cpu} ${key}`);
 	}
-	// The base M4 is not known to park: 40.0 there is a temperature, it has no second bank, and it keeps its eight performance and four efficiency keys.
+	// The base M4 is not known to park: 40.0 there is a temperature, it has no second bank, and its eight performance cluster keys are not one per core (four cores), so they are zones.
 	const BASE=['Tp01','Tp05','Tp09','Tp0D','Tp0V','Tp0Y','Tp0b','Tp0e'],base=read('Apple M4',{...all(BASE,PARKED_C),Te09:float(42),Tp0H:float(50)});
-	assert.deepEqual(BASE.map(key=>[base(key).label,base(key).value]),BASE.map((key,index)=>[`Perf core ${index+1}`,PARKED_C]));
+	assert.deepEqual(BASE.map(key=>[base(key).label,base(key).value]),BASE.map((key,index)=>[`Perf zone ${index+1}`,PARKED_C]));
 	assert.deepEqual([base('Te09').label,base('Tp1j'),base('Tp0H')],['Eff core 3',undefined,undefined]);
 });
 test('on an M4 Pro the hottest CPU row does not jump when the SMC changes the bank it has live',()=>{
@@ -380,7 +382,7 @@ test('every M3 variant reads CPU sensors from Tp keys, and no fabric sensor is n
 test('M2 Pro, Max and Ultra name the second bank Perf zone, and every M2 reads the efficiency cluster',()=>{
 	const cpuRows=cpu=>native.testCatalog('Mac0,0','t0000',1,cpu).rows.filter(row=>/zone/.test(row.label)).map(row=>row.key+' '+row.label);
 	for(const cpu of ['Apple M2 Pro','Apple M2 Max','Apple M2 Ultra'])assert.deepEqual(cpuRows(cpu),['Tp1h Perf zone 1','Tp1t Perf zone 2','Tp1p Perf zone 3','Tp1l Perf zone 4','Te05 Eff zone 1'],cpu);
-	assert.deepEqual(cpuRows('Apple M2'),['Te05 Eff zone 1'],'the base M2 dump has none of the four Tp1 keys');
+	assert.deepEqual(cpuRows('Apple M2').filter(row=>!row.includes('CPU sensor')),['Te05 Eff zone 1'],'the base M2 dump has none of the four Tp1 keys');
 });
 test('a System total of exactly 0 W is withheld, and DC in power only beside it; DC in rail is its own Apple silicon row',()=>{
 	const read=(model,cpu,apple,keys)=>{const packet=native.testSmc(model,'t0000',apple,cpu,scripted(keys));return key=>packet.rows.find(row=>row.key===key);};

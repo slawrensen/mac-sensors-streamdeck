@@ -57,7 +57,7 @@ On my 18-core M5 Pro the list grew from 89 readings to 116, seen while its batte
 | M4 Pro, M4 Max | A parked core showed its placeholder, 40.0 °C, as a temperature. CPU performance core 6 read about 10 °C above the others, so CPU hottest core jumped. | **Perf core 1** to **10** and **CPU sensor 1** to **10**. A parked core shows **No value now**, so for a key that should always read, pick **CPU average** or **Hottest core**. At idle those two can cover the efficiency cores alone. |
 | M5 Pro with 15 cores | It was treated as the 18-core chip I measured. | **CPU average** and **Hottest core** cover the core and **Super zone** sensors that answer. It has no **Battery hottest**. |
 
-The M1 Pro, M1 Max, M1 Ultra, base M4, A18 Pro, 18-core M5 Pro, M5 Max and M5 Ultra keep the same core sensors. M2, base M5 and M6 have new names for some of theirs.
+The M1 Pro, M1 Max, M1 Ultra, base M4, A18 Pro, 18-core M5 Pro, M5 Max and M5 Ultra keep the same core sensors. M2, base M4, base M5 and M6 have new names for some of theirs.
 
 ## Saved keys by chip
 
@@ -73,6 +73,8 @@ A saved key or dial keeps its sensor wherever 1.2 still lists that sensor, and t
 | M4 Pro, M4 Max | CPU performance core 6 and 8 | **Sensor missing**. Pick **Hottest core** or a **Perf core** again. |
 | M4 Pro, M4 Max | CPU performance core 7 | Now **Perf core 10**. |
 | M2 Pro, M2 Max, M2 Ultra | CPU efficiency core 1 to 4 | Now **Perf zone 1** to **4**: these sensors sit with the performance cores. For the efficiency cores, pick **Eff zone 1**. |
+| M2 | CPU performance core 1 to 8 | Now **CPU sensor 1** to **8**. This chip has four performance cores, so the old names could not each be one core. |
+| M4 | CPU performance core 1 to 8 | Now **Perf zone 1** to **8**. This chip has four performance cores too; all eight sensors warm with them. |
 | M5 | CPU sensor 4 and up | The same sensor under a lower number: 4 is now 3, 5 is 4, 7 is 5, and so on up to 18, which is 11. The list holds only the 11 sensors this chip has. |
 | M6 | CPU super, performance and efficiency cores | The same sensors under new names and numbers. CPU efficiency core 4 to 6 are now **SoC sensor 1** to **3** and no longer count in **CPU average**. |
 

@@ -31,6 +31,8 @@ Corrected readings:
 - M3 Max: the twelve performance cores in 1.0.2 were other sensors on the chip that warm less than the cores. They are now **SoC sensor 1** to **12**, and the cores are **CPU sensor 1** to **12**. **CPU average** and **Hottest core** read higher under load. M3 Ultra uses the same table, which I have not checked on one.
 - M4 Pro and M4 Max: a parked core's placeholder, 40.0 °C, showed as its temperature and counted in **CPU average**, and CPU performance core 6 read about 10 °C above the others. They now have **Perf core 1** to **10** and **CPU sensor 1** to **10**, and a parked core shows **No value now**. Use **CPU average** or **Hottest core** for a key that should always read.
 - M2, base M5 and M6: some sensors have new names that say which cores they sit on, and M2 and base M5 gain **Eff zone** readings.
+- Base M2 and base M4: CPU performance core 1 to 8 are now **CPU sensor 1** to **8** on M2 and **Perf zone 1** to **8** on M4. These chips have four performance cores, so eight names for single cores could not be right.
+- **Virtual diode** has no value instead of about -40 °C on some Intel iMac computers (from public dumps, not tried on one).
 - A 15-core M5 Pro is no longer treated as the 18-core one I measured. Its **CPU average** and **Hottest core** cover the core and **Super zone** sensors that answer.
 - Memory and swap count the way macOS shows them: **RAM total** on a 64 GB Mac reads 64.0 GB, not 68.7 GB. Disks keep steps of 1000.
 - **RAM free**, **active**, **inactive**, **wired** and **compr.** appear on macOS 13.5 to 15 and 26.0 to 26.4, where 1.0.2 left them out. I have not run it on those versions.
@@ -50,6 +52,7 @@ Fixes and easier settings:
 - **SSD SMART** stays on the key when another app is reading the drive at the same moment. Before, the key showed **Sensor missing** for a read and started **MIN**, **MAX** and **AVG** again.
 - A sparkline never records a value the sensor did not send again, so a held reading draws a gap instead of a flat line.
 - **Battery cycles** is a whole number unless you set decimals.
+- On a dial, typing a limit for a reading in another unit clears the old limits you leave alone. Before, a Critical at of 95 °C became 95 bytes once you typed a Warn at for RAM. Emptying one limit leaves the other as it was.
 - The key marked delete removes a reading from a dial's list. Before, only fn+delete did.
 - A reading saved on another Mac model says so in the settings panel, with **Pick another reading**.
 - **Bridge failed** and **Source busy** name the same first step on the key and in the settings panel.

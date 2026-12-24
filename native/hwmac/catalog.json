@@ -85,6 +85,7 @@
       "label": "Virtual diode",
       "group": "CPU",
       "type": "temperature",
+      "minimum": 10,
       "scope": "common",
       "sourceLine": 342
     },
@@ -772,11 +773,38 @@
     },
     {
       "key": "Tp01",
+      "label": "CPU sensor 1",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 416,
+      "variants": [
+        "base"
+      ]
+    },
+    {
+      "key": "Tp01",
       "label": "Perf core 1",
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 416
+      "sourceLine": 416,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "key": "Tp05",
+      "label": "CPU sensor 2",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 417,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp05",
@@ -784,7 +812,23 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 417
+      "sourceLine": 417,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "key": "Tp09",
+      "label": "CPU sensor 3",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 418,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp09",
@@ -792,7 +836,23 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 418
+      "sourceLine": 418,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "key": "Tp0D",
+      "label": "CPU sensor 4",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 419,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp0D",
@@ -800,7 +860,23 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 419
+      "sourceLine": 419,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "key": "Tp0X",
+      "label": "CPU sensor 5",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 420,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp0X",
@@ -808,7 +884,23 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 420
+      "sourceLine": 420,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "key": "Tp0b",
+      "label": "CPU sensor 6",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 421,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp0b",
@@ -816,7 +908,23 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 421
+      "sourceLine": 421,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "key": "Tp0f",
+      "label": "CPU sensor 7",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 422,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp0f",
@@ -824,7 +932,23 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 422
+      "sourceLine": 422,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "key": "Tp0j",
+      "label": "CPU sensor 8",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m2",
+      "sourceLine": 423,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp0j",
@@ -832,7 +956,12 @@
       "group": "CPU",
       "type": "temperature",
       "scope": "m2",
-      "sourceLine": 423
+      "sourceLine": 423,
+      "variants": [
+        "pro",
+        "max",
+        "ultra"
+      ]
     },
     {
       "key": "Tp1h",
@@ -1646,6 +1775,17 @@
     },
     {
       "key": "Tp01",
+      "label": "Perf zone 1",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "sourceLine": 462,
+      "variants": [
+        "base"
+      ]
+    },
+    {
+      "key": "Tp01",
       "label": "Perf core 1",
       "group": "CPU",
       "type": "temperature",
@@ -1654,7 +1794,22 @@
         "pro",
         "max"
       ],
-      "sourceLine": 462
+      "sourceLine": 462,
+      "variants": [
+        "pro",
+        "max"
+      ]
+    },
+    {
+      "key": "Tp05",
+      "label": "Perf zone 2",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "sourceLine": 463,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp05",
@@ -1666,7 +1821,22 @@
         "pro",
         "max"
       ],
-      "sourceLine": 463
+      "sourceLine": 463,
+      "variants": [
+        "pro",
+        "max"
+      ]
+    },
+    {
+      "key": "Tp09",
+      "label": "Perf zone 3",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "sourceLine": 464,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp09",
@@ -1678,7 +1848,22 @@
         "pro",
         "max"
       ],
-      "sourceLine": 464
+      "sourceLine": 464,
+      "variants": [
+        "pro",
+        "max"
+      ]
+    },
+    {
+      "key": "Tp0D",
+      "label": "Perf zone 4",
+      "group": "CPU",
+      "type": "temperature",
+      "scope": "m4",
+      "sourceLine": 465,
+      "variants": [
+        "base"
+      ]
     },
     {
       "key": "Tp0D",
@@ -1690,11 +1875,15 @@
         "pro",
         "max"
       ],
-      "sourceLine": 465
+      "sourceLine": 465,
+      "variants": [
+        "pro",
+        "max"
+      ]
     },
     {
       "key": "Tp0V",
-      "label": "Perf core 5",
+      "label": "Perf zone 5",
       "group": "CPU",
       "type": "temperature",
       "scope": "m4",
@@ -1705,7 +1894,7 @@
     },
     {
       "key": "Tp0Y",
-      "label": "Perf core 6",
+      "label": "Perf zone 6",
       "group": "CPU",
       "type": "temperature",
       "scope": "m4",
@@ -1716,7 +1905,7 @@
     },
     {
       "key": "Tp0b",
-      "label": "Perf core 7",
+      "label": "Perf zone 7",
       "group": "CPU",
       "type": "temperature",
       "scope": "m4",
@@ -1727,7 +1916,7 @@
     },
     {
       "key": "Tp0e",
-      "label": "Perf core 8",
+      "label": "Perf zone 8",
       "group": "CPU",
       "type": "temperature",
       "scope": "m4",

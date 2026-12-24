@@ -169,7 +169,7 @@ interface Session { min: number; max: number; mean: number; count: number; }
  */
 interface Accepted { row: NativeRow; reading: Reading; source: NativeSource; session: Session; computed: boolean; order: number; }
 /** A row its read has but got no value for: what an Accepted row needs to be named and put in its place in the list. */
-interface RestingRow { label:string; group:string; order:number; computed:boolean; }
+interface RestingRow { label:string; unit:string; group:string; order:number; computed:boolean; }
 /** Inside a group the list reads system counters, then computed readings, then the SMC in catalog order, then battery and drive health. */
 const SOURCE_ORDER={public:0,computed:1,smc:2,health:3} as const;
 const listOrder=(item:Pick<Accepted,'computed'|'source'>):number=>SOURCE_ORDER[item.computed?'computed':item.source];
@@ -379,15 +379,15 @@ export class MacProvider implements SnapshotProvider {
 			// An estimate admit() refused as past MAX_ESTIMATE_MINUTES is no estimate either.
 			// The one public row that rests here is a CPU with no tick in the window (counterRows).
 			if(source==='smc'?refused:source==='health'?RESTING_HEALTH_KEYS.has(row.key)&&(refused||row.valid):CORE_USAGE_KEY.test(row.key)&&!row.valid){
-				resting.set(key,{label:row.label,group:row.group,order:index,computed:false});
+				resting.set(key,{label:row.label,unit:row.unit,group:row.group,order:index,computed:false});
 				inputs.set(row.key,{...row,value:WHOLE_MAC_TEMPERATURE_C[0],valid:true});
 			}
 		}
 		// With a stand-in value for every resting input, a computed reading that appears now is missing only because of them, so it rests too. No stand-in is ever published.
-		if(source==='smc'&&resting.size)computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key&&!accepted.has(key))resting.set(key,{label:row.label,group:row.group,order:index,computed:true});});
+		if(source==='smc'&&resting.size)computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key&&!accepted.has(key))resting.set(key,{label:row.label,unit:row.unit,group:row.group,order:index,computed:true});});
 		// GPU usage withheld above: macOS answered, with a 0 that is no measurement yet.
 		const gpu=source==='public'?packet.rows.findIndex(row=>row.key==='gpu-usage'&&row.valid&&row.value===0):-1,gpuKey=gpu<0?null:measurementKey(source,packet.rows[gpu]!,packet.model);
-		if(gpuKey&&!accepted.has(gpuKey))resting.set(gpuKey,{label:packet.rows[gpu]!.label,group:packet.rows[gpu]!.group,order:gpu,computed:false});
+		if(gpuKey&&!accepted.has(gpuKey))resting.set(gpuKey,{label:packet.rows[gpu]!.label,unit:packet.rows[gpu]!.unit,group:packet.rows[gpu]!.group,order:gpu,computed:false});
 		this.rest(source,resting,packet.continuousMs);
 		const evidence:SmcTableEvidence=packet.tableMeasured===true?'measured':packet.table?'source':'none';
 		let smcKeys=this.factsValue.smcKeys;
@@ -509,10 +509,10 @@ export class MacProvider implements SnapshotProvider {
 		// A resting reading is sorted with them, so a dial on it knows its own place, and is listed apart.
 		const ordered=[
 			...[...this.rows].map(([key,item])=>({key,group:groupOf(item.row.group),rank:listOrder(item),order:item.order,reading:item.reading,label:item.reading.label})),
-			...[...this.resting].flatMap(([source,{rows}])=>[...rows].map(([key,row])=>({key,group:groupOf(row.group),rank:listOrder({source,computed:row.computed}),order:row.order,reading:null,label:row.label})))
+			...[...this.resting].flatMap(([source,{rows}])=>[...rows].map(([key,row])=>({key,group:groupOf(row.group),rank:listOrder({source,computed:row.computed}),order:row.order,reading:null,label:row.label,unit:row.unit})))
 		].sort((a,b)=>GROUPS[a.group]!-GROUPS[b.group]!||a.rank-b.rank||a.order-b.order||a.key.localeCompare(b.key));
 		const readings:Reading[]=[],resting=new Map<string,RestingPlace>();
-		for(const item of ordered){const sensorIndex=groups.indexOf(item.group);if(item.reading)readings.push({...item.reading,sensorIndex});else resting.set(item.key,{name:item.label,sensorIndex,at:readings.length});}
+		for(const item of ordered){const sensorIndex=groups.indexOf(item.group);if(item.reading)readings.push({...item.reading,sensorIndex});else resting.set(item.key,{name:item.label,unit:item.unit,sensorIndex,at:readings.length});}
 		let latest:Accepted|undefined;for(const item of this.rows.values())if(!latest||item.row.continuousMs>latest.row.continuousMs)latest=item;
 		this.snapshot={catalogRevision:this.catalogRevision,pollTime:latest?.row.wallSeconds??0,valueRevision:this.valueRevision,freshnessRevision:this.freshnessRevision,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(reading=>[reading.key,reading])),resting,...(awaiting.length?{awaiting}:{})};
 	}
