@@ -2841,8 +2841,13 @@
         0
       ],
       "rewrittenSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997",
-      "patch": null,
-      "postPatchSha256": "197d4497cf7020f6cc3fb8382c357941acef8c50e3eb608a506256ab2aa04997"
+      "patch": {
+        "path": "core-patches/src__strip__tiles.ts.patch",
+        "sha256": "94265b0633dc4044fa3424742dea8bf7dcfd940bb8a2dcab0a881ccb9a5c1890",
+        "seam": "S2",
+        "reason": "On a Mac a value beside a slice seam starts where its own ink does, so two digits stay inside their tile's outline."
+      },
+      "postPatchSha256": "d9452cddbf6acef210709b2910fb078a81792f3ace6b593d410be2f81073fe42"
     },
     {
       "source": "src/ui/alert-track.ts",

@@ -5,6 +5,11 @@ import {inkSpan,inksWithin} from '../../src/ui/format';
 import {inKeyLens,quadValueFontSize,renderReadingKey,renderQuadKey} from '../../src/ui/key-renderer';
 import {renderDetailTitleKey} from '../../src/ui/detail-renderer';
 import {loadThemes,resolvePalette} from '../../src/ui/themes';
+import type {WordsPrim} from '../../src/strip/prims';
+import {paneExtents} from '../../src/strip/geometry';
+import {buildStripScene} from '../../src/strip/scene';
+import {tileShapeOf,tilesOf} from '../../src/strip/tiles';
+import {threadLabels,tilesFixture,tilesSamples} from '../../scripts/lib/tiles-fixtures';
 import {themeTextColors} from '../../src/ui/text-colors';
 const palette=resolvePalette(loadThemes(),'void',null,'normal'),text=themeTextColors(palette);
 test('Mac labels do not inherit Windows historical overscan exceptions',()=>{
@@ -33,4 +38,15 @@ test('long detail ranges stay whole while fitting the Mac lens',()=>{
 test('44.4 inks the widest of every number of its shape, so a size chosen for it holds them all',()=>{
 	const width=(text:string)=>{const ink=inkSpan([{text,fontSize:60,fontWeight:700}]);return ink.right-ink.left;};
 	for(let n=0;n<1000;n++){const text=`${Math.floor(n/100)}${Math.floor(n/10)%10}.${n%10}`;assert.ok(width(text)<=width('44.4')+1e-9,text);}
+});
+test('two-digit values stay inside the outline of a tile a slice seam runs through',()=>{
+	for(const {encoders,cores} of [{encoders:6,cores:16},{encoders:4,cores:13}] as const)for(const value of [10,44,85,99]){
+		const labels=threadLabels(cores),{input}=tilesFixture({labels,samples:tilesSamples(labels.length,()=>value),encoders,limits:{warn:5,crit:100}});
+		const words=buildStripScene(input).prims.filter((p):p is WordsPrim=>p.k==='words'&&p.weight===700).flatMap(p=>p.words);
+		assert.equal(words.length,labels.length);
+		for(const tile of tilesOf(tileShapeOf(labels),paneExtents('whole',encoders)[0]!)){
+			const word=words.find(w=>w.bx0>=tile.x0-3&&w.bx1<=tile.x1+4&&w.y>tile.y0&&w.y<tile.y1);assert.ok(word);
+			assert.ok(word.bx0+0.5>=tile.x0+1&&word.bx1-0.5<=tile.x1-1,`${encoders} dials, tile ${tile.index}: ${value} from ${word.bx0+0.5} to ${word.bx1-0.5} in ${tile.x0} to ${tile.x1}`);
+		}
+	}
 });
