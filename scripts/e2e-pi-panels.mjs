@@ -3929,8 +3929,14 @@ try {
 	{
 		// Mac has no selectable Windows source. Legacy source settings remain saved.
 		await open("key-configured", { globals: {...sim.fixtures["key-configured"].globals, source:"gadget", textFont:"segoe-ui"} });
-		const macControls=await b.evaluate(`({source:document.getElementById("shared-source"),font:document.getElementById("shared-text-font"),note:document.getElementById("mac-font-status")?.textContent,status:document.getElementById("reading-status").textContent})`);
+		const macControls=await b.evaluate(`({source:document.getElementById("shared-source"),font:document.getElementById("shared-text-font"),note:document.getElementById("mac-font").hidden?"":document.getElementById("mac-font").textContent,status:document.getElementById("reading-status").textContent})`);
 		check("Mac controls: legacy source and font are kept without selectors",macControls.source===null&&macControls.font===null&&/saved font setting is kept/.test(macControls.note)&&sim.writes.length===0&&sim.globalWrites.length===0,JSON.stringify(macControls));
+		const fontLineHidden = [];
+		for (const fixture of ["key-configured", "dial-configured"]) for (const textFont of [undefined, "tahoma"]) {
+			await open(fixture, { globals: { ...sim.fixtures[fixture].globals, textFont } });
+			fontLineHidden.push(await b.evaluate(`document.getElementById("mac-font").hidden`));
+		}
+		check("Mac controls: the font line shows only for another saved font", fontLineHidden.every(Boolean), JSON.stringify(fontLineHidden));
 		// Mac: at the app's 378 px the two longest menus show their longest choice whole. 24 px holds the menu's own inset and arrow.
 		await b.viewport(378, 900, 1);
 		const menuRoom = [];
@@ -4064,7 +4070,7 @@ try {
 	// keeps the theme it resolved (Forest here, from the panel before). A
 	// value this version does not offer still shows as kept.
 	{
-		// Mac: Text font and Data source are fixed lines on a Mac (one font, one sensor source), so they have no select to check.
+		// Mac: one font and one sensor source, so Text font and Data source have no select to check.
 		const SHARED = { "shared-theme": "theme", "shared-text": "textMode", "shared-accents": "typeAccents", "shared-units": "dataUnits", "shared-poll": "pollIntervalMs" };
 		const DRAWN = { "shared-theme": "Forest", "shared-text": "Theme text", "shared-accents": "By sensor type", "shared-units": "Decimal (KB, MB, GB; rates in Mbps)", "shared-poll": "1 second" }; // Mac: one shared read every 1000 ms by default (src/mac/poller.ts POLL_INTERVAL_DEFAULT_MS)
 		const shownShared = () => b.evaluate(`Object.fromEntries(${JSON.stringify(Object.keys(SHARED))}.map((id) => { const s = document.getElementById(id); return [id, { shown: s.selectedOptions[0]?.textContent ?? null, kept: s.querySelectorAll("option[data-unknown]").length }]; }))`);

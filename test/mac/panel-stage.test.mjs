@@ -79,10 +79,10 @@ test('the page layout help and notes share a place, and the calculated preview h
 	assert.match(css,/\.hw-calc-preview:has\(> #calc-preview-message:not\(:empty\)\) > \.hw-calc-value:empty \{\n\tdisplay: none;/);
 	assert.match(css,/\.hw-note-line \{\n\tmin-height: 1lh;/);
 }));
-test('the fixed text font line uses the field label style, not a bare paragraph',()=>withStaged((read)=>{
+test('the text font line waits hidden for a saved font, and uses the field label style',()=>withStaged((read)=>{
 	for(const name of ['sensor-reading.html','sensor-dial.html']) {
 		const text=read(name);
-		assert.match(text,/<div class="hw-field"><div class="hw-label">Text font: Tahoma Bold<\/div><p class="hw-help" id="mac-font-status">Saved font settings are kept\.<\/p><\/div>/,name);
+		assert.match(text,/<div class="hw-field" id="mac-font" hidden><div class="hw-label">Text font: Tahoma Bold<\/div><p class="hw-help">Tahoma Bold is used\. Your saved font setting is kept\.<\/p><\/div>/,name);
 		assert.doesNotMatch(text,/<p>Text font/,name);
 	}
 	assert.match(read('pi.css'),/\.hw-field > label,\n\.hw-label \{/);
