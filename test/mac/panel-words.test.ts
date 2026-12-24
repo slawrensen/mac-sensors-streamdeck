@@ -20,7 +20,7 @@ type Model={
 	limitShown:(text:string,view:View)=>string;
 	limitStored:(text:string,view:View)=>string;
 	searchText:(group:string,reading:unknown)=>Row;
-	searchMatches:(row:Row,token:string)=>boolean;
+	searchMatches:(row:Row,token:string,typed?:string[])=>boolean;
 	otherMacOf:(key:string,groups:unknown)=>string|null;
 	savedMacName:(key:string,groups:unknown)=>string|null;
 	savedUnitOf:(key:unknown)=>string|null;
@@ -31,11 +31,13 @@ type Model={
 type StripModel={FILTER_EXAMPLES:string[];filterExamples:(groups:unknown,options?:{max?:number})=>string[];filterReport:(filter:string,groups:unknown)=>{count:{status:string;drawn:number;sameUnit:number;otherUnits:number}};styleCheck:(...args:unknown[])=>{note:string|null};ruleReadings:(rule:unknown,first:string,groups:unknown,unit:string)=>{key:string;value:number}[]};
 const stagedPanels=staged(),models=stagedModels(stagedPanels),model=models.hwModel as Model,strip=models.hwStripModel as StripModel;
 
-/** What a panel's reading search lists for typed text, first row first. */
-async function search(text:string):Promise<string[]> {
+/** The readings a panel's search lists for typed text, first row first. */
+async function searchRows(text:string):Promise<{key:string;label:string}[]> {
 	const tokens=text.toLowerCase().split(/\s+/).filter(Boolean);
-	return (await macSensorList()).flatMap(group=>group.readings.filter(reading=>{const row=model.searchText(group.name,reading);return tokens.every(token=>model.searchMatches(row,token));}).map(reading=>reading.label));
+	return (await macSensorList()).flatMap(group=>group.readings.filter(reading=>{const row=model.searchText(group.name,reading);return tokens.every(token=>model.searchMatches(row,token,tokens));}));
 }
+/** Their labels alone, for the tests that compare names. */
+const search=async(text:string):Promise<string[]>=>(await searchRows(text)).map(reading=>reading.label);
 /** The labels of the listed readings `takes` accepts. */
 async function listed(takes:(group:string,reading:{label:string;type:number;unit:string})=>boolean):Promise<string[]> {
 	return (await macSensorList()).flatMap(group=>group.readings.filter(reading=>takes(group.name,reading)).map(reading=>reading.label));
@@ -94,14 +96,28 @@ test('the reading search finds a reading by the name TG Pro or Mac Sensors 1.0.2
 	assert.deepEqual((await search('trackpad')).sort(),['Pad actuator','Trackpad']);assert.deepEqual(await search('trackpad actuator'),['Pad actuator']);
 	// docs/data-sources.md: which of its battery and drive columns each reading equals.
 	assert.deepEqual(await search('battery gas gauge'),['Battery gauge']);assert.deepEqual(await search('battery management unit'),['Battery']);assert.deepEqual(await search('battery proximity'),['Battery 2']);
-	assert.deepEqual(await search('nand'),['SSD SMART']);
-	for(const text of ['fan left','left side','right side'])assert.deepEqual((await search(text)).filter(label=>/^Fan/.test(label)),[],`${text}: which fan is on which side is not known`);
+	// 1.0.2 named the SMC sensor NAND and the SMART one Internal SSD; TG Pro's SSD (NAND I/O) equals the SMART one.
+	assert.deepEqual(await search('nand'),['SSD','SSD SMART']);assert.deepEqual(await search('SSD (NAND I/O)'),['SSD SMART']);
+	assert.deepEqual(await search('Highest CPU'),['Hottest core']);assert.deepEqual(await search('Charge Cycle Count'),['Battery cycles']);
+	for(const text of ['fan left','left side','right side'])assert.deepEqual(await search(text),[],`${text}: which fan is on which side is not known`);
 	// Every label with other names is one the Mac catalog or a computed or health reading has, and a person's own name gets none.
 	const table=/const LABEL_WORDS = \{([\s\S]*?)\};/.exec(stagedPanels['pi-model.js']!)![1]!,labels=[...table.matchAll(/^\t\t"?([^":]+)"?: "/gm)].map(match=>match[1]!);
-	const real=new Set([...catalog.map(row=>row.label.replace(/ \d+$/,'')),...catalog.map(row=>row.label),...Object.values(SAVED_NAMES)]);
-	assert.equal(labels.length,13);assert.deepEqual(labels.filter(label=>!real.has(label)),[]);
+	const real=new Set([...catalog.map(row=>row.label.replace(/ \d+\b/,'')),...catalog.map(row=>row.label),...Object.values(SAVED_NAMES)]);
+	assert.equal(labels.length,19);assert.deepEqual(labels.filter(label=>!real.has(label)),[]);
 	const own=model.searchText('Calculated (plugin)',{key:'calc:1',label:'Charger',unit:'W',type:5});assert.equal(model.searchMatches(own,'proximity'),false);
 	const efficiency=model.searchText('CPU',{key:'mac:v1:smc:x',label:'Eff core 2',unit:'°C',type:1});assert.equal(model.searchMatches(efficiency,'efficiency'),true);
+});
+test('every name Mac Sensors 1.0.2 gave a reading on the measured Mac still finds that reading',async()=>{
+	const {readings}=JSON.parse(fs.readFileSync('test/mac/fixtures/mac17-9-readings-1.0.2.json','utf8')) as {readings:{identity:string;label:string}[]};
+	assert.equal(readings.length,89);
+	const lost:string[]=[];
+	for(const {identity,label} of readings)if(!(await searchRows(label)).some(reading=>reading.key===identity))lost.push(label);
+	assert.deepEqual(lost,[]);
+	assert.equal((await search('CPU super cluster sensor 3'))[0],'Super zone 3');assert.deepEqual(await search('Fan 2 maximum'),['Fan 2 max']);
+	assert.deepEqual(await search('Startup volume total'),['Disk total']);assert.deepEqual(await search('Network send'),['Network out']);
+	// A word many rows could claim adds none of them until the word beside it is typed.
+	const named=async(text:string)=>listed((group,reading)=>`${group} ${reading.label}`.toLowerCase().includes(text));
+	for(const text of ['sensor','charge'])assert.deepEqual(await search(text),await named(text),text);
 });
 test('the other names add no row to a search for cpu, core or a kind of reading',async()=>{
 	const rows=(await macSensorList()).flatMap(group=>group.readings.map(reading=>({label:reading.label,name:`${group.name} ${reading.label}`.toLowerCase()})));
