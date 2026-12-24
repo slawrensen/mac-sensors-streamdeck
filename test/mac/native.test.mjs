@@ -457,10 +457,11 @@ test('live system rows match what the system tools report on this Mac',async t=>
 	else assert.equal(gpu,undefined,'no row without exactly one reporting accelerator');
 });
 test('live battery charge matches pmset, and a Mac without a battery has no battery row',async t=>{
-	const pmset=execFileSync('/usr/bin/pmset',['-g','batt'],{encoding:'utf8'}),internal=/InternalBattery-[0-9]+[^\n]*?([0-9]{1,3})%; ([a-z ]+);/.exec(pmset);
+	const pmset=execFileSync('/usr/bin/pmset',['-g','batt'],{encoding:'utf8'}),internal=/InternalBattery-[0-9]+[^\n]*?([0-9]{1,3})%; ([A-Za-z ]+);/.exec(pmset);
 	const session=production.open();let packet;try{packet=await session.read('health');}finally{session.close();}
 	const row=key=>packet.rows.find(item=>item.key===key);t.diagnostic(pmset.trim().split('\n').at(-1).trim());
 	if(!internal){for(const key of ['battery-cycles','battery-health','battery-charge','battery-time-to-empty','battery-time-to-full'])assert.equal(row(key),undefined,key);return;}
+	// pmset writes "AC attached" with capitals when the battery is on the charger and not charging.
 	// pmset rounds the same IOPowerSources percentage; the charge can step between the two reads.
 	assert.equal(row('battery-charge').valid,true);assert.ok(Math.abs(row('battery-charge').value-Number(internal[1]))<=1,`${row('battery-charge').value} against pmset ${internal[1]}`);
 	const estimate=/([0-9]+):([0-9]{2}) remaining/.exec(pmset),minutes=estimate?Number(estimate[1])*60+Number(estimate[2]):null,empty=row('battery-time-to-empty'),full=row('battery-time-to-full');
