@@ -523,7 +523,7 @@
       },
       {
         "before": "\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
-        "after": "\t\t\t// They stay for every reading the dial turns to once one has limits\n\t\t\t// of its own: a turn or the auto cycle never moves the panel.\n\t\t\tconst none = found === null && !readingColorKeys().some((each) => ownOf(each) !== null);\n\t\t\tfor (const el of ownParts) if (el.hidden !== none) el.hidden = none;\n\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
+        "after": "\t\t\t// Once one reading of the rotation set, or of the sensor group when\n\t\t\t// there is no set, has limits of its own, they show for all of them,\n\t\t\t// so a turn among those never moves the panel. Without a set, a jump\n\t\t\t// to another sensor group can show or hide them.\n\t\t\tconst none = found === null && !readingColorKeys().some((each) => ownOf(each) !== null);\n\t\t\tfor (const el of ownParts) if (el.hidden !== none) el.hidden = none;\n\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
         "count": 1
       },
       {
@@ -1116,7 +1116,7 @@
       },
       {
         "before": "fields stay in place (disabled while the box is clear), the\n\t\t\t\t     unit after each label has a fixed width, and a field that is\n\t\t\t\t     not a number says so in the one-line note below instead of\n\t\t\t\t     an error line of its own, so the panel never changes height\n\t\t\t\t     as the dial rotates between readings with and without\n\t\t\t\t     limits. -->",
-        "after": "fields show once a reading the dial turns to has limits of\n\t\t\t\t     its own and then stay (disabled on a reading without), the\n\t\t\t\t     unit after each label has a fixed width, and a field that is\n\t\t\t\t     not a number says so in the one-line note below instead of\n\t\t\t\t     an error line of its own, so the panel never changes height\n\t\t\t\t     as the dial rotates between readings with and without\n\t\t\t\t     limits. -->",
+        "after": "fields show once a reading of the rotation set, or of the\n\t\t\t\t     sensor group when there is no set, has limits of its own\n\t\t\t\t     and then stay (disabled on a reading without), the\n\t\t\t\t     unit after each label has a fixed width, and a field that is\n\t\t\t\t     not a number says so in the one-line note below instead of\n\t\t\t\t     an error line of its own, so the panel keeps its height\n\t\t\t\t     as the dial turns among those readings. Without a set, a\n\t\t\t\t     jump to another sensor group can change it. -->",
         "count": 1
       },
       {
