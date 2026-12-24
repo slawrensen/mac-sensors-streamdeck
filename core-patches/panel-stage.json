@@ -403,7 +403,7 @@
       },
       {
         "before": "\t\t\t\t\t: st.preview?.missing === true\n",
-        "after": "\t\t\t\t\t: st.preview?.missing === true && st.preview.resting !== undefined\n\t\t\t\t\t\t? \"Nothing moves the dial while its reading has no value; it moves again when the value is back.\"\n\t\t\t\t\t: st.preview?.missing === true\n",
+        "after": "\t\t\t\t\t: st.preview?.missing === true && st.preview.resting === undefined\n",
         "count": 1
       },
       {
@@ -424,6 +424,61 @@
       {
         "before": "\t\treturn model.savedMacName(key, tree) ?? key;\n",
         "after": "\t\tif (Object.hasOwn(treeResting, key)) return treeResting[key];\n\t\treturn model.savedMacName(key, tree) ?? key;\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst missing = all.filter(keyIsMissing);\n\t\treturn { total: all.length, live: all.length - missing.length, missing: missing.length, ",
+        "after": "\t\tconst resting = all.filter((key) => keyIsMissing(key) && Object.hasOwn(treeResting, key)).length;\n\t\tconst missing = all.filter((key) => keyIsMissing(key) && !Object.hasOwn(treeResting, key));\n\t\treturn { total: all.length, live: all.length - resting - missing.length, resting, missing: missing.length, ",
+        "count": 1
+      },
+      {
+        "before": "\tfunction rotationOption(key, groupIndex, index, count) {\n",
+        "after": "\t/** The note about readings at rest: they stay in the rotation and are\n\t * skipped until their value is back. */\n\tfunction restingNote(resting) {\n\t\treturn resting === 1 ? \"the one with no value now is skipped until its value is back\" : `the ${resting} with no value now are skipped until their values are back`;\n\t}\n\n\t/** A chip's state class: at rest is calm, missing warns. */\n\tfunction absentClass(key) {\n\t\treturn !keyIsMissing(key) ? \"\" : Object.hasOwn(treeResting, key) ? \" resting\" : \" missing\";\n\t}\n\n\tfunction rotationOption(key, groupIndex, index, count) {\n",
+        "count": 1
+      },
+      {
+        "before": "(missing ? \" missing\" : \"\") + (current",
+        "after": "absentClass(key) + (current",
+        "count": 1
+      },
+      {
+        "before": "\"hw-set-chip\" + (keyIsMissing(key) ? \" missing\" : \"\");",
+        "after": "\"hw-set-chip\" + absentClass(key);",
+        "count": 2
+      },
+      {
+        "before": "${keyIsMissing(key) ? \", missing from the sensor source's list\" : \"\"}",
+        "after": "${!keyIsMissing(key) ? \"\" : Object.hasOwn(treeResting, key) ? \", no value right now\" : \", missing from the sensor source's list\"}",
+        "count": 1
+      },
+      {
+        "before": "const { total, live, missing, foreign } = rotationCounts(rotationKeys);",
+        "after": "const { total, live, resting, missing, foreign } = rotationCounts(rotationKeys);\n\t\t\tconst skips = [...(missing > foreign ? [skippedNote(missing - foreign)] : []), ...(resting > 0 ? [restingNote(resting)] : [])];",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t\t\t: missing === 0\n",
+        "after": "\t\t\t\t\t\t\t: missing === 0 && resting === 0\n",
+        "count": 1
+      },
+      {
+        "before": "in this order${missing > foreign ? `; ${skippedNote(missing - foreign)}` : \"\"}.${foreignNote(foreign)}`\n",
+        "after": "in this order${skips.map((note) => `; ${note}`).join(\"\")}.${foreignNote(foreign)}`\n\t\t\t\t\t\t\t\t\t: resting > 0\n\t\t\t\t\t\t\t\t\t? `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings has a value now, so rotation ${live === 0 ? \"does not move until a value is back\" : \"stays on it until another value is back\"}.${foreignNote(foreign)}`\n",
+        "count": 1
+      },
+      {
+        "before": "const { missing: absent, foreign } = rotationCounts(unionKeys(rotationGroups));",
+        "after": "const { missing: absent, foreign, resting } = rotationCounts(unionKeys(rotationGroups));",
+        "count": 1
+      },
+      {
+        "before": "skipped until this Mac reports ${missing === 1 ? \"it\" : \"them\"} again.`;",
+        "after": "skipped until this Mac reports ${missing === 1 ? \"it\" : \"them\"} again.`;\n\t\t\tconst rests = resting === 0 ? \"\" : resting === 1 ? \" One reading has no value now and is skipped until its value is back.\" : ` ${resting} readings have no value now and are skipped until their values are back.`;",
+        "count": 1
+      },
+      {
+        "before": "+ skipped + foreignNote(foreign),",
+        "after": "+ skipped + rests + foreignNote(foreign),",
         "count": 1
       }
     ],
@@ -800,6 +855,11 @@
       {
         "before": ".hw-field select:hover,\n",
         "after": ".hw-field select:hover,\n.hw-calc-input select:hover,\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n",
+        "after": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n\n/* At rest: no value right now, back by itself. Quiet, never a warning. */\n.hw-set-chip.resting {\n\tcolor: var(--hw-muted);\n}\n",
         "count": 1
       }
     ],

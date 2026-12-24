@@ -159,8 +159,8 @@ test('a reading saved on another Mac model is not promised back',()=>withStaged(
 	assert.equal(common.split('until it returns').length-1,1);assert.equal(common.split('missingTitleOf(key)').length-1,2);
 	assert.match(common,/other === null \? "[^"]*until it returns" : `Saved on another Mac model \(\$\{other\}\): this Mac cannot show it, so it is skipped`/);
 	const counts=common.slice(common.indexOf('\tfunction rotationCounts(keys) {'),common.indexOf('\tfunction skippedNote(')),model={otherMacOf:(key)=>key.startsWith('other')?'Mac16,1':null};
-	const {rotationCounts,foreignNote}=vm.runInNewContext(`(()=>{const tree=[],sameReading=(a,b)=>a===b,keyIsMissing=(key)=>key!=='live';${counts};return {rotationCounts,foreignNote};})()`,{model});
-	assert.deepEqual({...rotationCounts(['live','other1','other2','gone'])},{total:4,live:1,missing:3,foreign:2});
+	const {rotationCounts,foreignNote}=vm.runInNewContext(`(()=>{const tree=[],treeResting={},sameReading=(a,b)=>a===b,keyIsMissing=(key)=>key!=='live';${counts};return {rotationCounts,foreignNote};})()`,{model});
+	assert.deepEqual({...rotationCounts(['live','other1','other2','gone'])},{total:4,live:1,resting:0,missing:3,foreign:2});
 	assert.equal(foreignNote(0),'');assert.match(foreignNote(1),/^ One reading was saved on another Mac model and is skipped: remove it, or tick/);assert.match(foreignNote(2),/^ 2 readings were saved .* are skipped: remove them,/);
 }));
 test('a reading at rest gets its own hint and no repair; a missing one keeps the repair it had',()=>withStaged((read)=>{
@@ -188,7 +188,25 @@ test('a reading at rest gets its own hint and no repair; a missing one keeps the
 	const chip=JSON.parse(vm.runInNewContext(`(()=>{${lift('\tfunction savedNameOf(key) {','\n\t}\n')}${lift('\tconst missingTitleOf = ','\n\t};\n')}${lift('\tfunction missingPill(key) {','\n\t}\n')}
 		return JSON.stringify(['rests','gone'].map((key)=>[missingPill(key).textContent,missingTitleOf(key),savedNameOf(key)]));})()`,{treeResting:{rests:'Perf core 3'},tree:{},model:{otherMacOf:()=>null,savedMacName:()=>null},document:{createElement:()=>({})}}));
 	assert.deepEqual(chip,[['no value','No value right now: keeps its place, is skipped, and comes back by itself','Perf core 3'],['missing',"Not in the sensor source's current list: keeps its place and is skipped until it returns",'gone']]);
-	assert.match(common,/"Nothing moves the dial while its reading has no value; it moves again when the value is back\."/);
+	// The line under the dial's picker: a dial at rest moves like any other, a missing one holds.
+	const moves=(preview)=>vm.runInNewContext(`(()=>{${lift('\t\t\tconst text =','this too.`;')}return text;})()`,{st:{preview:{state:'ok',missing:true,...preview}},movers:{words:['turning','auto cycle'],turnsOff:false},said:'turning and auto cycle'});
+	assert.deepEqual([moves({resting:rest}),moves({})],['Turning and auto cycle change this too.','Nothing moves the dial while its reading is missing; pick another to move on.']);
+	// The rotation note and chip classes count what rests apart from what is missing.
+	const functions=['rotationCounts(keys)','foreignNote(foreign)','skippedNote(missing)','restingNote(resting)','absentClass(key)'].map((name)=>lift(`\tfunction ${name} {`,'\n\t}\n')).join('');
+	const treeResting=Object.fromEntries(['r1','r2'].map((key)=>[key,key])),names={treeResting,keyIsMissing:(key)=>!key.startsWith('v'),sameReading:(a,b)=>a===b,tree:{},model:{otherMacOf:()=>null},setNote:(text)=>text,unionKeys:(groups)=>groups.flatMap((group)=>group.keys),groupJumpers:['x']};
+	const flat=(...rotationKeys)=>vm.runInNewContext(`(()=>{${functions}const out=[];const frag={appendChild:(text)=>out.push(text)};${lift('\t\t\tconst { total, live, resting,','"rotation"\n\t\t\t\t)\n\t\t\t);')}return out[0];})()`,{...names,rotationKeys});
+	assert.equal(flat('v1','v2'),'Rotation moves through these 2 readings only, in this order.');
+	assert.equal(flat('v1','r1','v2'),'Rotation moves through 2 of these 3 readings, in this order; the one with no value now is skipped until its value is back.');
+	assert.equal(flat('v1','r1','r2','m','v2'),'Rotation moves through 2 of these 5 readings, in this order; the missing one is skipped until this Mac reports it again; the 2 with no value now are skipped until their values are back.');
+	assert.equal(flat('v1','r1'),'Only one of these 2 readings has a value now, so rotation stays on it until another value is back.');
+	assert.equal(flat('r1','r2'),'None of these 2 readings has a value now, so rotation does not move until a value is back.');
+	assert.equal(flat('v1','m','v2'),'Rotation moves through 2 of these 3 readings, in this order; the missing one is skipped until this Mac reports it again.');
+	assert.equal(flat('v1','m'),"Only one of these 2 readings is in the sensor source's list now, so rotation does not move until another returns.");
+	const grouped=(...lists)=>vm.runInNewContext(`(()=>{${functions}const out=[];const frag={appendChild:(text)=>out.push(text)};${lift('\t\t\tconst populated = ','"rotation"\n\t\t\t\t)\n\t\t\t);')}return out[0];})()`,{...names,rotationGroups:lists.map((keys)=>({keys}))});
+	const base='2 groups. Rotation needs two or more readings in a group to move inside it.';
+	assert.deepEqual([grouped(['v1'],['v2']),grouped(['v1','r1'],['v2']),grouped(['v1','r1'],['r2','m'])],[base,`${base} One reading has no value now and is skipped until its value is back.`,`${base} One missing reading is skipped until this Mac reports it again. 2 readings have no value now and are skipped until their values are back.`]);
+	assert.deepEqual(JSON.parse(vm.runInNewContext(`(()=>{${functions}return JSON.stringify(['v1','r1','m'].map(absentClass));})()`,names)),['',' resting',' missing']);
+	assert.match(read('pi.css'),/\.hw-set-chip\.resting \{\n\tcolor: var\(--hw-muted\);\n\}/);
 }));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
