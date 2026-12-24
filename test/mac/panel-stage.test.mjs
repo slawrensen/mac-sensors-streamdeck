@@ -164,12 +164,17 @@ test('the panels say which number each RAM pressure word is, only where a readin
 	const model={};model.self=model;vm.runInNewContext(read('pi-model.js'),model);
 	const common=read('pi-common.js'),start=common.indexOf('\tconst pressureHelp = '),end=common.indexOf('\thw.on("render", syncPressureHelp);');assert.ok(start>0&&end>start);
 	const PRESSURE='mac:v1:system:memory-pressure',USAGE='mac:v1:system:memory-usage';
-	const shown=(kind,settings)=>{const el={hidden:true};vm.runInNewContext(`${common.slice(start,end)};syncPressureHelp();`,{hw:{kind,state:{settings}},model:model.hwModel,document:{querySelectorAll:()=>[el]}});return !el.hidden;};
+	const shown=(kind,settings,turnsTo=[])=>{const el={hidden:true};vm.runInNewContext(`${common.slice(start,end)};syncPressureHelp();`,{readingColorKeys:()=>turnsTo,hw:{kind,state:{settings}},model:model.hwModel,document:{querySelectorAll:()=>[el]}});return !el.hidden;};
 	assert.equal(shown('key',{readingKey:PRESSURE}),true);assert.equal(shown('key',{readingKey:USAGE}),false);assert.equal(shown('key',{}),false);
 	assert.equal(shown('key',{readingKey:USAGE,secondaryReadingKey:PRESSURE,keyLayout:'dual'}),true);
 	assert.equal(shown('key',{readingKey:USAGE,secondaryReadingKey:PRESSURE}),false,'a reading the key does not draw says nothing');
-	assert.equal(shown('dial',{readingKey:USAGE,rotationKeys:[USAGE,PRESSURE]}),true,'it stays while the dial turns');
-	assert.equal(shown('dial',{readingKey:USAGE,rotationKeys:[USAGE]}),false);
+	assert.equal(shown('dial',{readingKey:USAGE,rotationKeys:[USAGE,PRESSURE]},[USAGE,PRESSURE]),true,'it stays while the dial turns');
+	assert.equal(shown('dial',{readingKey:USAGE,rotationKeys:[USAGE]},[USAGE]),false);
+	// With no rotation set the dial turns through the picked reading's whole sensor, which readingColorKeys lists.
+	const from=common.indexOf('\tfunction readingColorKeys() {'),lists=common.slice(from,common.indexOf('\n\t}\n',from)+3),memory=[USAGE,PRESSURE],cpu=['mac:v1:system:cpu-usage'];
+	const turns=(key)=>vm.runInNewContext(`${lists};readingColorKeys();`,{primaryPicker:{selectedKey:()=>key},rotationGroups:null,rotationKeys:[],sameReading:(a,b)=>a===b,treeEntryOf:(k)=>({group:{readings:(memory.includes(k)?memory:cpu).map((each)=>({key:each}))}})});
+	for(const key of memory)assert.equal(shown('dial',{readingKey:key},turns(key)),true,'every Memory reading keeps the help');
+	assert.equal(shown('dial',{readingKey:cpu[0]},turns(cpu[0])),false);
 }));
 test('the reading menus of a calculated reading wear the shared field style',()=>withStaged((read)=>{
 	assert.match(read('pi.css'),/\.hw-field select,\n\.hw-calc-input select,\n\.hw-field input\[type="text"\],/);
