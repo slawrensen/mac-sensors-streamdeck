@@ -12,6 +12,7 @@
  * a power or clock reading), so they always render at the normal level.
  */
 import type { PollerStatus } from "#platform/poller";
+import { CALCULATED_KEY_PREFIX } from "../hwinfo/key-namespace";
 import type { Reading } from "../hwinfo/types";
 import { t } from "../i18n";
 import { immediateLevel } from "../alerts/key-alerts";
@@ -23,6 +24,7 @@ import { renderDetailBlankKey, renderDetailIdleBackKey, renderDetailIdleKey, ren
 import { readingStatBadge, sharedStatBadge, statValue, type AlertLevel } from "../ui/format";
 import { backgroundOption, keyIdentitySurface, keyLookOf, type KeyBackground } from "../ui/key-background";
 import { quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DualKeyRow, type QuadKeyCell, type TripleKeyRow } from "../ui/key-renderer";
+import { keyNames } from "../strip/readout";
 import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
 import { keyLabel, missingReadingScreen, missingRowLabel, statusScreen } from "#platform/status";
@@ -202,6 +204,32 @@ export function readingRow(reading: Reading | undefined, mode: StatMode, measure
 	return { label: keyLabel(customLabel, reading.label), valueText: measured.valueText, unitText: measured.unitText, statBadge, ...color, ...(measure.exact === true ? { exact: true, fallback: exactFallback(value, reading.unit, measure, false) } : {}) };
 }
 
+/** What names each slot of a face: the reading, else the name of one with no
+ * value right now, so a resting core shortens as a live one does. */
+export function namedSlots(readings: readonly (Reading | undefined)[], keys: readonly (string | undefined)[], snapshot: SensorSnapshot): (Pick<Reading, "key" | "label"> | undefined)[] {
+	return readings.map((reading, i) => {
+		const key = keys[i];
+		const name = key === undefined ? undefined : snapshot.resting?.get(key)?.name;
+		return reading ?? (key === undefined || name === undefined ? undefined : { key, label: name });
+	});
+}
+
+/** Three rows with, beside each reading's own name, its shorter ones
+ * (readout.ts keyNames), so a name with no room loses a word before it
+ * loses its number. A typed label gets none, nor does the name typed for a
+ * calculated reading: those keep every word. */
+export function withShorterNames(rows: readonly (TripleKeyRow | null)[], readings: readonly (Pick<Reading, "key" | "label"> | undefined)[], customLabels: readonly unknown[]): (TripleKeyRow | null)[] {
+	const own = readings.map((reading, i) => (reading === undefined || reading.key.startsWith(CALCULATED_KEY_PREFIX) || keyLabel(customLabels[i], "") !== "" ? undefined : reading.label));
+	const peers = own.filter((name) => name !== undefined);
+	const capital = (rung: string): string => rung.charAt(0).toUpperCase() + rung.slice(1);
+	return rows.map((row, i) => {
+		const name = own[i];
+		if (row === null || name === undefined) return row;
+		const { shorter, apart } = keyNames(name, peers);
+		return { ...row, shorter: shorter.map(capital), ...(apart === undefined ? {} : { apart: capital(apart) }) };
+	});
+}
+
 /** A hand-grouped tile's label override for one cell; "" means none. */
 function specLabel(spec: DetailTileSpec | undefined, cell: number): string | undefined {
 	const label = spec?.labels[cell];
@@ -269,7 +297,7 @@ export function composeChunkFace(state: DeviceDetailState, keys: readonly string
 	}
 	if (keys.length === 3) {
 		return renderTripleKey({
-			rows: readings.map((reading, i) => readingRow(reading, mode, rowMeasure(reading), specLabel(spec, i), "", missingRowLabel(snapshot, keys[i]))),
+			rows: withShorterNames(readings.map((reading, i) => readingRow(reading, mode, rowMeasure(reading), specLabel(spec, i), "", missingRowLabel(snapshot, keys[i]))), namedSlots(readings, keys, snapshot), readings.map((_, i) => specLabel(spec, i))),
 			sharedBadge,
 			palette,
 			text,

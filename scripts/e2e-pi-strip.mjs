@@ -1671,6 +1671,25 @@ try {
 		check("Mac units: an alert band names GB beside its reading and in its fields' names, and is saved in bytes", band.reading === "Disk available (GB)" && band.warn === "50" && band.name === "Band 1: Warn at (GB)" && stored().config.panes[0].bands?.[0]?.warn === 50e9, JSON.stringify({ band, stored: stored().config.panes[0].bands }));
 	}
 
+	// ---- a Mac's own readings: one the list does not have is named by its key ----------
+	{
+		const pressure = "mac:v1:system:memory-pressure", disk = "mac:v1:system:disk-root-available";
+		const fx = sim.fixtures["dial-strip-plus"];
+		await open("dial-strip-plus", { snapshot: currentSnapshot(), settings: { ...fx.settings, readingKey: disk }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: pressure }, { key: "calc:gone" }, { key: disk }] }] } } });
+		await waitFor("running strip editor", () => visible("strip-edit"), 6000);
+		const rows = await series(0);
+		const removes = await b.evaluate(`[...document.querySelectorAll("#sp0-series .hw-set-remove")].map((e) => e.getAttribute("aria-label"))`);
+		const drawn = (stripState()?.preview?.slices ?? []).join("");
+		check("missing: the readings list names a reading the sensor list does not have, and so does its remove button", same(rows.slice(0, 2), ["RAM pressure (not in the sensor list now)", "Saved reading (not in the sensor list now)"]) && same(removes.slice(0, 2), ["Remove RAM pressure (number 1)", "Remove this reading (number 2)"]), JSON.stringify({ rows, removes }));
+		check("missing: the strip draws that name, never the key", drawn.includes("RAM pressure") && !drawn.includes(pressure), String(drawn.includes(pressure)));
+		await b.evaluate(`document.getElementById("sec-stripmore").open = true`);
+		await sleep(100);
+		await b.click("#sp0-band-add");
+		await sleep(150);
+		const options = await b.evaluate(`[...document.querySelectorAll("#sp0-bands select option")].map((o) => o.textContent)`);
+		check("missing: an alert band's list names it too", options[0] === "RAM pressure" && options[1] === "Saved reading", JSON.stringify(options));
+	}
+
 	// ---- a Mac's own readings: a Group's limits are sized by its own readings ----------
 	{
 		const ram = "mac:v1:system:memory-active", base = currentSnapshot();

@@ -16,7 +16,7 @@ import { immediateKeyView, keyAlertPanelOf, keyAlerts, referencedSlotKeys, rowGi
 import { parseAlertConfig, ruleFor, ruleUnitFor, valueInUnit } from "../alerts/rules";
 import { alertIdentityOf, alertStore } from "../alerts/store";
 import { monotonicNow } from "../clock";
-import { readingRow } from "../detail/detail-faces";
+import { namedSlots, readingRow, withShorterNames } from "../detail/detail-faces";
 import { trace } from "../recorder";
 import { detailScopePayloadOf, onDetailPage, scopedKeyHidden, type DetailPageView } from "../detail/detail-scope";
 import { detailMirrorBackOf, detailRoleOf, detailScopeOf, pressBehaviorOf } from "../detail/detail-settings";
@@ -29,6 +29,7 @@ import { parseHistoryWindow } from "../history/window";
 import { buildThemesPayload, forgetPanelFace, handlePiRequest, pushPreviewToPi } from "../pi-protocol";
 import { poller, type PollerStatus } from "#platform/poller";
 import { sortedJson } from "../sorted-json";
+import { CALCULATED_KEY_PREFIX } from "../hwinfo/key-namespace";
 import type { Reading, SensorSnapshot } from "../hwinfo/types";
 import { goldenFaces } from "../ui/face-font";
 import { convertUnit, isStatMode, nextStatMode, parseThreshold, readingStatBadge, sharedStatBadge, statValue, type AlertLevel, type DecimalsSetting, type StatMode } from "../ui/format";
@@ -1139,7 +1140,7 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
 	const customLabels = [settings.label, settings.secondaryLabel, settings.quadLabel3];
 	const band = snoozeBandOf(view, config, palette);
 	return renderTripleKey({
-		rows: slotKeys.map((key, i) => (key === undefined ? null : readingRow(readings[i], mode, slotMeasure(measureOpts, settings, readings[i]), customLabels[i], "", missingRowLabel(snapshot, key), rowValueColor(view, i, text.unit)))),
+		rows: withShorterNames(slotKeys.map((key, i) => (key === undefined ? null : readingRow(readings[i], mode, slotMeasure(measureOpts, settings, readings[i]), customLabels[i], "", missingRowLabel(snapshot, key), rowValueColor(view, i, text.unit)))), namedSlots(readings, slotKeys, snapshot), customLabels),
 		sharedBadge: sharedStatBadge(readings, mode),
 		palette,
 		text,
@@ -1184,7 +1185,7 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
 	// labeled one): the whole key is alert-colored, nothing else survives.
 	const alertColor = level !== "normal" ? (labeled ? palette.label : palette.value) : null;
 	const colors = quadColorsOf(settings);
-	const customLabels = [settings.label, settings.secondaryLabel, settings.quadLabel3, settings.quadLabel4];
+	const labels = labeled ? quadMicroLabels(namedSlots(readings, slotKeys, snapshot), [settings.label, settings.secondaryLabel, settings.quadLabel3, settings.quadLabel4]) : [];
 	const band = snoozeBandOf(view, config, palette);
 	return renderQuadKey({
 		cells: slotKeys.map((key, i) => {
@@ -1193,7 +1194,7 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
 			// The default variant's value IS the cell color; the labeled one
 			// keeps its micro-label in the alert token and moves the value.
 			const color = givesWay !== undefined && !labeled ? givesWay : (alertColor ?? quadIdentityColor(colors[i] as QuadIdentity, labeled, textSettings, text, identitySurface));
-			return quadCell(readings[i], customLabels[i], snapshot.resting?.get(key)?.name, labeled, mode, slotMeasure(measureOpts, settings, readings[i]), color, labeled ? givesWay : undefined);
+			return quadCell(readings[i], labels[i] ?? "", mode, slotMeasure(measureOpts, settings, readings[i]), color, labeled ? givesWay : undefined);
 		}),
 		labels: labeled,
 		sharedBadge: sharedStatBadge(readings, mode),
@@ -1205,12 +1206,40 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
 	});
 }
 
-function quadCell(reading: Reading | undefined, customLabel: string | undefined, restingName: string | undefined, labeled: boolean, mode: StatMode, measureOpts: MeasureOptions, color: string, valueColor?: string): QuadKeyCell {
-	// The micro-label falls back to the reading label's first word (a
-	// resting reading keeps its name); the
-	// renderer hard-cuts to 4 code points and uppercases either source.
-	const fallbackLabel = (reading?.label ?? restingName ?? "").split(" ")[0] ?? "";
-	const label = labeled ? keyLabel(customLabel, fallbackLabel) : "";
+/** What a quad cell can draw of a label: 4 code points (the renderer's
+ * hard cut), so a longer short name would lose the end of its number. */
+const QUAD_SHORT_MAX = 4;
+
+/**
+ * The quad's micro-labels: the typed one, else a short name of the reading.
+ * The renderer hard-cuts to 4 code points and uppercases either source, so a
+ * numbered name keeps its number beside its first word where both fit
+ * ("FAN1"), else beside its first letter ("C18", "P12"); any other name gives
+ * its first word, and so does the name typed for a calculated reading. No
+ * numbered label stands for two readings on one key: they go back to their
+ * first words, and where those are shared too take the letter of what they
+ * count ("PC1" and "PZ1" for Perf core 1 and Perf zone 1).
+ */
+function quadMicroLabels(readings: readonly (Pick<Reading, "key" | "label"> | undefined)[], customLabels: readonly (string | undefined)[]): string[] {
+	const forms = readings.map((reading, i) => {
+		const words = reading?.label.split(" ") ?? [];
+		const first = words[0] ?? "";
+		const at = words.findIndex((word, k) => k > 0 && /^\d{1,3}$/.test(word));
+		if (at < 0 || keyLabel(customLabels[i], "") !== "" || reading?.key.startsWith(CALCULATED_KEY_PREFIX)) return { first: keyLabel(customLabels[i], first) };
+		const number = words[at] as string;
+		const whole = `${first}${number}`;
+		const counted = at > 1 ? (words[at - 1] as string).charAt(0) : "";
+		return { first, short: Array.from(whole).length <= QUAD_SHORT_MAX ? whole : `${first.charAt(0)}${number}`, counted: `${first.charAt(0)}${counted}${number}` };
+	});
+	let labels = forms.map((form) => form.short ?? form.first);
+	for (const next of ["first", "counted", "first"] as const) {
+		const drawn = labels.map((label) => Array.from(label.toUpperCase()).slice(0, QUAD_SHORT_MAX).join(""));
+		labels = labels.map((label, i) => (drawn.some((other, j) => other === drawn[i] && readings[j]?.key !== readings[i]?.key) ? (forms[i]?.[next] ?? label) : label));
+	}
+	return labels;
+}
+
+function quadCell(reading: Reading | undefined, label: string, mode: StatMode, measureOpts: MeasureOptions, color: string, valueColor?: string): QuadKeyCell {
 	const own = valueColor === undefined ? {} : { valueColor };
 	if (reading === undefined) {
 		// The one permitted em dash: the key face's "no value" placeholder.

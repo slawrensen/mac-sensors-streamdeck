@@ -478,6 +478,12 @@ try {
 		await open({ readingKey: "mac:v1:system:swap-used", secondaryReadingKey: disk, keyLayout: "dual" }, "key-configured", { snapshot: currentSnapshot() });
 		await typeInto("#f-warn", "4");
 		check("Mac units: a saved reading missing from the list takes its limit in GB", (await tagOf("f-warn")) === "(GB)" && lastWrite()?.warnValue === String(4 * 1024 ** 3), `${await tagOf("f-warn")} ${JSON.stringify(lastWrite())}`);
+		// The header names it by what its key measured; a key that says nothing stays a saved reading.
+		const headLines = async () => [await textOf("#head-reading"), await textOf("#head-source"), await textOf("#head-state")];
+		const missingHead = await headLines();
+		check("missing: the header names a saved reading the list does not have", same(missingHead, ["Swap used", "Saved reading", "Saved reading not found"]), JSON.stringify(missingHead));
+		await open({ readingKey: "calc:gone" }, "key-configured", { snapshot: currentSnapshot() });
+		check("missing: a calculated reading that is gone reads Saved reading", (await headLines())[0] === "Saved reading", JSON.stringify(await headLines()));
 		// A calculated reading's key does not say its unit, so its limits wait.
 		await open({ readingKey: "calc:gone" }, "key-configured", { snapshot: currentSnapshot(), data: "unavailable" });
 		await sleep(250);

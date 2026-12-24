@@ -6,6 +6,7 @@ import {fixedUnitScale,FIXED_DATA_UNITS,formatMeasurement} from '../../src/ui/me
 import {isMacMemory,measureFor,setMemoryCalculations} from '../../src/ui/reading-format';
 import {parseCalculatedReadings} from '../../src/hwinfo/calculated';
 import {computedKey,measurementKey} from '../../src/mac/provider';
+import {SAVED_NAMES,savedReadingName} from '../../src/mac/saved-names';
 import {catalog,macSensorList,nativeNamed,staged,stagedModels,type CatalogRow} from './sensor-list';
 import type {NativeRow} from '../../src/mac/native-api';
 
@@ -65,6 +66,7 @@ test('the reading search finds memory, network, disk, battery and usage, and the
 	const cores=Array.from({length:18},(_,i)=>`Core ${i+1} usage`);
 	assert.deepEqual(await search('cpu load'),['CPU usage','Busiest core',...cores]);
 	assert.deepEqual(await search('gpu load'),['GPU usage']);
+	for(const words of ['memory load','ram load','ram utilization'])assert.deepEqual(await search(words),['RAM usage'],words);
 	assert.deepEqual(await search('battery time'),['Time to empty','Time to full']);
 	assert.deepEqual(await search('memory usage'),['RAM usage']);
 	assert.deepEqual(await search('memory used'),['RAM used','Swap used']);
@@ -292,4 +294,12 @@ test('a saved reading the list does not have is named by what it measured',async
 	// Every name the provider and the native reader give a system, health or computed reading is the one shown for it.
 	for(const group of groups)for(const reading of group.readings)if(!reading.key.startsWith('mac:v1:smc:'))assert.equal(model.savedMacName(reading.key,groups),reading.label,reading.key);
 	for(const {key,label} of nativeNamed)assert.equal(model.savedMacName(`mac:v1:${/^(battery|ssd)/.test(key)?'health':'system'}:${key}`,groups),label);
+});
+test('the strip names a saved reading as the panel does',async()=>{
+	const listed=(await macSensorList()).flatMap(group=>group.readings.map(reading=>reading.key));
+	const saved=[...Object.keys(SAVED_NAMES).map(id=>id.startsWith('computed:')?`mac:v1:computed:Mac16%2C1:${id.slice(9)}:temp.v1`:`mac:v1:${id}`),...listed,'mac:v1:system:cpu-core-64','mac:v1:system:cpu-core-0','mac:v1:system:new-thing','mac:v1:computed:Mac16%2C1:new-thing:temp.v1','mac:v1:smc:Mac16%2C1:54703034:percent.v1','f0000300:0:1000000','calc:1',''];
+	for(const key of saved)assert.equal(savedReadingName(key)??null,model.savedMacName(key,null),key);
+	// Both ways: a name only the panel knows would leave the deck drawing the key.
+	const table=/const SAVED_NAMES = \{([\s\S]*?)\};/.exec(stagedPanels['pi-model.js']!)![1]!;
+	assert.deepEqual(Object.fromEntries([...table.matchAll(/"([^"]+)": "([^"]+)"/g)].map(([,id,name])=>[id,name])),SAVED_NAMES);
 });

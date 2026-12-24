@@ -70,6 +70,11 @@ import * as platformStatus from "#platform/status";
  * export keeps the panes and their "unavailable". */
 const stripStatusText = (platformStatus as { stripStatusText?: (status: PollerStatus) => { title: string; value: string; rasterSVG?: string } | null }).stripStatusText;
 
+/** The platform's name for a saved key by what it measures, for a reading no
+ * snapshot has listed since the plugin started. A platform whose status
+ * module has no such export leaves it unnamed. */
+const savedReadingName = (platformStatus as { savedReadingName?: (key: string) => string | undefined }).savedReadingName;
+
 /** What the controller needs from one visible Sensor Dial (the SDK's
  * DialAction satisfies it). */
 export interface StripDialHandle {
@@ -719,7 +724,7 @@ export class StripController implements StripPiPort {
 			const window = paneWindowOf(config, p);
 			const windowMs = WINDOW_MS[window];
 			const frame = config.panes[p].style === "group" ? groupFrameOf(config.panes[p], status) : undefined;
-			const derived = paneSeriesInputs(config, encoders, p, { status, history: this.host.history, now: source.frozenAt, labelOf: (key) => this.labels.get(key) }, bucketPx, frame?.keys);
+			const derived = paneSeriesInputs(config, encoders, p, { status, history: this.host.history, now: source.frozenAt, labelOf: (key) => this.nameOf(key) }, bucketPx, frame?.keys);
 			const width = historyWidthFor(config, encoders, p, bucketPx, tileGridFor(config.panes[p], derived.map((d) => d.name)));
 			const series = derived.map((d) => {
 				const old = source.series.find((s) => s.key === d.key);
@@ -929,7 +934,7 @@ export class StripController implements StripPiPort {
 		}
 		const alerts = group.alerts.marks;
 		const snapshot = status.state === "unavailable" ? null : status.snapshot;
-		const label = this.now() < group.nameUntil ? screenLabelOf(screens[at] as StripPaneV1, at, count, snapshot, (key) => this.labels.get(key), { fahrenheit: stored.fahrenheit }) : undefined;
+		const label = this.now() < group.nameUntil ? screenLabelOf(screens[at] as StripPaneV1, at, count, snapshot, (key) => this.nameOf(key), { fahrenheit: stored.fahrenheit }) : undefined;
 		return { count, at, alerts, ...(label === undefined ? {} : { label }) };
 	}
 
@@ -987,7 +992,7 @@ export class StripController implements StripPiPort {
 		const status = this.host.status();
 		const snapshot = status.state === "unavailable" ? null : status.snapshot;
 		const at = group === undefined ? 0 : screenIndexOf(stored, group.view);
-		const screens = screensOf(stored).map((pane, index) => ({ screenId: keys[index] as string, name: pane.name ?? "", autoName: autoScreenName(pane, snapshot, (k) => this.labels.get(k), { fahrenheit: stored.fahrenheit }), style: pane.storedStyle ?? pane.style, index }));
+		const screens = screensOf(stored).map((pane, index) => ({ screenId: keys[index] as string, name: pane.name ?? "", autoName: autoScreenName(pane, snapshot, (k) => this.nameOf(k), { fahrenheit: stored.fahrenheit }), style: pane.storedStyle ?? pane.style, index }));
 		const cycling = stored.screenCycle !== undefined && screenCountOf(stored) >= 2;
 		return { screens, screen: keys[at] as string, screenCycle: stored.screenCycle ?? null, cycleHeld: cycling && group !== undefined && this.cycleHeld(group, status) };
 	}
@@ -1312,7 +1317,7 @@ export class StripController implements StripPiPort {
 		if (pv.mode === "paused" && pv.group !== undefined) return tileGridFor(pane, pv.series.map((s) => s.name));
 		const status = this.host.status();
 		const snapshot = status.state === "unavailable" ? undefined : status.snapshot;
-		return tileGridFor(pane, this.groupKeysOf(group, p).map((key) => snapshot?.byKey.get(key)?.label ?? this.labels.get(key) ?? ""));
+		return tileGridFor(pane, this.groupKeysOf(group, p).map((key) => snapshot?.byKey.get(key)?.label ?? this.nameOf(key) ?? ""));
 	}
 
 	private syncTriggers(group: RuntimeGroup, state: StripGroupState): void {
@@ -1350,8 +1355,14 @@ export class StripController implements StripPiPort {
 		return this.frameNow;
 	}
 
+	/** A name for a reading the snapshot does not list: the last one seen for
+	 * its key, else what the key says it measures. */
+	private nameOf(key: string): string | undefined {
+		return this.labels.get(key) ?? savedReadingName?.(key);
+	}
+
 	private sources(): FrameSources {
-		return { status: this.host.status(), history: this.host.history, now: this.frameTime(), labelOf: (key) => this.labels.get(key) };
+		return { status: this.host.status(), history: this.host.history, now: this.frameTime(), labelOf: (key) => this.nameOf(key) };
 	}
 
 	private noteLabels(status: Extract<PollerStatus, { state: "ok" | "stale" }>): void {

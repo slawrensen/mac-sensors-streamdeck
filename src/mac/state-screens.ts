@@ -3,6 +3,7 @@ import type { SensorSnapshot } from '../hwinfo/types';
 import type { PollerStatus } from '../poller';
 import type { StatusKeyOptions } from '../ui/key-renderer';
 export { keyLabel, noSelectionScreen } from '../ui/state-screens';
+export { savedReadingName } from './saved-names';
 /** Each face's second line is the first step its panel hint names, so the key and the settings panel never give different advice. */
 const COPY: Record<string, { lines: [string,string]; hint: string; accent: string; icon: StatusKeyOptions['icon'] }> = {
 	pending: { lines: ['Reading sensors','please wait'], hint: 'Readings appear after the first successful sample.', accent:'#4cc2ff', icon:'clock' },

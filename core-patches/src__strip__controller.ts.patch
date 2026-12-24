@@ -1,14 +1,14 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/controller.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. Remember the name of a reading with no value right now. A held scale starts over when an edited calculated reading becomes a Mac's memory, or stops being it, and when a disk beside memory is no longer found.
+Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. Remember the name of a reading with no value right now. A held scale starts over when an edited calculated reading becomes a Mac's memory, or stops being it, and when a disk beside memory is no longer found. Name a reading no snapshot has listed since the start by what its saved key measures (savedReadingName), never by the key.
 Before: 9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998
-After: b668867fbd864cc8f25263d29d93c22b326800c1b8ed656e46b329c212490c2b
+After: 4824cec5859a18e6e551b43c5a5819fc6825dc20990f07d0de8e9f4db29e45a8
 
 diff --git a/src/strip/controller.ts b/src/strip/controller.ts
-index 7af1d1e..a165000 100644
+index 7af1d1e..7f81e46 100644
 --- a/src/strip/controller.ts
 +++ b/src/strip/controller.ts
-@@ -52,15 +52,23 @@ import { tileGridFor } from "./tiles";
+@@ -52,15 +52,28 @@ import { tileGridFor } from "./tiles";
  import { cursorAgoMs, DEFAULT_BUCKET_PX, paneExtents, panePlotOf, type BucketPx, type StripEncoders } from "./geometry";
  import { autoTarget, stepSpan, toView, type HeldScale } from "./scale";
  import type { DataUnitsPref } from "../ui/measure";
@@ -30,10 +30,15 @@ index 7af1d1e..a165000 100644
 + * where it cannot draw text. A platform whose status module has no such
 + * export keeps the panes and their "unavailable". */
 +const stripStatusText = (platformStatus as { stripStatusText?: (status: PollerStatus) => { title: string; value: string; rasterSVG?: string } | null }).stripStatusText;
++
++/** The platform's name for a saved key by what it measures, for a reading no
++ * snapshot has listed since the plugin started. A platform whose status
++ * module has no such export leaves it unnamed. */
++const savedReadingName = (platformStatus as { savedReadingName?: (key: string) => string | undefined }).savedReadingName;
  
  /** What the controller needs from one visible Sensor Dial (the SDK's
   * DialAction satisfies it). */
-@@ -376,7 +384,9 @@ export class StripController implements StripPiPort {
+@@ -376,7 +389,9 @@ export class StripController implements StripPiPort {
  		}
  		const slot = this.registry.slotOf(context);
  		const group = slot === undefined ? undefined : this.groups.get(slot.group.key);
@@ -44,7 +49,25 @@ index 7af1d1e..a165000 100644
  			// Keep the gesture machine honest even when nothing acts on it.
  			const g = this.gestures.get(context) ?? IDLE_GESTURE;
  			this.gestures.set(context, routeGesture(g, gestureInputOf(event), "off").state);
-@@ -957,8 +967,11 @@ export class StripController implements StripPiPort {
+@@ -709,7 +724,7 @@ export class StripController implements StripPiPort {
+ 			const window = paneWindowOf(config, p);
+ 			const windowMs = WINDOW_MS[window];
+ 			const frame = config.panes[p].style === "group" ? groupFrameOf(config.panes[p], status) : undefined;
+-			const derived = paneSeriesInputs(config, encoders, p, { status, history: this.host.history, now: source.frozenAt, labelOf: (key) => this.labels.get(key) }, bucketPx, frame?.keys);
++			const derived = paneSeriesInputs(config, encoders, p, { status, history: this.host.history, now: source.frozenAt, labelOf: (key) => this.nameOf(key) }, bucketPx, frame?.keys);
+ 			const width = historyWidthFor(config, encoders, p, bucketPx, tileGridFor(config.panes[p], derived.map((d) => d.name)));
+ 			const series = derived.map((d) => {
+ 				const old = source.series.find((s) => s.key === d.key);
+@@ -919,7 +934,7 @@ export class StripController implements StripPiPort {
+ 		}
+ 		const alerts = group.alerts.marks;
+ 		const snapshot = status.state === "unavailable" ? null : status.snapshot;
+-		const label = this.now() < group.nameUntil ? screenLabelOf(screens[at] as StripPaneV1, at, count, snapshot, (key) => this.labels.get(key), { fahrenheit: stored.fahrenheit }) : undefined;
++		const label = this.now() < group.nameUntil ? screenLabelOf(screens[at] as StripPaneV1, at, count, snapshot, (key) => this.nameOf(key), { fahrenheit: stored.fahrenheit }) : undefined;
+ 		return { count, at, alerts, ...(label === undefined ? {} : { label }) };
+ 	}
+ 
+@@ -957,8 +972,11 @@ export class StripController implements StripPiPort {
  		if (wipe.step >= wipe.order.length) {
  			const builtAt = wipe.builtAt;
  			this.endTransition(group);
@@ -58,7 +81,41 @@ index 7af1d1e..a165000 100644
  		} else {
  			this.afterFrame(group, "view");
  		}
-@@ -1350,7 +1363,7 @@ export class StripController implements StripPiPort {
+@@ -974,7 +992,7 @@ export class StripController implements StripPiPort {
+ 		const status = this.host.status();
+ 		const snapshot = status.state === "unavailable" ? null : status.snapshot;
+ 		const at = group === undefined ? 0 : screenIndexOf(stored, group.view);
+-		const screens = screensOf(stored).map((pane, index) => ({ screenId: keys[index] as string, name: pane.name ?? "", autoName: autoScreenName(pane, snapshot, (k) => this.labels.get(k), { fahrenheit: stored.fahrenheit }), style: pane.storedStyle ?? pane.style, index }));
++		const screens = screensOf(stored).map((pane, index) => ({ screenId: keys[index] as string, name: pane.name ?? "", autoName: autoScreenName(pane, snapshot, (k) => this.nameOf(k), { fahrenheit: stored.fahrenheit }), style: pane.storedStyle ?? pane.style, index }));
+ 		const cycling = stored.screenCycle !== undefined && screenCountOf(stored) >= 2;
+ 		return { screens, screen: keys[at] as string, screenCycle: stored.screenCycle ?? null, cycleHeld: cycling && group !== undefined && this.cycleHeld(group, status) };
+ 	}
+@@ -1299,7 +1317,7 @@ export class StripController implements StripPiPort {
+ 		if (pv.mode === "paused" && pv.group !== undefined) return tileGridFor(pane, pv.series.map((s) => s.name));
+ 		const status = this.host.status();
+ 		const snapshot = status.state === "unavailable" ? undefined : status.snapshot;
+-		return tileGridFor(pane, this.groupKeysOf(group, p).map((key) => snapshot?.byKey.get(key)?.label ?? this.labels.get(key) ?? ""));
++		return tileGridFor(pane, this.groupKeysOf(group, p).map((key) => snapshot?.byKey.get(key)?.label ?? this.nameOf(key) ?? ""));
+ 	}
+ 
+ 	private syncTriggers(group: RuntimeGroup, state: StripGroupState): void {
+@@ -1337,8 +1355,14 @@ export class StripController implements StripPiPort {
+ 		return this.frameNow;
+ 	}
+ 
++	/** A name for a reading the snapshot does not list: the last one seen for
++	 * its key, else what the key says it measures. */
++	private nameOf(key: string): string | undefined {
++		return this.labels.get(key) ?? savedReadingName?.(key);
++	}
++
+ 	private sources(): FrameSources {
+-		return { status: this.host.status(), history: this.host.history, now: this.frameTime(), labelOf: (key) => this.labels.get(key) };
++		return { status: this.host.status(), history: this.host.history, now: this.frameTime(), labelOf: (key) => this.nameOf(key) };
+ 	}
+ 
+ 	private noteLabels(status: Extract<PollerStatus, { state: "ok" | "stale" }>): void {
+@@ -1350,7 +1374,7 @@ export class StripController implements StripPiPort {
  			const panes = config.layout === "whole" ? screensOf(config) : activePanes(config);
  			const keys = [...panes.flatMap((pane) => pane.series.map((s) => s.key)), ...group.groupFrames.flatMap((frame) => frame?.keys ?? [])];
  			for (const key of keys) {
@@ -67,7 +124,7 @@ index 7af1d1e..a165000 100644
  				if (label === undefined || this.labels.get(key) === label) continue;
  				this.labels.delete(key);
  				this.labels.set(key, label);
-@@ -1381,8 +1394,10 @@ export class StripController implements StripPiPort {
+@@ -1381,8 +1405,10 @@ export class StripController implements StripPiPort {
  	/** One frame of one group from one snapshot, synchronously. */
  	private renderFrame(group: RuntimeGroup, members: readonly FrameMember[], generation: number): Map<string, string> {
  		const transition = group.transition;
@@ -79,7 +136,7 @@ index 7af1d1e..a165000 100644
  		const out = new Map<string, string>();
  		const state = this.registry.group(group.key);
  		const authority = state?.authority;
-@@ -1391,6 +1406,19 @@ export class StripController implements StripPiPort {
+@@ -1391,6 +1417,19 @@ export class StripController implements StripPiPort {
  			return out;
  		}
  		const stored = authority.config;
@@ -99,7 +156,7 @@ index 7af1d1e..a165000 100644
  		if (state.health !== "ok" || stored.encoders === null) {
  			this.endTransition(group);
  			const face = stripMessage(healthLines(state, stored), stored);
-@@ -1826,9 +1854,10 @@ function poolOf(pane: StripPaneV1): "group" | "ambient" {
+@@ -1826,9 +1865,10 @@ function poolOf(pane: StripPaneV1): "group" | "ambient" {
   * draws and their units, °F, Data units, the typed scale, and what sets its
   * plot and its end column (readout, value box, unit box, Scale and grid,
   * layout, deck), and its readings' own unit and decimals (issue #59: a
@@ -113,7 +170,7 @@ index 7af1d1e..a165000 100644
   * "" before the first sample (not drawnUnitOf): the widths reserved on a
   * frame with no history start over once the history arrives.
   */
-@@ -1836,7 +1865,10 @@ function scaleSetupOf(config: StripConfigV1, encoders: StripEncoders, p: 0 | 1,
+@@ -1836,7 +1876,10 @@ function scaleSetupOf(config: StripConfigV1, encoders: StripEncoders, p: 0 | 1,
  	const pane = config.panes[p];
  	const formats = config.readingFormats;
  	const own = formats === undefined ? [] : [input.series.map((s) => (Object.hasOwn(formats, s.key) ? formats[s.key] : null))];

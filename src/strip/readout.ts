@@ -482,11 +482,50 @@ const UNIT_WORDS = /^(temp|temperature|usage|load|power|speed|clock|freq|frequen
  * across "GPU Temperature" and "GPU Hot Spot"); without a last word the
  * unit already says ("CPU Pkg Temp" with °C reads "CPU Pkg"); without
  * its leading word ("Hot Spot"), unless only a unit word is left; its
- * first word. Duplicates and empty rungs are left out. `peers` are the names of
- * every reading in the same pane, this one included.
+ * first word. A numbered name keeps its number and what tells it from its
+ * peers instead of those last two (numberedRungs), and a leading word goes
+ * only when what is left still names something (saysLittle). Duplicates and
+ * empty rungs are left out. `peers` are the names of every reading in the same
+ * pane, this one included.
  */
 export function nameRungs(name: string, peers: readonly string[]): string[] {
 	return readingRungs(name, peers);
+}
+
+/** A name's shorter forms on a key: `shorter` ones that still say what it is,
+ * longest first, and `apart`, what is left without the words it shares with
+ * the readings of its family there ("To full" beside "Time to empty"). */
+export interface KeyNames {
+	readonly shorter: readonly string[];
+	readonly apart?: string;
+}
+
+/**
+ * The shorter names of a reading on a key, where nothing else says the words
+ * the readings share: "Perf 12" beside two more Perf cores, never a bare "12".
+ * A name alone in its family ends at its first word ("Swap used" at "Swap",
+ * never a bare "Used"), "Fan 1 target" at "Fan 1", and neither where another
+ * reading starts with those words too. Without its family's words it is a
+ * shorter name only when the whole key is that family ("Active", "Wired" and
+ * "Compr." of the RAM).
+ */
+export function keyNames(name: string, peers: readonly string[]): KeyNames {
+	const same = (a: string | undefined, b: string | undefined): boolean => a?.toLowerCase() === b?.toLowerCase();
+	const own = shortWordsOf(name);
+	const shorter = readingRungs(name, peers, true).slice(1);
+	if (own.length === 0 || numberedOf(own) !== null) return { shorter };
+	const others = peers.map(shortWordsOf).filter((w) => w.join(" ") !== own.join(" "));
+	const family = others.filter((w) => same(w[0], own[0]));
+	let shared = 0;
+	while (family.length > 0 && shared < own.length - 1 && family.every((w) => same(w[shared], own[shared]))) shared++;
+	while (shared > 1 && JOINING_WORDS.test(own[shared - 1] as string)) shared--;
+	const rest = shared > 0 ? own.slice(shared) : [];
+	// "1 max" of "Fan 1 max" reads as a time, and a bare "Temp" as anything.
+	const apart = rest.length === 0 || /^\d/.test(rest[0] as string) || (rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) ? undefined : rest.join(" ");
+	if (apart !== undefined && family.length === others.length) shorter.push(apart);
+	const head = own.slice(0, Math.max(1, own.findIndex((w) => WHOLE_NUMBER.test(w)) + 1));
+	if (!others.some((w) => head.every((word, k) => same(w[k], word)))) shorter.push(head.join(" "));
+	return { shorter: shorter.filter((rung, i) => shorter.indexOf(rung) === i), ...(apart === undefined ? {} : { apart }) };
 }
 
 /** Words that join others and never end a shortened name. */
@@ -512,17 +551,61 @@ export function phraseRungs(name: string): string[] {
 	return out.filter((rung, i) => rung !== "" && out.indexOf(rung) === i);
 }
 
-function readingRungs(name: string, peers: readonly string[]): string[] {
-	const words = (s: string): string[] => s.split(/\s+/).filter((w) => w !== "");
-	const plain = (s: string): string => words(s.replace(/\([^)]*\)|\[[^\]]*\]/g, " ")).join(" ");
-	const short = (s: string): string => words(s).map((w) => SHORT_WORDS[w.toLowerCase()] ?? w).join(" ");
+/** What a numbered reading counts ("Perf core 1", "CPU sensor 3"). */
+const COUNTED_WORDS = /^(core|zone|sensor|region)$/i;
+const WHOLE_NUMBER = /^\d{1,3}$/;
+type Numbered = { readonly lead: string; readonly counted: string; readonly number: string };
+
+/** A name that is a word, perhaps what it counts, and a number ("Perf core
+ * 1", "Core 10 usage"), or null: its number is what tells it apart. */
+function numberedOf(own: readonly string[]): Numbered | null {
+	const w = own.length > 2 && UNIT_WORDS.test(own[own.length - 1] as string) ? own.slice(0, -1) : own;
+	const lead = w[0] ?? "";
+	const number = w[w.length - 1] ?? "";
+	const counted = w.length === 3 ? (w[1] as string) : "";
+	return (w.length === 2 || (w.length === 3 && COUNTED_WORDS.test(counted))) && WHOLE_NUMBER.test(number) && !/^\d/.test(lead) ? { lead, counted, number } : null;
+}
+
+/** A numbered name's shorter forms, longest first, each its own among the
+ * pane's: "Perf 1", "P1"; "P core 1", "PC1" beside a "Perf zone 1". */
+function numberedRungs(self: Numbered, others: readonly Numbered[]): string[] {
+	const initial = (word: string): string => word.charAt(0).toUpperCase();
+	const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+	const mixed = others.some((o) => same(o.lead, self.lead) && !same(o.counted, self.counted));
+	const rivals = others.filter((o) => !same(o.lead, self.lead) && initial(o.lead) === initial(self.lead));
+	const spelled = !rivals.some((o) => initial(o.counted) === initial(self.counted));
+	const { lead, counted, number } = self;
+	const out: string[] = [];
+	if (!mixed) out.push(`${lead} ${number}`);
+	else if (counted !== "" && spelled) out.push(`${initial(lead)} ${counted} ${number}`);
+	if (!mixed && rivals.length === 0) out.push(`${initial(lead)}${number}`);
+	else out.push(spelled ? `${initial(lead)}${initial(counted)}${number}` : lead);
+	return out;
+}
+
+/** Whether what is left without the leading word names nothing by itself:
+ * a lone "core", or a phrase that hangs on the word before it ("to empty"). */
+function saysLittle(rest: readonly string[]): boolean {
+	return /^(in|out|to)$/i.test(rest[0] as string) || (rest.length === 1 && COUNTED_WORDS.test(rest[0] as string));
+}
+
+const wordsOf = (s: string): string[] => s.split(/\s+/).filter((w) => w !== "");
+/** A name without its bracketed parts. */
+const plainName = (s: string): string => wordsOf(s.replace(/\([^)]*\)|\[[^\]]*\]/g, " ")).join(" ");
+/** The words of a name without its bracketed parts, long ones shortened. */
+const shortWordsOf = (s: string): string[] => wordsOf(plainName(s)).map((w) => SHORT_WORDS[w.toLowerCase()] ?? w);
+
+/** The rungs nameRungs and keyNames share. `onKey` keeps the words every
+ * reading shares, and leaves a name without a number to keyNames there. */
+function readingRungs(name: string, peers: readonly string[], onKey = false): string[] {
 	const out: string[] = [name.trim()];
-	const shortened = short(plain(name));
-	out.push(plain(name), shortened);
-	const peerWords = peers.map((p) => words(short(plain(p))));
+	const shortWords = shortWordsOf(name);
+	const shortened = shortWords.join(" ");
+	out.push(plainName(name), shortened);
+	const peerWords = peers.map(shortWordsOf);
 	let shared = 0;
 	let sharedTail = 0;
-	if (peerWords.length >= 2) {
+	if (peerWords.length >= 2 && !onKey) {
 		const cap = Math.min(...peerWords.map((w) => w.length)) - 1;
 		const first = peerWords[0] as string[];
 		while (shared < cap && peerWords.every((w) => (w[shared] as string).toLowerCase() === (first[shared] as string).toLowerCase())) shared++;
@@ -532,7 +615,6 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
 	// Words every reading of the pane ends with ("Effective Clock" across
 	// "Core 0 T0" to "Core 1 T1") go before any leading word: first without
 	// them, then also without the leading words every reading shares.
-	const shortWords = words(shortened);
 	if (sharedTail > 0 && sharedTail < shortWords.length) {
 		out.push(shortWords.slice(0, -sharedTail).join(" "));
 		if (shared > 0 && shared + sharedTail < shortWords.length) out.push(shortWords.slice(shared, -sharedTail).join(" "));
@@ -540,10 +622,18 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
 	const own = shortWords.slice(shared);
 	out.push(own.join(" "));
 	if (own.length > 1 && UNIT_WORDS.test(own[own.length - 1] as string)) out.push(own.slice(0, -1).join(" "));
-	// "GPU Hot Spot" reads "Hot Spot" before plain "GPU"; "GPU Temp" never
-	// becomes a bare "Temp".
-	const rest = shared === 0 ? own.slice(1) : [];
-	if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string))) out.push(rest.join(" "));
-	if (own.length > 0) out.push(own[0] as string);
+	const others = peerWords.filter((w) => w.join(" ") !== shortened).map((w) => w.slice(shared));
+	const numbered = numberedOf(own);
+	if (numbered !== null) {
+		out.push(...numberedRungs(numbered, others.map(numberedOf).filter((o) => o !== null)));
+	} else if (!onKey) {
+		// "GPU Hot Spot" reads "Hot Spot" before plain "GPU"; "GPU Temp" never
+		// becomes a bare "Temp"; "Hottest core" reads "Hottest", unless a
+		// "Hottest sensor" is there too.
+		const rest = shared === 0 ? own.slice(1) : [];
+		const lone = !others.some((w) => w[0]?.toLowerCase() === own[0]?.toLowerCase());
+		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest))) out.push(rest.join(" "));
+		if (own.length > 0) out.push(own[0] as string);
+	}
 	return out.filter((rung, i) => rung !== "" && out.indexOf(rung) === i);
 }
