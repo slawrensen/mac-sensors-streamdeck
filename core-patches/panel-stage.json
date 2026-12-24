@@ -515,6 +515,11 @@
         "before": "\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
         "after": "\t\t\t// They stay for every reading the dial turns to once one has limits\n\t\t\t// of its own: a turn or the auto cycle never moves the panel.\n\t\t\tconst none = found === null && !readingColorKeys().some((each) => ownOf(each) !== null);\n\t\t\tfor (const el of ownParts) if (el.hidden !== none) el.hidden = none;\n\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
         "count": 1
+      },
+      {
+        "before": "row.hyst = field(\"hyst\", \"Clear by\", \"0\");",
+        "after": "row.hyst = field(\"hyst\", \"Clear by\", \"0 (at the limit)\");",
+        "count": 1
       }
     ],
     "pi-model.js": [
