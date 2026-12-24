@@ -1,0 +1,19 @@
+Source: slawrensen/hwinfo-streamdeck/src/detail/placement.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: The page layout editor names a reading with no value right now where it says Sensor missing for one that is gone.
+Before: 0f49c13dfe9c9c41fa22aaeb0d85661c3f5fd72afbbad95b87b07df20e4702ca
+After: fe51dcf147c54efd43f6814425a3b4655a2e1bf22af99352934b141558bd658e
+
+diff --git a/src/detail/placement.ts b/src/detail/placement.ts
+index 163ce93..ba79d06 100644
+--- a/src/detail/placement.ts
++++ b/src/detail/placement.ts
+@@ -148,7 +148,7 @@ export function previewDetailPage(snapshot: SensorSnapshot | null, draft: Detail
+ 		const first = chunk[0];
+ 		if (first === undefined) return { ...at, kind: "empty" };
+ 		const tileLabel = shown?.specs[index]?.labels[0];
+-		const label = tileLabel !== undefined && tileLabel !== "" ? tileLabel : (snapshot?.byKey.get(first)?.label ?? t("face.missing.title"));
++		const label = tileLabel !== undefined && tileLabel !== "" ? tileLabel : (snapshot?.byKey.get(first)?.label ?? snapshot?.resting?.get(first)?.name ?? t("face.missing.title"));
+ 		return { ...at, kind: "reading", label, count: chunk.length };
+ 	});
+ 	return {

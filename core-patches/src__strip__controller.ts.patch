@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/controller.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends.
+Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. Remember the name of a reading with no value right now.
 Before: 9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998
-After: 1472fc26087744d52004ae7549bfc7ba2c2f0d04b644a750e4c446d2709b4b71
+After: 111bdfa9d100f9f27638f4bd595c88c09d37f00d17ccb0e79e45bf0f0eb539e1
 
 diff --git a/src/strip/controller.ts b/src/strip/controller.ts
-index 7af1d1e..fdf2e8d 100644
+index 7af1d1e..59e0c18 100644
 --- a/src/strip/controller.ts
 +++ b/src/strip/controller.ts
 @@ -61,6 +61,13 @@ import { AggregateBudget, GroupScheduler, MIN_FRAME_MS, systemClock, type FrameM
@@ -47,6 +47,15 @@ index 7af1d1e..fdf2e8d 100644
  		} else {
  			this.afterFrame(group, "view");
  		}
+@@ -1350,7 +1362,7 @@ export class StripController implements StripPiPort {
+ 			const panes = config.layout === "whole" ? screensOf(config) : activePanes(config);
+ 			const keys = [...panes.flatMap((pane) => pane.series.map((s) => s.key)), ...group.groupFrames.flatMap((frame) => frame?.keys ?? [])];
+ 			for (const key of keys) {
+-				const label = status.snapshot.byKey.get(key)?.label;
++				const label = status.snapshot.byKey.get(key)?.label ?? status.snapshot.resting?.get(key)?.name;
+ 				if (label === undefined || this.labels.get(key) === label) continue;
+ 				this.labels.delete(key);
+ 				this.labels.set(key, label);
 @@ -1381,8 +1393,10 @@ export class StripController implements StripPiPort {
  	/** One frame of one group from one snapshot, synchronously. */
  	private renderFrame(group: RuntimeGroup, members: readonly FrameMember[], generation: number): Map<string, string> {

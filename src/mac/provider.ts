@@ -1,4 +1,4 @@
-import { SensorType, type Reading, type SensorSnapshot, type SensorSource } from '../hwinfo/types';
+import { SensorType, type Reading, type RestingPlace, type SensorSnapshot, type SensorSource } from '../hwinfo/types';
 import type { SnapshotProvider } from '../hwinfo/provider';
 import { NATIVE_SOURCES, type NativeBridge, type NativePacket, type NativeRow, type NativeSession, type NativeSource } from './native-api';
 import { constants } from 'node:os';
@@ -147,6 +147,10 @@ export function computedRows(model:string,chip:string,inputs:ReadonlyMap<string,
 const SMC_KEY_NOT_FOUND=0x84;
 /** HWMAC_FIRMWARE in native/hwmac/addon.c: the SMC answered with a firmware status. */
 const NATIVE_FIRMWARE_ERROR=5;
+/** Native row error 13 in native/hwmac/collectors.c: the read worked and its answer was refused as no usable value (undecodable, out of range, a parked core's placeholder, a System total of 0 W). */
+const NATIVE_REFUSED_ERROR=13;
+/** The health rows macOS answers only at times, which the reader adds only on a Mac whose battery is present. Every other health row has a value at all times, so one without it stays missing. */
+const RESTING_HEALTH_KEYS=new Set(['battery-time-to-empty','battery-time-to-full']);
 /** Where this Mac's SMC rows come from: a model table measured on this model, chip and core layout, a chip family table not measured on this Mac, or the common keys only. */
 export type SmcTableEvidence='measured'|'source'|'none';
 /** Catalog keys of one SMC read by outcome, space separated: accepted, not on this Mac's SMC, and present but failed or out of range. Key names only, never values. */
@@ -158,9 +162,11 @@ interface Session { min: number; max: number; mean: number; count: number; }
  * in that packet, which is catalog order for SMC rows (the native reader walks native/hwmac/catalog.json in order), or in the computed list.
  */
 interface Accepted { row: NativeRow; reading: Reading; source: NativeSource; session: Session; computed: boolean; order: number; }
+/** A row its read has but got no value for: what an Accepted row needs to be named and put in its place in the list. */
+interface RestingRow { label:string; group:string; order:number; computed:boolean; }
 /** Inside a group the list reads system counters, then computed readings, then the SMC in catalog order, then battery and drive health. */
 const SOURCE_ORDER={public:0,computed:1,smc:2,health:3} as const;
-const listOrder=(item:Accepted):number=>SOURCE_ORDER[item.computed?'computed':item.source];
+const listOrder=(item:Pick<Accepted,'computed'|'source'>):number=>SOURCE_ORDER[item.computed?'computed':item.source];
 export interface ProviderFacts { model:string;chip:string;cpu:string;cores:string;smcTable:string;smcTableEvidence:SmcTableEvidence;smcKeys:SmcKeyFacts;appleSilicon:boolean|null;translation:'native'|'translated'|'unknown';translationError:number;sourceRows:Record<NativeSource,number>;computedRows:number; sourceErrors:Partial<Record<NativeSource,{code:string;operation:string;systemCode:number}>>; }
 export function encodeModel(model:string): string | null {
 	if(!model||model.length>128||[...model].some(character=>character.charCodeAt(0)<32||character.charCodeAt(0)===127)||Buffer.from(model,'utf8').toString('utf8')!==model)return null;
@@ -228,6 +234,8 @@ export class MacProvider implements SnapshotProvider {
 	private readonly startedAt:number;
 	private closed=false;
 	private readonly rows=new Map<string,Accepted>();
+	/** Per source, the readings its newest read has but got no value for, by saved key, and when it was read: they rest as long as a row of that read would live. */
+	private readonly resting=new Map<NativeSource,{at:number;rows:ReadonlyMap<string,RestingRow>}>();
 	private readonly pending=new Set<NativeSource>();
 	private readonly retries=new Map<NativeSource,NodeJS.Timeout>();
 	private readonly seenNotices=new Set<string>();
@@ -273,9 +281,17 @@ export class MacProvider implements SnapshotProvider {
 	now():number{return this.closed?NaN:this.native.now();}
 	notices():string[]{const messages=this.noticesQueue;this.noticesQueue=[];return messages;}
 	private notice(message:string):void {if(this.seenNotices.has(message))return;if(this.seenNotices.size>=32)return;this.seenNotices.add(message);this.noticesQueue.push(message);}
-	/** Removes every row past the TTL, or acquired after `now`. The moment that leaves no row is the lapse awaitingLapse() counts from. */
+	/** Replaces what rests in one source, and publishes only when that changes what a face or the panel's list says. */
+	private rest(source:NativeSource,rows:ReadonlyMap<string,RestingRow>,at:number):void {
+		const before=this.resting.get(source)?.rows??new Map<string,RestingRow>();
+		if(rows.size)this.resting.set(source,{at,rows});else this.resting.delete(source);
+		if(before.size!==rows.size||[...rows].some(([key,row])=>before.get(key)?.label!==row.label)){this.dirty=true;this.catalogDirty=true;}
+	}
+	/** Removes every row past the TTL, or acquired after `now`, and what rests by the same rule. The moment that leaves no row is the lapse awaitingLapse() counts from. */
 	private expire(now:number):void {
-		if(!this.rows.size||!Number.isFinite(now))return;
+		if(!Number.isFinite(now))return;
+		for(const [source,{at}] of this.resting)if(now-at>=TTL_MS||now<at)this.rest(source,new Map(),at);
+		if(!this.rows.size)return;
 		for(const [key,item] of this.rows)if(now-item.row.continuousMs>=TTL_MS||now<item.row.continuousMs){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
 		if(!this.rows.size)this.lapsedAt=now;
 	}
@@ -296,7 +312,7 @@ export class MacProvider implements SnapshotProvider {
 		}
 		return open;
 	}
-	private removeSource(source:NativeSource):void {for(const [key,item] of this.rows)if(item.source===source){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}}
+	private removeSource(source:NativeSource):void {this.rest(source,new Map(),0);for(const [key,item] of this.rows)if(item.source===source){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}}
 	private accept(source:NativeSource,packet:NativePacket):void {
 		if(this.closed)return;
 		this.completed.add(source);
@@ -318,16 +334,31 @@ export class MacProvider implements SnapshotProvider {
 		const keys=rows.map(row=>measurementKey(source,row,packet.model));
 		const counts=new Map<string,number>();
 		for(const key of keys)if(key)counts.set(key,(counts.get(key)??0)+1);
-		const accepted=new Map<string,Accepted>();
+		const accepted=new Map<string,Accepted>(),inputs=new Map<string,NativeRow>();
+		const computed=(from:ReadonlyMap<string,NativeRow>):NativeRow[]=>computedRows(packet.model,packet.chip,from,Boolean(packet.table),packet.tableMeasured===true);
 		for(let index=0;index<rows.length;index++){const key=keys[index];if(key&&counts.get(key)===1)this.admit(key,rows[index]!,source,now,false,index,accepted);}
 		// Computed readings see only what this packet just had accepted, never a row kept from an earlier read.
 		if(source==='smc'){
-			const inputs=new Map<string,NativeRow>();for(const item of accepted.values())inputs.set(item.row.key,item.row);
-			computedRows(packet.model,packet.chip,inputs,Boolean(packet.table),packet.tableMeasured===true).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key)this.admit(key,row,source,now,true,index,accepted);});
+			for(const item of accepted.values())inputs.set(item.row.key,item.row);
+			computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key)this.admit(key,row,source,now,true,index,accepted);});
 		}
 		for(const [key,item] of this.rows)if(item.source===source&&!accepted.has(key)){this.rows.delete(key);this.dirty=true;this.catalogDirty=true;}
 		for(const [key,item] of accepted)this.rows.set(key,item);
 		if(this.rows.size)this.lapsedAt=null;
+		const resting=new Map<string,RestingRow>();
+		for(let index=0;index<packet.rows.length;index++) {
+			const row=packet.rows[index]!,key=keys[index];
+			if(!key||accepted.has(key))continue;
+			const refused=!row.valid&&row.error===NATIVE_REFUSED_ERROR;
+			// An estimate admit() refused as past MAX_ESTIMATE_MINUTES is no estimate either.
+			if(source==='smc'?refused:source==='health'&&RESTING_HEALTH_KEYS.has(row.key)&&(refused||row.valid)){
+				resting.set(key,{label:row.label,group:row.group,order:index,computed:false});
+				inputs.set(row.key,{...row,value:WHOLE_MAC_TEMPERATURE_C[0],valid:true});
+			}
+		}
+		// With a stand-in value for every resting input, a computed reading that appears now is missing only because of them, so it rests too. No stand-in is ever published.
+		if(source==='smc'&&resting.size)computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key&&!accepted.has(key))resting.set(key,{label:row.label,group:row.group,order:index,computed:true});});
+		this.rest(source,resting,packet.continuousMs);
 		const evidence:SmcTableEvidence=packet.tableMeasured===true?'measured':packet.table?'source':'none';
 		let smcKeys=this.factsValue.smcKeys;
 		if(source==='smc') {
@@ -415,19 +446,24 @@ export class MacProvider implements SnapshotProvider {
 		this.factsValue.sourceRows={public:0,smc:0,health:0};this.factsValue.computedRows=0;for(const item of this.rows.values())if(item.computed)this.factsValue.computedRows++;else this.factsValue.sourceRows[item.source]++;
 		this.report(this.facts());
 		if(this.dirty){this.valueRevision++;this.dirty=false;}
-		const groupOf=(item:Accepted):string=>Object.hasOwn(GROUPS,item.row.group)?item.row.group:'System';
-		const groups=[...new Set([...this.rows.values()].map(groupOf))].sort((a,b)=>GROUPS[a]!-GROUPS[b]!);
+		const groupOf=(group:string):string=>Object.hasOwn(GROUPS,group)?group:'System';
+		const groups=[...new Set([...this.rows.values()].map(item=>groupOf(item.row.group)))].sort((a,b)=>GROUPS[a]!-GROUPS[b]!);
 		const sensors:SensorSource[]=groups.map((name,index)=>({index,id:GROUPS[name]!,instance:0,name}));
 		// Group, then source, then the row's own order, so numbered rows read 1, 2, 3; the identity only breaks a tie it never has.
-		const ordered=[...this.rows.values()].map(item=>({item,sensorIndex:groups.indexOf(groupOf(item))})).sort((a,b)=>a.sensorIndex-b.sensorIndex||listOrder(a.item)-listOrder(b.item)||a.item.order-b.item.order||a.item.reading.key.localeCompare(b.item.reading.key));
-		const readings:Reading[]=ordered.map(({item,sensorIndex})=>({...item.reading,sensorIndex}));
+		// A resting reading is sorted with them, so a dial on it knows its own place, and is listed apart.
+		const ordered=[
+			...[...this.rows].map(([key,item])=>({key,group:groupOf(item.row.group),rank:listOrder(item),order:item.order,reading:item.reading,label:item.reading.label})),
+			...[...this.resting].flatMap(([source,{rows}])=>[...rows].map(([key,row])=>({key,group:groupOf(row.group),rank:listOrder({source,computed:row.computed}),order:row.order,reading:null,label:row.label})))
+		].sort((a,b)=>GROUPS[a.group]!-GROUPS[b.group]!||a.rank-b.rank||a.order-b.order||a.key.localeCompare(b.key));
+		const readings:Reading[]=[],resting=new Map<string,RestingPlace>();
+		for(const item of ordered){const sensorIndex=groups.indexOf(item.group);if(item.reading)readings.push({...item.reading,sensorIndex});else resting.set(item.key,{name:item.label,sensorIndex,at:readings.length});}
 		let latest:Accepted|undefined;for(const item of this.rows.values())if(!latest||item.row.continuousMs>latest.row.continuousMs)latest=item;
-		this.snapshot={catalogRevision:this.catalogRevision,pollTime:latest?.row.wallSeconds??0,valueRevision:this.valueRevision,freshnessRevision:this.freshnessRevision,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(reading=>[reading.key,reading]))};
+		this.snapshot={catalogRevision:this.catalogRevision,pollTime:latest?.row.wallSeconds??0,valueRevision:this.valueRevision,freshnessRevision:this.freshnessRevision,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(reading=>[reading.key,reading])),resting};
 	}
 	current():SensorSnapshot|null {
 		if(this.closed)throw new MacSensorError('pending',PENDING_MESSAGE);
 		const now=this.native.now();
-		if(!Number.isFinite(now)){this.rows.clear();this.lapsedAt=null;this.dirty=true;this.catalogDirty=true;this.rebuild();throw new MacSensorError('source-error','The measurement clock is unavailable.');}
+		if(!Number.isFinite(now)){this.rows.clear();this.resting.clear();this.lapsedAt=null;this.dirty=true;this.catalogDirty=true;this.rebuild();throw new MacSensorError('source-error','The measurement clock is unavailable.');}
 		this.expire(now);
 		if(this.dirty)this.rebuild();
 		if(this.fontKnown&&!this.fontAvailable)throw new MacSensorError('font-missing','macOS did not return Tahoma Bold.');
@@ -438,7 +474,7 @@ export class MacProvider implements SnapshotProvider {
 		return this.rows.size?this.snapshot:null;
 	}
 	/** Ms until the next row expires, or until a lapse stops being a wait. No deadline while the clock is not finite: current() has already cleared the rows, and the interval tick rechecks, so a NaN clock cannot drive a 1 ms expiry loop. */
-	untilExpiry():number|null {if(this.closed)return null;const now=this.native.now();if(!Number.isFinite(now))return null;if(!this.rows.size)return !this.fontKnown&&this.completed.size<NATIVE_SOURCES.length&&now-this.startedAt<TTL_MS?this.startedAt+TTL_MS-now:this.lapsedAt!==null&&this.awaitingLapse(now)?this.lapsedAt+TTL_MS-now:null;return Math.max(0,Math.min(...[...this.rows.values()].map(item=>item.row.continuousMs+TTL_MS-now)));}
+	untilExpiry():number|null {if(this.closed)return null;const now=this.native.now();if(!Number.isFinite(now))return null;if(!this.rows.size)return !this.fontKnown&&this.completed.size<NATIVE_SOURCES.length&&now-this.startedAt<TTL_MS?this.startedAt+TTL_MS-now:this.lapsedAt!==null&&this.awaitingLapse(now)?this.lapsedAt+TTL_MS-now:null;return Math.max(0,Math.min(...[...this.rows.values()].map(item=>item.row.continuousMs+TTL_MS-now),...[...this.resting.values()].map(item=>item.at+TTL_MS-now)));}
 	age():number|null {if(this.closed||!this.rows.size)return null;const now=this.native.now();return Number.isFinite(now)?Math.max(...[...this.rows.values()].map(item=>now-item.row.continuousMs)):null;}
-	close():void {if(this.closed)return;this.closed=true;for(const retry of this.retries.values())clearTimeout(retry);this.retries.clear();if(this.rebaseline)clearTimeout(this.rebaseline);this.rebaseline=null;this.rows.clear();this.snapshot=null;this.previousPublic=null;this.factsValue.sourceRows={public:0,smc:0,health:0};this.factsValue.computedRows=0;this.report(this.facts());this.session.close();}
+	close():void {if(this.closed)return;this.closed=true;for(const retry of this.retries.values())clearTimeout(retry);this.retries.clear();if(this.rebaseline)clearTimeout(this.rebaseline);this.rebaseline=null;this.rows.clear();this.resting.clear();this.snapshot=null;this.previousPublic=null;this.factsValue.sourceRows={public:0,smc:0,health:0};this.factsValue.computedRows=0;this.report(this.facts());this.session.close();}
 }

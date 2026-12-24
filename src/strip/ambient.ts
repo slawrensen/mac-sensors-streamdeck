@@ -289,8 +289,7 @@ function ambientWords(b: SceneBuilder, f: PaneFrame, info: GroupPaneInfo, drawn:
 	const parts: string[] = [];
 	const total = Math.max(info.sameUnit, resolved);
 	if (reduced || total > drawn) parts.push(t("strip.group.shown", { shown: drawn, total }));
-	const missing = f.input.series.filter((s) => s.state === "missing").length;
-	if (missing > 0) parts.push(t("strip.group.notFound", { count: missing }));
+	parts.push(...b.goneNotes(f.input.series));
 	if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: resolved - info.refused, total: resolved }));
 	// One note a slot, from the pane's last slot leftward, never in the
 	// mark's slot and never over another word.

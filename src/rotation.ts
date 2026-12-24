@@ -3,7 +3,7 @@
  * step lands. Pure and tiny (like the series ring) so the wrap and fallback
  * behavior is unit-testable without the Stream Deck runtime.
  */
-import type { Reading, SensorSnapshot } from "./hwinfo/types";
+import { SensorType, type Reading, type SensorSnapshot } from "./hwinfo/types";
 import { liveKeyOf, readingMatchesKey } from "./hwinfo/reading-links";
 
 /**
@@ -47,7 +47,9 @@ export function rotationReadings(setKeys: readonly string[] | undefined, current
 		return pickedReadings(setKeys, snapshot);
 	}
 	const current = currentKey !== undefined && currentKey !== "" ? snapshot.byKey.get(currentKey) : undefined;
-	if (current !== undefined) {
+	// A resting pick whose sensor has no live reading (sensorIndex -1) moves
+	// through the whole snapshot, from its own place.
+	if (current !== undefined && current.sensorIndex !== -1) {
 		// The provider's own entries, whichever spelling the selection is
 		// saved under: the selection resolves through indexOfKey, and a
 		// row's name, color and session never depend on what is selected.
@@ -277,4 +279,66 @@ export function autoCycleTarget(list: readonly Reading[], alertList: readonly Re
 		}
 	}
 	return stepReading(list, currentKey, 1);
+}
+
+/**
+ * The snapshot with a resting selection back in its own place, as an entry
+ * without a value, so the lists above hold it where its live reading would
+ * stand and a step counts from there. The same snapshot when `key` is live,
+ * missing or empty. For stepping and row layout only: nothing samples it.
+ */
+export function withRestingPlace(snapshot: SensorSnapshot, key: string | undefined): SensorSnapshot {
+	const place = key === undefined || snapshot.byKey.has(key) ? undefined : snapshot.resting?.get(key);
+	if (key === undefined || place === undefined) {
+		return snapshot;
+	}
+	const entry: Reading = { key, label: place.name, unit: "", value: Number.NaN, type: SensorType.Other, sensorIndex: place.sensorIndex, id: 0, valueMin: Number.NaN, valueMax: Number.NaN, valueAvg: Number.NaN };
+	const readings = [...snapshot.readings.slice(0, place.at), entry, ...snapshot.readings.slice(place.at)];
+	return { ...snapshot, readings, byKey: new Map(snapshot.byKey).set(key, entry) };
+}
+
+/** `ticks` entries from a gap that `before` entries stand ahead of, wrapping:
+ * one tick reaches the neighbor on the side turned to. */
+function fromGap<T>(list: readonly T[], before: number, ticks: number): T | undefined {
+	if (list.length === 0) {
+		return undefined;
+	}
+	const index = before + (ticks > 0 ? ticks - 1 : ticks);
+	return list[((index % list.length) + list.length) % list.length];
+}
+
+/** stepReading off a resting selection (`list` from withRestingPlace): it is
+ * left at every step, however far the turn, unless nothing else has a value. */
+export function stepOffReading(list: readonly Reading[], restingKey: string, ticks: number): Reading | undefined {
+	const index = indexOfKey(list, restingKey);
+	return index === -1 ? list[0] : fromGap(list.filter((_, i) => i !== index), index, ticks);
+}
+
+/** stepGroup off a resting selection (`snapshot` as published): a group with
+ * nothing left to show is a gap between its neighbors. */
+export function stepOffGroup(groups: readonly RotationGroup[], restingKey: string, ticks: number, snapshot: SensorSnapshot): Reading | undefined {
+	const current = activeGroupIndex(groups, restingKey);
+	const present = groups.flatMap((group, index) => pickedReadings(group.keys, snapshot).slice(0, 1).map((first) => ({ index, first })));
+	if (current === -1 || present.some((p) => p.index === current)) {
+		return stepGroup(groups, restingKey, ticks, snapshot);
+	}
+	return fromGap(present, present.filter((p) => p.index < current).length, ticks)?.first;
+}
+
+/** stepSensorSource off a resting selection (`list` from withRestingPlace),
+ * with the same gap for a sensor that has nothing left to show. */
+export function stepOffSource(list: readonly Reading[], restingKey: string, ticks: number): Reading | undefined {
+	const index = indexOfKey(list, restingKey);
+	const live = list.filter((_, i) => i !== index);
+	const own = list[index]?.sensorIndex;
+	if (own === undefined) {
+		return live[0];
+	}
+	if (live.some((r) => r.sensorIndex === own)) {
+		const first = live.find((r) => r.sensorIndex === own) as Reading;
+		return stepSensorSource(live, first.key, ticks);
+	}
+	const sources = [...new Set(live.map((r) => r.sensorIndex))];
+	const target = fromGap(sources, new Set(live.slice(0, index).map((r) => r.sensorIndex)).size, ticks);
+	return live.find((r) => r.sensorIndex === target);
 }

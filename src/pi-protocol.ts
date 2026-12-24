@@ -8,7 +8,7 @@ import type { JsonValue } from "@elgato/utils";
 import type { DialAlertView } from "./alerts/dial";
 import { NORMAL_SHOWN } from "./alerts/engine";
 import { instantAlert } from "./alerts/instant";
-import { immediateLevel, legacyLimitUnit, type KeyAlertPanel } from "./alerts/key-alerts";
+import { immediateLevel, legacyLimitUnit, referencedSlotKeys, type KeyAlertPanel } from "./alerts/key-alerts";
 import { alertFlags, DEFAULT_COMMAND_SNOOZE_MS, legacyScopeApplies, parseAlertConfig, readingRuleOf, ruleFor, valueInUnit, type AlertSettings } from "./alerts/rules";
 import type { ShownAlert } from "./alerts/types";
 import { detailDensityOf, detailModeOf, detailRoleOf, pressBehaviorOf } from "./detail/detail-settings";
@@ -24,14 +24,14 @@ import type { SensorSnapshot } from "./hwinfo/types";
 import { poller, type PollerStatus } from "#platform/poller";
 import { resolveControls, schemeCanSwitchGroups } from "./controls";
 import { overviewWindow, rotationGroupsOf } from "./rotation";
-import { dialViewOf, overviewRowColors, stepListOf } from "./ui/dial-overview";
+import { dialViewOf, overviewRowColors, restingRowsOf, stepListOf } from "./ui/dial-overview";
 import { alertLevel, convertUnit, parseThreshold, thresholdsApplyTo, type DecimalsSetting } from "./ui/format";
 import { drawnKeyLayout } from "./ui/key-layout";
 import { formatMeasurement, formatStat, type MeasureOptions } from "./ui/measure";
 import { fixedUnitsFor, measureFor } from "./ui/reading-format";
 import { ownLooksCount } from "./ui/shared-looks";
 import { formatFallbackOf, type DialStatView, type FormatFallback } from "./ui/reading-format-fit";
-import { statusSentence } from "#platform/status";
+import { missingReadingScreen, restingReading, statusSentence } from "#platform/status";
 import { appliedTextMode, parseTextSettings, resolveTextColors } from "./ui/text-colors";
 import { effectiveTextFor, effectiveThemeFor, getDataUnits, getDeckTheme, measureOptionsFrom, typeAccentsEnabled } from "./ui/theme-store";
 import { loadThemes, resolvePalette } from "./ui/themes";
@@ -99,6 +99,9 @@ type SensorTreePayload = {
 	catalogRevision?: number;
 	event: "sensorTree";
 	groups: TreeGroup[];
+	/** Saved key to own name of each reading at rest (SensorSnapshot.resting):
+	 * in no group, yet not missing. Absent when there is none. */
+	resting?: Record<string, string>;
 	/** Poller state at fetch time — lets the PI refetch after HWiNFO comes up. */
 	state: PollerStatus["state"];
 	/** Active data source ("shared-memory" | "gadget"); absent when unavailable. */
@@ -128,6 +131,9 @@ type PreviewPayload = {
 	};
 	/** True when a reading is selected but absent from the current snapshot. */
 	missing: boolean;
+	/** Only with `missing`: the reading is at rest and comes back by itself.
+	 * Its own name, and what to say instead of offering a new pick. */
+	resting?: { name: string; hint: string };
 	/** Present (true) while the poller rides out a transient source failure
 	 * on the last values: the state still reads ok or stale, but nothing new
 	 * is being read, so the panel must not call it live. */
@@ -468,6 +474,7 @@ export function buildSensorTree(status: PollerStatus): SensorTreePayload {
 	if (status.state !== "unavailable") {
 		payload.source = status.source;
 		if (status.snapshot.catalogRevision !== undefined) payload.catalogRevision = status.snapshot.catalogRevision;
+		if (status.snapshot.resting !== undefined && status.snapshot.resting.size > 0) payload.resting = Object.fromEntries([...status.snapshot.resting].map(([key, { name }]) => [key, name]));
 	}
 	return payload;
 }
@@ -521,6 +528,14 @@ export function buildPreview(status: PollerStatus, settings: PreviewSettings | u
 	const reading = status.snapshot.byKey.get(readingKey);
 	if (reading === undefined) {
 		payload.missing = true;
+		const resting = restingReading(status.snapshot, readingKey);
+		if (resting !== null) {
+			const kind = extras.kind ?? "key";
+			const drawn = kind === "dial" ? [readingKey] : referencedSlotKeys(settings).filter((key) => key !== undefined);
+			// A multi-row dial keeps its rows and gives this one a dash.
+			const wholeFace = kind === "dial" ? restingRowsOf(settings, readingKey, status.snapshot) === null : drawn.every((key) => status.snapshot.resting?.has(key) === true);
+			payload.resting = { name: resting.name, hint: resting.hint(kind, wholeFace ? missingReadingScreen(status.snapshot, drawn).lines[0] : undefined) };
+		}
 		return payload;
 	}
 	const opts = measureOptionsFrom(settings);

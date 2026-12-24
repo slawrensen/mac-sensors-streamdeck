@@ -84,7 +84,7 @@ export function composeBackFace(state: DeviceDetailState, status: PollerStatus, 
 	const { snapshot } = status as Extract<PollerStatus, { state: "ok" }>;
 	const reading = snapshot.byKey.get(state.primaryKey);
 	if (reading === undefined) {
-		return renderStatusKey({ ...missingReadingScreen(), returnMark: true });
+		return renderStatusKey({ ...missingReadingScreen(snapshot, [state.primaryKey]), returnMark: true });
 	}
 	const p = state.presentation;
 	const shown = ctx.openerAlert?.(alertIdentityOf(reading));
@@ -124,6 +124,9 @@ export function composeReadingFace(state: DeviceDetailState, key: string | undef
 	}
 	const { snapshot } = status as Extract<PollerStatus, { state: "ok" }>;
 	const reading: Reading | undefined = snapshot.byKey.get(key);
+	if (reading === undefined && snapshot.resting?.has(key) === true) {
+		return renderStatusKey(missingReadingScreen(snapshot, [key]));
+	}
 	if (reading === undefined) {
 		// A configured reading the snapshot does not publish keeps its slot
 		// (custom-mode order is positional); the placeholder value is the
@@ -244,6 +247,9 @@ export function composeChunkFace(state: DeviceDetailState, keys: readonly string
 	}
 	const { snapshot } = status as Extract<PollerStatus, { state: "ok" }>;
 	const readings = keys.map((key) => snapshot.byKey.get(key));
+	if (keys.every((key) => snapshot.resting?.has(key) === true)) {
+		return renderStatusKey(missingReadingScreen(snapshot, keys));
+	}
 	const first = readings[0];
 	const accent = ctx.typeAccents && first !== undefined ? classifyTypeAccent(first.type, first.unit, first.label) : null;
 	const palette = themePaletteFor(state, ctx, accent, "normal");
@@ -253,8 +259,8 @@ export function composeChunkFace(state: DeviceDetailState, keys: readonly string
 	const rowMeasure = (reading: Reading | undefined): MeasureOptions => (reading === undefined ? ctx.measure : measureOf(state, ctx, reading));
 	if (keys.length === 2) {
 		return renderDualKey({
-			top: readingRow(readings[0], mode, rowMeasure(readings[0]), specLabel(spec, 0), "", missingRowLabel()),
-			bottom: readingRow(readings[1], mode, rowMeasure(readings[1]), specLabel(spec, 1), "", missingRowLabel()),
+			top: readingRow(readings[0], mode, rowMeasure(readings[0]), specLabel(spec, 0), "", missingRowLabel(snapshot, keys[0])),
+			bottom: readingRow(readings[1], mode, rowMeasure(readings[1]), specLabel(spec, 1), "", missingRowLabel(snapshot, keys[1])),
 			sharedBadge,
 			palette,
 			text,
@@ -263,7 +269,7 @@ export function composeChunkFace(state: DeviceDetailState, keys: readonly string
 	}
 	if (keys.length === 3) {
 		return renderTripleKey({
-			rows: readings.map((reading, i) => readingRow(reading, mode, rowMeasure(reading), specLabel(spec, i), "", missingRowLabel())),
+			rows: readings.map((reading, i) => readingRow(reading, mode, rowMeasure(reading), specLabel(spec, i), "", missingRowLabel(snapshot, keys[i]))),
 			sharedBadge,
 			palette,
 			text,
@@ -271,7 +277,7 @@ export function composeChunkFace(state: DeviceDetailState, keys: readonly string
 		});
 	}
 	const labeled = spec === undefined ? true : spec.cellLabels;
-	const micros = chunkMicroLabels(readings.map((reading) => reading?.label));
+	const micros = chunkMicroLabels(readings.map((reading, i) => reading?.label ?? snapshot.resting?.get(keys[i] as string)?.name));
 	return renderQuadKey({
 		cells: readings.slice(0, 4).map((reading, i): QuadKeyCell => {
 			// A moved automatic hue keeps its contrast correction; an existing

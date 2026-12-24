@@ -3,7 +3,7 @@ import { parseAlertConfig, type AlertSettings } from "../alerts/rules";
 import type { AlertLevel } from "../alerts/types";
 import { resolveControls, schemeCanSwitchGroups } from "../controls";
 import type { Reading, SensorSnapshot } from "../hwinfo/types";
-import { groupReadings, rotationReadings, type RotationGroup } from "../rotation";
+import { groupReadings, rotationGroupsOf, rotationReadings, withRestingPlace, type RotationGroup } from "../rotation";
 import { barNeedsAlertTrack } from "./alert-track";
 import { goldenFaces } from "./face-font";
 import { sensorValueColor } from "./sensor-value-color";
@@ -32,6 +32,18 @@ export function stepListOf(settings: Parameters<typeof resolveControls>[0] & { r
 		return groupReadings(groups, key, snapshot);
 	}
 	return rotationReadings(rotationKeysOf(settings), key, snapshot);
+}
+
+/** What a multi-row face lays out while its selection rests: the snapshot with
+ * that row back in its place, and the row. Null when the dial shows one
+ * reading, or the selection has no live row beside it: then the one resting
+ * face says it all. */
+export function restingRowsOf(settings: Parameters<typeof stepListOf>[0] & { dialView?: unknown; rotationGroups?: unknown }, key: string, snapshot: SensorSnapshot): { snapshot: SensorSnapshot; row: Reading } | null {
+	const placed = withRestingPlace(snapshot, key);
+	const row = placed.byKey.get(key);
+	if (placed === snapshot || row === undefined || dialViewOf(settings) === "single") return null;
+	const list = stepListOf(settings, key, rotationGroupsOf(settings.rotationGroups), placed);
+	return list.length > 1 && list.includes(row) ? { snapshot: placed, row } : null;
 }
 
 /** The actual row surface and numeric precedence, shared with Live value.

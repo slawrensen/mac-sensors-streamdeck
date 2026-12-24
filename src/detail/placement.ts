@@ -148,7 +148,7 @@ export function previewDetailPage(snapshot: SensorSnapshot | null, draft: Detail
 		const first = chunk[0];
 		if (first === undefined) return { ...at, kind: "empty" };
 		const tileLabel = shown?.specs[index]?.labels[0];
-		const label = tileLabel !== undefined && tileLabel !== "" ? tileLabel : (snapshot?.byKey.get(first)?.label ?? t("face.missing.title"));
+		const label = tileLabel !== undefined && tileLabel !== "" ? tileLabel : (snapshot?.byKey.get(first)?.label ?? snapshot?.resting?.get(first)?.name ?? t("face.missing.title"));
 		return { ...at, kind: "reading", label, count: chunk.length };
 	});
 	return {

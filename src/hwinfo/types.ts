@@ -62,6 +62,15 @@ export interface Reading {
 	readonly valueAvg: number;
 }
 
+/** A reading at rest: its own name, and where the list would hold it, so a dial on it can move on from its own place. */
+export interface RestingPlace {
+	readonly name: string;
+	/** Its sensor in this snapshot, or -1 while none of that sensor's readings has a value. */
+	readonly sensorIndex: number;
+	/** How many of the snapshot's readings come before it. */
+	readonly at: number;
+}
+
 /**
  * One consistent decode of the whole shared-memory region.
  *
@@ -76,6 +85,9 @@ export interface Reading {
 export interface SensorSnapshot {
 	/** Optional catalog membership/label revision for independently completing sources. */
 	readonly catalogRevision?: number;
+	/** Saved keys of readings this Mac has but which give no value right now, with each reading's own name and place: at
+	 * rest, not missing. Absent from a provider that cannot tell. A key in here is never in {@link SensorSnapshot.byKey}. */
+	readonly resting?: ReadonlyMap<string, RestingPlace>;
 	/** Rendering invalidation for changed explicit provider links. */
 	readonly bindingRevision?: number;
 	/** Gadget readings withheld because their names are incomplete, or

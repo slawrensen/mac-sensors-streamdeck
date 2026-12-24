@@ -47,7 +47,7 @@ import type { Reading, SensorSnapshot } from "../hwinfo/types";
 import { buildThemesPayload, forgetPanelFace, handlePiRequest, pushPreviewToPi } from "../pi-protocol";
 import { poller, type PollerStatus } from "#platform/poller";
 import { describeGestureState, hashId, trace, traceEnabled } from "../recorder";
-import { activeGroupIndex, autoCycleTarget, groupDisplayName, overviewWindow, rotationGroupsOf, rotationReadings, stepGroup, stepReading, stepSensorSource } from "../rotation";
+import { activeGroupIndex, autoCycleTarget, groupDisplayName, overviewWindow, rotationGroupsOf, rotationReadings, stepGroup, stepOffGroup, stepOffReading, stepOffSource, stepReading, stepSensorSource, withRestingPlace } from "../rotation";
 import { rowStatValue, SessionStatsStore, sessionResetMessage, type SessionStats } from "../stats";
 import { StripController, type StripHost } from "../strip/controller";
 import type { SettingsDoc } from "../strip/edits";
@@ -56,14 +56,14 @@ import { artPlace, paintArt, withArtSky } from "../ui/deck-art";
 import { dialPictureText, dialTextColors, dialTextPalette, lookOn } from "../ui/dial-background";
 import { countOwnLooks, dialAccentWordsFor, dialBackgroundFor, dialSkyFor, NO_OWN_LOOKS, OWN_LOOK_FIELDS, ownLooksOf, registerLooksPort, sharedLooks, staleLooksReset, STRIP_LOOK_FIELDS, type OwnLooksCount } from "../ui/shared-looks";
 import { dialStatsLineFits, footerFits, overviewStatsFit, renderDial, renderDialOverview, renderDialTwoRow, type OverviewRow } from "../ui/dial-renderer";
-import { dialViewOf, overviewRowColors, rotationKeysOf, stepListOf } from "../ui/dial-overview";
+import { dialViewOf, overviewRowColors, restingRowsOf, rotationKeysOf, stepListOf } from "../ui/dial-overview";
 import { alertTrackFill } from "../ui/alert-track";
 import { convertUnit, dedupeSharedLabelPrefix, nextStatMode, parseThreshold, STAT_BADGE, thresholdsApplyTo, type DecimalsSetting, type StatMode } from "../ui/format";
 import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
 import { nonEmptyKey } from "../ui/key-layout";
 import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
-import { statusDialText } from "#platform/status";
+import { restingReading, statusDialText } from "#platform/status";
 import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
 import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
 import { classifyTypeAccent, loadThemes, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
@@ -935,23 +935,33 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 		// A saved reading the snapshot doesn't publish right now (HWiNFO
 		// restart, sensor dropout) is a transient state: never let a turn
 		// replace the saved selection with an unrelated reading.
-		if (key !== undefined && !snapshot.byKey.has(key)) {
+		// One the platform calls resting is no dropout and can stay so for
+		// days: the dial moves on from its place in the list.
+		const placed = withRestingPlace(snapshot, key);
+		if (key !== undefined && !placed.byKey.has(key)) {
 			return;
 		}
+		const off = placed === snapshot ? undefined : key;
 		const groups = rotationGroupsOf(state.settings.rotationGroups);
 		let next: Reading | undefined;
 		if (granularity === "group") {
 			if (groups !== undefined) {
-				next = stepGroup(groups, key, ticks, snapshot);
+				next = off === undefined ? stepGroup(groups, key, ticks, snapshot) : stepOffGroup(groups, off, ticks, snapshot);
 			} else {
 				// Without groups the jump moves between sensor sources, and with
 				// no rotation set either it must roam the whole snapshot, or it
 				// could never leave the sensor it is scoped to.
 				const setKeys = rotationKeysOf(state.settings);
-				next = stepSensorSource(setKeys === undefined ? snapshot.readings : rotationReadings(setKeys, key, snapshot), key, ticks);
+				const list = setKeys === undefined ? placed.readings : rotationReadings(setKeys, key, placed);
+				next = off === undefined ? stepSensorSource(list, key, ticks) : stepOffSource(list, off, ticks);
 			}
-		} else {
+		} else if (off === undefined) {
 			next = stepReading(stepListOf(state.settings, key, groups, snapshot), key, ticks);
+		}
+		// Also a jump with no other group or sensor to land in: it still
+		// leaves the resting reading.
+		if (off !== undefined) {
+			next ??= stepOffReading(stepListOf(state.settings, key, groups, placed), off, ticks);
 		}
 		// Landing on the measurement already selected (its other confirmed
 		// spelling) is no move: never rewrite the saved key for nothing.
@@ -1097,7 +1107,7 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 		// set; without this its non-selected rows would show live values under
 		// a MIN badge). prune() below bounds the total by relevance as always.
 		if (dialViewOf(state.settings) !== "single") {
-			for (const member of stepListOf(state.settings, current, rotationGroupsOf(state.settings.rotationGroups), snapshot)) {
+			for (const member of stepListOf(state.settings, current, rotationGroupsOf(state.settings.rotationGroups), withRestingPlace(snapshot, current))) {
 				keys.add(member.key);
 			}
 		}
@@ -1165,17 +1175,19 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 				state.nextCycleAt = now + interval;
 			} else if (now >= state.nextCycleAt) {
 				const key = nonEmptyKey(state.settings.readingKey);
-				if (key !== undefined && !status.snapshot.byKey.has(key)) {
+				// A resting reading holds its place in the lists and is moved off like any other.
+				const placed = withRestingPlace(status.snapshot, key);
+				if (key !== undefined && !placed.byKey.has(key)) {
 					continue; // transient dropout: hold, retry next tick
 				}
 				const groups = rotationGroupsOf(state.settings.rotationGroups);
-				const list = stepListOf(state.settings, key, groups, status.snapshot);
+				const list = stepListOf(state.settings, key, groups, placed);
 				// While groups scope the step list, alerts are still hunted
 				// across every group. The scan list comes from the parsed
 				// groups (the authority), not the rotationKeys mirror, which
 				// can go stale after settings edits under a rolled-back
 				// version. Ungrouped and Legacy dials pass their own list.
-				const alertList = groups !== undefined && schemeCanSwitchGroups(resolveControls(state.settings)) ? rotationReadings(groups.flatMap((g) => g.keys), key, status.snapshot) : list;
+				const alertList = groups !== undefined && schemeCanSwitchGroups(resolveControls(state.settings)) ? rotationReadings(groups.flatMap((g) => g.keys), key, placed) : list;
 				const target = autoCycleTarget(list, alertList, key, this.criticalKeys(state, alertList), state.settings.alertInterrupt === true);
 				if (target === undefined || readingMatchesKey(target, key)) {
 					// Held (critical member on screen, or nowhere to go):
@@ -1572,9 +1584,10 @@ export function dialHistoryWindowOf(settings: DialSettings): HistoryWindowId | u
 function twoRowKeys(settings: DialSettings, snapshot: SensorSnapshot): string[] {
 	if (dialViewOf(settings) !== "tworow") return [];
 	const key = nonEmptyKey(settings.readingKey);
-	const reading = key === undefined ? undefined : snapshot.byKey.get(key);
+	const rows = key === undefined ? null : restingRowsOf(settings, key, snapshot);
+	const reading = rows !== null ? rows.row : key === undefined ? undefined : snapshot.byKey.get(key);
 	if (reading === undefined) return [];
-	const list = stepListOf(settings, key, rotationGroupsOf(settings.rotationGroups), snapshot);
+	const list = stepListOf(settings, key, rotationGroupsOf(settings.rotationGroups), rows?.snapshot ?? snapshot);
 	return overviewWindow(list.length === 0 ? [reading] : list, key, 2).rows.map((member) => member.key);
 }
 
@@ -1658,6 +1671,17 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
 		// Turns are ignored here on purpose (see advance): the saved selection
 		// survives a transient HWiNFO outage instead of being rotated away.
 		const palette = resolvePalette(config, themeId, null, "normal");
+		// A reading at rest keeps the name the live face gives it, and its row
+		// in a multi-row view; turns move off it (see advance).
+		const resting = restingReading(snapshot, settings.readingKey);
+		if (resting !== null) {
+			const rows = restingRowsOf(settings, settings.readingKey, snapshot);
+			if (rows !== null) {
+				return composeOverviewSvg(state, rows.snapshot, rows.row, config, themeId, dialViewOf(settings) === "tworow" ? 2 : 3, historyOf, timelineOf);
+			}
+			const title = customLabelOf(settings) ?? readingNameOf(rotationNamesOf(settings), { key: settings.readingKey }) ?? resting.name;
+			return renderDial({ title, valueText: resting.lines[0], unitText: "", statsText: resting.lines[1], fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
+		}
 		return renderDial({ title: t("dial.missing.title"), valueText: t("dial.missing.value"), unitText: "", statsText: t("dial.missing.hint"), fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
 	}
 
@@ -1829,6 +1853,8 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
 	const window = rowCount === 2 ? dialHistoryWindowOf(settings) : undefined;
 	const baseOpts = measureOptionsFrom(settings);
 	const optsOf = (member: Reading): MeasureOptions => measureFor(baseOpts, settings.readingFormats, member);
+	// Only the selected row can rest: a resting member is not in the list.
+	const resting = restingReading(snapshot, reading.key);
 	const stepList = stepListOf(settings, reading.key, rotationGroupsOf(settings.rotationGroups), snapshot);
 	// A set whose members are all absent from the snapshot (sensor asleep)
 	// still has a live selection to show; never render an empty face.
@@ -1894,11 +1920,16 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
 			// poller's series store, which syncRowSeries keeps subscribed; a
 			// Trend window draws from the history store instead (the series
 			// stays the fallback when the budget refuses the window).
-			...(rowCount === 2 ? { history: historyOf(member.key) } : {}),
+			// A resting row draws no line there: its last point would pass for now.
+			...(rowCount === 2 && !(selected && resting !== null) ? { history: historyOf(member.key) } : {}),
 			...(window !== undefined ? { timeline: (widthPx: number) => timelineOf(member.key, window, widthPx, member.linkedKeys) } : {})
 		};
 	});
 
+	// A resting selection has no stats: its own words stand in their place,
+	// with the tag that says whether the dial moves on.
+	const held = state.pinned ? "pinned" : state.cyclePaused && parseAutoCycleMs(settings.autoCycleMs) !== null ? "cycle paused" : undefined;
+	const restingLine = resting === null ? undefined : [resting.lines[0], held ?? resting.lines[1], deduped.prefix].filter((part) => part !== "").join(" · ");
 	const stats = state.stats.get(reading.key) ?? { min: reading.value, max: reading.value, sum: reading.value, count: 1 };
 	// The footer's stats are the reading on the dial's, in its own format.
 	const measureOpts = optsOf(reading);
@@ -1907,7 +1938,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
 	const badge = STAT_BADGE[state.statMode];
 	// One tag slot: pinned wins, then paused, then the stat badge; "session"
 	// fills the quiet default, but yields to the shared-prefix context.
-	const stateTag = state.pinned ? "pinned" : state.cyclePaused && parseAutoCycleMs(settings.autoCycleMs) !== null ? "cycle paused" : badge !== "" || deduped.prefix !== "" ? "" : "session";
+	const stateTag = held ?? (badge !== "" || deduped.prefix !== "" ? "" : "session");
 	const tags = [badge, stateTag].filter((part) => part !== "").join(" · ");
 	const overlay = state.overlay;
 	const overlayActive = overlay !== null && overlay.until > monotonicNow();
@@ -1929,19 +1960,19 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
 			const lines = statPairs(stats, reading.unit, measureOpts).flatMap(([min, max]) => [[`▼${min}`, `▲${max}`, tags, context].filter((part) => part !== "").join(" "), `▼${min} ▲${max}`]);
 			return lines.find(footerFits) ?? (lines[lines.length - 1] as string);
 		};
-		const footer = overlayActive ? overlay.text : footerFits(roomy) ? roomy : measureOpts.exact === true ? exactFooter() : tight;
+		const footer = overlayActive ? overlay.text : restingLine !== undefined ? restingLine : footerFits(roomy) ? roomy : measureOpts.exact === true ? exactFooter() : tight;
 		return renderDialTwoRow({ rows: overviewRows, footerText: footer, palette, text, background, ...band });
 	}
 	// The three-row wide tile splits that line: the stats are their own
 	// right-anchored element the renderer never clips, and the left region
 	// carries the tags and shared name (or a transient overlay, which takes
 	// the whole line exactly as it took the whole footer).
-	const contextText = overlayActive ? overlay.text : [tags, deduped.prefix].filter((part) => part !== "").join(" · ");
+	const contextText = overlayActive ? overlay.text : restingLine !== undefined ? restingLine : [tags, deduped.prefix].filter((part) => part !== "").join(" · ");
 	const exactStats = (): string => {
 		const lines = statPairs(stats, reading.unit, measureOpts).map(([min, max]) => `▼${min} ▲${max}`);
 		return lines.find(overviewStatsFit) ?? (lines[lines.length - 1] as string);
 	};
-	const statsText = overlayActive ? "" : measureOpts.exact === true ? exactStats() : `▼${minText} ▲${maxText}`;
+	const statsText = overlayActive || restingLine !== undefined ? "" : measureOpts.exact === true ? exactStats() : `▼${minText} ▲${maxText}`;
 	return renderDialOverview({
 		rows: overviewRows,
 		contextText,

@@ -385,6 +385,101 @@
         "before": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped,",
         "after": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped + foreignNote(foreign),",
         "count": 1
+      },
+      {
+        "before": "\t\t\ttreeCatalogRevision = p.catalogRevision;\n",
+        "after": "\t\t\ttreeCatalogRevision = p.catalogRevision;\n\t\t\ttreeResting = p.resting ?? {};\n",
+        "count": 1
+      },
+      {
+        "before": "\tlet treeCatalogRevision;\n",
+        "after": "\tlet treeCatalogRevision;\n\tlet treeResting = {}; // saved key to name: no value right now, back by itself\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t} else if (selectedKey !== \"\" && treeHasSnapshot) {\n",
+        "after": "\t\t\t} else if (selectedKey !== \"\" && treeHasSnapshot && Object.hasOwn(treeResting, selectedKey)) {\n\t\t\t\t// At rest: named like a live one, and no other pick is asked for.\n\t\t\t\tsearchEl.value = \"\";\n\t\t\t\tsearchEl.placeholder = `${treeResting[selectedKey]} (no value now)`;\n\t\t\t\tsearchEl.title = `${treeResting[selectedKey]} has no value right now. It comes back by itself.`;\n\t\t\t\tsearchEl.classList.remove(\"missing\");\n\t\t\t} else if (selectedKey !== \"\" && treeHasSnapshot) {\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t: st.preview?.missing === true\n",
+        "after": "\t\t\t\t\t: st.preview?.missing === true && st.preview.resting === undefined\n",
+        "count": 1
+      },
+      {
+        "before": "\tfunction missingPill() {\n\t\tconst pill = document.createElement(\"span\");\n\t\tpill.className = \"hw-chip-badge hw-chip-missing\";\n\t\tpill.textContent = \"missing\";\n",
+        "after": "\tfunction missingPill(key) {\n\t\tconst pill = document.createElement(\"span\");\n\t\tpill.className = \"hw-chip-badge hw-chip-missing\";\n\t\tpill.textContent = Object.hasOwn(treeResting, key) ? \"no value\" : \"missing\";\n",
+        "count": 1
+      },
+      {
+        "before": "append(missingPill());",
+        "after": "append(missingPill(key));",
+        "count": 2
+      },
+      {
+        "before": "\tconst missingTitleOf = (key) => {\n",
+        "after": "\tconst missingTitleOf = (key) => {\n\t\tif (Object.hasOwn(treeResting, key)) return \"No value right now: keeps its place, is skipped, and comes back by itself\";\n",
+        "count": 1
+      },
+      {
+        "before": "\t\treturn model.savedMacName(key, tree) ?? key;\n",
+        "after": "\t\tif (Object.hasOwn(treeResting, key)) return treeResting[key];\n\t\treturn model.savedMacName(key, tree) ?? key;\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst missing = all.filter(keyIsMissing);\n\t\treturn { total: all.length, live: all.length - missing.length, missing: missing.length, ",
+        "after": "\t\tconst resting = all.filter((key) => keyIsMissing(key) && Object.hasOwn(treeResting, key)).length;\n\t\tconst missing = all.filter((key) => keyIsMissing(key) && !Object.hasOwn(treeResting, key));\n\t\treturn { total: all.length, live: all.length - resting - missing.length, resting, missing: missing.length, ",
+        "count": 1
+      },
+      {
+        "before": "\tfunction rotationOption(key, groupIndex, index, count) {\n",
+        "after": "\t/** The note about readings at rest: they stay in the rotation and are\n\t * skipped until their value is back. */\n\tfunction restingNote(resting) {\n\t\treturn resting === 1 ? \"the one with no value now is skipped until its value is back\" : `the ${resting} with no value now are skipped until their values are back`;\n\t}\n\n\t/** A chip's state class: at rest is calm, missing warns. */\n\tfunction absentClass(key) {\n\t\treturn !keyIsMissing(key) ? \"\" : Object.hasOwn(treeResting, key) ? \" resting\" : \" missing\";\n\t}\n\n\tfunction rotationOption(key, groupIndex, index, count) {\n",
+        "count": 1
+      },
+      {
+        "before": "(missing ? \" missing\" : \"\") + (current",
+        "after": "absentClass(key) + (current",
+        "count": 1
+      },
+      {
+        "before": "\"hw-set-chip\" + (keyIsMissing(key) ? \" missing\" : \"\");",
+        "after": "\"hw-set-chip\" + absentClass(key);",
+        "count": 2
+      },
+      {
+        "before": "${keyIsMissing(key) ? \", missing from the sensor source's list\" : \"\"}",
+        "after": "${!keyIsMissing(key) ? \"\" : Object.hasOwn(treeResting, key) ? \", no value right now\" : \", missing from the sensor source's list\"}",
+        "count": 1
+      },
+      {
+        "before": "const { total, live, missing, foreign } = rotationCounts(rotationKeys);",
+        "after": "const { total, live, resting, missing, foreign } = rotationCounts(rotationKeys);\n\t\t\tconst skips = [...(missing > foreign ? [skippedNote(missing - foreign)] : []), ...(resting > 0 ? [restingNote(resting)] : [])];",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t\t\t: missing === 0\n",
+        "after": "\t\t\t\t\t\t\t: missing === 0 && resting === 0\n",
+        "count": 1
+      },
+      {
+        "before": "in this order${missing > foreign ? `; ${skippedNote(missing - foreign)}` : \"\"}.${foreignNote(foreign)}`\n",
+        "after": "in this order${skips.map((note) => `; ${note}`).join(\"\")}.${foreignNote(foreign)}`\n\t\t\t\t\t\t\t\t\t: resting > 0\n\t\t\t\t\t\t\t\t\t? `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings has a value now, so rotation ${live === 0 ? \"does not move until a value is back\" : \"stays on it until another value is back\"}.${foreignNote(foreign)}`\n",
+        "count": 1
+      },
+      {
+        "before": "const { missing: absent, foreign } = rotationCounts(unionKeys(rotationGroups));",
+        "after": "const { missing: absent, foreign, resting } = rotationCounts(unionKeys(rotationGroups));",
+        "count": 1
+      },
+      {
+        "before": "skipped until this Mac reports ${missing === 1 ? \"it\" : \"them\"} again.`;",
+        "after": "skipped until this Mac reports ${missing === 1 ? \"it\" : \"them\"} again.`;\n\t\t\tconst rests = resting === 0 ? \"\" : resting === 1 ? \" One reading has no value now and is skipped until its value is back.\" : ` ${resting} readings have no value now and are skipped until their values are back.`;",
+        "count": 1
+      },
+      {
+        "before": "+ skipped + foreignNote(foreign),",
+        "after": "+ skipped + rests + foreignNote(foreign),",
+        "count": 1
       }
     ],
     "pi-model.js": [
@@ -521,6 +616,11 @@
       {
         "before": "alertsSummary(kind, settings, view, now)",
         "after": "alertsSummary(kind, settings, view, viewFor, now)",
+        "count": 1
+      },
+      {
+        "before": "\t\tif (preview?.missing === true || (name === null && preview?.state === \"ok\")) return \"Saved reading not found on this Mac\";",
+        "after": "\t\t// At rest: the plugin knows the reading and it comes back by itself.\n\t\tif (preview?.missing === true && preview.resting !== undefined) return `${own ?? preview.resting.name} · no value right now`;\n\t\tif (preview?.missing === true || (name === null && preview?.state === \"ok\")) return \"Saved reading not found on this Mac\";",
         "count": 1
       }
     ],
@@ -679,6 +779,26 @@
         "before": "\t\tshowValue: (el, value) => showValue(el, value),\n",
         "after": "\t\tshowValue: (el, value) => showValue(el, value),\n\t\tsetLimitView,\n\t\tstoredText,\n",
         "count": 1
+      },
+      {
+        "before": "\t\tif (p.missing === true && !stripJoined(p)) return { text: \"Saved reading not found\", tone: \"warn\" };",
+        "after": "\t\tif (atRest(p)) return { text: \"No value right now\", tone: \"muted\" };\n\t\tif (p.missing === true && !stripJoined(p)) return { text: \"Saved reading not found\", tone: \"warn\" };",
+        "count": 1
+      },
+      {
+        "before": "\t/** The plugin says this dial draws its part of a strip. */\n",
+        "after": "\t/** The saved reading has no value right now and comes back by itself\n\t * (preview.resting): nothing here is for the person to repair. */\n\tconst atRest = (p) => p?.missing === true && isDoc(p.resting) && !stripJoined(p);\n\n\t/** The plugin says this dial draws its part of a strip. */\n",
+        "count": 1
+      },
+      {
+        "before": "lines !== null ? lines[0] : (custom ?? \"Saved reading\"));",
+        "after": "lines !== null ? lines[0] : (custom ?? (configured && atRest(p) ? p.resting.name : \"Saved reading\")));",
+        "count": 1
+      },
+      {
+        "before": "\t\t} else if (p !== null && ((configured && p.missing === true && !stripJoined(p)) || p.state === \"stale\")) {\n",
+        "after": "\t\t} else if (configured && atRest(p)) {\n\t\t\ttone = \"info\";\n\t\t\tlines = [p.resting.hint];\n\t\t} else if (p !== null && ((configured && p.missing === true && !stripJoined(p)) || p.state === \"stale\")) {\n",
+        "count": 1
       }
     ],
     "pi.css": [
@@ -735,6 +855,11 @@
       {
         "before": ".hw-field select:hover,\n",
         "after": ".hw-field select:hover,\n.hw-calc-input select:hover,\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n",
+        "after": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n\n/* At rest: no value right now, back by itself. Quiet, never a warning. */\n.hw-set-chip.resting {\n\tcolor: var(--hw-muted);\n}\n",
         "count": 1
       }
     ],

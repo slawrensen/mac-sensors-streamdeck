@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws.
+Reason: A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws. A reading with no value right now says so and is counted apart from one that is not found.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: cf022e56f1b1f0ef80670a9ca9e29e2ccfa494a143dd09de513f9bb51649c5b8
+After: 610ece12dc8f852b6df20857a8f474d50ea4460f02a6d77e419bf38b2b817dfe
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..b7a6735 100644
+index ed62ea5..fe40c86 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -33,7 +33,26 @@ index ed62ea5..b7a6735 100644
  import { eventsStyle } from "./events";
  import { fillStyle } from "./fill";
  import { metersStyle } from "./meters";
-@@ -834,10 +834,11 @@ export class SceneBuilder {
+@@ -200,6 +200,9 @@ export type StripSeriesInput = {
+ 	/** The history budget refused this window: no line can draw, and the
+ 	 * strip names the reading "no history room" instead. */
+ 	readonly noRoom?: true;
++	/** Only on a "missing" series, and only when the platform knows the
++	 * reading is at rest: the word drawn in place of "not found". */
++	readonly resting?: string;
+ };
+ 
+ /**
+@@ -629,7 +632,7 @@ export type SeriesDraw = {
+ };
+ 
+ function statusWord(s: StripSeriesInput, bins: Bins): string | undefined {
+-	if (s.state === "missing") return "not found";
++	if (s.state === "missing") return s.resting ?? "not found";
+ 	if (s.state === "unavailable") return "unavailable";
+ 	if (s.state === "stale") return "stale";
+ 	if (s.noRoom === true && bins.n === 0) return noHistoryRoom();
+@@ -834,10 +837,11 @@ export class SceneBuilder {
  	 * deck's Data units, with the reading's own unit and decimals over them
  	 * when the strip keeps a format for it (measureFor: the same rules as a
  	 * key's or a dial's). The strip's measure itself when it keeps none, so
@@ -47,7 +66,7 @@ index ed62ea5..b7a6735 100644
  		const id = `${d.input.key}\u0000${d.unit}`;
  		let m = this.measures.get(id);
  		if (m === undefined) {
-@@ -868,16 +869,19 @@ export class SceneBuilder {
+@@ -868,16 +872,19 @@ export class SceneBuilder {
  	}
  
  	/** The fixed unit a scale over these readings prints in: the one every
@@ -71,7 +90,23 @@ index ed62ea5..b7a6735 100644
  	}
  
  	// The measures this module's own styles use, for the styles drawn in
-@@ -1257,7 +1261,7 @@ export class SceneBuilder {
+@@ -902,6 +909,15 @@ export class SceneBuilder {
+ 		return statusWord(d.input, d.bins);
+ 	}
+ 
++	/** What a rule pane says of the readings it keeps with no value: how
++	 * many are at rest, apart from how many are not found. */
++	goneNotes(series: readonly StripSeriesInput[]): string[] {
++		const gone = series.filter((s) => s.state === "missing");
++		const resting = gone.filter((s) => s.resting !== undefined).length;
++		const missing = gone.length - resting;
++		return [...(missing > 0 ? [t("strip.group.notFound", { count: missing })] : []), ...(resting > 0 ? [`${resting} with no value`] : [])];
++	}
++
+ 	/** A limit as text, as the band labels write it ("85.0", "12.1GB"), in
+ 	 * the reading's own unit and decimals when `d` has them. */
+ 	limitText(value: number, unit: string, d?: SeriesDraw): string {
+@@ -1257,7 +1273,7 @@ export class SceneBuilder {
  	 * to draw: no reading observed and not both ends typed (a scale typed
  	 * at both ends draws before its first value).
  	 */
@@ -80,7 +115,7 @@ index ed62ea5..b7a6735 100644
  		// A scale whose readings print in one fixed unit prints in it too.
  		const view = scaleView(unit, this.measure, opts.fixedUnit);
  		const kept = opts.kept;
-@@ -1699,7 +1703,9 @@ export class SceneBuilder {
+@@ -1699,7 +1715,9 @@ export class SceneBuilder {
  		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
  		const items = base.map((item, i) => {
  			const d = shown[i] as SeriesDraw;
@@ -91,7 +126,17 @@ index ed62ea5..b7a6735 100644
  		});
  		if (shown.length > columns.length) {
  			this.readoutStacks(f, shown, items, values, extent, columns, present);
-@@ -3479,7 +3485,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -2509,8 +2527,7 @@ export class SceneBuilder {
+ 		if (thread !== undefined) parts.push(thread);
+ 		if (info.sameUnit > n) parts.push(t("strip.group.shown", { shown: n, total: info.sameUnit }));
+ 		if (info.otherUnits > 0) parts.push(t("strip.group.otherUnits", { count: info.otherUnits }));
+-		const missing = draws.filter((d) => d.input.state === "missing").length;
+-		if (missing > 0) parts.push(t("strip.group.notFound", { count: missing }));
++		parts.push(...this.goneNotes(draws.map((d) => d.input)));
+ 		if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: n - info.refused, total: n }));
+ 		const cursor = this.cursorNote(f);
+ 		if (cursor !== undefined) parts.push(cursor);
+@@ -3479,7 +3496,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -100,7 +145,7 @@ index ed62ea5..b7a6735 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3493,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3504,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
@@ -109,7 +154,7 @@ index ed62ea5..b7a6735 100644
  }
  
  /**
-@@ -3585,6 +3591,15 @@ function usualReach(displayUnit: string): readonly number[] {
+@@ -3585,6 +3602,15 @@ function usualReach(displayUnit: string): readonly number[] {
  	return [99.9, 999];
  }
  

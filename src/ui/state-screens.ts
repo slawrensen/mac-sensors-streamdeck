@@ -1,5 +1,6 @@
 /** Maps poller/selection states to key art and short dial texts. */
 import { t } from "../i18n";
+import type { SensorSnapshot } from "../hwinfo/types";
 import type { PollerStatus } from "#platform/poller";
 import type { StatusKeyOptions } from "./key-renderer";
 
@@ -49,14 +50,26 @@ export function noSelectionScreen(): StatusKeyOptions {
 	return { icon: "target", accent: BLUE, lines: [t("face.noSelection.title"), t("face.noSelection.hint")] };
 }
 
-export function missingReadingScreen(): StatusKeyOptions {
+export function missingReadingScreen(_snapshot?: Pick<SensorSnapshot, "resting">, _keys?: readonly (string | undefined)[]): StatusKeyOptions {
+	void _snapshot;
+	void _keys;
 	return { icon: "question", accent: AMBER, lines: [t("face.missing.title"), t("face.missing.hint")] };
 }
 
 /** The placeholder row label for a configured key the snapshot does not
  * publish (its value is the one permitted em dash). */
-export function missingRowLabel(): string {
+export function missingRowLabel(_snapshot?: Pick<SensorSnapshot, "resting">, _key?: string): string {
+	void _snapshot;
+	void _key;
 	return t("face.missing.title");
+}
+
+/** What a platform says about a saved reading that is at rest rather than
+ * missing. This one cannot tell the two apart, so it never says it. */
+export function restingReading(_snapshot: Pick<SensorSnapshot, "resting"> | undefined, _key: string | undefined): { name: string; lines: [string, string]; word: string; hint(kind: "key" | "dial", shown?: string): string } | null {
+	void _snapshot;
+	void _key;
+	return null;
 }
 
 /** Short two-line text for the Stream Deck + touchscreen. */
