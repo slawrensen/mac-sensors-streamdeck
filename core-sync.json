@@ -465,11 +465,11 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "43987741a146c3ffbecb34fa8b94b9e3585dc45cdb207d610f62c77305793ef3",
+        "sha256": "98691f931c87c18acea713bf27263360f153d503322e67d7b67e859957c36b2e",
         "seam": "S1/S2/S5",
-        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face."
+        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar."
       },
-      "postPatchSha256": "3b8e22ed79ab0c08082258414a47084378f299e231b00dbc02f6393eb4f3abff"
+      "postPatchSha256": "0be84c67ff1caeb7e36f6c5bcdfc94c38e48b6f0d695325a6f0451802c07c227"
     },
     {
       "source": "src/actions/sensor-reading.ts",
@@ -1107,8 +1107,13 @@
         0
       ],
       "rewrittenSha256": "84795d11dd8b221663082181676f579989ad5689941ff2c9ad521d4f87c26e33",
-      "patch": null,
-      "postPatchSha256": "84795d11dd8b221663082181676f579989ad5689941ff2c9ad521d4f87c26e33"
+      "patch": {
+        "path": "core-patches/src__ui__gauge.ts.patch",
+        "sha256": "6883de37e40df708c3e7ccbc89d0c0c146456491cf354bc30e33e835681aa77f",
+        "seam": "S2",
+        "reason": "A Mac's RAM pressure has a known range, so its bars and rings run from 0 to 4 whatever the session has seen."
+      },
+      "postPatchSha256": "b145281eb08b190ce3c15c501583690b4ed9cfc67db2852c1558ee9e9cab12c9"
     },
     {
       "source": "src/ui/key-layout.ts",
@@ -1153,11 +1158,11 @@
       "rewrittenSha256": "5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34",
       "patch": {
         "path": "core-patches/src__ui__measure.ts.patch",
-        "sha256": "2637ce68b8ca51a0871059fac63dbe7a3f5dbba03045a9ce1084b051b8f5fa0a",
+        "sha256": "a7e64185af24d44ff85d6f8ea52c480a872c5d9183a0bfa18cf4e785f6bd138a",
         "seam": "S2",
-        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words."
+        "reason": "Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, with its range of 0 to 4."
       },
-      "postPatchSha256": "5d6cf284ac94d10b5793fccfa076e83c8cf398f753ed10c72251b33759ab3690"
+      "postPatchSha256": "f4543688484353410016c27a9c5f8b6fa704e8817655f9c7fafaf163906a7cd1"
     },
     {
       "source": "src/ui/sensor-value-color.ts",
@@ -2755,11 +2760,11 @@
       "rewrittenSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c",
       "patch": {
         "path": "core-patches/src__strip__scale.ts.patch",
-        "sha256": "41e8c8493b103642c2c0c6b454b269a1a02e99751e68b1b250e8bffb7b94d113",
+        "sha256": "da57519a1a4aa39566c6dbfcfbe0466811eb435f254ae4b62ef645d3d67cd17a",
         "seam": "S2",
-        "reason": "Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading."
+        "reason": "Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading, and a scale of RAM pressure runs from 0 to 4 with nothing for the dial to turn."
       },
-      "postPatchSha256": "7382056cedc9debbbec017c00e4ba325c9dbeeea01098c7a22d3370ac53a9f48"
+      "postPatchSha256": "b6fad0e318f19730f12f1b3191638ace42474a1217d464357dab681abda98f06"
     },
     {
       "source": "src/strip/scene.ts",
@@ -2773,11 +2778,11 @@
       "rewrittenSha256": "ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a",
       "patch": {
         "path": "core-patches/src__strip__scene.ts.patch",
-        "sha256": "2c3d1dd7411efb43a5d536527e27df58418cd0f3c66e33b7fbc299662c235627",
+        "sha256": "5425d9eea15cd5b574200d5ebdb6e1773073435d1c57a6a3ea38dbb0d6ed3fc8",
         "seam": "S2",
-        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws."
+        "reason": "A Mac's memory, its limits and its scales print as on a key, limits on whole counts as whole numbers, Large values are sized for the widest digits a Mac draws, and a graph of RAM pressure keeps its range of 0 to 4."
       },
-      "postPatchSha256": "cf022e56f1b1f0ef80670a9ca9e29e2ccfa494a143dd09de513f9bb51649c5b8"
+      "postPatchSha256": "5fc5bcb1a03d6b8881162e6c0a5d9c3aa5c380e9198045b7b09770a8e78381fc"
     },
     {
       "source": "src/strip/scheduler.ts",

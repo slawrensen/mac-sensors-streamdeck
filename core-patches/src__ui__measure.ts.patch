@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/ui/measure.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words.
+Reason: Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, with its range of 0 to 4.
 Before: 5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34
-After: 5d6cf284ac94d10b5793fccfa076e83c8cf398f753ed10c72251b33759ab3690
+After: f4543688484353410016c27a9c5f8b6fa704e8817655f9c7fafaf163906a7cd1
 
 diff --git a/src/ui/measure.ts b/src/ui/measure.ts
-index fa4d5e1..3fb6b87 100644
+index fa4d5e1..135870b 100644
 --- a/src/ui/measure.ts
 +++ b/src/ui/measure.ts
 @@ -28,6 +28,13 @@ import { bandPrecision, convertUnit, fixed, formatCompactValue, formatQuadValue,
@@ -49,7 +49,7 @@ index fa4d5e1..3fb6b87 100644
  	}
  	if (pref === "binary") {
  		return { canonical: kind === "bitRate" ? baseValue / 8 : baseValue, ladder: BINARY_BYTE_RATES, base: 1024 };
-@@ -166,9 +173,27 @@ function zeroBytes(canonical: number, data: DataUnit, ladder: readonly string[],
+@@ -166,9 +173,30 @@ function zeroBytes(canonical: number, data: DataUnit, ladder: readonly string[],
  	return canonical === 0 && data.kind === "bytes" && decimals === "auto" ? { valueText: "0", unitText: ladder[0] as string } : null;
  }
  
@@ -69,7 +69,10 @@ index fa4d5e1..3fb6b87 100644
 +/** A Mac's RAM pressure level and the words macOS has for its three values
 + * (dispatch/source.h DISPATCH_MEMORYPRESSURE_NORMAL 1, _WARN 2, _CRITICAL 4).
 + * Like Yes/No, only the text changes: limits still compare the number. */
-+const PRESSURE_UNIT = "level";
++export const PRESSURE_UNIT = "level";
++/** The range every bar and scale of it spans: 0 to Critical, so Normal is a
++ * quarter and Warning half whatever the session has seen. */
++export const PRESSURE_RANGE = { lo: 0, hi: 4 } as const;
 +const PRESSURE_WORDS: Readonly<Record<number, string>> = { 1: "Normal", 2: "Warning", 4: "Critical" };
 +/** The same words where a four-reading key has room for about five letters. */
 +const QUAD_PRESSURE_WORDS: typeof PRESSURE_WORDS = { ...PRESSURE_WORDS, 2: "Warn", 4: "Crit" };
@@ -77,7 +80,7 @@ index fa4d5e1..3fb6b87 100644
  /**
   * A boolean reading as the word HWiNFO's own windows show. Both sources
   * publish these as 0 or 1 in the unit "Yes/No", so the face read "0.00
-@@ -177,7 +202,11 @@ const BOOLEAN_UNIT = "Yes/No";
+@@ -177,7 +205,11 @@ const BOOLEAN_UNIT = "Yes/No";
   * Only exactly 0 and 1 are words; anything else stays a number, because a
   * reading that is not one of the two is not a boolean this can name.
   */
@@ -90,7 +93,7 @@ index fa4d5e1..3fb6b87 100644
  	if (unit !== BOOLEAN_UNIT || (value !== 0 && value !== 1)) {
  		return null;
  	}
-@@ -190,8 +219,13 @@ export const FIXED_DATA_UNITS = ["B", "KB", "MB", "GB", "TB", "KiB", "MiB", "GiB
+@@ -190,8 +222,13 @@ export const FIXED_DATA_UNITS = ["B", "KB", "MB", "GB", "TB", "KiB", "MiB", "GiB
  export type FixedDataUnit = (typeof FIXED_DATA_UNITS)[number];
  
  /** The bytes each fixed unit stands for, by exact string (a closed table,
@@ -106,7 +109,7 @@ index fa4d5e1..3fb6b87 100644
  	switch (unit) {
  		case "B":
  			return 1;
-@@ -217,7 +251,7 @@ function fixedUnitFactor(unit: FixedDataUnit): number {
+@@ -217,7 +254,7 @@ function fixedUnitFactor(unit: FixedDataUnit): number {
  export type MeasureOptions = {
  	decimals: DecimalsSetting;
  	fahrenheit: boolean;
@@ -115,7 +118,7 @@ index fa4d5e1..3fb6b87 100644
  	/** A reading's own fixed byte unit (resolved by measureFor, set only for
  	 * a byte reading whose unit takes it): the value shows in exactly this
  	 * unit at every size. Absent keeps the tier the deck preference picks. */
-@@ -248,10 +282,10 @@ function fixedSourceBase(data: DataUnit, sourceUnit: string, target: FixedDataUn
+@@ -248,10 +285,10 @@ function fixedSourceBase(data: DataUnit, sourceUnit: string, target: FixedDataUn
  /** How many `target` units one unit of a byte reading labelled `unit` is
   * (the strip's scale prints a fixed unit with it), or null when the unit
   * is not a byte amount. */
@@ -128,7 +131,7 @@ index fa4d5e1..3fb6b87 100644
  }
  
  /**
-@@ -271,7 +305,7 @@ function fixedMeasurement(value: number, data: DataUnit | null, sourceUnit: stri
+@@ -271,7 +308,7 @@ function fixedMeasurement(value: number, data: DataUnit | null, sourceUnit: stri
  	if (opts.fixedUnit === undefined || data === null || data.kind !== "bytes" || !Number.isFinite(value)) {
  		return null;
  	}
@@ -137,7 +140,7 @@ index fa4d5e1..3fb6b87 100644
  	if (!Number.isFinite(scaled) || Math.abs(scaled) >= FIXED_LIMIT) {
  		return { valueText: formatValue(Number.NaN, opts.decimals), unitText: sourceUnit };
  	}
-@@ -296,7 +330,7 @@ export function formatMeasurement(value: number, unit: string, opts: MeasureOpti
+@@ -296,7 +333,7 @@ export function formatMeasurement(value: number, unit: string, opts: MeasureOpti
  		return pinned;
  	}
  	if (data === null || !Number.isFinite(converted.value)) {
@@ -146,7 +149,7 @@ index fa4d5e1..3fb6b87 100644
  	}
  	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
  	// A finite reading can still overflow once normalized (AX44): it gets the
-@@ -324,7 +358,7 @@ function shownNumber(value: number, unit: string, opts: MeasureOptions): { n: nu
+@@ -324,7 +361,7 @@ function shownNumber(value: number, unit: string, opts: MeasureOptions): { n: nu
  	}
  	const data = parseDataUnit(converted.unit);
  	if (opts.fixedUnit !== undefined && data !== null && data.kind === "bytes") {
@@ -155,7 +158,7 @@ index fa4d5e1..3fb6b87 100644
  		return Number.isFinite(scaled) && Math.abs(scaled) < FIXED_LIMIT ? { n: scaled, unitText: opts.fixedUnit } : null;
  	}
  	if (data === null) {
-@@ -376,14 +410,14 @@ export function formatQuadMeasurement(value: number, unit: string, opts: Measure
+@@ -376,14 +413,14 @@ export function formatQuadMeasurement(value: number, unit: string, opts: Measure
  	if (opts.exact === true) {
  		return formatMeasurement(value, unit, opts);
  	}
@@ -172,7 +175,7 @@ index fa4d5e1..3fb6b87 100644
  	}
  	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
  	if (!Number.isFinite(canonical)) {
-@@ -410,7 +444,7 @@ export function formatStat(value: number, unit: string, opts: MeasureOptions): s
+@@ -410,7 +447,7 @@ export function formatStat(value: number, unit: string, opts: MeasureOptions): s
  		return word.valueText;
  	}
  	if (!isDataUnit(unit)) {

@@ -3,7 +3,8 @@
  * that draws a value scale (Trend, Area, Compare, Lanes, Heat, Meters and
  * Group; Ambient keeps its own quiet span).
  *
- * - Kinds. A Yes/No reading is 0 to 1, always. A percentage is 0 to 100,
+ * - Kinds. A Yes/No reading is 0 to 1, always. A Mac's RAM pressure is 0
+ *   to 4 (Critical). A percentage is 0 to 100,
  *   wider only while a reading is past it. A unit with a true zero (power,
  *   current, fan speed, frame rate and time, data) starts at 0 with its
  *   highest reading at most ZERO_HEADROOM of the way up, so a steady line
@@ -38,11 +39,14 @@ import { toNative, type Extent } from "./graph";
 import { startsAtZero, YES_NO_UNIT } from "./patterned";
 import type { StripPaneV1 } from "./settings";
 import { convertUnit, fixed, inkEdges, valueBetweenUnits } from "../ui/format";
-import { dataBaseOf, fixedUnitScale, isDataUnit, parseDataUnit, type DataUnitsBasis, type FixedDataUnit } from "../ui/measure";
+import { dataBaseOf, fixedUnitScale, isDataUnit, parseDataUnit, PRESSURE_RANGE, PRESSURE_UNIT, type DataUnitsBasis, type FixedDataUnit } from "../ui/measure";
 
 // ---- kinds -----------------------------------------------------------------------
 
-export type ScaleKind = "yesno" | "percent" | "zero" | "float";
+export type ScaleKind = "yesno" | "level" | "percent" | "zero" | "float";
+
+/** Kinds whose range is known and never turned: the dial has no stops. */
+export const FIXED_KINDS: ReadonlySet<ScaleKind> = new Set(["yesno", "level"]);
 
 /** Units whose scale starts at zero: the true-zero units without the
  * clocks, and Group Now's ratio units. A clock floats, as Group Now draws
@@ -55,6 +59,7 @@ export function scaleStartsAtZero(unit: string): boolean {
 export function scaleKindOf(unit: string): ScaleKind {
 	const u = unit.trim();
 	if (u === YES_NO_UNIT) return "yesno";
+	if (u === PRESSURE_UNIT) return "level";
 	if (u === "%") return "percent";
 	return scaleStartsAtZero(u) ? "zero" : "float";
 }
@@ -236,6 +241,12 @@ function targetIn(kind: ScaleKind, a: number, b: number, n: number, F: number, s
 	const H = kept.hi;
 	if (L !== undefined && H !== undefined) return { lo: L, hi: H };
 	if (kind === "yesno") return { lo: 0, hi: 1 };
+	if (kind === "level") {
+		// A typed end keeps its place and the other stays the range's own. A
+		// limit past the range (6 typed for 4) scales as any number does.
+		const w = { lo: L ?? PRESSURE_RANGE.lo, hi: H ?? PRESSURE_RANGE.hi };
+		if (w.hi > w.lo && (L !== undefined || a >= w.lo - EPS) && (H !== undefined || b <= w.hi + EPS)) return w;
+	}
 	if (meter) {
 		const lo0 = L ?? Math.min(0, a);
 		let hi0 = H ?? Math.max(0, b);
@@ -362,7 +373,7 @@ export type ScaleDialInfo = {
 /** The dial's stops for a need, low to high (view units), the span on
  * screen when the turn began (`start`) among them. */
 export function dialStops(dial: ScaleDialInfo, start: number): number[] {
-	if (dial.kind === "yesno") return [];
+	if (FIXED_KINDS.has(dial.kind)) return [];
 	const { view } = dial;
 	const a0 = toView(view, dial.need.lo);
 	const b0 = toView(view, dial.need.hi);
@@ -563,7 +574,7 @@ export function widerDigit(text: string): string {
  * dial, and the typed ends. The slot reserves the widest of their texts. */
 export function candidateScales(ask: ScaleAsk, target: Extent, dial: boolean): Extent[] {
 	const out: Extent[] = [target];
-	if (dial && ask.kept === undefined && ask.kind !== "yesno") {
+	if (dial && ask.kept === undefined && !FIXED_KINDS.has(ask.kind)) {
 		const start = toView(ask.view, target.hi) - toView(ask.view, target.lo);
 		const info: ScaleDialInfo = { key: "", kind: ask.kind, view: ask.view, need: ask.need, maxTicks: ask.maxTicks, onScreen: start };
 		for (const r of dialStops(info, start)) out.push(autoTarget({ ...ask, span: r }));
@@ -573,7 +584,7 @@ export function candidateScales(ask: ScaleAsk, target: Extent, dial: boolean): E
 
 /** The texts a slot must hold for these scales: each top end with its
  * unit word and each bottom end (the first scale's one digit wider, unless
- * a percentage or Yes/No, whose domains are known), and with Scale and grid
+ * a percentage, Yes/No or RAM pressure, whose domains are known), and with Scale and grid
  * every tick between. */
 export function slotTexts(view: ScaleView, scales: readonly Extent[], maxTicks: number, unitWord: string, axes: boolean): string[] {
 	const out: string[] = [];
@@ -584,7 +595,7 @@ export function slotTexts(view: ScaleView, scales: readonly Extent[], maxTicks: 
 		const hi = `${endText(st.ticks.hi, st, true)}${unitWord}`;
 		const lo = endText(st.ticks.lo, st, true);
 		out.push(hi, lo);
-		if (i === 0 && kind !== "percent" && kind !== "yesno") out.push(widerDigit(hi), widerDigit(lo));
+		if (i === 0 && kind !== "percent" && !FIXED_KINDS.has(kind)) out.push(widerDigit(hi), widerDigit(lo));
 		if (axes) for (const v of st.ticks.values) out.push(endText(v, st));
 	});
 	return out;

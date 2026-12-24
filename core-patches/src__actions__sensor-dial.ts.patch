@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face.
+Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar.
 Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
-After: 3b8e22ed79ab0c08082258414a47084378f299e231b00dbc02f6393eb4f3abff
+After: 0be84c67ff1caeb7e36f6c5bcdfc94c38e48b6f0d695325a6f0451802c07c227
 
 diff --git a/src/actions/sensor-dial.ts b/src/actions/sensor-dial.ts
-index d8888e6..e2bfb4e 100644
+index d8888e6..13a69ec 100644
 --- a/src/actions/sensor-dial.ts
 +++ b/src/actions/sensor-dial.ts
 @@ -45,7 +45,7 @@ import { measurementIdentityOf } from "../hwinfo/calculated";
@@ -17,9 +17,12 @@ index d8888e6..e2bfb4e 100644
  import { describeGestureState, hashId, trace, traceEnabled } from "../recorder";
  import { activeGroupIndex, autoCycleTarget, groupDisplayName, overviewWindow, rotationGroupsOf, rotationReadings, stepGroup, stepReading, stepSensorSource } from "../rotation";
  import { rowStatValue, SessionStatsStore, sessionResetMessage, type SessionStats } from "../stats";
-@@ -63,7 +63,7 @@ import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
+@@ -61,9 +61,9 @@ import { alertTrackFill } from "../ui/alert-track";
+ import { convertUnit, dedupeSharedLabelPrefix, nextStatMode, parseThreshold, STAT_BADGE, thresholdsApplyTo, type DecimalsSetting, type StatMode } from "../ui/format";
+ import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
  import { nonEmptyKey } from "../ui/key-layout";
- import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
+-import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
++import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, PRESSURE_UNIT, type MeasureOptions } from "../ui/measure";
  import { measureFor } from "../ui/reading-format";
 -import { statusDialText } from "../ui/state-screens";
 +import { statusDialText } from "#platform/status";
@@ -34,7 +37,16 @@ index d8888e6..e2bfb4e 100644
  		const palette = resolvePalette(config, themeId, null, "normal");
  		return renderDial({ title: problem.title, valueText: problem.value, unitText: "", statsText: "", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
-@@ -1885,6 +1886,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1702,6 +1703,8 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
+ 		manualMin: scoped ? parseThreshold(settings.barMin) : undefined,
+ 		manualMax: scoped ? parseThreshold(settings.barMax) : undefined,
+ 		evidence: { min, max },
++		// The bar keeps the session range in every other unit.
++		...(reading.unit === PRESSURE_UNIT ? { unit: PRESSURE_UNIT } : {}),
+ 		warn,
+ 		crit,
+ 		alertBelow: own ? limits?.below === true : settings.alertBelow === true
+@@ -1885,6 +1888,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// An alerting row's value is the alert indicator and stays fixed;
  			// custom text never recolors it.
  			valueColor: colors.value,

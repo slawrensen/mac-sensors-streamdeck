@@ -78,7 +78,7 @@ import { GROUP_BAND_OPACITY, GROUP_BAR_OPACITY, GROUP_BOTTOM, GROUP_NAMED_LINES,
 import { ambientPane, ambientPlotOf, everyReadingStopped } from "./ambient";
 import { tileShapeOf, tilesPane } from "./tiles";
 import { activePanes, drawnSeries, isRuleStyle, isValuesOnly, paneWindowOf, seriesLimitsOf, type StripConfigV1, type StripGapMode, type StripPaneV1, type StripStyle } from "./settings";
-import { autoTarget, candidateScales, endText, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleUnit, type ScaleView, type TypedEnds } from "./scale";
+import { autoTarget, candidateScales, endText, FIXED_KINDS, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleUnit, type ScaleView, type TypedEnds } from "./scale";
 import { eventsStyle } from "./events";
 import { fillStyle } from "./fill";
 import { metersStyle } from "./meters";
@@ -1848,7 +1848,8 @@ export class SceneBuilder {
 		// unit, and no scale is ever shared across units.
 		const units = [...new Set(drawable.map((d) => d.unit))];
 		// A graph of one reading takes the scale dial (a pressed turn) while
-		// no typed end owns its scale and it is not a Yes/No reading.
+		// no typed end owns its scale and its range is not fixed (Yes/No, RAM
+		// pressure).
 		const dialPane = (style === "trend" || style === "area") && draws.length === 1;
 		const bands: UnitBand[] = unitBands(Math.max(1, units.length)).map((g, i) => {
 			const unit = units[i] ?? "";
@@ -1858,7 +1859,7 @@ export class SceneBuilder {
 			// for readings in its unit is kept as typed.
 			const kept = members.length === 0 ? undefined : this.typedEnds(unit, i === 0);
 			const fixedUnit = this.fixedUnitOf(members);
-			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && scaleKindOf(unit) !== "yesno", ...(fixedUnit === undefined ? {} : { fixedUnit }) });
+			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && !FIXED_KINDS.has(scaleKindOf(unit)), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
 			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : { lo: scale.held.lo, hi: scale.held.hi, top: g.top, bottom: g.bottom }, scale };
 		});
 		void fahrenheit;
@@ -2248,7 +2249,7 @@ export class SceneBuilder {
 		// zero kind's headroom keeps the top step for what is high.
 		const kept = d === undefined ? undefined : this.typedEnds(d.unit, true);
 		const heatUnit = d === undefined ? undefined : this.fixedUnitOf([d]);
-		const drawn = d === undefined ? null : this.scaleFor("heat", d.unit, extent, HEAT_TICKS, { ...(kept === undefined ? {} : { kept }), dial: kept === undefined && scaleKindOf(d.unit) !== "yesno", ...(heatUnit === undefined ? {} : { fixedUnit: heatUnit }) });
+		const drawn = d === undefined ? null : this.scaleFor("heat", d.unit, extent, HEAT_TICKS, { ...(kept === undefined ? {} : { kept }), dial: kept === undefined && !FIXED_KINDS.has(scaleKindOf(d.unit)), ...(heatUnit === undefined ? {} : { fixedUnit: heatUnit }) });
 		const scale = drawn === null ? null : { lo: drawn.held.lo, hi: drawn.held.hi };
 		const color = d?.color ?? t.value;
 		const steps = Array.from({ length: HEAT_STEPS }, (_, k) => mixToward(color, this.look.surface, 0.85 * (1 - k / (HEAT_STEPS - 1))));

@@ -189,7 +189,10 @@ const BOOLEAN_UNIT = "Yes/No";
 /** A Mac's RAM pressure level and the words macOS has for its three values
  * (dispatch/source.h DISPATCH_MEMORYPRESSURE_NORMAL 1, _WARN 2, _CRITICAL 4).
  * Like Yes/No, only the text changes: limits still compare the number. */
-const PRESSURE_UNIT = "level";
+export const PRESSURE_UNIT = "level";
+/** The range every bar and scale of it spans: 0 to Critical, so Normal is a
+ * quarter and Warning half whatever the session has seen. */
+export const PRESSURE_RANGE = { lo: 0, hi: 4 } as const;
 const PRESSURE_WORDS: Readonly<Record<number, string>> = { 1: "Normal", 2: "Warning", 4: "Critical" };
 /** The same words where a four-reading key has room for about five letters. */
 const QUAD_PRESSURE_WORDS: typeof PRESSURE_WORDS = { ...PRESSURE_WORDS, 2: "Warn", 4: "Crit" };
