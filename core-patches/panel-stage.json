@@ -679,6 +679,16 @@
         "before": "\t\tshowValue: (el, value) => showValue(el, value),\n",
         "after": "\t\tshowValue: (el, value) => showValue(el, value),\n\t\tsetLimitView,\n\t\tstoredText,\n",
         "count": 1
+      },
+      {
+        "before": "lines !== null ? lines[0] : (custom ?? \"Saved reading\"));\n\t\t\tsetText(document.getElementById(\"head-source\"), lines !== null ? lines[1] : configured && custom !== null ? \"Saved reading\" : \"\");",
+        "count": 1,
+        "after": "lines !== null ? lines[0] : (custom ?? savedName ?? \"Saved reading\"));\n\t\t\tsetText(document.getElementById(\"head-source\"), lines !== null ? lines[1] : configured && (custom ?? savedName) !== null ? \"Saved reading\" : \"\");"
+      },
+      {
+        "before": "\t\tconst custom = label ?? named;\n",
+        "count": 1,
+        "after": "\t\tconst custom = label ?? named;\n\t\t// A reading the list does not have, by what its saved key measured.\n\t\tconst savedName = hwModel.savedMacName(s.readingKey, state.tree?.groups);\n"
       }
     ],
     "pi.css": [
@@ -1152,9 +1162,9 @@
         "count": 1
       },
       {
-        "before": "Saved reading (not in HWiNFO's list now)",
-        "after": "Saved reading (not in the sensor list now)",
-        "count": 1
+        "before": "\"Saved reading (not in HWiNFO's list now)\"",
+        "count": 1,
+        "after": "`${savedLabel(r)} (not in the sensor list now)`"
       },
       {
         "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
@@ -1253,7 +1263,7 @@
       },
       {
         "before": "\t\t\t\toption.textContent = r.found ? r.label : \"Saved reading\";\n\t\t\t\tselect.appendChild(option);\n\t\t\t}\n\t\t\tselect.value = band.key;",
-        "after": "\t\t\t\tconst word = unitWord({ key: s.key });\n\t\t\t\toption.textContent = r.found ? `${r.label}${word === \"\" ? \"\" : ` (${word})`}` : \"Saved reading\";\n\t\t\t\tselect.appendChild(option);\n\t\t\t}\n\t\t\tselect.value = band.key;",
+        "after": "\t\t\t\tconst word = unitWord({ key: s.key });\n\t\t\t\toption.textContent = r.found ? `${r.label}${word === \"\" ? \"\" : ` (${word})`}` : savedLabel(r);\n\t\t\t\tselect.appendChild(option);\n\t\t\t}\n\t\t\tselect.value = band.key;",
         "count": 1
       },
       {
@@ -1280,6 +1290,21 @@
         "before": "\t\tconst sig = JSON.stringify([\"group\", working.screenId, limits !== undefined, fahrenheit]);",
         "after": "\t\tconst view = limits === undefined ? null : groupView(pane, p);\n\t\tconst word = view === null ? \"\" : view.factor === 1 ? model.displayUnit(limits.unit ?? \"\", fahrenheit) : view.unit;\n\t\tconst sig = JSON.stringify([\"group\", working.screenId, limits !== undefined, word, fahrenheit]);",
         "count": 1
+      },
+      {
+        "before": "text.title = r.found ? `${r.label} · ${r.source}` : r.key;",
+        "count": 1,
+        "after": "text.title = r.found ? `${r.label} · ${r.source}` : r.label;"
+      },
+      {
+        "before": "`Remove ${r.found ? r.label : \"this reading\"} (number",
+        "count": 1,
+        "after": "`Remove ${r.label !== r.key ? r.label : \"this reading\"} (number"
+      },
+      {
+        "before": "\t/** The units a pane's Scale from and Scale to speak for",
+        "count": 1,
+        "after": "\t/** What a reading the list does not have is called: what its saved key\n\t * measured, else that it is a saved one. */\n\tconst savedLabel = (r) => (r.label === r.key ? \"Saved reading\" : r.label);\n\n\t/** The units a pane's Scale from and Scale to speak for"
       }
     ]
   }
