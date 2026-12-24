@@ -158,7 +158,7 @@ else if(mode==='drilldown')await withHost(async host=>{
 	// GP. The opener keeps (3,0) empty on page one of the Stream Deck + bundle (four reading slots). Page one holds three readings
 	// around the space (1-3 / 6), the space draws the page's blank and its press does nothing, page two holds the next three with
 	// no space (4-6 / 6) and ends in the same blank, and Previous lands back on page one.
-	const gaps={readingKey:temperature,pressBehavior:'open-details',detailMode:'filter',detailFilter:'cpu | ram | storage | network',detailGaps:{plus:[[{column:3,row:0}]],standard:[[{column:2,row:0}]]}};
+	const gaps={readingKey:temperature,pressBehavior:'open-details',detailMode:'filter',detailFilter:'cpu usage | ram | storage | network',detailGaps:{plus:[[{column:3,row:0}]],standard:[[{column:2,row:0}]]}};
 	await open('gap-opener','dev-gap',gaps,'0,0','profiles/detail-r3-plus');surface('willAppear','dev-gap',plus);
 	const gapTitle=()=>labels(host.svg(slotOf('dev-gap',roleOf(plus,'title').coord))),gapPage=()=>[0,1,2,3].map(index=>host.svg(slotOf('dev-gap',indexOf(plus,index).coord))),firsts=list=>list.map(svg=>labels(svg)[0]??null);
 	await settle(()=>gapTitle().includes('1-3 / 6')&&firsts(gapPage()).filter(Boolean).length===3);
