@@ -30,13 +30,13 @@ When a key cannot show a current reading, it shows a two-line status screen. Dia
 
 ![Seven key status screens: Reading sensors / please wait, Source busy / retrying, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reinstall, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
 
-*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Status screens use fixed colors, so the theme does not change them. Since 1.1 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
+*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Status screens use fixed colors, so the theme does not change them. Since 1.2 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
 
 | Key shows | Dial shows | Meaning |
 | --- | --- | --- |
-| **Reading sensors** / please wait | Reading sensors / please wait | The first read since reading started has not returned yet. |
+| **Reading sensors** / please wait | Reading sensors / please wait | The first read since reading started, or since the Mac woke from a sleep longer than 15 seconds, has not returned yet. |
 | **Source busy** / check again | Source busy / check again | The first read has not finished after 15 seconds. |
-| **No sensor data** / copy report | No sensor data / copy report | Every source answered, but no reading is current. |
+| **No sensor data** / copy report | No sensor data / copy report | No reading is current, and no first read is still being waited for. |
 | **Tahoma needed** / Open Font Book | Tahoma needed / Open Font Book | Tahoma Bold was not found. Fixed image. |
 | **Bridge failed** / reopen Stream Deck | Bridge failed / reopen Stream Deck | The native reader could not be used. |
 | **Source error** / copy report | Source error / copy report | A read failed with no more specific cause. |
@@ -51,6 +51,8 @@ When a key cannot show a current reading, it shows a two-line status screen. Dia
 ## Keys show Reading sensors
 
 The first read since reading started has not returned yet. The screen clears by itself when it does. A page you return to after no Sensor Reading key, Sensor Dial or detail tile was visible for 2 seconds starts reading again, so it shows this screen too. A page change, opening details or Back inside those 2 seconds does not show it ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)).
+
+You also see it after the Mac wakes from a sleep longer than 15 seconds: the readings from before the sleep are too old to show, and the screen clears with the first read after the wake. This comes from the code and its software tests; real sleep and wake with a deck attached has not been checked yet. See [Sleep and wake](data-sources.html#sleep-and-wake).
 
 It can also return during use if every reading lapses or fails before the session's first SMC read has answered. If it stays for more than 15 seconds:
 
@@ -68,11 +70,12 @@ It can also return during use if every reading lapses or fails before the sessio
 
 ## Keys show No sensor data
 
-Every source has answered, but no reading is current: every reading failed, was withheld as invalid, or expired.
+No reading is current: every reading failed, was withheld as invalid, or expired. Your keys go back to normal by themselves with the first read that works.
 
-1. **The Mac just woke from sleep.** After a sleep longer than 15 seconds every reading has expired, and this screen can show until the first read after waking returns. Wait for the next read. Real sleep and wake on hardware has not been checked yet; see [Sleep and wake](data-sources.html#sleep-and-wake).
+1. **The sources stopped answering.** The last values stay up until they are 15 seconds old, and then this screen shows. Look in the plugin log for `smc read has not returned for 15 seconds; its readings return when it does.` (or `public` or `health`). Copy a support report, then quit and reopen the Stream Deck app. Whether a restart clears a stuck hardware call has not been tested.
 2. **Every source is failing.** Choose **Check again**. Look in the plugin log for `smc readings unavailable; other sources continue.`, `public readings unavailable; other sources continue.`, `health readings unavailable; other sources continue.` or `read failed; retrying.` lines.
-3. Copy a support report and file an issue with the log lines.
+3. **The Mac woke up and nothing came back.** After a sleep longer than 15 seconds the keys show **Reading sensors** first. This screen follows only when every source has answered without a reading, or when none has arrived 15 seconds later. Choose **Check again**.
+4. If the screen stays, copy a support report and file an issue with the log lines.
 
 ## Keys show Tahoma needed
 
@@ -116,11 +119,12 @@ A reading is selected, but this Mac does not report it right now. The saved iden
 
 Causes, most lasting first:
 
-1. **This Mac does not have that reading.** An SMC reading's identity includes the Mac model, so a selection saved on another model, or copied in a configuration document from another Mac, is missing here. An SMC key that this model does not have is never reported. See [Data sources](data-sources.html#reading-identity).
-2. **Its last read failed or was withheld.** When the SMC read fails, the SMC readings drop out while the system counters keep working. When a system counter read fails after an earlier one succeeded, the system readings drop out and the SMC readings keep working. If no system counter read has succeeded since reading started, keys show **Source error**, or **Source busy** while a read is still out after 15 seconds, because the font has not been checked yet. A value outside its accepted range is withheld.
-3. **It is a worked-out reading waiting for its pair.** CPU usage and the transfer rates show this for about a quarter second after reading starts, and for one read after a sleep. See [Counter rebaseline](data-sources.html#counter-rebaseline).
+1. **This Mac does not have that reading.** An SMC reading's identity includes the Mac model, so a selection saved on another model, or copied in a configuration document from another Mac, is missing here. The settings panel then names that Mac model, for example `Mac16,1`. On a chip other than the measured M5 Pro, a few sensors saved with 1.0.2 are gone too: [Keys saved with 1.0.2 on another chip](data-sources.html#keys-saved-with-102-on-another-chip) says which one to pick instead. An SMC key that this model does not have is never reported. See [Data sources](data-sources.html#reading-identity).
+2. **Its last read failed, was withheld or has not returned.** When the SMC read fails, the SMC readings drop out while the system counters keep working. When a system counter read fails after an earlier one succeeded, the system readings drop out and the SMC readings keep working. If no system counter read has succeeded since reading started, keys show **Source error**, or **Source busy** while a read is still out after 15 seconds, because the font has not been checked yet. A value outside its accepted range is withheld. When a read has not returned for 15 seconds, the plugin log says so and names the source; quit and reopen the Stream Deck app if it stays. Whether a restart clears a stuck hardware call has not been tested.
+3. **The reading only exists some of the time.** **Time to empty** shows only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** or **CPU sensor** drops out while the chip parks it; pick **CPU average** or **Hottest core** instead. On an M3 Pro the GPU temperatures drop out while the GPU is powered down.
+4. **It is a worked-out reading waiting for its pair.** CPU usage and the transfer rates show this for about a quarter second after reading starts, and for one read after a sleep. See [Counter rebaseline](data-sources.html#counter-rebaseline).
 
-The settings panel tells this apart from a source problem. Its header says **Saved reading not found**, and the message under it says the key keeps the saved reading with its label and colors and shows it again when this Mac reports it, with **Reload sensor list** and **Pick another reading** buttons.
+The settings panel tells this apart from a source problem. Its header says **Saved reading not found**, and the message under it says the key keeps the saved reading with its label and colors and shows it again when this Mac reports it, with **Reload sensor list** and **Pick another reading** buttons. For a reading saved on another Mac model it says that this Mac cannot show it, and offers **Pick another reading** only.
 
 **Fix:** for a temporary cause, wait; the reading returns by itself under the same identity. If the reading is gone for good, choose **Pick another reading** and select one from the list on this Mac. A dial shows **Sensor missing** / **waiting** and ignores turns while the reading is gone, so a dropout cannot move it off your saved pick.
 
@@ -147,15 +151,19 @@ The **Reading** list shows the readings of the latest read, grouped by CPU, GPU,
 *Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 1. **A status screen is showing.** The message under the panel header names the cause, with **Check again** and **Sensor setup**. Fix that first.
-2. **The search is too narrow.** The list then says `No readings match "…"` with your text. Clear the search box.
+2. **The search is too narrow.** The list then says `No readings match "…"` with your text. Every word you type has to match the group, the name or the kind of reading: `cpu temp` lists the CPU temperatures, `watt` the power readings and `download` finds **Network in**. Type fewer words, or clear the search box.
 3. **The list has not loaded.** The reload button beside the search box ("Reload the sensor list") reloads the list from the latest read. **Check again** asks for a new read.
-4. **The reading is not offered on any Mac.** CPU and GPU clocks, GPU usage, per-chip power and HID temperatures never appear. See [Data sources](data-sources.html#smc-readings).
+4. **The reading is not offered on any Mac.** CPU and GPU clocks, CPU and GPU power on Apple silicon, and HID temperatures never appear. See [Data sources](data-sources.html#smc-readings).
 
 ## A reading is absent on this Mac
 
 Available readings depend on the Mac model and macOS version:
 
-- The SMC table lists 246 rows. Every Mac is asked for 55 common rows, Mac computers with Apple silicon for 4 more, a Mac with an Apple M1 to M6 or A18 Pro chip for its chip family's 8 to 30 rows, and the Mac17,9 with the t6050 chip for 24 more. Keys that the SMC on this Mac does not have are left out. On the measured M5 Pro, 68 of 109 answer.
+- **GPU usage** appears after its first value above 0, so give the GPU something to draw. A Mac where no graphics accelerator reports it, or more than one does, has no such reading. A Mac Studio with the M5 Ultra reports 0 under load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)), so it gets none.
+- **System total** and **DC in power** are missing on a Mac Studio with the M5 Ultra, where the SMC reports both as 0. Pick **DC in rail** there ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)).
+- **Battery charge**, **Battery cycles**, **Battery health** and the two time estimates need an internal battery.
+- The SMC table lists 326 rows. Every Mac is asked for 55 common rows, Mac computers with Apple silicon for 5 more, a Mac with an Apple M1 to M6 or A18 Pro chip for its chip's 8 to 36 rows, and the Mac17,9 with the t6050 chip for 24 more. Keys that the SMC on this Mac does not have are left out. On the measured M5 Pro, 68 of 110 answer.
+- **RAM free**, **RAM active**, **RAM inactive**, **RAM wired** and **RAM compr.** were missing in 1.0.2 on macOS 13.5 to 15 and 26.0 to 26.4. From 1.2.0 the plugin asks for them in a form those versions answer; I have not run it on one of them.
 - A chip family table lists a fixed set of core rows. A chip with fewer cores shows fewer core readings, and on a chip with more cores the readings cover only the listed ones. On a Mac other than the measured one, and on a Mac17,9 with another core layout, a core, GPU or memory temperature below 10 °C or above 120 °C is withheld for that read.
 - On a Mac other than the measured one, the plugin log records which table it reads: `This Mac reads the … chip family sensor table, which has not been measured on this Mac.` or `This model uses common typed sensors; its generation-specific catalog is not qualified.`
 - A Mac without fans need not report fan readings.
@@ -178,7 +186,7 @@ Every read takes new measurements, and a reading older than 15 seconds is remove
 
 Temperatures: each key and dial has its own **°F** checkbox under **Display**, **Temperature**. It changes only °C readings, and thresholds follow it. The sparkline is stored in °C and keeps its shape.
 
-Bytes and rates: **Data units**, under **Advanced**, **Shared defaults**, applies to every key and dial. **Decimal (KB, MB, GB; rates in Mbps)** shows rates in bits per second; **Binary (KiB, MiB, GiB; rates in MiB/s)** shows bytes per second. Memory, swap and startup volume readings follow the same choice.
+Bytes and rates: **Data units**, under **Advanced**, **Shared defaults**, applies to every key and dial. **Decimal (KB, MB, GB; rates in Mbps)** shows rates in bits per second; **Binary (KiB, MiB, GiB; rates in MiB/s)** shows bytes per second. Memory, swap and startup volume readings follow the same choice. On **Decimal**, memory and swap count in steps of 1024 as macOS shows them, so a 64 GB Mac reads **RAM total** as 64.0 GB; disks count in steps of 1000. 1.0.2 showed 68.7 GB for the same memory.
 
 See [Temperature unit](sensor-reading.html#temperature-unit) and [Data units](sensor-reading.html#data-units).
 
@@ -186,12 +194,14 @@ See [Temperature unit](sensor-reading.html#temperature-unit) and [Data units](se
 
 Check these first:
 
-1. **The threshold unit.** **Warn at** and **Critical at** compare the current value in the reading's own unit: °F when **°F** is on. Limits typed in this version keep the unit they were typed in and convert on a **°F** switch; limits saved by Mac Sensors 1.0.2.0 or earlier compare in the unit the face shows until you edit one. Byte and rate readings compare the source number in bytes or bytes per second, before **Data units** or a fixed unit under **Unit and decimals per reading** rescales the display. 100 Mbps is `12500000`; 8 GB is `8000000000`.
+1. **The threshold unit.** Type **Warn at** and **Critical at** in the unit beside their names. For 50 GB of free space type 50 beside (GB); for a 100 Mbps network rate type 100 beside (Mbps). Temperatures are in °F when **°F** is on, and a limit you type here converts when you switch **°F**. Limits saved by Mac Sensors 1.0.2.0 or earlier keep their meaning: memory, disk and rate limits show converted, and a temperature limit compares in the unit the face shows until you edit it. If the folded **Alerts** line says something like `Warn ≤ 50 B`, 1.0.2 saved 50 bytes; type 50 again.
+   For **RAM pressure** the limit is a number: 2 for Warning, 4 for Critical.
 2. **The direction.** By default the alert fires at or above the number. For readings where low is bad, such as a fan or available space, tick **Alert when the value drops to or below these numbers (for fans and free space)**.
 3. **A key with several readings.** **Warn at** and **Critical at** are reading 1's. Another reading alerts only on the limits in its own row under them; an empty row never alerts. A row whose limits were set in another unit stays off until you edit it.
 4. **Timing.** Under **Alerts**, **Timing**, **Alert after** waits up to 30 seconds before a level shows, and the wait starts again when the reading drops back inside the limit. A key with **Snooze lasts** set, or a dial snoozed with **Snooze alerts**, shows no alert until the snooze ends; a thin band along the top marks it. See [Limits, timing and snooze](thresholds-alerts.html).
 5. **A dial.** Warn, Critical and the bar ends apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan. Change a limit while the reading you want is on the dial, or give that reading **Separate limits for** it. A dial in a [strip display](strip-display.html) does not alert; the strip's **Alert bands** do.
-6. **What an alert changes.** A dial stays in its theme: only the range bar's fill, or an overview row's value, turns amber or red. A key checks the live value even while it shows **MIN**, **MAX** or **AVG**, so a maximum past a limit does not color the key. See [Alerts on a dial](sensor-dial.html#alerts-on-a-dial).
+6. **A strip that shows a status message.** While every dial of a joined strip shows **No sensor data** or another status, there is nothing to alert on, and turning, pushing or touching those dials does nothing. The strip comes back as it was with the next read that works.
+7. **What an alert changes.** A dial stays in its theme: only the range bar's fill, or an overview row's value, turns amber or red. A key checks the live value even while it shows **MIN**, **MAX** or **AVG**, so a maximum past a limit does not color the key. See [Alerts on a dial](sensor-dial.html#alerts-on-a-dial).
 
 A blank field turns that level off, and a decimal comma such as `70,5` is accepted. No alert shows while a status screen or **Sensor missing** shows. See [Thresholds and alerts](thresholds.html) and [Warn at and Critical at](sensor-reading.html#warn-at-and-critical-at).
 
@@ -207,7 +217,7 @@ A blank field turns that level off, and a decimal comma such as `70,5` is accept
 
 **Nothing happens on the first press.** The Stream Deck app asks to install the deck's detail profile the first time. Until you accept, the deck stays where it is; the plugin drops that attempt after 30 seconds without a message. Press again after accepting.
 
-**The view says No detail / selected.** The plugin restarted while the detail view was showing, so it no longer knows which reading opened it. Press the Back tile to return, then open the details again.
+**The view says No detail / selected.** The plugin no longer knows which reading opened the page. That happens when the plugin restarted while the detail view was showing, when the deck left the page without **Back** for more than about 2.5 seconds and then returned to it, or when the deck was unplugged and came back on that page. Press the Back tile to return, then open the details again.
 
 A development link does not install the bundled detail profiles. See [When a press does not open the page](sensor-details.html#when-a-press-does-not-open-the-page).
 
@@ -266,9 +276,10 @@ Useful lines:
 - `MacSensors: Read interval set to … ms`: each effective **Read every** change.
 - `MacSensors: smc readings unavailable; other sources continue.` (or `public` or `health`): a source answered with an error or with data that was already too old; its readings, and any computed from them, were removed and the other sources kept serving.
 - `MacSensors: smc read failed; retrying.` or `smc could not start; retrying.` (or `public`): a read did not complete or could not be queued.
+- `MacSensors: smc read has not returned for 15 seconds; its readings return when it does.` (or `public` or `health`): the plugin asked that source for 15 seconds and the earlier read is still out. The other sources keep working. The support report has no `sourceErrors` entry for it.
 - `MacSensors: Node is running under translation; sensor interfaces follow the detected hardware.`: macOS reports the Node process as translated.
 - `MacSensors: Native reader unavailable: …`: keys show **Bridge failed**, and the sentence names the check that failed. See [Keys show Bridge failed](#keys-show-bridge-failed).
-- `MacSensors: This Mac reads the … chip family sensor table, which has not been measured on this Mac.`: this Mac gets the per-core CPU and GPU rows of its chip family, taken from the Stats table (the M5 Pro and M5 Max core rows follow the measured M5 Pro) and not measured on this model. A Mac17,9 with the 15-core M5 Pro logs this too: it keeps the Mac17,9 rows, but they were measured on the 18-core part.
+- `MacSensors: This Mac reads the … chip family sensor table, which has not been measured on this Mac.`: this Mac gets the per-core CPU and GPU rows of its chip, which rest on the Stats table and published key dumps (the M5 Pro and M5 Max core rows follow the measured M5 Pro) and were not measured on this model. A Mac17,9 with the 15-core M5 Pro logs this too: it keeps the Mac17,9 rows, but they were measured on the 18-core part.
 - `MacSensors: This model uses common typed sensors; its generation-specific catalog is not qualified.`: this Mac's CPU name matches no chip family table, so it gets the common SMC rows only.
 - `Device connected: "…" (…, 8x4)` and `Device known: …`: one line per deck, with the name you gave it, its type and its key grid.
 - `Detail entry refused: …`: why a detail press showed the Stream Deck alert triangle.
@@ -322,7 +333,7 @@ Check these first:
 - The Mac meets the requirements in [Installation and requirements](installation.html); [Hardware compatibility](hardware.html) says what has been measured.
 - You chose **Check again** once, and quit and reopened the Stream Deck app if the screen stayed.
 - You picked the reading again if it is gone from this Mac for good.
-- Threshold values use the displayed temperature unit, or bytes and bytes per second for byte and rate readings, and **Alert when the value drops to or below these numbers** is ticked where low is bad.
+- Limits are typed in the unit beside their names, for example 50 beside (GB), and **Alert when the value drops to or below these numbers** is ticked where low is bad.
 
 If it still fails, [open an issue on GitHub](https://github.com/slawrensen/mac-sensors-streamdeck/issues) and include:
 

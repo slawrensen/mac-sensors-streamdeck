@@ -19,7 +19,7 @@ No. Mac Sensors runs only on macOS. Its manifest declares macOS as the only plat
 - Stream Deck app 7.1 or later, with the Node 24 runtime the app supplies
 - Tahoma Bold, which ships with macOS ([Tahoma Bold prerequisite](installation.html#tahoma-bold-prerequisite)).
 
-These are declared floors. Measured: Apple silicon M5 Pro, macOS 27.0.1, Stream Deck app 7.5.0, 7.6.0 and 7.6.1 on the Virtual Stream Deck. On a Stream Deck MK.2, keys, presses and opening details were checked; [Hardware compatibility](hardware.html#stream-deck-models) lists the physical checks not done yet, including Stream Deck + dial gestures. See also [Installation](installation.html).
+These are declared floors. Measured: Apple silicon M5 Pro, macOS 27.0.1, Stream Deck app 7.5.0, 7.6.0 and 7.6.1 on the Virtual Stream Deck. The 1.2.0 native reader has also run on macOS 27.2.1, outside the Stream Deck app; the live check in Stream Deck 8.0.0 is still to run. On a Stream Deck MK.2, keys, presses and opening details were checked; [Hardware compatibility](hardware.html#stream-deck-models) lists the physical checks not done yet, including Stream Deck + dial gestures. See also [Installation](installation.html).
 
 **Sensor Reading** goes on keys. **Sensor Dial** needs a deck with dials, such as Stream Deck + or Stream Deck + XL.
 
@@ -37,7 +37,16 @@ No. The plugin reads macOS system counters and SMC readings itself, through the 
 
 Available readings depend on the Mac model and macOS version. A reading appears only when this Mac answers for it with a valid value.
 
-On the measured Mac17,9 with the 18-core M5 Pro, the catalog has 68 SMC readings (temperatures, fans, power and related values), 6 readings computed from them (CPU average, Hottest core, Fan average, Battery hottest, Mac average and Hottest sensor), 14 system readings (CPU usage, memory counters, swap, startup volume space, and network and storage transfer rates) and 3 battery and drive health readings (Battery cycles, Battery health and SSD SMART, the internal SSD's own temperature). Another Mac with an Apple M1 to M6 or A18 Pro chip reads its chip family's table: per-core CPU temperatures and GPU temperatures, with CPU average and Hottest core computed from them. Those tables come from the Stats project, except the M5 Pro and M5 Max core rows, which follow the measured M5 Pro. I have not measured them on that hardware, and the 23 rows measured on the M5 Pro stay with that model. Every Mac also gets each fan's target, min and max speed, Fan average with two or more fans, Mac average and Hottest sensor. An Intel Mac, a virtual machine and a chip the table does not list get the common SMC readings and those computed ones only. CPU and GPU clock speeds and GPU usage are not offered.
+On the one Mac I have measured, a Mac17,9 with the 18-core M5 Pro, you can pick from up to 116 readings:
+
+- 37 system readings: CPU usage, **Busiest core** and one usage reading per core, **GPU usage**, memory, **RAM pressure**, swap, startup volume space, and network and storage rates;
+- 68 SMC readings: temperatures, fans, power and related values;
+- 6 readings computed from them: CPU average, Hottest core, Fan average, Battery hottest, Mac average and Hottest sensor;
+- up to 5 battery and drive readings: Battery charge, Battery cycles, Battery health, the SSD's own temperature (**SSD SMART**), and **Time to empty** or **Time to full** while macOS has an estimate.
+
+Another Mac with an Apple M1 to M6 or A18 Pro chip gets per-core CPU temperatures from the table for its chip, with CPU average and Hottest core computed from them, and GPU temperatures on every chip but the plain M1. Those tables rest on the Stats project and on key dumps that owners published, not on my own measurement, except the M5 Pro and M5 Max core rows, which follow the measured M5 Pro. The 24 rows measured on the M5 Pro stay with that model.
+
+Every Mac also gets each fan's target, min and max speed, Fan average with two or more fans, Mac average and Hottest sensor. An Intel Mac, a virtual machine and a chip the table does not list get the common SMC readings and those computed ones only. CPU and GPU clock speeds are not offered, and neither is CPU or GPU power on Apple silicon.
 
 [Hardware compatibility](hardware.html) lists what was measured. [Data sources](data-sources.html) explains what each reading means.
 
@@ -53,7 +62,13 @@ The key shows **Sensor missing** / **pick again** when its saved reading is not 
 
 The saved selection, label and colors stay. When the same reading returns, the key shows it again. The plugin never substitutes the nearest name or list position. See [Status screens](status-screens.html).
 
+Some readings are missing by design until they mean something. **GPU usage** appears after its first value above 0. **Time to empty** shows only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** can be missing while the chip is idle; **CPU average** is the steadier pick. See [A reading is absent on this Mac](troubleshooting.html#a-reading-is-absent-on-this-mac).
+
 If values are shown but do not seem to change, see [Values do not seem to update](troubleshooting.html#values-do-not-seem-to-update).
+
+### Why does RAM used differ from Activity Monitor?
+
+**RAM used** adds app memory, wired memory and compressed memory. On the measured M5 Pro each part matched Activity Monitor, but Activity Monitor's own Memory Used read 1.1 to 1.8 GB higher in four of five looks. What it adds is unknown. The size of a GB is the same in both: a 64 GB Mac shows **RAM total** as 64.0 GB. 1.0.2 showed 68.7 GB for the same memory, because it counted in steps of 1000.
 
 ## Statistics
 
@@ -135,7 +150,7 @@ The current value reached a threshold set under **Alerts** in that key's setting
 - At or past **Warn at**, the whole key turns amber with dark text.
 - At or past **Critical at**, it turns red with white text.
 
-By default a higher value is worse. Tick **Alert when the value drops to or below these numbers** where low is the problem, such as fan speed. Alerts check the current value in the reading's own unit (°F when **°F** is on), even when **Value shown** names a statistic; for bytes and rates they check the source's number and unit, which the key may show rescaled. On a key with several readings, **Warn at** and **Critical at** are reading 1's, each other reading can have a row of limits of its own, and the key takes the highest level any of them reaches ([Limits, timing and snooze](thresholds-alerts.html)).
+By default a higher value is worse. Tick **Alert when the value drops to or below these numbers** where low is the problem, such as fan speed. Type each limit in the unit beside its name: °F when **°F** is on, GB for free disk space, Mbps for a network rate. For **RAM pressure** type 2 for Warning and 4 for Critical. Alerts check the current value even when **Value shown** names a statistic, and switching **Data units** never changes an alert. On a key with several readings, **Warn at** and **Critical at** are reading 1's, each other reading can have a row of limits of its own, and the key takes the highest level any of them reaches ([Limits, timing and snooze](thresholds-alerts.html)).
 
 With **Graph under the value** set to **Bar** or **Ring**, muted amber and red zones mark the thresholds on the track whenever they are set, crossed or not. A zone marks where a threshold sits; the alert is the key's color change.
 
@@ -216,15 +231,15 @@ If the saved reading is absent, the key shows **Sensor missing** / **pick again*
 
 Yes, through configuration documents. Under **Advanced**, **Configuration documents**, **Copy** puts this key's settings or the shared settings on the clipboard as JSON. On the other Mac, paste it into the same box and choose **Replace this key's settings** or **Replace shared settings**. Replacing shared settings changes every Mac Sensors key and dial and asks for a second click. Fields this version does not know stay in the document.
 
-System readings use the same identity on every Mac. An SMC reading's identity includes the Mac model, so on a different model that reading shows **Sensor missing** until you pick one there. Nothing is rebound automatically.
+System readings use the same identity on every Mac. An SMC reading's identity includes the Mac model, so on a different model that reading shows **Sensor missing** until you pick one there. The settings panel says which Mac model it was saved on, and the key keeps its label and colors. Nothing is rebound automatically.
 
 ### What happens when my Mac sleeps?
 
-After a sleep longer than 15 seconds, keys and dials can show **No sensor data** until the first read after waking returns, because every reading is older than its 15-second limit. After any sleep, CPU usage and transfer rates return one **Read every** interval later. This comes from the code and its software tests; real sleep and wake with a deck attached has not been checked yet. See [Sleep and wake](data-sources.html#sleep-and-wake).
+After a sleep longer than 15 seconds, keys and dials show **Reading sensors** / **please wait** until the first read after waking returns, because every older reading is past its 15-second limit. You do not have to press anything. After any sleep, CPU usage and transfer rates return one **Read every** interval later. This comes from the code and its software tests; real sleep and wake with a deck attached has not been checked yet. See [Sleep and wake](data-sources.html#sleep-and-wake).
 
 ### What do the two-line screens on my keys mean?
 
-They name the condition the plugin can establish and the next step: for example **Reading sensors** before the first sample, **Sensor missing** for a saved reading this Mac does not offer now, **Tahoma needed** when the font is not installed, and **Bridge failed** when the native reader cannot load. The saved selection stays through every one of them, so there is no need to delete and rebuild a key. See [Status screens](status-screens.html) for each screen and [Troubleshooting](troubleshooting.html) for what to do.
+They name the condition the plugin can establish and the next step: for example **Reading sensors** before the first sample or after a long sleep, **Sensor missing** for a saved reading this Mac does not offer now, **Tahoma needed** when the font is not installed, and **Bridge failed** when the native reader cannot load. The saved selection stays through every one of them, so there is no need to delete and rebuild a key. See [Status screens](status-screens.html) for each screen and [Troubleshooting](troubleshooting.html) for what to do.
 
 ### How do updates arrive?
 

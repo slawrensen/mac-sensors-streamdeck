@@ -34,8 +34,10 @@ device IDs and sensor values. Review a report before you share it.
 checks file integrity; it is not a Developer ID certificate or notarization.
 The bytes are checkable. Every release attaches `SHA256SUMS.txt` for the
 package and `native-manifest.json`, which records each reader's architecture,
-deployment floor, source identity and hash. To check a download, put the files
-in one folder and run:
+deployment floor, source identity and hash. From 1.2.0 it also records the
+build tools: the hashes of clang, ld, strip and codesign, the SDK version and
+build, and the macOS build. To check a download, put the files in one folder
+and run:
 
 ```bash
 shasum -a 256 -c SHA256SUMS.txt
