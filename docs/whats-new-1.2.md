@@ -13,7 +13,7 @@ Sensor Dials can join into one graph across the touch strip, keys and dials can 
 
 | Change | What you see |
 | --- | --- |
-| Strip display | On a Stream Deck + or + XL, the dials join into one graph across the touch strip, or two side by side. Pick one of nine graphs over the last 1, 5 or 15 minutes, or press **Build screens** and it proposes screens from this Mac's sensors, such as a small history graph for each core's usage. See [Strip display](strip-display.html). |
+| Strip display | On a Stream Deck + or + XL, the dials join into one graph across the touch strip, or two side by side. Pick one of nine graphs over the last 1, 5 or 15 minutes, or press **Build screens** and it proposes screens from this Mac's sensors, such as a small history graph for each CPU core's usage. See [Strip display](strip-display.html). |
 | Background | **Glass**, **Tint**, **Outline** and **Clear** let a picture set in the Stream Deck app show behind the readings. **Stars**, **Dusk** and **Nebula** draw one picture across the whole deck. Pick one under **Background**, or once for every key and dial under **Advanced**, **Shared defaults**. See [Background](sensor-reading.html#background). |
 | Time window | A key's sparkline or a two-row dial spans the last 1, 5 or 15 minutes. See [Time window](sensor-reading.html#time-window). |
 | Limits for each reading | Each reading on a key or dial can turn amber or red on its own limits. **Alert after** makes an alert wait, **Clear by** holds it until the reading is clearly back, and a press can snooze it. See [Limits, timing and snooze](thresholds-alerts.html). |
