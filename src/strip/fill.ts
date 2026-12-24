@@ -427,7 +427,7 @@ export function fillStyle(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesD
 			word(FOOT_BASELINE, FOOT_SIZE, 700, t0.badge, fitted(full, FOOT_SIZE, 700) ? full : "PAUSED");
 		} else if (said !== undefined) {
 			word(FOOT_BASELINE, SCREEN_SIZE, 700, t0.unit, said);
-		} else if (scale !== null) {
+		} else if (scale !== null && scale.hiText !== "") {
 			const ends = `${scale.loText} to ${scale.hiText}`;
 			if (fitted(ends, FOOT_SIZE, 600)) word(FOOT_BASELINE, FOOT_SIZE, 600, scale.cue.hi ?? scale.cue.lo ?? t0.unit, ends);
 		}

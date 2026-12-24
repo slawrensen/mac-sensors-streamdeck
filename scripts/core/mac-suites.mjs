@@ -193,6 +193,7 @@ export const MAC_DIFFERENCES={
 		'a joined dial\'s own alerts stop stepping, snooze skips it, and its first step after leaving takes a gap':POLLER,
 		'an independent dial next to a strip keeps its own path':POLLER},
 	'test/strip-frame-scratch.test.ts':{'draws byte for byte what it drew before its scratch was reused, whatever was drawn in between':GOLDEN},
+	'test/strip-meter-looks.test.ts':{'the Meters corpus (every look, both decks, whole and split, paused, states, the Screens frames) keeps every byte':'pins the ends 0 and 1.00 under a reading with no value, history or limit; a Mac prints no scale there (test/mac/resting.test.ts)'},
 	'test/strip-legacy-golden.test.ts':{'every scene draws the same bytes':GOLDEN},
 };
 export const macTests=copiedTests=>copiedTests.filter(file=>!Object.hasOwn(NOT_ON_MAC,file));

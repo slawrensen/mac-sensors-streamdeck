@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/fill.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap, and a typed scale end shared by memory and a disk prints as the same number on each.
+Reason: On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap, and a typed scale end shared by memory and a disk prints as the same number on each. A reading that never gave a value prints no scale under its word.
 Before: 175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1
-After: 805fafbfc13c15fef3aed3675832087f61cfc3e2b878efd9325e8cb9b8ebd691
+After: 53a1769d1ed990833a7ef0ca929764b52dda2a30bc9b10194587cfdd2fc83ea7
 
 diff --git a/src/strip/fill.ts b/src/strip/fill.ts
-index 488f579..41a3713 100644
+index 488f579..f4af922 100644
 --- a/src/strip/fill.ts
 +++ b/src/strip/fill.ts
 @@ -42,6 +42,7 @@
@@ -40,3 +40,12 @@ index 488f579..41a3713 100644
  		const lo = scale?.lo ?? 0;
  		const hi = scale?.hi ?? 100;
  		const shareOf = (native: number): number => {
+@@ -424,7 +427,7 @@ export function fillStyle(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesD
+ 			word(FOOT_BASELINE, FOOT_SIZE, 700, t0.badge, fitted(full, FOOT_SIZE, 700) ? full : "PAUSED");
+ 		} else if (said !== undefined) {
+ 			word(FOOT_BASELINE, SCREEN_SIZE, 700, t0.unit, said);
+-		} else if (scale !== null) {
++		} else if (scale !== null && scale.hiText !== "") {
+ 			const ends = `${scale.loText} to ${scale.hiText}`;
+ 			if (fitted(ends, FOOT_SIZE, 600)) word(FOOT_BASELINE, FOOT_SIZE, 600, scale.cue.hi ?? scale.cue.lo ?? t0.unit, ends);
+ 		}

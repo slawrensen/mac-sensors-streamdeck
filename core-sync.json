@@ -2624,11 +2624,11 @@
       "rewrittenSha256": "175269bb1145ebbd355950a728d3698243b4bea19d1fd774f845eb0c1c71d1b1",
       "patch": {
         "path": "core-patches/src__strip__fill.ts.patch",
-        "sha256": "68c72e770902fda8240c802250b64e8549012340bb96134ea61cf5dccb0ff88e",
+        "sha256": "77b025c911bb5c6192d6fb12e7a13596dee0dd603b7ade859036135c56f6f03c",
         "seam": "S2",
-        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap, and a typed scale end shared by memory and a disk prints as the same number on each."
+        "reason": "On a Mac a word beside a Full bar or Liquid frame rounds toward that frame, so it never sits further from it than its gap, and a typed scale end shared by memory and a disk prints as the same number on each. A reading that never gave a value prints no scale under its word."
       },
-      "postPatchSha256": "805fafbfc13c15fef3aed3675832087f61cfc3e2b878efd9325e8cb9b8ebd691"
+      "postPatchSha256": "53a1769d1ed990833a7ef0ca929764b52dda2a30bc9b10194587cfdd2fc83ea7"
     },
     {
       "source": "src/strip/frame.ts",
@@ -2712,11 +2712,11 @@
       "rewrittenSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d",
       "patch": {
         "path": "core-patches/src__strip__meters.ts.patch",
-        "sha256": "9c6e6cca5a72af51389db37bf6f345615c19610fd02eb775957e09c51c5c08ef",
+        "sha256": "9ec0cad3687a4e36f8704ded2d01c4390832cbde2cfc0b685f361b56e784dee3",
         "seam": "S2",
-        "reason": "On a Mac a typed scale end shared by memory and a disk prints as the same number on each meter, as Trend prints it. RAM pressure's words sit clear of the limit ticks and the bar, and a limit on the scale's top colors the end label instead of printing twice."
+        "reason": "On a Mac a typed scale end shared by memory and a disk prints as the same number on each meter, as Trend prints it. RAM pressure's words sit clear of the limit ticks and the bar, and a limit on the scale's top colors the end label instead of printing twice. A reading with no value, history, limit or typed end has no scale to print."
       },
-      "postPatchSha256": "1585853d5069bce9cdd8cdf67834040cb7a1473d3d19afcf182636f1cd126432"
+      "postPatchSha256": "dede1c3177cda03af91332b0c2739832f33a3eafac5f9d844a6793d2d73e6828"
     },
     {
       "source": "src/strip/patterned.ts",

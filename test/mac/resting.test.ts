@@ -100,6 +100,14 @@ test('a joined strip names the resting reading and says it has no value, where a
 		assert.deepEqual(calm.some(word=>/no estimate/.test(word)),gone.some(word=>/not found/.test(word)),`${style}: ${calm.join('|')} / ${gone.join('|')}`);
 	}
 });
+test('a meter prints no scale for a reading that never gave a value, and keeps the one its history gives',()=>{
+	for(const meterLook of ['thin','full','liquid'])for(const [status,word] of [[rest,'no estimate'],[none,'not found']] as const) {
+		const said=drawn({style:'meters',meterLook,series:[{key:EMPTY}]},status);
+		assert.ok(said.includes(word),said.join('|'));assert.ok(!said.some(text=>/^\d|\d to \d/.test(text)),`${meterLook}: ${said.join('|')}`);
+	}
+	const live=[{key:LIVE,label:'Battery charge',unit:'%',value:76},{key:FULL,label:'Time to full',unit:'min',value:41}],gone=snapshotOf(live.slice(0,1),9);
+	assert.ok(drawStrip(live,{style:'meters',meterLook:'full',series:[{key:FULL}]},4,gone).words.includes('0 to 60'));
+});
 test('a rule pane counts what rests apart from what is not found',()=>{
 	for(const style of ['group','ambient']) {
 		const pane={style,group:{from:'filter',filter:'*',keys:[],view:'auto'}},notes=(status:PollerStatus):string=>drawn(pane,status,[LIVE,EMPTY,CORE,GONE]).join('|');
