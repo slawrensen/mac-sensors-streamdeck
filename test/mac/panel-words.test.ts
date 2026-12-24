@@ -79,6 +79,34 @@ test('the reading search finds memory, network, disk, battery and usage, and the
 	assert.deepEqual(await search('wifi'),['Wi-Fi']);
 	assert.deepEqual(await search('cpu temp fan'),[]);
 });
+test('the reading search finds a reading by the name TG Pro or Mac Sensors 1.0.2 gives it',async()=>{
+	const starting=(...starts:string[])=>listed((_,reading)=>starts.some(start=>new RegExp(`^${start}( \\d+)?$`).test(reading.label)));
+	const ports=['Ports left','Ports right'];
+	assert.equal((await search('performance')).length,12);
+	assert.deepEqual(await search('performance'),await starting('Perf core'));
+	assert.equal((await search('performance core 3'))[0],'Perf core 3');
+	for(const word of ['thunderbolt','usb-c','usbc'])assert.deepEqual(await search(word),ports,word);
+	assert.deepEqual(await search('left thunderbolt ports proximity'),['Ports left']);assert.deepEqual(await search('thunderbolt right'),['Ports right']);
+	assert.deepEqual((await search('proximity')).sort(),['Battery 2','Charger','Ports left','Ports right','Power supply','Wi-Fi']);
+	assert.deepEqual(await search('charger proximity'),['Charger']);assert.deepEqual(await search('power supply proximity'),['Power supply']);
+	for(const word of ['wireless','airport','wireless proximity'])assert.deepEqual(await search(word),['Wi-Fi'],word);
+	for(const word of ['computer','computer average'])assert.deepEqual(await search(word),['Mac average'],word);
+	assert.deepEqual((await search('trackpad')).sort(),['Pad actuator','Trackpad']);assert.deepEqual(await search('trackpad actuator'),['Pad actuator']);
+	// docs/data-sources.md: which of its battery and drive columns each reading equals.
+	assert.deepEqual(await search('battery gas gauge'),['Battery gauge']);assert.deepEqual(await search('battery management unit'),['Battery']);assert.deepEqual(await search('battery proximity'),['Battery 2']);
+	assert.deepEqual(await search('nand'),['SSD SMART']);
+	for(const text of ['fan left','left side','right side'])assert.deepEqual((await search(text)).filter(label=>/^Fan/.test(label)),[],`${text}: which fan is on which side is not known`);
+	// Every label with other names is one the Mac catalog or a computed or health reading has, and a person's own name gets none.
+	const table=/const LABEL_WORDS = \{([\s\S]*?)\};/.exec(stagedPanels['pi-model.js']!)![1]!,labels=[...table.matchAll(/^\t\t"?([^":]+)"?: "/gm)].map(match=>match[1]!);
+	const real=new Set([...catalog.map(row=>row.label.replace(/ \d+$/,'')),...catalog.map(row=>row.label),...Object.values(SAVED_NAMES)]);
+	assert.equal(labels.length,13);assert.deepEqual(labels.filter(label=>!real.has(label)),[]);
+	const own=model.searchText('Calculated (plugin)',{key:'calc:1',label:'Charger',unit:'W',type:5});assert.equal(model.searchMatches(own,'proximity'),false);
+	const efficiency=model.searchText('CPU',{key:'mac:v1:smc:x',label:'Eff core 2',unit:'°C',type:1});assert.equal(model.searchMatches(efficiency,'efficiency'),true);
+});
+test('the other names add no row to a search for cpu, core or a kind of reading',async()=>{
+	const rows=(await macSensorList()).flatMap(group=>group.readings.map(reading=>({label:reading.label,name:`${group.name} ${reading.label}`.toLowerCase()})));
+	for(const text of ['cpu','core','gpu','battery','ssd','super','average'])assert.deepEqual(await search(text),rows.filter(row=>row.name.includes(text)).map(row=>row.label),text);
+});
 test('a search by name lists what names alone gave, and one or two letters look in names alone',async()=>{
 	const groups=await macSensorList(),rows=groups.flatMap(group=>group.readings.map(reading=>({label:reading.label,name:`${group.name} ${reading.label}`.toLowerCase()})));
 	const byName=(text:string)=>rows.filter(row=>text.toLowerCase().split(/\s+/).every(word=>row.name.includes(word))).map(row=>row.label);
