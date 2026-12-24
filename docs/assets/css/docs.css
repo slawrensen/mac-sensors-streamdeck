@@ -356,7 +356,7 @@ html:not(.docs-js) .hero-gallery figure + figure { margin-top: 28px; }
 /* Mac Sensors additions. */
 /* Settings-panel captures, and crops of them, are recorded at 2x a 378px
    panel. Show them at the panel's own width; the viewer offers the recorded pixels. */
-.main-content img[src*="/assets/img/settings-"], .main-content img[src*="/assets/img/crops/settings-"] { width: 378px; }
+.main-content img[src*="assets/img/settings-"], .main-content img[src*="assets/img/crops/settings-"] { width: 378px; }
 /* Renderer boards are 1280px masters. On wide screens keep them with the
    reference-table width instead of spanning the whole workspace. */
 .main-content p:has(> img, > .image-link) img { max-width: min(100%, var(--table-measure)); }
