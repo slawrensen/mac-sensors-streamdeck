@@ -114,44 +114,60 @@ test('Ember: a warning row on a dial gets the alert field behind its number, in 
 		for(const theme of Object.keys(config.themes).filter(name=>name!=='ember'))assert.equal(count(face(theme,dialView,background),`fill="${config.alerts.warn.bg}"/>`),0,`${theme} ${dialView} ${background}`);
 	}
 });
-/** Every text run of a dial face with the alert field its ink lies on, if any. A field counts only when it is drawn before the text and holds its whole ink. */
+/** Every text run of a dial face, a unit's tspan included, with the alert field its line's ink lies on, if any. A field counts only when it is drawn before the text and holds its whole ink. */
 function dialRuns(svg:string):{text:string;fill:string;y:number;size:number;bold:boolean;field:string|null}[] {
 	const fields:{left:number;right:number;top:number;bottom:number;fill:string}[]=[],runs=[];
 	for(const [element,tag,attributes,body] of svg.matchAll(/<(rect|text)\b([^>]*?)\/?>(?:((?:[^<]|<\/?tspan\b[^>]*>)*)<\/text>)?/g)) {
 		const of=(name:string):string=>new RegExp(` ${name}="([^"]*)"`).exec(attributes!)?.[1]??'',x=Number(of('x')),y=Number(of('y'));
 		if(tag==='rect'){if(of('rx')==='3'&&Object.values(config.alerts).some(alert=>alert.bg===of('fill')))fields.push({left:x,right:x+Number(of('width')),top:y,bottom:y+Number(of('height')),fill:of('fill')});continue;}
-		assert.ok(!element!.includes('<tspan'),'a dial draws each run as its own text');
-		const size=Number(of('font-size')),bold=of('font-weight')==='700',ink=inkEdges([{text:body!,fontSize:size,...(bold?{fontWeight:700 as const}:{})}],of('text-anchor') as 'start'|'middle'|'end',x);
+		const line=/^([^<]*)(?:<tspan\b([^>]*)>([^<]*)<\/tspan>)?$/.exec(body!);assert.ok(line,`a dial line is one run and at most one unit: ${element}`);
+		const size=Number(of('font-size')),bold=of('font-weight')==='700',unit=line[2]===undefined?null:{text:line[3]!,fill:/ fill="([^"]*)"/.exec(line[2])?.[1]??'',size:Number(/ font-size="([^"]*)"/.exec(line[2])?.[1])};
+		const ink=inkEdges([{text:line[1]!,fontSize:size,...(bold?{fontWeight:700 as const}:{})},...(unit?[{text:unit.text,fontSize:unit.size}]:[])],of('text-anchor') as 'start'|'middle'|'end',x);
 		const field=fields.find(item=>ink.left>=item.left&&ink.right<=item.right&&y-DIGIT_EM*size>=item.top&&y<=item.bottom);
 		assert.ok(field||!fields.some(item=>ink.right>item.left&&ink.left<item.right&&y>item.top&&y-DIGIT_EM*size<item.bottom),`"${body}" lies half on an alert field`);
-		runs.push({text:body!,fill:of('fill'),y,size,bold,field:field?.fill??null});
+		runs.push({text:line[1]!,fill:of('fill'),y,size,bold,field:field?.fill??null});
+		if(unit)runs.push({text:unit.text,fill:unit.fill,y,size:unit.size,bold:false,field:field?.fill??null});
 	}
 	return runs;
 }
 test('every dial word reads at 4.5:1 on what is behind it, an alert field or its look\'s hardest surface, and an alert always shows',()=>{
-	// Three rows: over the warning, over the limit and calm. Two rows: the selected one is on the band.
-	const rows=[reading('a','CPU average','°C',86),reading('b','GPU 1','°C',95),reading('c','Hottest core','°C',45.3)];let fields=0,plain=0;
+	// In a list: over the warning, over the limit and calm. Two rows: the selected one is on the band.
+	const rows=[reading('a','CPU average','°C',86),reading('b','GPU 1','°C',95),reading('c','Hottest core','°C',45.3)],power=reading('p','System total','W',18.9,SensorType.Power);let fields=0,plain=0,bars=0;
+	const list=(settings:Record<string,unknown>)=>({settings:{readingKey:'a',rotationKeys:['a','b','c'],...settings},status:ok(rows),alerts:'rows'} as const);
+	const one=(readingKey:string,alerts:'warn'|'crit'|null)=>({settings:{readingKey},status:ok([...rows,power]),alerts} as const);
+	const views={
+		'three rows':list({dialView:'overview'}),'three rows, stats below':list({dialView:'overview',overviewHeader:'bottom'}),'two rows':list({dialView:'tworow'}),
+		'one, over the warning':one('a','warn'),'one, over the limit':one('b','crit'),'one, calm':one('c',null),'one, power':one('p',null),
+		'no readings':{settings:{readingKey:'a'},status:{state:'unavailable',reason:'not-running',message:''} as PollerStatus,alerts:null},'nothing picked':{settings:{},status:ok(rows),alerts:null},'reading missing':one('gone',null)
+	};
 	try {
 		for(const typeAccents of ['on','off'] as const) {
 			applyGlobalThemeSettings({theme:'void',typeAccents});
-			for(const [theme,colors] of Object.entries(config.themes))for(const look of ['glass','tint','outline','clear'] as const)for(const dialView of ['overview','tworow'] as const)for(const textMode of ['theme','dim'])for(const dialAccentWords of [false,true])for(const sensorValueColors of [false,true]) {
-				const svg=composeDialSvg({settings:{readingKey:'a',rotationKeys:['a','b','c'],theme,dialView,dialBackground:look,textMode,dialAccentWords,sensorValueColors,warnValue:'80',critValue:'90'} as DialSettings,stats:new SessionStatsStore(),statMode:'current',overlay:null,pinned:false,cyclePaused:false},ok(rows));
-				const where=`${theme} ${look} ${dialView} ${textMode}${dialAccentWords?' accent words':''}${sensorValueColors?' type colors':''} ${typeAccents}`,{surface,band}=glassSurfaces(colors),bandTop=Number(/<rect x="0" y="(4|46)" width="200" height="40" fill="url\(#i\)"\/>/.exec(svg)?.[1]??NaN);
-				const runs=dialRuns(svg);
+			for(const [theme,colors] of Object.entries(config.themes))for(const look of ['glass','tint','outline','clear'] as const)for(const [view,{settings,status,alerts}] of Object.entries(views))for(const textMode of ['theme','dim'])for(const dialAccentWords of [false,true])for(const sensorValueColors of [false,true]) {
+				const svg=composeDialSvg({settings:{...settings,theme,dialBackground:look,textMode,dialAccentWords,sensorValueColors,warnValue:'80',critValue:'90'} as DialSettings,stats:new SessionStatsStore(),statMode:'current',overlay:null,pinned:false,cyclePaused:false},status);
+				const where=`${theme} ${look} ${view} ${textMode}${dialAccentWords?' accent words':''}${sensorValueColors?' type colors':''} ${typeAccents}`,{surface,band}=glassSurfaces(colors),bandTop=Number(/<rect x="0" y="(4|46)" width="200" height="40" fill="url\(#i\)"\/>/.exec(svg)?.[1]??NaN);
+				const runs=dialRuns(svg);assert.ok(runs.length>=2,`${where}: words`);
 				for(const run of runs) {
 					// Clear promises no surface of its own: only its alert fields are known.
 					const behind=run.field??(look==='clear'?null:look!=='glass'?haloRingColor(colors):run.y>bandTop&&run.y<=bandTop+40?band:surface);
 					if(behind!==null)assert.ok(contrast(run.fill,behind)>=4.5,`${where}: "${run.text}" ${run.fill} on ${behind} is ${contrast(run.fill,behind).toFixed(2)}`);
 				}
+				if(alerts!=='rows') {
+					// One reading shows its alert in the bar's fill, never behind a word.
+					assert.ok(runs.every(run=>run.field===null),where);
+					for(const level of ['warn','crit'] as const)assert.equal(new RegExp(`<rect x="12" y="84" width="[\\d.]+" height="6" rx="3" fill="${config.alerts[level].bg}"/>`).test(svg),level===alerts,`${where}: the ${level} bar fill`);
+					if(alerts!==null)bars++;
+					continue;
+				}
 				for(const [text,level] of [['86.0','warn'],['95.0','crit']] as const) {
 					const run=runs.find(item=>item.text===text&&item.bold);assert.ok(run,`${where}: ${text}`);
 					if(run.field!==null){fields++;assert.deepEqual([run.field,run.fill],[config.alerts[level].bg,config.alerts[level].value],where);}
-					else {plain++;const on=look==='glass'?(run.y>bandTop&&run.y<=bandTop+40?band:surface):dialView==='tworow'&&text==='86.0'?colors.track:colors.bg;assert.equal(run.fill,alertValueColor(config,level,on),`${where}: ${text}`);}
+					else {plain++;const on=look==='glass'?(run.y>bandTop&&run.y<=bandTop+40?band:surface):view==='two rows'&&text==='86.0'?colors.track:colors.bg;assert.equal(run.fill,alertValueColor(config,level,on),`${where}: ${text}`);}
 				}
 			}
 		}
 	} finally {applyGlobalThemeSettings({theme:'void',typeAccents:'off'});}
-	assert.ok(fields>0&&plain>0,`${fields} numbers on a field, ${plain} in the alert color alone`);
+	assert.ok(fields>0&&plain>0&&bars>0,`${fields} numbers on a field, ${plain} in the alert color alone, ${bars} alert bars`);
 });
 /** The px between a three-reading row's name and its number, from the drawn SVG. */
 function tripleGaps(svg:string):{name:string;gap:number}[] {
