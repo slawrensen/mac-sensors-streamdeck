@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, and limits on Battery cycles as whole counts.
+Reason: A Mac's memory, its limits and its scales print as on a key, and limits on whole counts as whole numbers.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: dc9c990c107a3849fa27ebb17cc8e86ccd67808846ada1db1c5b65c2a69a3277
+After: 23b81ce24946acfb8cfa28916b4f3d58d5b9bfb747bfb47efda37387923e7bda
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..5bb0c68 100644
+index ed62ea5..b4e6ddd 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -64,8 +64,8 @@ import { isTahoma } from "../ui/face-font";
@@ -42,20 +42,31 @@ index ed62ea5..5bb0c68 100644
  		const id = `${d.input.key}\u0000${d.unit}`;
  		let m = this.measures.get(id);
  		if (m === undefined) {
-@@ -868,8 +869,10 @@ export class SceneBuilder {
+@@ -868,16 +869,19 @@ export class SceneBuilder {
  	}
  
  	/** The fixed unit a scale over these readings prints in: the one every
 -	 * reading with a fixed unit has, else none (Auto tiers, as before). */
 -	fixedUnitOf(draws: readonly SeriesDraw[]): FixedDataUnit | undefined {
-+	 * reading with a fixed unit has, else none (Auto tiers, as before), or
-+	 * "memory" when all of them print as a Mac's memory. */
++	 * reading with a fixed unit has, else none (Auto tiers, as before);
++	 * marked "memory" when all of them print as a Mac's memory. */
 +	fixedUnitOf(draws: readonly SeriesDraw[]): ScaleUnit | undefined {
-+		if (draws.length > 0 && draws.every((d) => this.measureOf(d).dataUnits === "memory" && this.measureOf(d).fixedUnit === undefined)) return "memory";
++		const memory = draws.length > 0 && draws.every((d) => isMacMemory(d.input));
++		const auto = memory && this.measure.dataUnits === "decimal" ? "memory" : undefined;
  		let unit: FixedDataUnit | undefined;
  		for (const d of draws) {
  			const own = this.measureOf(d).fixedUnit;
-@@ -1257,7 +1260,7 @@ export class SceneBuilder {
+ 			if (own === undefined) continue;
+-			if (unit !== undefined && own !== unit) return undefined;
++			if (unit !== undefined && own !== unit) return auto;
+ 			unit = own;
+ 		}
+-		return unit;
++		return unit === undefined ? auto : memory ? `memory ${unit}` : unit;
+ 	}
+ 
+ 	// The measures this module's own styles use, for the styles drawn in
+@@ -1257,7 +1261,7 @@ export class SceneBuilder {
  	 * to draw: no reading observed and not both ends typed (a scale typed
  	 * at both ends draws before its first value).
  	 */
@@ -64,7 +75,7 @@ index ed62ea5..5bb0c68 100644
  		// A scale whose readings print in one fixed unit prints in it too.
  		const view = scaleView(unit, this.measure, opts.fixedUnit);
  		const kept = opts.kept;
-@@ -3479,7 +3482,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -3479,7 +3483,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -73,7 +84,7 @@ index ed62ea5..5bb0c68 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3490,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3491,7 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };

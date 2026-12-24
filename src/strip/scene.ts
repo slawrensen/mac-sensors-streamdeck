@@ -869,18 +869,19 @@ export class SceneBuilder {
 	}
 
 	/** The fixed unit a scale over these readings prints in: the one every
-	 * reading with a fixed unit has, else none (Auto tiers, as before), or
-	 * "memory" when all of them print as a Mac's memory. */
+	 * reading with a fixed unit has, else none (Auto tiers, as before);
+	 * marked "memory" when all of them print as a Mac's memory. */
 	fixedUnitOf(draws: readonly SeriesDraw[]): ScaleUnit | undefined {
-		if (draws.length > 0 && draws.every((d) => this.measureOf(d).dataUnits === "memory" && this.measureOf(d).fixedUnit === undefined)) return "memory";
+		const memory = draws.length > 0 && draws.every((d) => isMacMemory(d.input));
+		const auto = memory && this.measure.dataUnits === "decimal" ? "memory" : undefined;
 		let unit: FixedDataUnit | undefined;
 		for (const d of draws) {
 			const own = this.measureOf(d).fixedUnit;
 			if (own === undefined) continue;
-			if (unit !== undefined && own !== unit) return undefined;
+			if (unit !== undefined && own !== unit) return auto;
 			unit = own;
 		}
-		return unit;
+		return unit === undefined ? auto : memory ? `memory ${unit}` : unit;
 	}
 
 	// The measures this module's own styles use, for the styles drawn in

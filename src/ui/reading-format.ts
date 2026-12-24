@@ -150,9 +150,9 @@ export function isMacMemory(reading: Pick<Reading, "key" | "linkedKeys">): boole
  * unit while the reading's own unit takes it, and `exact` set, which tells
  * the renderers to keep the text as formatted where it fits, never cut:
  * past that, the same unit with no decimals, then compact
- * (measure.ts exactFallback). Under Decimal a Mac's memory first takes the
- * basis macOS shows it in; a unit set for the reading, and Binary, stay as
- * chosen.
+ * (measure.ts exactFallback). Under Decimal, and in a KB to TB set for the
+ * reading, a Mac's memory takes the basis macOS shows it in; KiB to TiB,
+ * and Binary without a set unit, stay as chosen.
  */
 export function measureFor(deck: MeasureOptions, raw: unknown, reading: Pick<Reading, "key" | "linkedKeys" | "unit">): MeasureOptions {
 	const base: MeasureOptions = deck.dataUnits === "decimal" && isMacMemory(reading) ? { ...deck, dataUnits: "memory" } : deck;
@@ -164,7 +164,7 @@ export function measureFor(deck: MeasureOptions, raw: unknown, reading: Pick<Rea
 	if (unit === undefined && format.decimals === undefined) {
 		return base;
 	}
-	return { ...base, decimals: format.decimals ?? base.decimals, ...(unit === undefined ? {} : { fixedUnit: unit }), exact: true };
+	return { ...base, ...(unit !== undefined && isMacMemory(reading) ? { dataUnits: "memory" as const } : {}), decimals: format.decimals ?? base.decimals, ...(unit === undefined ? {} : { fixedUnit: unit }), exact: true };
 }
 
 /**

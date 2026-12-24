@@ -35,9 +35,10 @@ test('memory reads as macOS shows it, disks and rates in steps of 1000',()=>{
 	assert.equal(formatStat(ram.value,ram.unit,measureFor(auto,undefined,ram)),'64.0GB');
 	assert.equal(formatQuadMeasurement(ram.value,ram.unit,measureFor(auto,undefined,ram)).valueText,'64.0');
 });
-test('Binary, and a unit set for the reading, stay as chosen',()=>{
+test('Binary stays as chosen, and a unit set for a memory reading is the size Auto shows it in',()=>{
 	assert.equal(shown(ram,{...auto,dataUnits:'binary'}),'64.0 GiB');
-	assert.equal(shown(ram,auto,{[RAM]:{unit:'GB',decimals:'2'}}),'68.72 GB');
+	for(const base of [auto,{...auto,dataUnits:'binary' as const}])assert.equal(shown(ram,base,{[RAM]:{unit:'GB',decimals:'2'}}),'64.00 GB');
+	assert.equal(shown(ram,auto,{[RAM]:{unit:'MB',decimals:'0'}}),'65536 MB');assert.equal(shown(disk,auto,{[FREE_DISK]:{unit:'GB',decimals:'2'}}),'292.60 GB');
 	assert.equal(shown(ram,auto,{[RAM]:{unit:'GiB',decimals:'2'}}),'64.00 GiB');
 	assert.equal(shown(ram,auto,{[RAM]:{decimals:'2'}}),'64.00 GB');
 });
@@ -72,6 +73,8 @@ test('a joined touch strip prints memory, its limit and its scale the same way',
 	const view=scaleView('B',auto,'memory'),ticks=scaleTicks(view,{lo:0,hi:RAM_64},5);
 	assert.equal(toView(view,RAM_64),RAM_64);assert.deepEqual([view.data?.base,view.data?.tiers[3]],[1024,'GB']);assert.ok(ticks);
 	assert.match(stripTexts([ram,disk]).join(' | '),/293/);
+	const own=scaleView('B',auto,'memory GB'),disks=scaleView('B',auto,'GB');
+	assert.deepEqual([toView(own,RAM_64),own.shown],[64,'GB']);assert.equal(toView(disks,DISK),DISK/1e9);
 });
 test('Battery cycles is a whole count, and set decimals still apply',()=>{
 	for(const [value,text] of [[0,'0'],[7,'7'],[94,'94'],[100,'100'],[1234,'1234']] as const){
@@ -79,6 +82,7 @@ test('Battery cycles is a whole count, and set decimals still apply',()=>{
 		assert.equal(shown(row),`${text} cycles`);assert.equal(formatStat(value,'cycles',auto),text);assert.equal(formatQuadMeasurement(value,'cycles',auto).valueText,text);
 	}
 	assert.equal(shown(cycles,{...auto,decimals:'1'}),'94.0 cycles');
+	for(const [level,word] of [[1,'Normal'],[2,'Warning'],[4,'Critical'],[3,'3 level']] as const)assert.equal(shown(reading('mac:v1:system:memory-pressure','RAM pressure','level',level)).trim(),word);assert.equal(shown(reading('t','Time to empty','min',312)),'312 min');
 	assert.equal(shown(reading('t','CPU average','°C',94)),'94.0 °C');
 	assert.match(words(compose({readingKey:CYCLES} as ReadingSettings,status)),/94 cycles/);
 });

@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scale.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Scales over a Mac's memory count in the steps its values print in.
+Reason: Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading.
 Before: b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c
-After: 944d50dcdaef888ec5012dccd27c944f300849a4d7cfc478edcf043a0f10f747
+After: 7382056cedc9debbbec017c00e4ba325c9dbeeea01098c7a22d3370ac53a9f48
 
 diff --git a/src/strip/scale.ts b/src/strip/scale.ts
-index 0f8ef66..b8f4c6b 100644
+index 0f8ef66..2d376fd 100644
 --- a/src/strip/scale.ts
 +++ b/src/strip/scale.ts
 @@ -38,7 +38,7 @@ import { toNative, type Extent } from "./graph";
@@ -32,17 +32,28 @@ index 0f8ef66..b8f4c6b 100644
  	if (pref === "binary") return { tiers: BINARY_BYTE_RATES, base: 1024, perNative: data.kind === "bitRate" ? data.toBase / 8 : data.toBase, floor: 10 * 1024 };
  	return { tiers: DECIMAL_BIT_RATES, base: 1000, perNative: data.kind === "byteRate" ? data.toBase * 8 : data.toBase, floor: 1e5 };
  }
-@@ -123,6 +124,9 @@ export type ScaleView = {
+@@ -123,23 +124,29 @@ export type ScaleView = {
  	readonly data: DataFamily | null;
  };
  
-+/** What the readings on a scale say about how it prints. */
-+export type ScaleUnit = FixedDataUnit | "memory";
++/** What the readings on a scale say about how it prints: one fixed unit,
++ * a Mac's memory ("memory"), or both ("memory GB"). */
++export type ScaleUnit = FixedDataUnit | "memory" | `memory ${FixedDataUnit}`;
 +
  /** A data family of one tier, a reading's own fixed unit (issue #59): the
   * scale is HWiNFO's number in that unit, its ends and ticks print in it,
   * and its least span is the family's (1 MB or 1 MiB) in it. */
-@@ -136,10 +140,11 @@ function fixedFamilyOf(unit: string, fixedUnit: FixedDataUnit): DataFamily | nul
+-function fixedFamilyOf(unit: string, fixedUnit: FixedDataUnit): DataFamily | null {
+-	const perNative = fixedUnitScale(unit, fixedUnit);
+-	const perByte = fixedUnitScale("B", fixedUnit);
++function fixedFamilyOf(unit: string, fixedUnit: FixedDataUnit, basis: DataUnitsBasis): DataFamily | null {
++	const perNative = fixedUnitScale(unit, fixedUnit, basis);
++	const perByte = fixedUnitScale("B", fixedUnit, basis);
+ 	if (perNative === null || perByte === null) return null;
+-	const binary = fixedUnit.includes("i");
++	const binary = basis === "memory" || fixedUnit.includes("i");
+ 	return { tiers: [fixedUnit], base: binary ? 1024 : 1000, perNative, floor: (binary ? 1024 ** 2 : 1e6) * perByte };
+ }
  
  /** How a scale of readings in one native unit is chosen and printed: the
   * tiers the deck's Data units print, or, for readings that print in one
@@ -53,8 +64,9 @@ index 0f8ef66..b8f4c6b 100644
 + * fixed unit (`fixedUnit`, a byte amount's own format), that unit alone;
 + * "memory" is every reading on the scale being a Mac's memory. */
 +export function scaleView(unit: string, measure: { readonly fahrenheit: boolean; readonly dataUnits?: DataUnitsBasis }, fixedUnit?: ScaleUnit): ScaleView {
-+	const fixed = fixedUnit === undefined || fixedUnit === "memory" ? null : fixedFamilyOf(unit, fixedUnit);
-+	const data = fixed ?? dataFamilyOf(unit, fixedUnit === "memory" ? fixedUnit : (measure.dataUnits ?? "decimal"));
++	const basis = fixedUnit?.startsWith("memory") === true ? "memory" : (measure.dataUnits ?? "decimal");
++	const own = fixedUnit?.replace(/^memory ?/, "") as FixedDataUnit | "" | undefined;
++	const data = (own === undefined || own === "" ? null : fixedFamilyOf(unit, own, basis)) ?? dataFamilyOf(unit, basis);
  	return { unit, fahrenheit: measure.fahrenheit, shown: data === null ? convertUnit(0, unit, measure.fahrenheit).unit : (data.tiers[0] as string), data };
  }
  

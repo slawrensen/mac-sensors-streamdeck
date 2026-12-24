@@ -124,17 +124,18 @@ export type ScaleView = {
 	readonly data: DataFamily | null;
 };
 
-/** What the readings on a scale say about how it prints. */
-export type ScaleUnit = FixedDataUnit | "memory";
+/** What the readings on a scale say about how it prints: one fixed unit,
+ * a Mac's memory ("memory"), or both ("memory GB"). */
+export type ScaleUnit = FixedDataUnit | "memory" | `memory ${FixedDataUnit}`;
 
 /** A data family of one tier, a reading's own fixed unit (issue #59): the
  * scale is HWiNFO's number in that unit, its ends and ticks print in it,
  * and its least span is the family's (1 MB or 1 MiB) in it. */
-function fixedFamilyOf(unit: string, fixedUnit: FixedDataUnit): DataFamily | null {
-	const perNative = fixedUnitScale(unit, fixedUnit);
-	const perByte = fixedUnitScale("B", fixedUnit);
+function fixedFamilyOf(unit: string, fixedUnit: FixedDataUnit, basis: DataUnitsBasis): DataFamily | null {
+	const perNative = fixedUnitScale(unit, fixedUnit, basis);
+	const perByte = fixedUnitScale("B", fixedUnit, basis);
 	if (perNative === null || perByte === null) return null;
-	const binary = fixedUnit.includes("i");
+	const binary = basis === "memory" || fixedUnit.includes("i");
 	return { tiers: [fixedUnit], base: binary ? 1024 : 1000, perNative, floor: (binary ? 1024 ** 2 : 1e6) * perByte };
 }
 
@@ -143,8 +144,9 @@ function fixedFamilyOf(unit: string, fixedUnit: FixedDataUnit): DataFamily | nul
  * fixed unit (`fixedUnit`, a byte amount's own format), that unit alone;
  * "memory" is every reading on the scale being a Mac's memory. */
 export function scaleView(unit: string, measure: { readonly fahrenheit: boolean; readonly dataUnits?: DataUnitsBasis }, fixedUnit?: ScaleUnit): ScaleView {
-	const fixed = fixedUnit === undefined || fixedUnit === "memory" ? null : fixedFamilyOf(unit, fixedUnit);
-	const data = fixed ?? dataFamilyOf(unit, fixedUnit === "memory" ? fixedUnit : (measure.dataUnits ?? "decimal"));
+	const basis = fixedUnit?.startsWith("memory") === true ? "memory" : (measure.dataUnits ?? "decimal");
+	const own = fixedUnit?.replace(/^memory ?/, "") as FixedDataUnit | "" | undefined;
+	const data = (own === undefined || own === "" ? null : fixedFamilyOf(unit, own, basis)) ?? dataFamilyOf(unit, basis);
 	return { unit, fahrenheit: measure.fahrenheit, shown: data === null ? convertUnit(0, unit, measure.fahrenheit).unit : (data.tiers[0] as string), data };
 }
 

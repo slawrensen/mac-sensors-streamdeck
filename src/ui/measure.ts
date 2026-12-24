@@ -174,8 +174,9 @@ function zeroBytes(canonical: number, data: DataUnit, ladder: readonly string[],
 }
 
 /** Units that count whole things: Auto prints them without decimals, since
- * a battery has had 94 cycles, never "94.0". Set decimals still apply. */
-const COUNT_UNITS: ReadonlySet<string> = new Set(["cycles"]);
+ * a battery has had 94 cycles, never "94.0". A Mac's RAM pressure level and
+ * its battery's minutes are whole too. Set decimals still apply. */
+const COUNT_UNITS: ReadonlySet<string> = new Set(["cycles", "level", "min"]);
 
 /** The decimals a plain (not data) number in this unit prints with. */
 export function decimalsFor(unit: string, decimals: DecimalsSetting): DecimalsSetting {
@@ -185,6 +186,14 @@ export function decimalsFor(unit: string, decimals: DecimalsSetting): DecimalsSe
 /** The unit both sources give HWiNFO's boolean readings. */
 const BOOLEAN_UNIT = "Yes/No";
 
+/** A Mac's RAM pressure level and the words macOS has for its three values
+ * (dispatch/source.h DISPATCH_MEMORYPRESSURE_NORMAL 1, _WARN 2, _CRITICAL 4).
+ * Like Yes/No, only the text changes: limits still compare the number. */
+const PRESSURE_UNIT = "level";
+const PRESSURE_WORDS: Readonly<Record<number, string>> = { 1: "Normal", 2: "Warning", 4: "Critical" };
+/** The same words where a four-reading key has room for about five letters. */
+const QUAD_PRESSURE_WORDS: typeof PRESSURE_WORDS = { ...PRESSURE_WORDS, 2: "Warn", 4: "Crit" };
+
 /**
  * A boolean reading as the word HWiNFO's own windows show. Both sources
  * publish these as 0 or 1 in the unit "Yes/No", so the face read "0.00
@@ -193,7 +202,11 @@ const BOOLEAN_UNIT = "Yes/No";
  * Only exactly 0 and 1 are words; anything else stays a number, because a
  * reading that is not one of the two is not a boolean this can name.
  */
-function booleanMeasurement(value: number, unit: string): Measurement | null {
+function booleanMeasurement(value: number, unit: string, pressureWords = PRESSURE_WORDS): Measurement | null {
+	const pressure = unit === PRESSURE_UNIT ? pressureWords[value] : undefined;
+	if (pressure !== undefined) {
+		return { valueText: pressure, unitText: "" };
+	}
 	if (unit !== BOOLEAN_UNIT || (value !== 0 && value !== 1)) {
 		return null;
 	}
@@ -206,8 +219,13 @@ export const FIXED_DATA_UNITS = ["B", "KB", "MB", "GB", "TB", "KiB", "MiB", "GiB
 export type FixedDataUnit = (typeof FIXED_DATA_UNITS)[number];
 
 /** The bytes each fixed unit stands for, by exact string (a closed table,
- * so no stored text is ever parsed into a factor). */
-function fixedUnitFactor(unit: FixedDataUnit): number {
+ * so no stored text is ever parsed into a factor). On a Mac's memory KB to
+ * TB are macOS's steps of 1024, so its GB is the same size under Auto and
+ * as the reading's own unit. */
+function fixedUnitFactor(unit: FixedDataUnit, basis: DataUnitsBasis = "decimal"): number {
+	if (basis === "memory" && unit !== "B") {
+		return 1024 ** (1 + "KMGT".indexOf(unit.charAt(0)));
+	}
 	switch (unit) {
 		case "B":
 			return 1;
@@ -264,10 +282,10 @@ function fixedSourceBase(data: DataUnit, sourceUnit: string, target: FixedDataUn
 /** How many `target` units one unit of a byte reading labelled `unit` is
  * (the strip's scale prints a fixed unit with it), or null when the unit
  * is not a byte amount. */
-export function fixedUnitScale(unit: string, target: FixedDataUnit): number | null {
+export function fixedUnitScale(unit: string, target: FixedDataUnit, basis: DataUnitsBasis = "decimal"): number | null {
 	const data = parseDataUnit(unit);
 	if (data === null || data.kind !== "bytes") return null;
-	return fixedSourceBase(data, unit, target) / fixedUnitFactor(target);
+	return fixedSourceBase(data, unit, target) / fixedUnitFactor(target, basis);
 }
 
 /**
@@ -287,7 +305,7 @@ function fixedMeasurement(value: number, data: DataUnit | null, sourceUnit: stri
 	if (opts.fixedUnit === undefined || data === null || data.kind !== "bytes" || !Number.isFinite(value)) {
 		return null;
 	}
-	const scaled = (value * fixedSourceBase(data, sourceUnit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit);
+	const scaled = (value * fixedSourceBase(data, sourceUnit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit, opts.dataUnits);
 	if (!Number.isFinite(scaled) || Math.abs(scaled) >= FIXED_LIMIT) {
 		return { valueText: formatValue(Number.NaN, opts.decimals), unitText: sourceUnit };
 	}
@@ -340,7 +358,7 @@ function shownNumber(value: number, unit: string, opts: MeasureOptions): { n: nu
 	}
 	const data = parseDataUnit(converted.unit);
 	if (opts.fixedUnit !== undefined && data !== null && data.kind === "bytes") {
-		const scaled = (converted.value * fixedSourceBase(data, converted.unit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit);
+		const scaled = (converted.value * fixedSourceBase(data, converted.unit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit, opts.dataUnits);
 		return Number.isFinite(scaled) && Math.abs(scaled) < FIXED_LIMIT ? { n: scaled, unitText: opts.fixedUnit } : null;
 	}
 	if (data === null) {
@@ -392,7 +410,7 @@ export function formatQuadMeasurement(value: number, unit: string, opts: Measure
 	if (opts.exact === true) {
 		return formatMeasurement(value, unit, opts);
 	}
-	const word = booleanMeasurement(value, unit);
+	const word = booleanMeasurement(value, unit, QUAD_PRESSURE_WORDS);
 	if (word !== null) {
 		return word;
 	}
