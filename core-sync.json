@@ -2727,8 +2727,13 @@
         0
       ],
       "rewrittenSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0",
-      "patch": null,
-      "postPatchSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0"
+      "patch": {
+        "path": "core-patches/src__strip__readout.ts.patch",
+        "sha256": "8d16f28d33eda5a2d08b09be7925cf21e44239427ce684ebef746ddd093d6e8a",
+        "seam": "S2",
+        "reason": "Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), and a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time)."
+      },
+      "postPatchSha256": "63674474d280eea4328a40e213b4a20cc3b9ada3ace25a9b65e780fa587fe1a5"
     },
     {
       "source": "src/strip/registry.ts",
