@@ -579,7 +579,7 @@ try {
 	noWrites("preview");
 
 	// ---- first run: one decision ------------------------------------------------------------
-	const AMD_ROWS = ["CPU · Lanes · CPU (Tctl/Tdie), Total CPU Usage and CPU Package Power", "CPU cores · Group Tiles · 32 readings matching *core * t? usage", "GPU · Area with large values · GPU Temperature", "CPU and GPU · Compare · CPU (Tctl/Tdie) and GPU Temperature"];
+	const AMD_ROWS = ["CPU · Lanes · CPU (Tctl/Tdie), Total CPU Usage and CPU Package Power", "CPU cores · Group Tiles · 34 readings matching *core * usage", "GPU · Area with large values · GPU Temperature", "CPU and GPU · Compare · CPU (Tctl/Tdie) and GPU Temperature"];
 	const creates0 = () => sim.piMessages.filter((m) => m.event === "sendToPlugin" && m.payload?.event === "stripCreate");
 	{
 		// An independent dial where the strip can be made: the section opens on
@@ -642,7 +642,7 @@ try {
 		const all = [made.panes[0], ...(made.screens ?? [])];
 		check("first run: the plugin wrote seven screens, each with what made it and Build's label", same(all.map((x) => [x.origin, x.name]), [["cpu", "CPU"], ["cores", "CPU cores"], ["gpu", "GPU"], ["cpu-gpu", "CPU and GPU"], ["cooling", "Cooling"], ["clocks", "Core clocks"], ["temps", "Every temperature"]]), JSON.stringify(all.map((x) => [x.origin, x.name])));
 		check("first run: CPU and GPU is a Compare of the two temperatures", all[3].style === "compare" && same(all[3].series.map((s) => s.key), [keyOf(snap, 0, "CPU (Tctl/Tdie)"), keyOf(snap, 1, "GPU Temperature")]), JSON.stringify(all[3]));
-		check("first run: CPU cores stores a Group of the filter in the Tiles view, and the plugin takes the 32 per-thread usages", all[1].style === "group" && same(all[1].group, { from: "filter", filter: "*core * t? usage", keys: [], view: "tiles" }) && resolveGroup(snap, stripPaneOf(all[1])).sameUnit === 32, JSON.stringify(all[1]));
+		check("first run: CPU cores stores a Group of the filter in the Tiles view, and the plugin takes the usages it matches", all[1].style === "group" && same(all[1].group, { from: "filter", filter: "*core * usage", keys: [], view: "tiles" }) && resolveGroup(snap, stripPaneOf(all[1])).sameUnit === 34, JSON.stringify(all[1]));
 		await waitFor("seven screens listed", async () => (await b.evaluate(`document.querySelectorAll("#strip-screen-select option").length`)) === 7, 4000);
 		check("first run: the running strip shows, the list gone, the layout Whole strip", !(await visible("strip-build-box")) && (await checked()) === "whole");
 		check("first run: the panel wrote nothing itself", panelWrites() === 0);
@@ -760,7 +760,8 @@ try {
 		const all = [made.panes[0], ...(made.screens ?? [])];
 		const taken = resolveGroup(snap, stripPaneOf(all[1]));
 		const labels = taken.keys.map((key) => snap.byKey.get(key)?.label);
-		check("build (CPU cores): the plugin takes the 32 per-thread usages and nothing else", taken.sameUnit === 32 && labels.every((label) => /^Core \d+ T\d Usage$/.test(label ?? "")), JSON.stringify(labels.filter((label) => !/^Core \d+ T\d Usage$/.test(label ?? ""))));
+		// This list is a PC's, whose CPU is named "...-Core Processor", so the Mac filter takes its two totals too; on a Mac it takes Core 1 usage and up (test/mac/panel-words.test.ts).
+		check("build (CPU cores): the plugin takes the 32 per-thread usages and the two totals of a CPU named by its cores", taken.sameUnit === 34 && labels.filter((label) => /^Core \d+ T\d Usage$/.test(label ?? "")).length === 32, JSON.stringify(labels.filter((label) => !/^Core \d+ T\d Usage$/.test(label ?? ""))));
 		check("build (CPU cores): the panel wrote nothing itself", panelWrites() === 0);
 	}
 

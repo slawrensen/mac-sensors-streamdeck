@@ -40,7 +40,7 @@ test('a key with several readings keeps a resting row under its own name, and sh
 	assert.deepEqual(words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,keyLayout:'dual'})).slice(-2),['Time to empty',DASH]);
 	assert.deepEqual(words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,secondaryLabel:'Left',keyLayout:'dual'})).slice(-2),['Left',DASH],'a label of its own still wins');
 	const triple=words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,quadReadingKey3:CORE,keyLayout:'triple'}));for(const name of ['Time to empty','Perf core 3'])assert.ok(triple.includes(name),triple.join());
-	const quad=words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,quadReadingKey3:CORE,keyLayout:'quad',quadLabels:true}));for(const name of ['TIME','PERF'])assert.ok(quad.includes(name),quad.join());
+	const quad=words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,quadReadingKey3:CORE,keyLayout:'quad',quadLabels:true}));for(const name of ['TIME','P3'])assert.ok(quad.includes(name),quad.join());
 	assert.deepEqual(words(key({readingKey:EMPTY,secondaryReadingKey:FULL,keyLayout:'dual'})),ESTIMATE);
 	assert.deepEqual(words(key({readingKey:EMPTY,secondaryReadingKey:FULL,quadReadingKey3:CORE,keyLayout:'triple'})),VALUE,'not all of them are estimates');
 	assert.deepEqual(words(key({readingKey:CORE,quadReadingKey4:EMPTY,keyLayout:'quad'})),VALUE,'empty cells do not count');
@@ -52,7 +52,7 @@ test('a detail tile and its Back tile follow the key',()=>{
 	const tile=(keys:string[],status:PollerStatus=rest):string=>composeChunkFace(state,keys,'current',status,ctx);
 	assert.deepEqual([words(tile([EMPTY])),words(tile([CORE])),words(tile([EMPTY,FULL])),words(composeBackFace(state,rest,ctx))],[ESTIMATE,VALUE,ESTIMATE,ESTIMATE]);
 	assert.deepEqual(words(tile([LIVE,EMPTY])).slice(-2),['Time to empty',DASH]);assert.ok(words(tile([LIVE,EMPTY,CORE])).includes('Perf core 3'));
-	const quad=words(tile([LIVE,EMPTY,FULL,CORE]));for(const name of ['TIME','PERF'])assert.ok(quad.includes(name),quad.join());
+	const quad=words(tile([LIVE,EMPTY,FULL,CORE]));for(const name of ['TIME','P3'])assert.ok(quad.includes(name),quad.join());
 	assert.deepEqual(words(tile([GONE])),['Sensor missing',DASH]);
 	for(const keys of [[GONE],[GONE,GONE+'2'],[LIVE,GONE,GONE+'2',GONE+'3']])assert.equal(tile(keys),tile(keys,none));
 });

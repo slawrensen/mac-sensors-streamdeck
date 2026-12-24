@@ -506,8 +506,8 @@ try {
 		};
 		const temps = await found("cpu temp");
 		check('Mac search: "cpu temp" lists the CPU\'s temperatures and not its usage', same(temps, ["Super core 1"]), JSON.stringify(temps));
-		const usage = await found("memory usage");
-		check('Mac search: "memory usage" lists the memory readings', same(usage, ["RAM active"]), JSON.stringify(usage));
+		const memory = await found("memory");
+		check('Mac search: "memory" lists the memory readings, named RAM', same(memory, ["RAM active"]), JSON.stringify(memory));
 
 		// Saved on another model: this Mac can never report it.
 		await open({ readingKey: "mac:v1:computed:Mac16%2C1:cpu-average:temp.v1" }, "key-configured", { snapshot: currentSnapshot() });

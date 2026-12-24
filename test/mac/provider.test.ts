@@ -328,7 +328,7 @@ function m5Packet(at:number):NativePacket {
 		smcRow('F0Tg','Fans','fan','RPM',9000,at),smcRow('F1Tg','Fans','fan','RPM',9000,at),smcRow('F0Mn','Fans','fan','RPM',2317,at),smcRow('F1Mn','Fans','fan','RPM',2317,at),smcRow('F0Mx','Fans','fan','RPM',7826,at),smcRow('F1Mx','Fans','fan','RPM',7826,at)];
 	return next;
 }
-async function readM5(r:ReturnType<typeof rig>,at:number,change:(next:NativePacket)=>void=()=>{}):Promise<SensorSnapshot>{r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));const next=m5Packet(at);change(next);await publish(r,'smc',next);return r.provider.current()!;}
+async function readM5(r:ReturnType<typeof rig>,at:number,change:(next:NativePacket)=>void=()=>{}):Promise<SensorSnapshot>{r.clock.now=at;r.provider.read();if(r.pending.has('public'))await publish(r,'public',packet('public',at));const next=m5Packet(at);change(next);await publish(r,'smc',next);return r.provider.current()!;}
 const groupOf=(snapshot:SensorSnapshot,key:string):string|undefined=>{const reading=snapshot.byKey.get(key);return reading?snapshot.sensors[reading.sensorIndex]?.name:undefined;};
 test('Mac17,9 gets a CPU average, hottest CPU core and fan average from the actual speeds only',async()=>{
 	assert.equal(CORE_KEYS.length,18);
@@ -530,8 +530,9 @@ function batteryPacket(at:number,empty:number|null,full:number|null):NativePacke
 }
 /** What rests of the sensors themselves, or of the computed readings, in list order. */
 const restingOf=(snapshot:SensorSnapshot|null,computed=false):[string,string][]=>[...snapshot?.resting??[]].filter(([key])=>key.startsWith('mac:v1:computed:')===computed).map(([key,place])=>[key,place.name]);
+/** The counters are not read again within 200 ms, so a closer step publishes only what was asked. */
 async function readRest(r:ReturnType<typeof rig>,at:number,smc:NativePacket,health:NativePacket|null=null):Promise<SensorSnapshot> {
-	r.clock.now=at;r.provider.read();await publish(r,'public',packet('public',at));await publish(r,'smc',smc);if(health)await publish(r,'health',health);return r.provider.current()!;
+	r.clock.now=at;r.provider.read();if(r.pending.has('public'))await publish(r,'public',packet('public',at));await publish(r,'smc',smc);if(health)await publish(r,'health',health);return r.provider.current()!;
 }
 test('a core whose value was read and refused rests under its own name; an absent key, a failed read and an out of range value do not',async()=>{
 	const r=rig(),core=labelled('Tp0a','Perf core 3','CPU',40,100);
