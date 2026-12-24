@@ -2685,8 +2685,13 @@
         0
       ],
       "rewrittenSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d",
-      "patch": null,
-      "postPatchSha256": "776b55a8d708655132e05165a2ddf503c3481c00a7877a811c02a79c1800497d"
+      "patch": {
+        "path": "core-patches/src__strip__meters.ts.patch",
+        "sha256": "d879f1d22b7ee6f489447e4c3de57c2ea11cda5fdf5c950b7fec3aa0215575da",
+        "seam": "S5",
+        "reason": "RAM pressure's words sit clear of the limit ticks and the bar."
+      },
+      "postPatchSha256": "5a52f5d6cc107d18afc857f7d2d5bfdaa4f0faf6b1004840384db318fbab64e9"
     },
     {
       "source": "src/strip/patterned.ts",

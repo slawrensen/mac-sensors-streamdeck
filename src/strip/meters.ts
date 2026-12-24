@@ -35,6 +35,7 @@
  * its number at the foot of that room, under its line.
  */
 import { estimateKeyTextWidth, inkSpan } from "../ui/format";
+import { PRESSURE_UNIT } from "../ui/measure";
 import { mixToward, readableValueColor } from "../ui/text-colors";
 import { besideOf, SLICE_W, spreadCells, type PaneExtent, type SpreadCell } from "./geometry";
 import { endText } from "./scale";
@@ -74,6 +75,11 @@ const METER_SCREEN_SIZE = 11;
  * scale's ends ("warn 1200" on a 0 to 3000 meter). */
 export const METER_SCALE_SIZE = 12;
 export const METER_VALUE_BASELINE = 56;
+/** A RAM pressure word's largest size and its baseline: the g of Warning
+ * hangs below the line, where digits never reach, and at 43 px on 56 it ran
+ * into the limit ticks and the bar. One size and line for the three words. */
+export const METER_WORD_MAX = 36;
+export const METER_WORD_BASELINE = 52;
 export const METER_UNIT_SIZE = 14;
 export const METER_BAR_Y = 63;
 export const METER_BAR_H = 8;
@@ -270,19 +276,22 @@ export function metersStyle(b: SceneBuilder, f: PaneFrame, draws: readonly Serie
 		if (text.value !== undefined) {
 			const inkEnd = valueRight - (unitW === 0 ? 0 : unitW + UNIT_GAP);
 			const room = inkEnd - (cell.slotX0 + METER_PAD);
+			const pressure = d.unit === PRESSURE_UNIT;
+			const largest = pressure ? Math.min(size, METER_WORD_MAX) : size;
+			const baseline = pressure ? METER_WORD_BASELINE : METER_VALUE_BASELINE;
 			// Never cut: a reading with its own format takes the first of its
 			// shorter texts that fits (its last at the floor), any other value
 			// the lone mark.
 			const own = [text.value, ...(text.fallback ?? [])];
-			const shown = own.find((t) => valueSizeOf(t, room, size) !== null);
-			const fitted = shown === undefined ? null : valueSizeOf(shown, room, size);
+			const shown = own.find((t) => valueSizeOf(t, room, largest) !== null);
+			const fitted = shown === undefined ? null : valueSizeOf(shown, room, largest);
 			const valueText = shown ?? (text.fallback === undefined ? READOUT_OVERFLOW : (own[own.length - 1] as string));
 			const valueSize = fitted ?? METER_VALUE_MIN;
 			const color = level !== null ? b.alertColors[level] : clear ? t0.value : readableValueColor(d.color, b.look.surface);
-			if (text.unit !== "") b.inkText(valueRight, METER_VALUE_BASELINE, "end", METER_UNIT_SIZE, 600, t0.unit, text.unit);
+			if (text.unit !== "") b.inkText(valueRight, baseline, "end", METER_UNIT_SIZE, 600, t0.unit, text.unit);
 			const span = inkSpan([{ text: valueText, fontSize: valueSize, fontWeight: 700 }]);
 			const end = inkEnd + Math.max(0, span.advance - span.right);
-			b.inkText(end, METER_VALUE_BASELINE, "end", valueSize, 700, color, valueText);
+			b.inkText(end, baseline, "end", valueSize, 700, color, valueText);
 		} else {
 			b.inkText(valueRight, METER_VALUE_BASELINE, "end", 18, 600, t0.unit, text.word ?? "no data");
 		}

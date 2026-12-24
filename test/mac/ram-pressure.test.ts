@@ -6,6 +6,7 @@ import {composeDialSvg,type DialSettings} from '../../src/actions/sensor-dial';
 import {SensorType,type Reading} from '../../src/hwinfo/types';
 import type {PollerStatus} from '../../src/poller';
 import {SessionStatsStore} from '../../src/stats';
+import {METER_BAR_H,METER_BAR_Y,METER_LIMIT_Y,METER_WORD_BASELINE} from '../../src/strip/meters';
 import {autoTarget,candidateScales,dialStops,scaleKindOf,scaleView,slotTexts,type ScaleAsk} from '../../src/strip/scale';
 import {buildStripScene,historyWidthFor,stripAlertColors,stripBandsFor,WINDOW_MS,type StripSceneInput} from '../../src/strip/scene';
 import {stripConfigOf} from '../../src/strip/settings';
@@ -39,6 +40,7 @@ function scene(now:number,pane:object,encoders:4|6=4,others:readonly [string,str
 	return {texts,all:texts.map(prim=>prim.text).join(' | '),alertColors};
 }
 const LIMITS={bands:[{key:PRESSURE,warn:2,crit:4,unit:'level'}]};
+const FOUR:[string,string,string,number][]=[1,2,3].map(n=>[`t${n}`,`Core ${n}`,'°C',61.3]);
 
 test('a bar or ring shows how bad RAM pressure is, whatever the session has seen',()=>{
 	const fraction=(value:number,extra:object={})=>computeGauge({value,unit:'level',alertBelow:false,...extra}).fraction;
@@ -113,6 +115,16 @@ test('min and max on a strip carry no unit after a word',()=>{
 test('cycles and level are never cut on a crowded face',()=>{
 	for(const dialView of ['tworow','overview'])assert.match(words(dial({dialView},1)),/94 ?cycles/,dialView);
 	assert.match(words(key({keyLayout:'triple',secondaryReadingKey:CYCLES,quadReadingKey3:USAGE,statMode:'avg'},2,4/3)),/1\.33 ?level .*94 ?cycles/);
+});
+test('Warning clears the ticks and the bar of its meter, and the three words share one line',()=>{
+	for(const encoders of [4,6] as const)for(const others of [[],FOUR])for(const [level,word] of [[1,'Normal'],[2,'Warning'],[4,'Critical']] as const) {
+		const text=scene(level,{style:'meters',...LIMITS},encoders,others).texts.find(prim=>prim.text===word)!;
+		assert.deepEqual([text.y,text.size],[METER_WORD_BASELINE,36],word);
+		// Tahoma Bold's g descends 0.207 em.
+		assert.ok(text.y+.207*text.size<METER_LIMIT_Y&&METER_LIMIT_Y<METER_BAR_Y+METER_BAR_H);
+	}
+	const cpu=scene(1,{style:'meters'},4,FOUR).texts.find(prim=>prim.text==='61.3')!;
+	assert.deepEqual([cpu.y,cpu.size],[56,43],'numbers keep their size and line');
 });
 test('a word in a ring keeps 4 px to the arc; numbers keep their sizes',()=>{
 	for(const [word,size] of [['Normal',20],['Warning',17],['Critical',18]] as const) {
