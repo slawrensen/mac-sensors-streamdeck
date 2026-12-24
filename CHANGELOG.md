@@ -21,19 +21,19 @@ New readings:
 - **RAM used**, **RAM usage** in percent, and **RAM pressure**, which shows **Normal**, **Warning** or **Critical**. For alerts its number is 1, 2 or 4: set **Warn at** to 2 and **Critical at** to 4.
 - **Battery charge**, **Time to empty** on battery power and **Time to full** while charging. A time shows **Sensor missing** while macOS has no estimate.
 - **Busiest core**, and **Core 1 usage** and up, one for each logical CPU on a Mac with up to 64.
-- **Battery hottest** and **Battery gauge** on Mac17,9 with the M5 Pro, and **DC in rail** on Apple silicon Mac computers that have that sensor.
+- **Battery gauge** on Mac17,9 with the M5 Pro, **Battery hottest** on the 18-core one, and **DC in rail** on Apple silicon Mac computers that have that sensor.
 
 Corrected readings:
 
 - The chip tables in 1.0.2 named sensors that some chips do not have, and gave some the wrong name. The new tables follow the Stats project and public sensor dumps and load tests. I have measured one Mac, a MacBook Pro Mac17,9 with an M5 Pro, and none of the other chips.
-- Plain M1: no core temperature, **CPU average** or **Hottest core** could show, because 1.0.2 asked for the M1 Pro's sensors. It now has **CPU sensor 1** to **7** and **Eff zone 1**. It has no GPU or RAM temperature.
+- Base M1: no core temperature, **CPU average** or **Hottest core** could show, because 1.0.2 asked for the M1 Pro's sensors. It now has **CPU sensor 1** to **7** and **Eff zone 1**. It has no GPU or RAM temperature.
 - M3 and M3 Pro: the twelve performance cores in 1.0.2 do not exist on these chips. They now have **CPU sensor** rows (8 on M3, 12 on M3 Pro) and GPU temperatures from the chip's own GPU sensors.
 - M3 Max: the twelve performance cores in 1.0.2 were other sensors on the chip that warm less than the cores. They are now **SoC sensor 1** to **12**, and the cores are **CPU sensor 1** to **12**. **CPU average** and **Hottest core** read higher under load. M3 Ultra uses the same table, and I know of no public dump of one.
 - M4 Pro and M4 Max: a parked core's placeholder, 40.0 °C, showed as its temperature and counted in **CPU average**, and CPU performance core 6 read about 10 °C above the others. They now have **Perf core 1** to **10** and **CPU sensor 1** to **10**, and a parked core shows **Sensor missing**. Use **CPU average** or **Hottest core** for a key that should always read.
 - M2, base M5 and M6: some sensors have new names that say which cores they sit on, and M2 and base M5 gain **Eff zone** readings.
-- A 15-core M5 Pro is no longer treated as the 18-core one I measured. Its averages cover the cores it has.
+- A 15-core M5 Pro is no longer treated as the 18-core one I measured. Its **CPU average** and **Hottest core** cover the core and **Super zone** sensors that answer.
 - Memory and swap count the way macOS shows them: **RAM total** on a 64 GB Mac reads 64.0 GB, not 68.7 GB. Disks keep steps of 1000.
-- **RAM free**, **active**, **inactive**, **wired** and **compr.** appear on macOS 13.5 to 15 and the first macOS 26 releases, where 1.0.2 left them out. I have not run it on those versions.
+- **RAM free**, **active**, **inactive**, **wired** and **compr.** appear on macOS 13.5 to 15 and 26.0 to 26.4, where 1.0.2 left them out. I have not run it on those versions.
 - **Storage read** and **Storage write** no longer count a mounted disk image on top of the drive that holds it.
 - **System total** no longer shows 0 W on a Mac that does not report it. On Intel Mac computers, more power sensors can be read (from public dumps, not tried on one).
 
@@ -54,7 +54,7 @@ Fixes and easier settings:
 Compatibility:
 
 - This release only adds settings, and a saved key or dial keeps its sensor under the new name wherever 1.2 still lists that sensor. **Use it everywhere** (**Advanced → Shared defaults**) is the one button that removes fields: each key's, dial's and strip's own **Background** and **Words in the accent color**.
-- Some saved keys show **Sensor missing** because their sensor was wrong for the chip. On M3: GPU 1 to 8. On M3 Pro: GPU 1 to 4. On M4 Pro and M4 Max: CPU performance core 6 and 8. Open the key's settings and pick a reading again under **Reading**.
+- Some saved keys show **Sensor missing** because their sensor was wrong for the chip. On M3 Pro: GPU 1 to 4. On M4 Pro and M4 Max: CPU performance core 6 and 8. Open the key's settings and pick a reading again under **Reading**.
 - Some saved keys keep their sensor under a very different name. On M3 Max, CPU performance core 1 to 12 are now **SoC sensor 1** to **12**: pick a **CPU sensor** to show a core. On M3 Pro, GPU 5 to 7 are now **SoC sensor 1** to **3**. On M4 Pro and M4 Max, CPU performance core 7 is now **Perf core 10**.
 - Going back to 1.0.2 ignores the new fields: every key and dial draws the theme's background, keys draw recent samples and alert only from the first reading's **Warn at** and **Critical at**, joined dials show their own readings, and calculated readings and the readings new in 1.2 show **Sensor missing**.
 - Requirements are unchanged: macOS 13.5 or later and Stream Deck 7.1 or later.

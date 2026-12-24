@@ -44,7 +44,7 @@ On the one Mac I have measured, a Mac17,9 with the 18-core M5 Pro, you can pick 
 - 6 readings computed from them: CPU average, Hottest core, Fan average, Battery hottest, Mac average and Hottest sensor;
 - up to 5 battery and drive readings: Battery charge, Battery cycles, Battery health, the SSD's own temperature (**SSD SMART**), and **Time to empty** or **Time to full** while macOS has an estimate.
 
-Another Mac with an Apple M1 to M6 or A18 Pro chip gets per-core CPU temperatures from the table for its chip, with CPU average and Hottest core computed from them, and GPU temperatures on every chip but the plain M1. Those tables rest on the Stats project and on key dumps that owners published, not on my own measurement, except the M5 Pro and M5 Max core rows, which follow the measured M5 Pro. The 24 rows measured on the M5 Pro stay with that model.
+Another Mac with an Apple M1 to M6 or A18 Pro chip gets per-core CPU temperatures from the table for its chip, with CPU average and Hottest core computed from them, and GPU temperatures on every chip but the base M1. Those tables rest on the Stats project and on key dumps that owners published, not on my own measurement, except the M5 Pro and M5 Max core rows, which follow the measured M5 Pro. The 24 rows measured on the M5 Pro stay with that model.
 
 Every Mac also gets each fan's target, min and max speed, Fan average with two or more fans, Mac average and Hottest sensor. An Intel Mac, a virtual machine and a chip the table does not list get the common SMC readings and those computed ones only. CPU and GPU clock speeds are not offered, and neither is CPU or GPU power on Apple silicon.
 
@@ -52,7 +52,7 @@ Every Mac also gets each fan's target, min and max speed, Fan average with two o
 
 ### Does it run on Intel Mac computers or under Rosetta?
 
-The package carries a separate x86_64 reader, and the plugin loads it whenever its Node runtime is x86_64. Hosted Intel virtual machines with an emulated SMC have loaded it and read values; physical Intel validation has not been done ([Hardware compatibility](hardware.html#mac)).
+The package carries a separate x86_64 reader, and the plugin loads it whenever its Node runtime is x86_64. Hosted Intel virtual machines with an emulated SMC have loaded the readers of releases up to 1.0.2 and read values. No run of the 1.2.0 one is recorded yet, and physical Intel validation has not been done ([Hardware compatibility](hardware.html#mac)).
 
 On Apple silicon the plugin loads its arm64 reader when the Stream Deck app's Node runtime is arm64. Every Node runtime the Stream Deck app supplied on the measured M5 Pro is an arm64-only file, so it does not run under Rosetta. When Node runs as x86_64 under Rosetta, the plugin loads the x86_64 reader and the support report's `translation` field says `translated`. Outside the Stream Deck app, x86_64 Node 20, 22 and 24 running under Rosetta loaded that reader and read live values on the M5 Pro. The Stream Deck app itself has not been run under Rosetta, and Rosetta results are not Intel results.
 
@@ -68,7 +68,7 @@ If values are shown but do not seem to change, see [Values do not seem to update
 
 ### Why does RAM used differ from Activity Monitor?
 
-**RAM used** adds app memory, wired memory and compressed memory. On the measured M5 Pro each part matched Activity Monitor, but Activity Monitor's own Memory Used read 1.1 to 1.8 GB higher in four of five looks. What it adds is unknown. The size of a GB is the same in both: a 64 GB Mac shows **RAM total** as 64.0 GB. 1.0.2 showed 68.7 GB for the same memory, because it counted in steps of 1000.
+**RAM used** adds app memory, wired memory and compressed memory. Activity Monitor's own Memory Used can read higher; what it adds is unknown. A GB is the same size in both. [Data sources](data-sources.html#system-counters) has the numbers from the Mac I measured.
 
 ## Statistics
 
@@ -150,7 +150,7 @@ The current value reached a threshold set under **Alerts** in that key's setting
 - At or past **Warn at**, the whole key turns amber with dark text.
 - At or past **Critical at**, it turns red with white text.
 
-By default a higher value is worse. Tick **Alert when the value drops to or below these numbers** where low is the problem, such as fan speed. Type each limit in the unit beside its name: °F when **°F** is on, GB for free disk space, Mbps for a network rate. For **RAM pressure** type 2 for Warning and 4 for Critical. Alerts check the current value even when **Value shown** names a statistic, and switching **Data units** never changes an alert. On a key with several readings, **Warn at** and **Critical at** are reading 1's, each other reading can have a row of limits of its own, and the key takes the highest level any of them reaches ([Limits, timing and snooze](thresholds-alerts.html)).
+By default a higher value is worse. Tick **Alert when the value drops to or below these numbers (for fans and free space)** where low is the problem, such as fan speed. Type each limit in the unit beside its name: °F when **°F** is on, GB for free disk space, Mbps for a network rate. For **RAM pressure** type 2 for Warning and 4 for Critical. Alerts check the current value even when **Value shown** names a statistic, and switching **Data units** never changes an alert. On a key with several readings, **Warn at** and **Critical at** are reading 1's, each other reading can have a row of limits of its own, and the key takes the highest level any of them reaches ([Limits, timing and snooze](thresholds-alerts.html)).
 
 With **Graph under the value** set to **Bar** or **Ring**, muted amber and red zones mark the thresholds on the track whenever they are set, crossed or not. A zone marks where a threshold sits; the alert is the key's color change.
 

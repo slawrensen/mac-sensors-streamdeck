@@ -20,7 +20,7 @@ Show one to four Mac readings on a display key. Add a graph to the one-reading l
 
 ![Eight key faces: one reading with a sparkline, two stacked readings, three rows, a four-cell grid with small labels, a CPU usage bar and ring with amber and red zones, and Memory active and Network RX keys with sparklines](assets/img/key-layouts.png)
 
-*Production-rendered sample data: Mac catalog readings, some with custom labels such as CPU super 1 and Network RX, and illustrative values. Rendered with **Accent colors** set to **Theme accent everywhere**, so every graph uses the Void accent instead of the default type accents.*
+*Production-rendered sample data: Mac catalog readings, some with custom labels such as CPU super 1 and Network RX, and illustrative values. Rendered with **Accent colors** set to **Theme accent everywhere**, so every graph uses the Void accent instead of the default type accents. Drawn before 1.2: Memory active is now **RAM active**.*
 
 ## Settings
 
@@ -175,7 +175,7 @@ Background works on every layout (one, two, three and four readings, with or wit
 - A **Custom color** for text and chosen quad cell colors stay exactly as chosen and can fall below the floor over a bright picture.
 - The settings panel header cannot show your picture, so it previews a see-through key over a checkerboard.
 
-Glass, Tint, Outline, Clear, Stars, Dusk and Nebula on a key are checked in renderer tests only. I have not yet run a see-through key or a deck picture on a physical deck with Mac Sensors ([Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds)).
+In the Stream Deck 7.6.1 app's window, with a Stream Deck MK.2 attached, Glass, Tint, Outline and Clear showed the page picture, and Stars and Nebula drew their own. That was a development build made before 1.2.0. I have not looked at these looks on the deck's own keys yet. Dusk is checked in renderer tests only ([Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds)).
 
 ### Value shown (stat mode)
 
@@ -397,10 +397,10 @@ A two-line status replaces the value when the key cannot show a reading. The sav
 | **Reading sensors** / please wait | No reading has arrived since reading started, or since the Mac woke from a sleep longer than 15 seconds. | Wait for the next read. |
 | **Sensor missing** / pick again | A reading is selected, but this Mac does not report it right now. | Choose **Reload sensor list** or **Pick another reading**; see [Reading](#reading). |
 | **Source busy** / check again | 15 seconds after reading started, the first read has still not finished. | Choose **Check again**. |
-| **No sensor data** / copy report | Every source answered without a reading, or the last reading is more than 15 seconds old. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced → Support**. |
+| **No sensor data** / copy report | Every source answered without a reading, or the last reading is more than 15 seconds old. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced**, **Support**. |
 | **Tahoma needed** / Open Font Book | The plugin could not find the font Tahoma Bold. | Install Tahoma Bold in Font Book, then choose **Check again**. |
 | **Bridge failed** / reopen Stream Deck | The native reader for the Node runtime's architecture could not be used. | Quit and reopen Stream Deck. If it persists, see [Keys show Bridge failed](troubleshooting.html#keys-show-bridge-failed). |
-| **Source error** / copy report | A read failed in a way that has no more specific screen. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced → Support**. |
+| **Source error** / copy report | A read failed in a way that has no more specific screen. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced**, **Support**. |
 | **Needs macOS** / check requirements | The plugin is not running on macOS with an arm64 or x86_64 Node runtime. | See [Installation and requirements](installation.html#system-requirements). |
 
 Key status screens draw on black in every theme. [Status screens](status-screens.html) and [Troubleshooting](troubleshooting.html) give every screen, its causes and the full repair path.

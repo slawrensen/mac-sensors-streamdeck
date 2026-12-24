@@ -5,7 +5,7 @@ nav_order: 14.4
 description: "What 1.0.2.0 adds to keys and dials: CPU and GPU temperatures on M1 to M6 chips, battery cycles and health, the internal SSD temperature, and network rates past 4 GiB."
 ---
 
-**Correction, December 2026:** the tables 1.0.2 uses for the plain M1, the M3 chips, the M4 Pro and the M4 Max were wrong. On those chips some core and GPU readings below never appear, or show another sensor. 1.2 corrects them. [What changed in 1.2](whats-new-1.2.html) lists the chips and what a saved key shows now.
+**Correction, December 2026:** the tables 1.0.2 uses for the base M1, the M2 and M3 chips, the M4 Pro, the M4 Max, the base M5 and the M6 had wrong rows. On those chips some core and GPU readings below never appear, or show another sensor. 1.2 corrects them. [What changed in 1.2](whats-new-1.2.html) lists the chips and what a saved key shows now.
 
 1.0.2.0 adds readings, and corrects the names of the core readings on the M5 Pro. Saved keys, dials and their settings keep reading the same sensors. The native readers for Apple silicon and Intel are new, and the detail view files are the same as in 1.0.0.0. The [changelog](changelog.html) lists every change.
 

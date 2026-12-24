@@ -59,7 +59,7 @@ GB and Mbps stand for the size that fits: a key moves to MB, TB, kbps or Gbps wi
 
 Network and storage rates are totals for the Mac. They are not split by application, interface or drive. Only interfaces named `en` followed by a number count, so loopback, VPN tunnel and bridge interfaces are left out. A mounted disk image is not counted, because the drive that holds its file already counts those bytes.
 
-CPU usage, Busiest core, the Core usage readings and the four rates are worked out from two reads. Where this page says CPU usage needs a pair, the other CPU readings here do too. They are left out of a read when there is no valid pair:
+CPU usage, Busiest core, each Core usage reading and the four rates are worked out from two reads. They are left out of a read when there is no valid pair:
 
 - the first read after reading starts (see [Counter rebaseline](#counter-rebaseline));
 - the first system counter read after one that failed or arrived too old, which starts a new pair;
@@ -81,7 +81,7 @@ The table lists 326 rows. A Mac is asked only for the rows that apply to it, 110
 
 | Applies to | Rows | Readings |
 | --- | --- | --- |
-| Every Mac | 55 | CPU and GPU diode and proximity, Battery and Wi-Fi temperatures; RAM voltage and DC in voltage; CPU and GPU high side, DC in and battery current; CPU package, CPU total, Package total, Package (SMC), GPU, Intel GPU, battery, DC in, RAM and system power; Fan 1 to Fan 8, each with its target, min and max speed |
+| Every Mac | 55 | CPU and GPU diode and proximity, Virtual diode, Battery and Wi-Fi temperatures; RAM voltage and DC in voltage; CPU and GPU high side, DC in and battery current; CPU package, CPU total, Package total, Package (SMC), GPU, Intel GPU, battery, DC in, RAM and system power; Fan 1 to Fan 8, each with its target, min and max speed |
 | Mac computers with Apple silicon | 5 more | Airflow left, Airflow right, SSD and Battery 2 temperatures; DC in rail power |
 | One chip family (next table) | 8 to 36 more | Per-core CPU temperatures and GPU temperatures; memory temperatures on M4 and on M1 Pro, Max and Ultra |
 | Mac17,9 with the t6050 chip only | 24 more | Battery gauge, Airflow top, Trackpad, Pad actuator, Charger, Power supply, Ports left and Ports right temperatures; GPU region 1 to 4; Super zone 1 to 12, more sensors in the super core cluster |
@@ -134,7 +134,9 @@ A table lists a fixed set of rows. A chip with fewer cores answers for fewer, on
 
 #### Keys saved with 1.0.2 on another chip
 
-A saved key keeps its sensor where the chip has it, and only the name changes. A key whose sensor the public dumps do not show on that chip shows **Sensor missing**: open its settings and choose **Pick another reading**.
+This table lists, for each chip, the readings whose sensor is gone or now has another number or another kind of name. A chip that is not in it keeps every sensor under the same number. A saved key keeps its sensor where 1.2 still lists it, and only the name changes. Otherwise it shows **Sensor missing**: open its settings and choose **Pick another reading**.
+
+Most of the missing ones never answered in 1.0.2 either. In the public dumps, only GPU 1 to 4 on an M3 Pro and CPU performance core 6 and 8 on an M4 Pro or M4 Max showed a value. [What changed in 1.2](whats-new-1.2.html#saved-keys-by-chip) leaves out the ones that never did.
 
 | Chip | Saved in 1.0.2 as | Now |
 | --- | --- | --- |
@@ -235,7 +237,7 @@ For one CPU temperature on a key, **CPU average** or **Hottest core** is the ste
 
 - Battery readings appear only when `IOPSCopyPowerSourcesInfo` lists a present internal battery, so a desktop Mac has none.
 - A key on **Time to empty** or **Time to full** shows **Sensor missing** while macOS is still working out the estimate, on the charger when the battery is full, and whenever the other of the two applies. The number returns by itself. No reading says whether the battery is charging.
-- To be warned about a low battery, pick **Battery charge**, type the percent in **Warn at** and tick **Alert when the value drops to or below these numbers**.
+- To be warned about a low battery, pick **Battery charge**, type the percent in **Warn at** and tick **Alert when the value drops to or below these numbers (for fans and free space)**. The tick box works for a battery too.
 - Battery health is not the **Maximum Capacity** that macOS shows; Apple does not publish how that figure is calculated. On the measured M5 Pro, `system_profiler SPPowerDataType` reported Maximum Capacity 96 % while this reading said 92.1 %. macOS 27.0.1 there published no `BatteryHealth` condition through the public interfaces, so the plugin offers no condition text.
 - Only a drive marked internal is read. External drives get no reading. A Mac with two internal NVMe drives that report SMART gets no drive reading, because one reading cannot name two drives. The drive's model and serial number are not read into a reading.
 - The health source opens the drive's SMART connection for each read and closes it again. It is asked at most every 1.5 seconds: every second read at the 1 second default, and every read at 2 seconds or longer.
@@ -259,7 +261,7 @@ The settings panel's picker shows the readings of the latest read, grouped as CP
 **Advanced → Calculated readings**, marked **All keys and dials**, adds a reading the plugin works out from other readings: a sum, average, lowest or highest of 2 to 8 readings, or a difference (A - B) or ratio (A / B, optionally as a percentage of B) of two. It is listed under **Calculated (plugin)** in every reading picker and can be used on keys, dials, rotation sets and detail lists like any other reading. These are yours to define. They are separate from the [computed readings](#computed-readings) above, such as CPU average and Fan average, which the plugin offers on its own where their inputs exist.
 
 - **New calculated reading** opens a draft: an **Operation** (**Sum**, **Average**, **Lowest**, **Highest**, **Difference (A - B)** or **Ratio (A / B)**), the **Readings** (**Add a reading**) and an optional label. The lines under it show what the plugin would publish (value, unit, the expression with every input named) before you press **Save**. Editing the draft and **Cancel** write nothing.
-- All inputs need one unit (°C and °F, and data sizes or rates of one kind, convert). Temperatures, clocks, voltages, fan speeds and percentages can be averaged, compared or subtracted but not summed. A difference of two temperatures is shown in Δ°C (Δ°F with **°F** on), converted by 1.8 with no offset.
+- All inputs need one unit (°C and °F, and data sizes or rates of one kind, convert). Temperatures, voltages, fan speeds and percentages can be averaged, compared or subtracted but not summed. A difference of two temperatures is shown in Δ°C (Δ°F with **°F** on), converted by 1.8 with no offset.
 - A calculated reading made from memory readings shows a larger number than the same amount on a **RAM used** key: on **Decimal** it counts in steps of 1000, and memory counts in steps of 1024. **Data units** on **Binary** counts both in steps of 1024.
 - Without a label the plugin names the reading after its inputs. A sum of reported powers is what those sensors report, not what this Mac draws from the wall, so a label on a sum of powers cannot name wall, system, total, PSU or outlet power; the generated label is used instead.
 - A calculated reading can use a calculated reading listed above it, up to 3 levels deep. Counting one reading twice (directly or through a nested sum) is refused. At most 32 calculated readings can be stored.

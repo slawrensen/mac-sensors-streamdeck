@@ -107,7 +107,7 @@ Each reading keeps its own local session min, max and average, and ordinary rota
 
 ## Thresholds and mixed units
 
-A reading is **warning** once it crosses **Warn at** and **critical** once it crosses **Critical at**, in the alert direction: at or above the value by default, at or below it with **Alert when the value drops to or below these numbers**. A key turns its whole face amber or red. A dial keeps its theme: in the one-reading view only the range bar's fill takes the alert color, and in the overviews, which have no bar, the alerting row's own value takes it.
+A reading is **warning** once it crosses **Warn at** and **critical** once it crosses **Critical at**, in the alert direction: at or above the value by default, at or below it with **Alert when the value drops to or below these numbers (for fans and free space)**. A key turns its whole face amber or red. A dial keeps its theme: in the one-reading view only the range bar's fill takes the alert color, and in the overviews, which have no bar, the alerting row's own value takes it.
 
 **Warn at**, **Critical at** and the manual bar range apply only to readings measured in the unit they were configured against. Type a warn value of 80 while a °C reading is on the dial, and it never fires on a fan at 3000 RPM you rotate to. Edit a threshold or a bar end and the plugin anchors them to the unit of the reading on the dial at that moment. A threshold saved without a unit anchor applies to every reading until the next edit anchors it.
 

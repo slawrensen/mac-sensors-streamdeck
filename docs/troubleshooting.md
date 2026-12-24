@@ -186,7 +186,7 @@ Every read takes new measurements, and a reading older than 15 seconds is remove
 
 Temperatures: each key and dial has its own **°F** checkbox under **Display**, **Temperature**. It changes only °C readings, and thresholds follow it. The sparkline is stored in °C and keeps its shape.
 
-Bytes and rates: **Data units**, under **Advanced**, **Shared defaults**, applies to every key and dial. **Decimal (KB, MB, GB; rates in Mbps)** shows rates in bits per second; **Binary (KiB, MiB, GiB; rates in MiB/s)** shows bytes per second. Memory, swap and startup volume readings follow the same choice. On **Decimal**, memory and swap count in steps of 1024 as macOS shows them, so a 64 GB Mac reads **RAM total** as 64.0 GB; disks count in steps of 1000. 1.0.2 showed 68.7 GB for the same memory.
+Bytes and rates: **Data units**, under **Advanced**, **Shared defaults**, applies to every key and dial. **Decimal (KB, MB, GB; rates in Mbps)** shows rates in bits per second; **Binary (KiB, MiB, GiB; rates in MiB/s)** shows bytes per second. Memory, swap and startup volume readings follow the same choice. On **Decimal**, memory and swap count in steps of 1024 as macOS shows them, so a 64 GB Mac reads **RAM total** as 64.0 GB; disks count in steps of 1000.
 
 See [Temperature unit](sensor-reading.html#temperature-unit) and [Data units](sensor-reading.html#data-units).
 
@@ -333,7 +333,7 @@ Check these first:
 - The Mac meets the requirements in [Installation and requirements](installation.html); [Hardware compatibility](hardware.html) says what has been measured.
 - You chose **Check again** once, and quit and reopened the Stream Deck app if the screen stayed.
 - You picked the reading again if it is gone from this Mac for good.
-- Limits are typed in the unit beside their names, for example 50 beside (GB), and **Alert when the value drops to or below these numbers** is ticked where low is bad.
+- Limits are typed in the unit beside their names, for example 50 beside (GB), and **Alert when the value drops to or below these numbers (for fans and free space)** is ticked where low is bad.
 
 If it still fails, [open an issue on GitHub](https://github.com/slawrensen/mac-sensors-streamdeck/issues) and include:
 

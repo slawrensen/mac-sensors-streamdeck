@@ -73,7 +73,7 @@ Folding the strip keeps the chosen chip and its source on screen. A key with no 
 
 ## Deck backgrounds: Stars, Dusk and Nebula
 
-These three looks are checked in renderer tests only. I have not run them on a physical deck with Mac Sensors ([Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds)).
+These three looks are checked in renderer tests. **Stars** and **Nebula** also each drew their picture on a key in the Stream Deck 7.6.1 app's window with a Stream Deck MK.2 attached, on a development build made before 1.2.0. I have not looked at them on the deck's own keys, or checked that the parts line up there ([Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds)).
 
 **Stars**, **Dusk** and **Nebula** are the last three choices under a key's or dial's **Background**, in a strip display's **Background**, and under **Advanced → Shared defaults → Background**. Instead of showing a picture set in the Stream Deck app, the plugin draws its own: one picture across the deck, of which each key and dial draws its part. Each part is placed from Elgato's published layout of the device's display, so a cloud, the glow or the band of stars continues behind the gaps between keys and into the touch strip.
 
@@ -122,7 +122,7 @@ Tahoma Bold ships with macOS. The plugin asks macOS for the font named Tahoma-Bo
 
 ![Eight Sensor Reading keys whose trend lines take their sensor type's color: CPU super 1 and GPU 1 in rose, Fan 1 in cyan, System Total in gold, CPU activity in violet, Memory active in magenta, Network RX in blue, and Free space in the Void theme's sky-blue accent](assets/img/accents.png)
 
-*Production-rendered sample data with **Accent colors** on **By sensor type**, the default.*
+*Production-rendered sample data with **Accent colors** on **By sensor type**, the default. Drawn before 1.2: System Total is now **System total** and Memory active is **RAM active**.*
 
 | Category | Accent | Mac readings in the measured M5 Pro catalog |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ Tahoma Bold ships with macOS. The plugin asks macOS for the font named Tahoma-Bo
 | Power | Gold (`#D4AB33`) | Watt readings: System total, DC in power and Battery power |
 | Load | Violet (`#B195FF`) | CPU usage, Busiest core, Core 1 usage and up, and GPU usage |
 | Network | Blue (`#6FA7FF`) | Every byte-rate reading: Network in and Network out, and Storage read and write |
-| Memory | Magenta (`#CE8BE0`) | Any reading whose label contains the word Memory or RAM: RAM total, used, usage, free, active, inactive, wired, compr. and pressure, RAM voltage and power, and the RAM temperatures on M1 and M4 |
+| Memory | Magenta (`#CE8BE0`) | Any reading whose label contains the word Memory or RAM: RAM total, used, usage, free, active, inactive, wired, compr. and pressure, RAM voltage and power, and the RAM temperatures on M1 Pro, Max and Ultra and on M4 |
 | Clock | Green (`#38CD89`) | No Mac reading in this release |
 
 Swap used, Disk total and Disk available, DC in voltage and DC in current, and Battery cycles, health, charge and times keep the theme accent. Storage rates take the Network accent because the category comes from the unit. On a multi-reading key the accent follows the first reading.

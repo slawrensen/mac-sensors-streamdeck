@@ -27,7 +27,7 @@ The list's first words, **Screens for this Mac**, are a dropdown. **One reading 
 
 ### Build screens
 
-**Build screens** proposes screens from this Mac's sensors, found by sensor type and by words in the group and reading names. It skips any it cannot fill, any already on the strip, and any past the [Group history share](#group). On a Mac it can propose these six:
+**Build screens** proposes screens from this Mac's sensors, found by sensor type and by words in the group and reading names. It skips any it cannot fill, any already on the strip, and any past the [Group history share](#group). It can propose these six:
 
 - **CPU**: Lanes of the CPU's temperature, usage and power (Trend with one of them). On the measured Mac17,9 that is **CPU average** and **CPU usage**, because no CPU power reading answers there.
 - **CPU cores**: a small history graph for the usage of each core, in [Tiles](#tiles). It needs at least four **Core 1 usage** style readings; Mac17,9 has 18. A Mac with more than 64 logical CPUs offers no per-core usage, so it gets no such screen.
@@ -35,8 +35,6 @@ The list's first words, **Screens for this Mac**, are a dropdown. **One reading 
 - **CPU and GPU**: Compare of the two temperatures, when they share one unit.
 - **Cooling**: a meter for each fan's speed, or Group **Now** when there are more fans than dials. On Mac17,9, **Fan 1** and **Fan 2**. A fan's target, minimum and maximum speed and **Fan average** are not proposed.
 - **Every temperature**: Ambient of the °C readings. It draws up to 48; Mac17,9 has 61.
-
-Build screens also has a **Core clocks** screen. It needs per-core clock speeds, which Mac Sensors does not offer ([Data sources](data-sources.html#smc-readings)), so on a Mac it is not proposed.
 
 Each row of the list is one line. A row too long for the panel is cut short, and hovering it shows the whole row.
 
@@ -126,7 +124,7 @@ A Group keeps history for the window it shows, from its own share of the plugin'
 
 **Tiles** gives each reading its own small history graph. Tiles share one scale and one color ramp by height, blue at the bottom to peach at the top. There is no large readout.
 
-A reading labeled by core and thread in the form **Core 3 T1 Usage** takes a column per physical core, thread 0 over thread 1. No Mac reading is labeled that way: on a Mac each reading, **Core 1 usage** and up included, takes one tile, with its name at the top left.
+Each reading, **Core 1 usage** and up included, takes one tile, with its name at the top left.
 
 | Mark | What it shows |
 | --- | --- |
