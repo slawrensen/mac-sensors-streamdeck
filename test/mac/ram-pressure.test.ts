@@ -11,6 +11,7 @@ import {buildStripScene,historyWidthFor,stripAlertColors,stripBandsFor,WINDOW_MS
 import {stripConfigOf} from '../../src/strip/settings';
 import {inkEdges} from '../../src/ui/format';
 import {computeGauge} from '../../src/ui/gauge';
+import {ringValueFontSize} from '../../src/ui/key-renderer';
 import {formatMeasurement,formatQuadMeasurement,formatStat,type MeasureOptions} from '../../src/ui/measure';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 import {loadThemes,resolvePalette} from '../../src/ui/themes';
@@ -102,4 +103,12 @@ test('a four-reading key says Warn and Crit inside the lens, with its own decima
 		}
 	}
 	assert.match(words(key({...quad,statMode:'avg',readingFormats:{[PRESSURE]:{decimals:'3'}}},2,4/3)),/1\.333/,'a number keeps its decimals');
+});
+test('a word in a ring keeps 4 px to the arc; numbers keep their sizes',()=>{
+	for(const [word,size] of [['Normal',20],['Warning',17],['Critical',18]] as const) {
+		assert.equal(ringValueFontSize(word),size);
+		const ink=inkEdges([{text:word,fontSize:size,fontWeight:700}],'middle',72);
+		assert.ok(ink.left>=35&&ink.right<=109,`${word} inks ${ink.left} to ${ink.right}`);
+	}
+	assert.deepEqual(['100','1820','12345'].map(ringValueFontSize),[36,29,24]);
 });

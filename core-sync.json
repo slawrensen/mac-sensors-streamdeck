@@ -1140,11 +1140,11 @@
       "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "809397ab584fc1a56fdb03810305a6e1cee9e8d43f900d868515ddd64cf606c1",
+        "sha256": "51f9ea5a0cda7eb1fee1cba83791e14045f6e31e1d9cca54b1372cbd834ecea9",
         "seam": "S5",
-        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A word on a four-reading key fits as any cell does. A status key's second line reads at 8.27:1."
+        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A word in a ring keeps 4 px to the arc, and one on a four-reading key fits as any cell does. A status key's second line reads at 8.27:1."
       },
-      "postPatchSha256": "a83f8c065b83801342c55b4767b5e01297ba0670e89c1ff0b2cd6d7c401563f7"
+      "postPatchSha256": "a3ab632ec849e80d5527e854d1fdedab71a7e2765f50e74c7ee4f0a406926301"
     },
     {
       "source": "src/ui/measure.ts",
