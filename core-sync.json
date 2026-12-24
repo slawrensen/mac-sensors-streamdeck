@@ -2306,11 +2306,11 @@
       "rewrittenSha256": "c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106",
       "patch": {
         "path": "core-patches/src__editors__calc-editor.ts.patch",
-        "sha256": "5715135475127000a7aa59341da1b91fbb9783a311aeacc16b025968894f286f",
+        "sha256": "23010ad8824e8225da7f6631020271183ef4412d4a3e284107b928b3c2e2ecf4",
         "seam": "S2",
-        "reason": "A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing. A calculated reading that only waits for its inputs has no fault to name."
+        "reason": "A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing. A calculated reading that only waits for its inputs has no fault to name. An input or a dependent reading with no value right now keeps its own name and is not called missing, and the reason line leads with that name so it is not cut."
       },
-      "postPatchSha256": "2c3ffa8db79ed82020210bc2d528c5db366cbeb373f390ae1da988166ebd63e5"
+      "postPatchSha256": "23d0657ee4d34044b93525b7563d7a0bdcbe78b1f36bb2001d7ceae294df0631"
     },
     {
       "source": "src/editors/editor-runtime.ts",

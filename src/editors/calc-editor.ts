@@ -180,7 +180,7 @@ export function calcStateText(state: CalculatedState, failedInputLabel?: string)
 		case "input-missing":
 			return `No value: an input is missing${named}.`;
 		case "input-resting":
-			return `No value now: an input has no value right now${named}.`;
+			return failedInputLabel === undefined ? "An input has no value now." : `${failedInputLabel} has no value now.`;
 		case "input-ambiguous":
 			return "No value: two inputs are the same measurement.";
 		case "unit-mismatch":
@@ -470,6 +470,6 @@ export class CalcEditor {
 	labelOf(id: string | undefined): string | undefined {
 		if (id === undefined) return undefined;
 		const status = this.deps.status();
-		return status.state === "unavailable" ? undefined : status.snapshot.byKey.get(id)?.label;
+		return status.state === "unavailable" ? undefined : labelOfId(status.snapshot, id);
 	}
 }

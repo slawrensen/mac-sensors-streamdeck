@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing. A calculated reading that only waits for its inputs has no fault to name.
+Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. An input with no value right now keeps its own name and is not called missing. A calculated reading that only waits for its inputs has no fault to name. An input or a dependent reading with no value right now keeps its own name and is not called missing, and the reason line leads with that name so it is not cut.
 Before: c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106
-After: 2c3ffa8db79ed82020210bc2d528c5db366cbeb373f390ae1da988166ebd63e5
+After: 23d0657ee4d34044b93525b7563d7a0bdcbe78b1f36bb2001d7ceae294df0631
 
 diff --git a/src/editors/calc-editor.ts b/src/editors/calc-editor.ts
-index 6005c24..d39ae56 100644
+index 6005c24..2f05980 100644
 --- a/src/editors/calc-editor.ts
 +++ b/src/editors/calc-editor.ts
 @@ -39,6 +39,7 @@ import {
@@ -45,7 +45,7 @@ index 6005c24..d39ae56 100644
  		case "input-missing":
  			return `No value: an input is missing${named}.`;
 +		case "input-resting":
-+			return `No value now: an input has no value right now${named}.`;
++			return failedInputLabel === undefined ? "An input has no value now." : `${failedInputLabel} has no value now.`;
  		case "input-ambiguous":
  			return "No value: two inputs are the same measurement.";
  		case "unit-mismatch":
@@ -124,3 +124,11 @@ index 6005c24..d39ae56 100644
  				}),
  				display: formatted.display,
  				unit: formatted.unit,
+@@ -458,6 +470,6 @@ export class CalcEditor {
+ 	labelOf(id: string | undefined): string | undefined {
+ 		if (id === undefined) return undefined;
+ 		const status = this.deps.status();
+-		return status.state === "unavailable" ? undefined : status.snapshot.byKey.get(id)?.label;
++		return status.state === "unavailable" ? undefined : labelOfId(status.snapshot, id);
+ 	}
+ }
