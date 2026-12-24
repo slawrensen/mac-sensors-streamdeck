@@ -115,7 +115,7 @@ A reading can be absent briefly:
 - CPU usage, Busiest core, each Core usage reading and the network and storage rates need two reads to compute. They are missing for about a quarter second when reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)), and for one read after the Mac sleeps.
 - The network or storage rates skip one read when the set of network interfaces or storage devices changes.
 - A failed SMC read removes that reading until a later read succeeds.
-- **GPU usage** joins the list after its first value above 0, so it can be absent while the graphics processor has done nothing since the plugin started reading.
+- **GPU usage** joins the list after its first value above 0, so it can be absent while the graphics processor has done nothing since the plugin started. After that it stays, and an idle graphics processor shows 0.
 - **Time to empty** is there only on battery power and **Time to full** only while charging. Neither is there while macOS has no estimate.
 
 When the whole source is unavailable, the key shows a [status screen](#status-screens) instead.

@@ -94,7 +94,7 @@ test('each logical CPU gets its own usage from the ticks CPU usage already reads
 	assert.equal(measurementKey('public',core,'Mac17,9'),'mac:v1:system:cpu-core-2');assert.equal(measurementKey('public',rows[1]!,'Mac17,9'),'mac:v1:system:cpu-busiest');
 	for(const key of ['cpu-core-0','cpu-core-100','cpu-core-01','cpu-core-','cpu-core-1a'])assert.equal(measurementKey('public',{...core,key},'Mac17,9'),null,key);
 });
-test('GPU usage that has only ever read 0 is withheld; after one real value, 0 is an idle GPU',async()=>{
+test('GPU usage that has only ever read 0 is withheld; after one real value, 0 is an idle GPU for as long as the plugin runs',async()=>{
 	const GPU='mac:v1:system:gpu-usage',gpu=(at:number,value:number,valid=true):NativePacket=>{const next=packet('public',at);next.rows.push({...next.rows[0]!,key:'gpu-usage',label:'GPU usage',group:'GPU',kind:'usage',unit:'%',value,valid});return next;};
 	const r=rig();let at=100;const read=async(value:number,valid=true):Promise<SensorSnapshot>=>{r.clock.now=at;r.provider.read();await publish(r,'public',gpu(at,value,valid));at+=1000;return r.provider.current()!;};
 	// A Mac Studio M5 Ultra reports 0 % at full load (Stats issue 3812): the reading never appears there, and it is no 0 %.
@@ -104,8 +104,8 @@ test('GPU usage that has only ever read 0 is withheld; after one real value, 0 i
 	assert.equal((await read(0)).byKey.get(GPU)?.value,0,'now 0 % is a measurement');
 	assert.equal((await read(101)).byKey.get(GPU),undefined,'outside 0 to 100 is withheld');
 	r.provider.close();
-	// A new provider starts over: it has seen nothing yet.
-	const fresh=rig();fresh.provider.read();await publish(fresh,'public',gpu(100,0));assert.equal(fresh.provider.current()!.byKey.get(GPU),undefined);fresh.provider.close();
+	// Coming back to a page after reading stopped builds a new provider: this Mac's GPU has shown a real value, so 0 is still a measurement.
+	const next=rig();next.provider.read();await publish(next,'public',gpu(100,0));assert.equal(next.provider.current()!.byKey.get(GPU)?.value,0);next.provider.close();
 });
 test('the memory, battery and time readings keep their own identity, kind and range',async()=>{
 	const r=rig();r.provider.read();const system=packet('public');

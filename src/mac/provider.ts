@@ -168,6 +168,12 @@ export function encodeModel(model:string): string | null {
 }
 /** encodeModel's answer for the last model seen: every SMC row of a packet, and every packet on one Mac, carries the same model, and encoding it per row was about half of the provider's per-read CPU and allocation (2026-10-17 review bench). */
 let lastModel:{model:string;encoded:string|null}|null=null;
+/**
+ * Set once GPU usage has read above 0. Until then a 0 is withheld: on a Mac Studio M5 Ultra the accelerator reports 0 % at full load
+ * (Stats issue 3812), and a reading that only ever says 0 is not a measurement. After one real value, 0 is an idle GPU, and that is a
+ * fact about this Mac: it outlives the provider, which closes when a page without sensors shows for longer than the release grace.
+ */
+let gpuSeenBusy=false;
 export function measurementKey(source:NativeSource,row:NativeRow,model:string):string|null {
 	if(source==='public')return SYSTEM_KEYS.has(row.key)||CORE_USAGE_KEY.test(row.key)?`mac:v1:system:${row.key}`:null;
 	if(source==='health'){const kind=KIND[row.kind];return HEALTH_KEYS.has(row.key)&&kind?`mac:v1:health:${row.key}:${kind.meaning}`:null;}
@@ -243,11 +249,6 @@ export class MacProvider implements SnapshotProvider {
 	private publicRequestedAt:number|null=null;
 	/** When the last health read was requested; the next read asks health again only HEALTH_MIN_SPACING_MS later. */
 	private healthRequestedAt:number|null=null;
-	/**
-	 * Set once GPU usage has read above 0. Until then a 0 is withheld: on a Mac Studio M5 Ultra the accelerator reports 0 % at full load
-	 * (Stats issue 3812), and a reading that only ever says 0 is not a measurement. After one real value, 0 is an idle GPU.
-	 */
-	private gpuSeenBusy=false;
 	/** When each source's newest read was requested. */
 	private readonly requestedAt=new Map<NativeSource,number>();
 	/** When this provider found its last current row expired; null while a row is current, and when the rows went another way (a failed read, a clock fault). */
@@ -308,8 +309,8 @@ export class MacProvider implements SnapshotProvider {
 		this.expire(now);
 		if(packet.source!==source||packet.error!==0||!Number.isFinite(now)||!Number.isFinite(packet.continuousMs)||packet.continuousMs>now||now-packet.continuousMs>=TTL_MS||packet.rows.length>128){this.removeSource(source);if(source==='public')this.previousPublic=null;if(source==='smc')this.factsValue.smcKeys={answered:'',absent:'',withheld:''};this.notice(`${source} readings unavailable; other sources continue.`);return;}
 		if(source==='public'){this.fontKnown=true;this.fontAvailable=packet.fontAvailable===true;}
-		if(source==='public'&&packet.rows.some(row=>row.key==='gpu-usage'&&row.valid&&row.value>0))this.gpuSeenBusy=true;
-		const rows=[...(this.gpuSeenBusy?packet.rows:packet.rows.filter(row=>row.key!=='gpu-usage')),...(source==='public'?counterRows(this.previousPublic,packet):[])];
+		if(source==='public'&&packet.rows.some(row=>row.key==='gpu-usage'&&row.valid&&row.value>0))gpuSeenBusy=true;
+		const rows=[...(gpuSeenBusy?packet.rows:packet.rows.filter(row=>row.key!=='gpu-usage')),...(source==='public'?counterRows(this.previousPublic,packet):[])];
 		if(source==='public'){
 			if(this.previousPublic===null&&!this.rebaselined)this.armRebaseline(now);
 			this.previousPublic=packet;
