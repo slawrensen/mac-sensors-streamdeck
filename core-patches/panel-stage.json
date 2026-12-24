@@ -798,7 +798,7 @@
       {
         "before": "lines !== null ? lines[0] : (custom ?? \"Saved reading\"));\n\t\t\tsetText(document.getElementById(\"head-source\"), lines !== null ? lines[1] : configured && custom !== null ? \"Saved reading\" : \"\");",
         "count": 1,
-        "after": "lines !== null ? lines[0] : (custom ?? savedName ?? \"Saved reading\"));\n\t\t\tsetText(document.getElementById(\"head-source\"), lines !== null ? lines[1] : configured && (custom ?? savedName) !== null ? \"Saved reading\" : \"\");"
+        "after": "lines !== null ? lines[0] : (custom ?? (configured && atRest(p) ? p.resting.name : (savedName ?? \"Saved reading\"))));\n\t\t\tsetText(document.getElementById(\"head-source\"), lines !== null ? lines[1] : configured && (custom ?? savedName) !== null ? \"Saved reading\" : \"\");"
       },
       {
         "before": "\t\tconst custom = label ?? named;\n",
@@ -813,11 +813,6 @@
       {
         "before": "\t/** The plugin says this dial draws its part of a strip. */\n",
         "after": "\t/** The saved reading has no value right now and comes back by itself\n\t * (preview.resting): nothing here is for the person to repair. */\n\tconst atRest = (p) => p?.missing === true && isDoc(p.resting) && !stripJoined(p);\n\n\t/** The plugin says this dial draws its part of a strip. */\n",
-        "count": 1
-      },
-      {
-        "before": "lines !== null ? lines[0] : (custom ?? \"Saved reading\"));",
-        "after": "lines !== null ? lines[0] : (custom ?? (configured && atRest(p) ? p.resting.name : \"Saved reading\")));",
         "count": 1
       },
       {

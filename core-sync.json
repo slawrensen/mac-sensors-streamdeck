@@ -558,11 +558,11 @@
       "rewrittenSha256": "0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638",
       "patch": {
         "path": "core-patches/src__detail__detail-faces.ts.patch",
-        "sha256": "b4135788b3b5feb8a12fd976efc749200776406e661e0daecb9e847005a27f4f",
+        "sha256": "6a1b16673e3e0d8b0f5c82550137e4118b3d5b4cfb9bd0855bb25fce6bcbf4c5",
         "seam": "S1/S2",
-        "reason": "Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair. Resolve the poller and platform status copy through checked aliases, and give three-reading rows the shorter names of their Mac readings and the words that tell two of a family apart, never of a typed label."
+        "reason": "Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair. Three-reading rows carry the shorter names of their Mac readings and the words that tell two of a family apart, never of a typed label."
       },
-      "postPatchSha256": "5ccf04ae0d95d8ce2e3fac42a79a8511409f899d8d9d0494210d1e892f494cd8"
+      "postPatchSha256": "0a82131d3cf0eb12dba9f57e573d7d9206d60c821618adde0a982cc6aae47c90"
     },
     {
       "source": "src/detail/detail-group.ts",

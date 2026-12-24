@@ -13,7 +13,7 @@
  */
 import type { PollerStatus } from "#platform/poller";
 import { CALCULATED_KEY_PREFIX } from "../hwinfo/key-namespace";
-import type { Reading } from "../hwinfo/types";
+import type { Reading, SensorSnapshot } from "../hwinfo/types";
 import { t } from "../i18n";
 import { immediateLevel } from "../alerts/key-alerts";
 import { parseAlertConfig } from "../alerts/rules";

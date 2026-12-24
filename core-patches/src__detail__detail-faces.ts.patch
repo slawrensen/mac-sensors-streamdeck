@@ -1,23 +1,25 @@
 Source: slawrensen/hwinfo-streamdeck/src/detail/detail-faces.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2
-Reason: Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair. Resolve the poller and platform status copy through checked aliases, and give three-reading rows the shorter names of their Mac readings and the words that tell two of a family apart, never of a typed label.
+Reason: Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair. Three-reading rows carry the shorter names of their Mac readings and the words that tell two of a family apart, never of a typed label.
 Before: 0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638
-After: 5ccf04ae0d95d8ce2e3fac42a79a8511409f899d8d9d0494210d1e892f494cd8
+After: 0a82131d3cf0eb12dba9f57e573d7d9206d60c821618adde0a982cc6aae47c90
 
 diff --git a/src/detail/detail-faces.ts b/src/detail/detail-faces.ts
-index d301071..6218edd 100644
+index d301071..35c2d11 100644
 --- a/src/detail/detail-faces.ts
 +++ b/src/detail/detail-faces.ts
-@@ -11,7 +11,8 @@
+@@ -11,8 +11,9 @@
   * inherit the opener's thresholds (a temperature limit is meaningless on
   * a power or clock reading), so they always render at the normal level.
   */
 -import type { PollerStatus } from "../poller";
+-import type { Reading } from "../hwinfo/types";
 +import type { PollerStatus } from "#platform/poller";
 +import { CALCULATED_KEY_PREFIX } from "../hwinfo/key-namespace";
- import type { Reading } from "../hwinfo/types";
++import type { Reading, SensorSnapshot } from "../hwinfo/types";
  import { t } from "../i18n";
  import { immediateLevel } from "../alerts/key-alerts";
+ import { parseAlertConfig } from "../alerts/rules";
 @@ -23,9 +24,10 @@ import { renderDetailBlankKey, renderDetailIdleBackKey, renderDetailIdleKey, ren
  import { readingStatBadge, sharedStatBadge, statValue, type AlertLevel } from "../ui/format";
  import { backgroundOption, keyIdentitySurface, keyLookOf, type KeyBackground } from "../ui/key-background";
