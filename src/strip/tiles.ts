@@ -990,6 +990,9 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], 
 		return rungs[Math.min(k, rungs.length - 1)] ?? "";
 	};
 	let level = -1;
+	/** Per tile, its own short name where no one form keeps the tiles apart
+	 * ("Total", "Used", "Swap" of the memory); "" leaves a tile unnamed. */
+	let own: Map<Tile, string> | null = null;
 	const named = wide && showName ? tiles.filter((t) => shape.cores[t.column] === null) : [];
 	if (named.length > 0) {
 		const depth = Math.max(...named.map((t) => rungsOf(t).length));
@@ -997,6 +1000,16 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], 
 			const able = named.filter((t) => withName(t, rungsOf(t), v, FREE) !== null);
 			if (able.length === 0) continue;
 			for (let k = 0; k < depth && level < 0; k++) if (able.every((t) => withName(t, [rungAt(t, k)], v, FREE) !== null)) level = k;
+			// Where that form reads the same on two readings, each tile takes one
+			// only it has, from that form on or, failing that, the one before it;
+			// where no form fits them all, a tile without one stays unnamed
+			// rather than repeat another's.
+			if (level < 0 || new Set(able.map((t) => rungAt(t, level))).size < new Set(able.map((t) => rungAt(t, 0))).size) {
+				const from = (k: number): Map<Tile, string> => apartNames(able.map((t) => ({ tile: t, rungs: rungsOf(t).slice(Math.max(0, k)).filter((rung) => withName(t, [rung], v, FREE) !== null) })));
+				let names = from(level);
+				if (names.size < able.length) names = from(level - 1);
+				if (names.size === able.length || level < 0) own = names;
+			}
 			break;
 		}
 	}
@@ -1045,7 +1058,7 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], 
 		} else {
 			// The name: the core's number as HWiNFO prints it on every tile of
 			// its column, else the reading's own name on each tile, shortened.
-			const rungs = !showName ? [] : cored !== null ? [String(cored)] : level < 0 ? rungsOf(t) : [rungAt(t, level)];
+			const rungs = !showName ? [] : cored !== null ? [String(cored)] : own !== null ? [own.get(t) ?? ""] : level < 0 ? rungsOf(t) : [rungAt(t, level)];
 			const from = sizeFrom.get(t.column) ?? (t.slots >= STACK_OF_FOUR ? 1 : 0);
 			choice = choose(t, rungs, side, from);
 			if (choice.value === null && side !== FREE) choice = choose(t, rungs, FREE, from);
@@ -1077,4 +1090,22 @@ function tileWords(b: SceneBuilder, f: PaneFrame, draws: readonly SeriesDraw[], 
 	}
 	if (plain.length > 0) b.prims.push({ k: "words", layer: "rows", weight: 600, words: plain } satisfies WordsPrim);
 	if (bold.length > 0) b.prims.push({ k: "words", layer: "rows", weight: 700, words: bold } satisfies WordsPrim);
+}
+
+/** One name a tile, longest first, that no other tile could also be read
+ * as: a tile takes a form only it has, which frees its other forms for the
+ * rest ("Swap" leaves "Used" to the RAM). A tile left with none has no
+ * entry. */
+function apartNames(tiles: readonly { readonly tile: Tile; readonly rungs: readonly string[] }[]): Map<Tile, string> {
+	const out = new Map<Tile, string>();
+	for (let settled = -1; settled !== out.size; ) {
+		settled = out.size;
+		for (const { tile, rungs } of tiles) {
+			if (out.has(tile)) continue;
+			const taken = new Set(out.values());
+			const rung = rungs.find((r) => !taken.has(r) && !tiles.some((o) => o.tile !== tile && !out.has(o.tile) && o.rungs.includes(r)));
+			if (rung !== undefined) out.set(tile, rung);
+		}
+	}
+	return out;
 }
