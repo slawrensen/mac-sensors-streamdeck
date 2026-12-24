@@ -423,9 +423,11 @@ async function scenario() {
 	encoder('dialDown', 'p1');
 	encoder('dialUp', 'p1');
 	for (const c of plus) disappearDial(c);
+	// The plugin answers in order: a frame that comes before this answer was sent before it knew the page had left, as on a slow Mac.
+	const afterLeaving = await ask('x0', { event: 'stripGet', requestId: 'plus-left' }, 5000);
 	const gone = new Map(plus.map((c) => [c, framesOf(c)]));
 	await sleep(1800);
-	check('+: no frame reaches a dial after its page left', plus.every((c) => framesOf(c) === gone.get(c)), JSON.stringify(plus.map((c) => framesOf(c) - gone.get(c))));
+	check('+: no frame reaches a dial after its page left', afterLeaving !== undefined && plus.every((c) => framesOf(c) === gone.get(c)), JSON.stringify(plus.map((c) => framesOf(c) - gone.get(c))));
 	for (const c of plus) appearDial(c, storedOf(c));
 	await waitUntil(() => plus.every((c) => framesOf(c) > gone.get(c)), 1500);
 	check('+: the page coming back gets its frames again', plus.every((c) => framesOf(c) > gone.get(c)));
