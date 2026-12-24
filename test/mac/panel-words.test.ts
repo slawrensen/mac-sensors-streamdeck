@@ -133,6 +133,42 @@ test('a limit is typed in the unit the face shows a data reading in',()=>{
 	for(const unit of ['°C','°F','RPM','W','%','','cycles'])assert.deepEqual(model.limitView(unit,5e9),{unit,factor:1});
 	assert.deepEqual(model.limitView(null,1),{unit:'',factor:1});
 });
+/** The staged panel's own limit fields over a sensor list, without a browser: what each shows, and what typing in one saves. */
+type ListRow={key:string;unit:string;value:number};
+function limitFieldsOf(rows:readonly ListRow[],settings:Record<string,unknown>,rotation:readonly string[],globals:Record<string,unknown>={}) {
+	const text=stagedPanels['pi-common.js']!,from=text.indexOf('\tconst limitViewPins = new Map();'),end='\thw.on("render", syncLimitFields);\n',to=text.indexOf(end);
+	assert.ok(from>0&&to>from);
+	type Field={id:string;value:string;disabled:boolean;title:string;typed?:()=>void;addEventListener:(name:string,run:()=>void)=>void};
+	const fields=new Map(['f-warn','f-crit','f-hyst'].map(id=>{const field:Field={id,value:'',disabled:false,title:'',addEventListener:(_,run)=>{field.typed=run;}};return [id,field] as const;}));
+	const page:{getElementById:(id:string)=>Field|null;activeElement:Field|null}={getElementById:id=>fields.get(id)??null,activeElement:null},views=new Map<Field,View>(),tree=[{readings:rows}];
+	const hw={kind:'dial',state:{globals,settings,preview:null},setLimitView:(field:Field,view:View)=>{views.set(field,view);},on:()=>{}};
+	const find=(key:unknown)=>{const reading=rows.find(row=>row.key===key);return reading===undefined?null:{reading};};
+	const block=new Function('document','hw','model','tree','treeHasSnapshot','treeEntryOf','readingKeysOf','readingColorKeys',`${text.slice(from,to)}\nreturn {limitViewFor,syncLimitFields};`)(page,hw,model,tree,true,find,(key:string)=>[key],()=>rotation) as {limitViewFor:(unit:string,key:unknown,formats:unknown,stored?:unknown[],group?:{id:string;readings:readonly {key:string;value?:number}[]}|null)=>View;syncLimitFields:()=>void};
+	const show=()=>{block.syncLimitFields();};
+	show();
+	return {
+		view:block.limitViewFor,
+		shown:(id:string,stored:string)=>model.limitShown(stored,views.get(fields.get(id)!)!),
+		turn:(key:string)=>{settings.readingKey=key;show();},
+		focus:(id:string)=>{page.activeElement=fields.get(id)!;},
+		/** Replaces the text of the field under the caret; what the panel would save. */
+		type:(id:string,value:string)=>{const field=fields.get(id)!;field.value=value;field.typed!();return model.limitStored(value,views.get(field)!);}
+	};
+}
+const GIB=1024**3,USED={key:'mac:v1:system:memory-used',unit:'B',value:40*GIB},USAGE={key:'mac:v1:system:memory-usage',unit:'%',value:62},LEVEL={key:'mac:v1:system:memory-pressure',unit:'level',value:1},DISK={key:'mac:v1:system:disk-root-available',unit:'B',value:3e11},CPU={key:'mac:v1:computed:Mac17%2C9:cpu-average:temp.v1',unit:'°C',value:60};
+test('a dial turned to a reading its limits do not cover shows them as the first reading they cover does',()=>{
+	const list=[USED,USAGE,LEVEL,DISK,CPU],limits=()=>({readingKey:USED.key,alertUnit:'B',warnValue:String(48*GIB)});
+	for(const [rotation,away] of [[[USED,CPU],CPU],[[USED,DISK,LEVEL],LEVEL],[[CPU,USED,USAGE],USAGE],[list,LEVEL]] as const){
+		const fields=limitFieldsOf(list,limits(),rotation.map(row=>row.key));
+		assert.equal(fields.shown('f-warn',String(48*GIB)),'48');
+		fields.turn(away.key);
+		assert.equal(fields.shown('f-warn',String(48*GIB)),'48',`${away.key} after ${rotation.map(row=>row.key).join()}`);
+		fields.focus('f-hyst');
+		assert.equal(fields.type('f-hyst','2'),String(2*GIB),'Clear by is saved in the same GB');
+	}
+	const disks=limitFieldsOf(list,{readingKey:CPU.key,alertUnit:'B',warnValue:'50000000000'},[CPU.key,DISK.key,USED.key]);
+	assert.equal(disks.shown('f-warn','50000000000'),'50','a disk first in the rotation keeps steps of 1000');
+});
 test('a typed limit is saved in the reading\'s own unit and shows again as typed',()=>{
 	const gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7);
 	assert.equal(model.limitStored('50',gb),'50000000000');assert.equal(model.limitShown('50000000000',gb),'50');assert.equal(model.limitShown('50e9',gb),'50','a limit saved by 1.0.2');
