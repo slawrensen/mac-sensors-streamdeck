@@ -55,14 +55,14 @@ test('a key, a dial, the reading list and the live preview agree',()=>{
 	assert.equal(buildPreview(status,{readingKey:RAM},true).display?.value,'64.0');
 });
 /** The texts of a one-pane strip over these readings. */
-function stripTexts(rows:readonly Reading[],style='trend'):string[] {
-	const pane={style,series:rows.map(row=>({key:row.key,name:row.label})),overlays:{minmax:true,axes:true},bands:[{key:rows[0]!.key,warn:32*1024**3,unit:'B'}]};
-	const config=stripConfigOf({layout:'whole',encoders:6,window:'5m',theme:'void',panes:[pane]}),themes=loadThemes(),palette=resolvePalette(themes,'void',null,'normal');
+function paneTexts(rows:readonly Reading[],pane:object,highlight=0,readingFormats={}):string[] {
+	const config=stripConfigOf({layout:'whole',encoders:6,window:'5m',theme:'void',panes:[{series:rows.map(row=>({key:row.key,name:row.label})),overlays:{minmax:true,axes:true},...pane}],readingFormats}),themes=loadThemes(),palette=resolvePalette(themes,'void',null,'normal');
 	const widthPx=historyWidthFor(config,6,0,2),measure={fahrenheit:false,decimals:config.decimals,dataUnits:'decimal' as const};
 	const series=rows.map(row=>({key:row.key,name:row.label,unit:row.unit,state:'ok' as const,current:row.value,history:makeView({windowMs:WINDOW_MS[config.window],widthPx,unit:row.unit,type:SensorType.Other,value:f=>row.value*(.5+.5*f)})}));
-	const input:StripSceneInput={config,encoders:6,palette,text:{mode:'theme',color:undefined,dimSecondary:false},alertColors:stripAlertColors(themes.alertValues,palette,config.background),dataUnits:'decimal',panes:[{series,bands:stripBandsFor(config.panes[0],series,measure),view:{mode:'live'},highlight:0}]};
+	const input:StripSceneInput={config,encoders:6,palette,text:{mode:'theme',color:undefined,dimSecondary:false},alertColors:stripAlertColors(themes.alertValues,palette,config.background),dataUnits:'decimal',panes:[{series,bands:stripBandsFor(config.panes[0],series,measure,config.readingFormats),view:{mode:'live'},highlight}]};
 	return buildStripScene(input).prims.filter(prim=>prim.k==='text').map(prim=>(prim as {text:string}).text);
 }
+const stripTexts=(rows:readonly Reading[],style='trend'):string[]=>paneTexts(rows,{style,bands:[{key:rows[0]!.key,warn:32*1024**3,unit:'B'}]});
 test('a joined touch strip prints memory, its limit and its scale the same way',()=>{
 	for(const style of ['trend','meters','lanes']){
 		const texts=stripTexts(style==='lanes'?[ram,swap]:[ram],style).join(' | ');
@@ -85,4 +85,28 @@ test('Battery cycles is a whole count, and set decimals still apply',()=>{
 	for(const [level,word] of [[1,'Normal'],[2,'Warning'],[4,'Critical'],[3,'3 level']] as const)assert.equal(shown(reading('mac:v1:system:memory-pressure','RAM pressure','level',level)).trim(),word);assert.equal(shown(reading('t','Time to empty','min',312)),'312 min');
 	assert.equal(shown(reading('t','CPU average','°C',94)),'94.0 °C');
 	assert.match(words(compose({readingKey:CYCLES} as ReadingSettings,status)),/94 cycles/);
+});
+
+/** 64 GB of RAM with 40 GB used, 2 GB of swap and a disk. */
+const GIB=1024**3,USED=reading('mac:v1:system:memory-used','RAM used','B',40*GIB),SWAPPED={...swap,value:2*GIB};
+/** Scale to, typed for readings in bytes as the panel stamps it. */
+const scaleTo=(max:number)=>({max,displayUnit:'B',displayUnitFor:{max:String(max)}});
+test('a Group of memory and disks prints its one limit as its scale counts, Rows and Now, whatever is highlighted',()=>{
+	const total=reading('mac:v1:system:disk-root-total','Disk total','B',1e12),group=(warn:number,view:string)=>({style:'group',group:{from:'list',view,keys:[],limits:{warn,unit:'B'}}});
+	for(const view of ['rows','now'])for(const rows of [[ram,USED,disk,total],[disk,ram,USED,total]])for(let lit=0;lit<rows.length;lit++){
+		const texts=paneTexts(rows,group(50e9,view),lit).join(' | ');
+		assert.match(texts,/warn 50\.0GB/,`${view} ${lit}: ${texts}`);assert.doesNotMatch(texts,/46\.6/,`${view} ${lit}: ${texts}`);
+	}
+	for(const view of ['rows','now'])assert.match(paneTexts([ram,USED],group(48*GIB,view)).join(' | '),/warn 48\.0GB/,view);
+});
+test('a typed scale end prints as typed on every meter and lane of a pane',()=>{
+	const scale=scaleTo(64e9);
+	for(const style of ['meters','lanes'])for(const meterLook of style==='meters'?['','full','liquid']:['']){
+		const texts=paneTexts([USED,disk],{style,meterLook,scale}).join(' | ');
+		assert.doesNotMatch(texts,/59\.6/,`${style} ${meterLook}: ${texts}`);assert.match(texts,/64GB/,`${style} ${meterLook}: ${texts}`);
+		assert.match(paneTexts([USED,SWAPPED],{style,meterLook,scale:scaleTo(64*GIB)}).join(' | '),/64GB/,`${style} ${meterLook}: memory alone`);
+	}
+	// A reading's own fixed unit stays its own: the pane decides only what a GB is.
+	const total=reading('mac:v1:system:disk-root-total','Disk total','B',1e12),fixed=paneTexts([total,disk],{style:'meters',scale:scaleTo(2e12)},0,{[total.key]:{unit:'GB'}}).join(' | ');
+	assert.match(fixed,/2000GB.*Disk available.*2\.0TB/);
 });

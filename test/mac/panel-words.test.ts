@@ -176,6 +176,13 @@ test('a limit typed while the dial turns between memory and a disk is saved in t
 		assert.equal(fields.type('f-warn','50'),saved,to.key);
 	}
 });
+test('a pane\'s typed scale is sized by the readings it draws',()=>{
+	const text=stagedPanels['pi-strip.js']!,from=text.indexOf('\tfunction scaleView(p, view) {'),to=text.indexOf('\tconst viewText =',from),asked:string[][]=[];
+	const scaleView=new Function('model','readingOf','viewFor','hw',`${text.slice(from,to)}\nreturn scaleView;`)(models.hwStripModel,()=>({unit:'B'}),(_unit:string,_key:string,_stored:unknown,group:{readings:{key:string}[]})=>{asked.push(group.readings.map(reading=>reading.key));return {unit:'GB',factor:1e9};},{}) as (p:object,view:string)=>View;
+	const pane=(style:string)=>({style,scale:{},series:[USED,DISK].map(({key})=>({key}))});
+	scaleView(pane('heat'),'B');scaleView(pane('meters'),'B');
+	assert.deepEqual(asked,[[USED.key],[USED.key,DISK.key]],'Heat draws the first of its stored readings');
+});
 test('a typed limit is saved in the reading\'s own unit and shows again as typed',()=>{
 	const gb=model.limitView('B',8.56e11),mbps=model.limitView('B/s',1.25e7);
 	assert.equal(model.limitStored('50',gb),'50000000000');assert.equal(model.limitShown('50000000000',gb),'50');assert.equal(model.limitShown('50e9',gb),'50','a limit saved by 1.0.2');
