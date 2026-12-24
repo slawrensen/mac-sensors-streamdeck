@@ -28,7 +28,7 @@ const INTERVAL_MS = 1000;
 const CPU_TICK_MS = 10;
 /** Mirrors COUNTER_REBASELINE_MS in src/mac/provider.ts: the rebaseline read's target start after the first request, and the read spacing these tests expect when reads are fast. */
 const COUNTER_REBASELINE_MS = 250;
-/** Mirrors MIN_COUNTER_WINDOW_MS in src/mac/provider.ts: the rebaseline read starts at least this long after the first read completed, and a tick reads public unless a kept rebaseline sample started less than this long ago. */
+/** Mirrors MIN_COUNTER_WINDOW_MS in src/mac/provider.ts: the rebaseline read starts at least this long after the first read completed, and any read() asks public only this long after the last kept sample was asked. */
 const MIN_COUNTER_WINDOW_MS = 200;
 /** Mirrors SETTLE_WINDOW_MS in src/mac/poller.ts: the longest a timed read holds its settled source. No fake read in this file lasts exactly this long, so a setTimeout of this length is the settle timer. */
 const SETTLE_WINDOW_MS = 100;

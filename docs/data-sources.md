@@ -305,7 +305,7 @@ The first system counter read after reading starts only sets the starting point 
 
 Until the extra read, a key that shows only CPU usage or a rate shows **Sensor missing**. In an earlier 1.0.1 release candidate, measured as a development copy in the Stream Deck app on the M5 Pro, CPU usage showed a value a median 253.6 ms after a key appeared, over 40 appearances (PERF.md, 2026-10-16 actual-app entry). That candidate had no 2 second hold, so each of those appearances started reading.
 
-**Check again** in a settings panel reads at once, so CPU usage and rates from that read cover the time since the read before it, which can be a fraction of a second.
+**Check again** in a settings panel reads at once, so CPU usage and rates from that read cover the time since the read before it, at least 0.2 seconds. When the last system read is newer than that, **Check again** reads the SMC, and battery and drive health when they are due; the system readings keep their values until the next read.
 
 ## Read every
 
