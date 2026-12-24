@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scale.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading, and a scale of RAM pressure runs from 0 to 4 with nothing for the dial to turn.
+Reason: Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading, and a scale of RAM pressure runs from 0 to 4 with nothing for the dial to turn and prints a typed end as typed.
 Before: b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c
-After: b6fad0e318f19730f12f1b3191638ace42474a1217d464357dab681abda98f06
+After: 3a28b075792049bb482f1b884649c63593a7613453698b01ab72c02fc15158c8
 
 diff --git a/src/strip/scale.ts b/src/strip/scale.ts
-index 0f8ef66..9cd49d1 100644
+index 0f8ef66..6e45070 100644
 --- a/src/strip/scale.ts
 +++ b/src/strip/scale.ts
 @@ -3,7 +3,8 @@
@@ -118,7 +118,26 @@ index 0f8ef66..9cd49d1 100644
  	const { view } = dial;
  	const a0 = toView(view, dial.need.lo);
  	const b0 = toView(view, dial.need.hi);
-@@ -556,7 +574,7 @@ export function widerDigit(text: string): string {
+@@ -514,14 +532,16 @@ function ownDecimals(value: number): number {
+  * between the ends with the tick decimals; an end (`end`) with the larger
+  * of those and its own, at most three, so a typed 30.5 prints "30.5", never
+  * "31", and an automatic end on its ticks prints as they do ("37.0" on 36
+- * to 37, "39" on 34 to 39); a data scale's number with its tier attached
++ * to 37, "39" on 34 to 39); an end of RAM pressure with its own alone (2,
++ * never "2.0", beside the automatic 0 and 4); a data scale's number with its tier attached
+  * ("250kbps"); "0" for zero; Yes and No for a Yes/No reading. The unit word
+  * is the caller's.
+  */
+ export function endText(value: number, st: ScaleTicks, end = false): string {
+ 	if (st.view.unit.trim() === YES_NO_UNIT) return value >= 0.5 ? "Yes" : "No";
+ 	if (Math.abs(value) < 1e-12) return "0";
+-	const d = end ? Math.min(3, Math.max(st.endDecimals, ownDecimals(value))) : st.ticks.decimals;
++	const least = st.view.unit === PRESSURE_UNIT ? 0 : st.endDecimals;
++	const d = end ? Math.min(3, Math.max(least, ownDecimals(value))) : st.ticks.decimals;
+ 	const text = fixed(value, d);
+ 	return st.view.data === null ? text : `${text}${st.tier.word}`;
+ }
+@@ -556,7 +576,7 @@ export function widerDigit(text: string): string {
   * dial, and the typed ends. The slot reserves the widest of their texts. */
  export function candidateScales(ask: ScaleAsk, target: Extent, dial: boolean): Extent[] {
  	const out: Extent[] = [target];
@@ -127,7 +146,7 @@ index 0f8ef66..9cd49d1 100644
  		const start = toView(ask.view, target.hi) - toView(ask.view, target.lo);
  		const info: ScaleDialInfo = { key: "", kind: ask.kind, view: ask.view, need: ask.need, maxTicks: ask.maxTicks, onScreen: start };
  		for (const r of dialStops(info, start)) out.push(autoTarget({ ...ask, span: r }));
-@@ -566,7 +584,7 @@ export function candidateScales(ask: ScaleAsk, target: Extent, dial: boolean): E
+@@ -566,7 +586,7 @@ export function candidateScales(ask: ScaleAsk, target: Extent, dial: boolean): E
  
  /** The texts a slot must hold for these scales: each top end with its
   * unit word and each bottom end (the first scale's one digit wider, unless
@@ -136,7 +155,7 @@ index 0f8ef66..9cd49d1 100644
   * every tick between. */
  export function slotTexts(view: ScaleView, scales: readonly Extent[], maxTicks: number, unitWord: string, axes: boolean): string[] {
  	const out: string[] = [];
-@@ -577,7 +595,7 @@ export function slotTexts(view: ScaleView, scales: readonly Extent[], maxTicks:
+@@ -577,7 +597,7 @@ export function slotTexts(view: ScaleView, scales: readonly Extent[], maxTicks:
  		const hi = `${endText(st.ticks.hi, st, true)}${unitWord}`;
  		const lo = endText(st.ticks.lo, st, true);
  		out.push(hi, lo);

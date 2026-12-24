@@ -532,14 +532,16 @@ function ownDecimals(value: number): number {
  * between the ends with the tick decimals; an end (`end`) with the larger
  * of those and its own, at most three, so a typed 30.5 prints "30.5", never
  * "31", and an automatic end on its ticks prints as they do ("37.0" on 36
- * to 37, "39" on 34 to 39); a data scale's number with its tier attached
+ * to 37, "39" on 34 to 39); an end of RAM pressure with its own alone (2,
+ * never "2.0", beside the automatic 0 and 4); a data scale's number with its tier attached
  * ("250kbps"); "0" for zero; Yes and No for a Yes/No reading. The unit word
  * is the caller's.
  */
 export function endText(value: number, st: ScaleTicks, end = false): string {
 	if (st.view.unit.trim() === YES_NO_UNIT) return value >= 0.5 ? "Yes" : "No";
 	if (Math.abs(value) < 1e-12) return "0";
-	const d = end ? Math.min(3, Math.max(st.endDecimals, ownDecimals(value))) : st.ticks.decimals;
+	const least = st.view.unit === PRESSURE_UNIT ? 0 : st.endDecimals;
+	const d = end ? Math.min(3, Math.max(least, ownDecimals(value))) : st.ticks.decimals;
 	const text = fixed(value, d);
 	return st.view.data === null ? text : `${text}${st.tier.word}`;
 }

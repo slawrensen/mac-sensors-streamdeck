@@ -2770,11 +2770,11 @@
       "rewrittenSha256": "b4cc8f7894a3c602a798074bad8cc763c2c77addcb93dfda299ed8020d4ec17c",
       "patch": {
         "path": "core-patches/src__strip__scale.ts.patch",
-        "sha256": "da57519a1a4aa39566c6dbfcfbe0466811eb435f254ae4b62ef645d3d67cd17a",
+        "sha256": "37a657a4815b2932ea777410b2317e823cc548b2d6c222d23853a3eae688afff",
         "seam": "S2",
-        "reason": "Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading, and a scale of RAM pressure runs from 0 to 4 with nothing for the dial to turn."
+        "reason": "Scales over a Mac's memory count in the steps its values print in, also in a unit set for the reading, and a scale of RAM pressure runs from 0 to 4 with nothing for the dial to turn and prints a typed end as typed."
       },
-      "postPatchSha256": "b6fad0e318f19730f12f1b3191638ace42474a1217d464357dab681abda98f06"
+      "postPatchSha256": "3a28b075792049bb482f1b884649c63593a7613453698b01ab72c02fc15158c8"
     },
     {
       "source": "src/strip/scene.ts",

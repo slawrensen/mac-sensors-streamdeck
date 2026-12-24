@@ -82,6 +82,17 @@ test('every strip graph prints 0 and 4 as its ends in all three states',()=>{
 		assert.doesNotMatch(all,/\d\.\d+ level|0\.99|1\.00/,at);
 	}
 });
+test('a typed end of RAM pressure prints as typed beside the whole 0 and 4',()=>{
+	const ends=(style:string,scale:object,encoders:4|6)=>scene(1,{style,scale},encoders).all;
+	for(const encoders of [4,6] as const) {
+		for(const style of ['trend','area'])assert.match(ends(style,{max:2},encoders),/^2 level \| 0 \|/,style);
+		assert.match(ends('trend',{min:1,max:2},encoders),/^2 level \| 1 \|/);
+		assert.match(ends('trend',{min:.5,max:2.5},encoders),/^2\.5 level \| 0\.5 \|/,'a typed half stays a half');
+		assert.match(ends('heat',{max:2},encoders),/\| 0 \| 2 level$/);
+		assert.match(ends('meters',{min:1,max:2},encoders),/\| 1 \| 2$/);
+	}
+	assert.deepEqual(slotTexts(scaleView('°C',auto),[{lo:36,hi:37}],5,' °C',false).slice(0,2),['37.00 °C','36.00'],'other units keep the decimals of their ticks');
+});
 test('an average between two levels keeps its decimals; the levels and whole counts do not',()=>{
 	for(const [value,text] of [[4/3,'1.33'],[1.6,'1.60'],[3,'3']] as const) {
 		assert.deepEqual(formatMeasurement(value,'level',auto),{valueText:text,unitText:'level'});
