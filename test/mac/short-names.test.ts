@@ -10,6 +10,7 @@ import {drawStrip,rowsOf,snapshotOf,type Row} from './strip-rig';
 const numbered=(name:string,count:number,after=''):string[]=>Array.from({length:count},(_,at)=>`${name} ${at+1}${after}`);
 const CORE_USAGE=numbered('Core',18,' usage');
 const TILES={style:'group',group:{from:'filter',filter:'*',keys:[],view:'tiles'}};
+const row=(label:string,unit:string,value:number):Row=>({key:`k:${label}`,label,unit,value});
 /** The names among a strip's words, without its values, unit, window and state. */
 const namesIn=(words:readonly string[]):string[]=>words.filter(word=>!/^[\d.]+$/.test(word)&&!['°C','%','LIVE','5 min','0 to 60'].includes(word)).sort();
 
@@ -49,6 +50,16 @@ for(const dials of [4,6] as const) {
 		}
 	});
 }
+for(const style of ['trend','meters','compare']) {
+	test(`a ${style} strip names a reading this Mac has not listed since the plugin started`,()=>{
+		const absent=['mac:v1:system:memory-pressure','mac:v1:health:battery-time-to-empty:minutes.v1'];
+		const strip=drawStrip([row('CPU usage','%',50)],{style,series:absent.map(key=>({key}))},4);
+		assert.ok(strip.words.some(word=>word.startsWith('RAM pressure')),JSON.stringify(strip.words));
+		assert.ok(strip.words.some(word=>word.startsWith('Time to empty')),JSON.stringify(strip.words));
+		assert.ok(strip.words.every(word=>!word.includes('mac:')&&!word.includes('v1')),JSON.stringify(strip.words));
+		assert.deepEqual(strip.autoNames,['RAM pressure +1']);
+	});
+}
 test('meters name two cores and two computed readings apart',()=>{
 	const labels=['Super core 1','Perf core 1','Hottest core','Busiest core'];
 	for(const meterLook of ['full','liquid'])assert.deepEqual(namesIn(drawStrip(rowsOf(labels,'°C'),{style:'meters',meterLook,series:labels.map(label=>({key:`k:${label}`}))},4).words),['Busiest','Hottest','Perf core 1','Super 1'],meterLook);
@@ -57,7 +68,6 @@ test('meters name two cores and two computed readings apart',()=>{
 const SLOTS=['readingKey','secondaryReadingKey','quadReadingKey3','quadReadingKey4'];
 /** A key showing `rows` in one layout. */
 const keyFace=(keyLayout:string,rows:readonly Row[],settings:object={}):string=>compose({...Object.fromEntries(rows.map((row,at)=>[SLOTS[at],row.key])),keyLayout,...settings} as ReadingSettings,{state:'ok',source:'mac',snapshot:snapshotOf(rows)});
-const row=(label:string,unit:string,value:number):Row=>({key:`k:${label}`,label,unit,value});
 /** The three labels of a three-row key, top to bottom. */
 const rowLabels=(rows:readonly Row[],settings:object={}):string[]=>[...keyFace('triple',rows,settings).matchAll(/text-anchor="start"[^>]*>([^<]*)</g)].map(match=>match[1]!);
 test('a three-row key drops a word from a name before it drops the number',()=>{

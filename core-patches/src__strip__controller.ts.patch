@@ -1,14 +1,14 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/controller.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends.
+Reason: Draw the platform status copy on every slice while the source is down (a platform without stripStatusText keeps the panes): an open panel's preview follows it and input changes nothing hidden. Draw a push or touch made during a screen wipe when the wipe ends. Name a reading no snapshot has listed since the start by what its saved key measures (savedReadingName), never by the key.
 Before: 9c14f85c250176952219a0a9a1532764722e6e9c6daad1836d080ba6de9f2998
-After: 1472fc26087744d52004ae7549bfc7ba2c2f0d04b644a750e4c446d2709b4b71
+After: 06089218825f2d2c5c60c9dc16d0ace5b04ea17b6bcd8af42018b31431ecac2a
 
 diff --git a/src/strip/controller.ts b/src/strip/controller.ts
-index 7af1d1e..fdf2e8d 100644
+index 7af1d1e..0a3a7ca 100644
 --- a/src/strip/controller.ts
 +++ b/src/strip/controller.ts
-@@ -61,6 +61,13 @@ import { AggregateBudget, GroupScheduler, MIN_FRAME_MS, systemClock, type FrameM
+@@ -61,6 +61,18 @@ import { AggregateBudget, GroupScheduler, MIN_FRAME_MS, systemClock, type FrameM
  import { SCREEN_NAME_MS, screenCritical, screenHasData, screenLabelOf, screenNeedsRule, screensColumnOf, screenStep, wipeOrder, autoScreenName } from "./screens";
  import { activePanes, drawnSeries, HISTORY_WINDOWS, isRuleStyle, mintStripId, paneWindowOf, screenCountOf, screenKeysOf, screensOf, STRIP_PASTED_FIELD, type StripConfigV1, type StripPaneV1 } from "./settings";
  import { feedbackUri, HOLD_PROBE_FRAMES, sliceStrip } from "./slicer";
@@ -19,10 +19,15 @@ index 7af1d1e..fdf2e8d 100644
 + * where it cannot draw text. A platform whose status module has no such
 + * export keeps the panes and their "unavailable". */
 +const stripStatusText = (platformStatus as { stripStatusText?: (status: PollerStatus) => { title: string; value: string; rasterSVG?: string } | null }).stripStatusText;
++
++/** The platform's name for a saved key by what it measures, for a reading no
++ * snapshot has listed since the plugin started. A platform whose status
++ * module has no such export leaves it unnamed. */
++const savedReadingName = (platformStatus as { savedReadingName?: (key: string) => string | undefined }).savedReadingName;
  
  /** What the controller needs from one visible Sensor Dial (the SDK's
   * DialAction satisfies it). */
-@@ -376,7 +383,9 @@ export class StripController implements StripPiPort {
+@@ -376,7 +388,9 @@ export class StripController implements StripPiPort {
  		}
  		const slot = this.registry.slotOf(context);
  		const group = slot === undefined ? undefined : this.groups.get(slot.group.key);
@@ -33,7 +38,25 @@ index 7af1d1e..fdf2e8d 100644
  			// Keep the gesture machine honest even when nothing acts on it.
  			const g = this.gestures.get(context) ?? IDLE_GESTURE;
  			this.gestures.set(context, routeGesture(g, gestureInputOf(event), "off").state);
-@@ -957,8 +966,11 @@ export class StripController implements StripPiPort {
+@@ -709,7 +723,7 @@ export class StripController implements StripPiPort {
+ 			const window = paneWindowOf(config, p);
+ 			const windowMs = WINDOW_MS[window];
+ 			const frame = config.panes[p].style === "group" ? groupFrameOf(config.panes[p], status) : undefined;
+-			const derived = paneSeriesInputs(config, encoders, p, { status, history: this.host.history, now: source.frozenAt, labelOf: (key) => this.labels.get(key) }, bucketPx, frame?.keys);
++			const derived = paneSeriesInputs(config, encoders, p, { status, history: this.host.history, now: source.frozenAt, labelOf: (key) => this.nameOf(key) }, bucketPx, frame?.keys);
+ 			const width = historyWidthFor(config, encoders, p, bucketPx, tileGridFor(config.panes[p], derived.map((d) => d.name)));
+ 			const series = derived.map((d) => {
+ 				const old = source.series.find((s) => s.key === d.key);
+@@ -919,7 +933,7 @@ export class StripController implements StripPiPort {
+ 		}
+ 		const alerts = group.alerts.marks;
+ 		const snapshot = status.state === "unavailable" ? null : status.snapshot;
+-		const label = this.now() < group.nameUntil ? screenLabelOf(screens[at] as StripPaneV1, at, count, snapshot, (key) => this.labels.get(key), { fahrenheit: stored.fahrenheit }) : undefined;
++		const label = this.now() < group.nameUntil ? screenLabelOf(screens[at] as StripPaneV1, at, count, snapshot, (key) => this.nameOf(key), { fahrenheit: stored.fahrenheit }) : undefined;
+ 		return { count, at, alerts, ...(label === undefined ? {} : { label }) };
+ 	}
+ 
+@@ -957,8 +971,11 @@ export class StripController implements StripPiPort {
  		if (wipe.step >= wipe.order.length) {
  			const builtAt = wipe.builtAt;
  			this.endTransition(group);
@@ -47,7 +70,41 @@ index 7af1d1e..fdf2e8d 100644
  		} else {
  			this.afterFrame(group, "view");
  		}
-@@ -1381,8 +1393,10 @@ export class StripController implements StripPiPort {
+@@ -974,7 +991,7 @@ export class StripController implements StripPiPort {
+ 		const status = this.host.status();
+ 		const snapshot = status.state === "unavailable" ? null : status.snapshot;
+ 		const at = group === undefined ? 0 : screenIndexOf(stored, group.view);
+-		const screens = screensOf(stored).map((pane, index) => ({ screenId: keys[index] as string, name: pane.name ?? "", autoName: autoScreenName(pane, snapshot, (k) => this.labels.get(k), { fahrenheit: stored.fahrenheit }), style: pane.storedStyle ?? pane.style, index }));
++		const screens = screensOf(stored).map((pane, index) => ({ screenId: keys[index] as string, name: pane.name ?? "", autoName: autoScreenName(pane, snapshot, (k) => this.nameOf(k), { fahrenheit: stored.fahrenheit }), style: pane.storedStyle ?? pane.style, index }));
+ 		const cycling = stored.screenCycle !== undefined && screenCountOf(stored) >= 2;
+ 		return { screens, screen: keys[at] as string, screenCycle: stored.screenCycle ?? null, cycleHeld: cycling && group !== undefined && this.cycleHeld(group, status) };
+ 	}
+@@ -1299,7 +1316,7 @@ export class StripController implements StripPiPort {
+ 		if (pv.mode === "paused" && pv.group !== undefined) return tileGridFor(pane, pv.series.map((s) => s.name));
+ 		const status = this.host.status();
+ 		const snapshot = status.state === "unavailable" ? undefined : status.snapshot;
+-		return tileGridFor(pane, this.groupKeysOf(group, p).map((key) => snapshot?.byKey.get(key)?.label ?? this.labels.get(key) ?? ""));
++		return tileGridFor(pane, this.groupKeysOf(group, p).map((key) => snapshot?.byKey.get(key)?.label ?? this.nameOf(key) ?? ""));
+ 	}
+ 
+ 	private syncTriggers(group: RuntimeGroup, state: StripGroupState): void {
+@@ -1337,8 +1354,14 @@ export class StripController implements StripPiPort {
+ 		return this.frameNow;
+ 	}
+ 
++	/** A name for a reading the snapshot does not list: the last one seen for
++	 * its key, else what the key says it measures. */
++	private nameOf(key: string): string | undefined {
++		return this.labels.get(key) ?? savedReadingName?.(key);
++	}
++
+ 	private sources(): FrameSources {
+-		return { status: this.host.status(), history: this.host.history, now: this.frameTime(), labelOf: (key) => this.labels.get(key) };
++		return { status: this.host.status(), history: this.host.history, now: this.frameTime(), labelOf: (key) => this.nameOf(key) };
+ 	}
+ 
+ 	private noteLabels(status: Extract<PollerStatus, { state: "ok" | "stale" }>): void {
+@@ -1381,8 +1404,10 @@ export class StripController implements StripPiPort {
  	/** One frame of one group from one snapshot, synchronously. */
  	private renderFrame(group: RuntimeGroup, members: readonly FrameMember[], generation: number): Map<string, string> {
  		const transition = group.transition;
@@ -59,7 +116,7 @@ index 7af1d1e..fdf2e8d 100644
  		const out = new Map<string, string>();
  		const state = this.registry.group(group.key);
  		const authority = state?.authority;
-@@ -1391,6 +1405,19 @@ export class StripController implements StripPiPort {
+@@ -1391,6 +1416,19 @@ export class StripController implements StripPiPort {
  			return out;
  		}
  		const stored = authority.config;
