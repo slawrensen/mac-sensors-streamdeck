@@ -21,35 +21,24 @@ export const sampleGroups:Record<string,ProviderGroup>={};
 /** The fixed sample history behind sparklines, bar ranges and the dials' session line, by authoring index. */
 const sampleHistory=(value:number,index:number)=>Array.from({length:36},(_,i)=>value*(.64+.36*i/35)+Math.sin(i*.6+index)*value*.025);
 // Session statistics as MacProvider keeps them from its own accepted reads (statistics 'producer'): each current value lies
-// inside its range. CPU super core 1, the one reading drawn with a bar and a dial session line, takes its statistics from that
+// inside its range. Super core 1, the one reading drawn with a bar and a dial session line, takes its statistics from that
 // same history, so its MIN, MAX and AVG agree with them (39.9, 63.7, 51.3). The others are hand-picked ranges that suit each
 // kind, such as a free-space minimum close to its current value.
 const cpuHistory=sampleHistory(62.4,0);
 const sampleRows:{key:string;label:string;unit:string;value:number;min:number;max:number;avg:number;type:SensorType;group:ProviderGroup}[]=[
-	{key:smc('Tp04','temp'),label:'CPU super core 1',unit:'°C',value:62.4,min:Math.min(...cpuHistory),max:Math.max(...cpuHistory),avg:cpuHistory.reduce((sum,value)=>sum+value,0)/cpuHistory.length,type:SensorType.Temperature,group:'CPU'},
+	{key:smc('Tp04','temp'),label:'Super core 1',unit:'°C',value:62.4,min:Math.min(...cpuHistory),max:Math.max(...cpuHistory),avg:cpuHistory.reduce((sum,value)=>sum+value,0)/cpuHistory.length,type:SensorType.Temperature,group:'CPU'},
 	{key:smc('Tg0U','temp'),label:'GPU 1',unit:'°C',value:54.8,min:36.2,max:57.3,avg:46.1,type:SensorType.Temperature,group:'GPU'},
 	{key:smc('F0Ac','rpm'),label:'Fan 1',unit:'RPM',value:1820,min:1190,max:2160,avg:1610,type:SensorType.Fan,group:'Fans'},
-	{key:smc('PSTR','power'),label:'System Total',unit:'W',value:38.6,min:9.8,max:64.2,avg:27.4,type:SensorType.Power,group:'System'},
+	{key:smc('PSTR','power'),label:'System total',unit:'W',value:38.6,min:9.8,max:64.2,avg:27.4,type:SensorType.Power,group:'System'},
 	{key:'mac:v1:system:cpu-total',label:'CPU usage',unit:'%',value:37.5,min:2.6,max:91.4,avg:23.8,type:SensorType.Usage,group:'CPU'},
-	{key:'mac:v1:system:memory-active',label:'Memory active',unit:'B',value:18_600_000_000,min:15_200_000_000,max:19_300_000_000,avg:17_400_000_000,type:SensorType.Other,group:'Memory'},
-	{key:'mac:v1:system:network-receive',label:'Network receive',unit:'B/s',value:12_400_000,min:1_200,max:46_800_000,avg:3_900_000,type:SensorType.Other,group:'Network'},
-	{key:'mac:v1:system:disk-root-available',label:'Startup volume available',unit:'B',value:856_000_000_000,min:853_400_000_000,max:856_200_000_000,avg:855_100_000_000,type:SensorType.Other,group:'Storage'}
+	{key:'mac:v1:system:memory-active',label:'RAM active',unit:'B',value:18_600_000_000,min:15_200_000_000,max:19_300_000_000,avg:17_400_000_000,type:SensorType.Other,group:'Memory'},
+	{key:'mac:v1:system:network-receive',label:'Network in',unit:'B/s',value:12_400_000,min:1_200,max:46_800_000,avg:3_900_000,type:SensorType.Other,group:'Network'},
+	{key:'mac:v1:system:disk-root-available',label:'Disk available',unit:'B',value:856_000_000_000,min:853_400_000_000,max:856_200_000_000,avg:855_100_000_000,type:SensorType.Other,group:'Storage'}
 ];
 // As the provider's rebuild(): only groups holding a reading become sensors, in GROUPS order.
 const sampleSensorNames=PROVIDER_GROUPS.filter(group=>sampleRows.some(row=>row.group===group));
 /** The scenes' authoring order; sampleSnapshot() publishes them in the provider's order. Reading ids are 0, as the provider sets them. */
 export const sampleReadings:Reading[]=sampleRows.map(({group,min,max,avg,...row},index)=>{sampleGroups[row.key]=group;return {...row,id:0,sensorIndex:sampleSensorNames.indexOf(group),valueMin:min,valueMax:max,valueAvg:avg,statistics:'producer' as const,observationTime:1000,observationRevision:index+1};});
-/**
- * The renderer boards were drawn with the 1.0.1 names, and their pinned scene hashes keep them as drawn until the private Qt adapter
- * is measured again for the current app. Each sample reading keeps the name its board shows; this maps it to the name the provider
- * gives that reading today, which the settings-panel captures show.
- */
-export const NAMED_NOW:Readonly<Record<string,string>>={'CPU super core 1':'Super core 1','System Total':'System total','Memory active':'RAM active','Network receive':'Network in','Startup volume available':'Disk available'};
-/** The sample snapshot under today's names, for the settings-panel captures. Keys, values and order are the same. */
-export function currentSnapshot():SensorSnapshot {
-	const snapshot=sampleSnapshot(),readings=snapshot.readings.map(row=>({...row,label:NAMED_NOW[row.label]??row.label}));
-	return {...snapshot,readings,byKey:new Map(readings.map(row=>[row.key,row]))};
-}
 /** Inside a group MacProvider lists system counters, then computed readings, then SMC rows in catalog order, then battery and drive health. */
 const sourceRank=(key:string)=>key.startsWith('mac:v1:system:')?0:key.startsWith('mac:v1:computed:')?1:key.startsWith('mac:v1:smc:')?2:3;
 /** A snapshot shaped as MacProvider.rebuild() shapes one: sensors per present group, readings by sensor, then source. No group holds two sample rows of one source. */
@@ -59,9 +48,9 @@ export function sampleSnapshot():SensorSnapshot {
 	return {catalogRevision:1,pollTime:1,valueRevision:1,freshnessRevision:0,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(row=>[row.key,row]))};
 }
 // Shared settings for every scene. Accents are off so faces compare across boards; the accents board alone turns on the shipped default.
-const docsGlobals={theme:'void',textMode:'theme',typeAccents:'off',dataUnits:'decimal',textFont:'tahoma'} as const;
+export const docsGlobals={theme:'void',textMode:'theme',typeAccents:'off',dataUnits:'decimal',textFont:'tahoma'} as const;
 const STAT_CYCLE=['current','min','max','avg'] as const;
-const readingFaceLabels=['CPU super 1','GPU 1','Fan 1','System Total','CPU activity','Memory active','Network RX','Free space'];
+const readingFaceLabels=['CPU super 1','GPU 1','Fan 1','System total','CPU activity','RAM active','Network RX','Free space'];
 /** True when a face draws a typed label instead of the reading's catalog label, so its board footer can say custom labels are shown. */
 const typedLabel=(pairs:[string|undefined,string|undefined][])=>pairs.some(([key,label])=>!!label&&label!==sampleReadings.find(row=>row.key===key)?.label);
 /** The labelled slots a key layout draws: one reading, or the first two, three or four. */

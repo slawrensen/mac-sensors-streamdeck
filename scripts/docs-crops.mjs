@@ -41,8 +41,8 @@ export const DERIVED = [
 	{output: 'crops/stat-modes.png', source: 'docs/assets/img/stat-modes.png', regions: [board(206, 190, 1074, 614)]},
 	// Sensor Dial page: the Display section of the reading-colors capture, through
 	// the last color row; and the settings header above the Display section.
-	{output: 'crops/settings-reading-colors-display.png', source: 'docs/assets/img/settings-reading-colors.png', regions: [box(0, 1266, 756, 2450)]},
-	{output: 'crops/settings-dial-display.png', source: 'docs/assets/img/settings-dial.png', regions: [box(0, 0, 756, 210), box(0, 1266, 756, 2518)]},
+	{output: 'crops/settings-reading-colors-display.png', source: 'docs/assets/img/settings-reading-colors.png', regions: [box(0, 1676, 756, 2184), box(0, 2812, 756, 3484)]},
+	{output: 'crops/settings-dial-display.png', source: 'docs/assets/img/settings-dial.png', regions: [box(0, 0, 756, 210), box(0, 1328, 756, 2566)]},
 	// Favicon and touch icon sizes of the shipped plugin icon.
 	{output: 'brand/mac-sensors-icon-16.png', source: ICON, resize: {width: 16, height: 16}},
 	{output: 'brand/mac-sensors-icon-32.png', source: ICON, resize: {width: 32, height: 32}},

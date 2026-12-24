@@ -23,6 +23,10 @@ Sensor Dials can join into one graph across the touch strip, keys and dials can 
 | Names that fit | Every reading name fits whole on a key at its smallest label size, so some are shorter: **CPU performance core 1** is now **Perf core 1**, **Network receive** is **Network in** and **Startup volume available** is **Disk available**. A label you typed stays. On a three-reading key a name with no room becomes a shorter whole name, such as Perf 12. The small labels on a four-reading key now keep the number, so FAN becomes FAN1. |
 | No value now | When this Mac has a reading but nothing usable to show, the key or dial keeps its name and says **No value now**, or **No estimate** for a battery time. A dial moves past it. 1.0.2 showed **Sensor missing**. See [A reading with no value right now](status-screens.html#a-reading-with-no-value-right-now). |
 
+![Six strip graphs, one under the other: Trend, Lanes, Group as Rows, Group as Tiles, Meters as Liquid and Ambient, each across the touch strip of a Stream Deck +](assets/img/strip-display.png)
+
+*Production-rendered sample data, not a capture from a device.*
+
 ## New readings
 
 All of these are under **Reading** in a key's or dial's settings, on a Mac that reports them.

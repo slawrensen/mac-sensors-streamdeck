@@ -76,6 +76,10 @@ One reading or several on each Stream Deck + and + XL touchscreen segment, in an
 - Turn to move through the readings, touch to cycle the stat, push to reset the session. The **Elite** and **Custom** presets remap each gesture.
 - A **Sensor Control** key steers a dial from another key, a Multi Action or a pedal.
 
+On a Stream Deck + or + XL the dials can also join into one graph across the touch strip:
+
+<img src=".github/readme/strip-display.png" width="100%" alt="Six strips of a Stream Deck +, one under the other. Trend draws two temperatures as lines with the current 62.4 °C at the right. Lanes stacks CPU usage, System total and Fan 1. Group as Rows shows the usage of 18 cores as colored time bars beside a large 64.0 %. Group as Tiles gives eight temperatures a small graph each. Meters as Liquid fills four frames to 37.5, 24.0, 61.8 and 80.0 %. Ambient draws every temperature as a colored line.">
+
 Dial gestures run in software tests and synthetic gesture traces. I have not run them on a physical Stream Deck + yet.
 
 **More:** [Sensor Dial](https://docs.slawrensen.com/mac-streamdeck/sensor-dial.html) · [Dial controls and presets](https://docs.slawrensen.com/mac-streamdeck/dial-controls.html)
@@ -87,9 +91,12 @@ Seven themes, set once for the whole deck or per key and dial.
 <img src=".github/readme/themes.png" width="100%" alt="The same CPU temperature key in the seven themes: Void, Graphite, Ultraviolet, Midnight, Forest, Ember and Paper">
 
 - Void, Graphite, Ultraviolet, Midnight, Forest and Ember are dark; Paper is light.
+- **Background** can draw one picture across the whole deck: Stars, Dusk or Nebula.
 - At **Warn at** the key turns amber; at **Critical at**, red. Alert colors are the same on every theme.
 - **Alert when the value drops to or below these numbers (for fans and free space)** makes a low value the alarm. Use it for fans, free space and battery charge.
 - **Accent colors** (By sensor type, the default) color each graph by reading type; **Theme accent everywhere** uses each theme's own color.
+
+<img src=".github/readme/deck-backgrounds.png" width="100%" alt="Four Stream Deck + layouts of eight keys over a strip graph: Stars on Void with small stars and a faint band, Dusk on Midnight with a violet glow brightest on the lower keys, Nebula on Ultraviolet in violet and blue, and Nebula on Forest in green and teal. The clouds and the glow carry on from key to key and into the strip.">
 
 **More:** [Themes and colors](https://docs.slawrensen.com/mac-streamdeck/themes.html) · [Thresholds and alerts](https://docs.slawrensen.com/mac-streamdeck/thresholds.html)
 

@@ -8,7 +8,7 @@ import {calculatedExpressionOf,calculatedInfoOf,parseCalculatedReadings,withCalc
 import {SensorType,type Reading,type SensorSnapshot} from '../../src/hwinfo/types';
 import {buildPreview} from '../../src/pi-protocol';
 import {rotationReadings,withRestingPlace} from '../../src/rotation';
-import {drawStrip} from './strip-rig';
+import {drawStrip} from '../../scripts/lib/strip-rig';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 applyGlobalThemeSettings({theme:'void',typeAccents:'off'});
 const LIVE='mac:v1:smc:Mac16%2C8:54703031:temp.v1',PARKED='mac:v1:smc:Mac16%2C8:54703061:temp.v1',GONE='mac:v1:smc:Mac14%2C2:54703061:temp.v1',WATTS='mac:v1:smc:Mac16%2C8:50535452:power.v1';

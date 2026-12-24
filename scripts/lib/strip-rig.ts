@@ -1,5 +1,5 @@
-// A joined strip with the Mac modules, for the tests of what it draws: the real StripController, scene, slicer and HistoryStore over
-// fake dials and a fake clock. Not a test file itself.
+// A joined strip with the Mac modules, for the tests of what it draws and for the documentation boards: the real StripController, scene, slicer and HistoryStore over
+// fake dials and a fake clock.
 import type {JsonValue} from '@elgato/utils';
 import {deriveCapabilities} from '../../src/devices';
 import {HistoryStore} from '../../src/history/store';
@@ -17,9 +17,11 @@ export function snapshotOf(rows:readonly Row[],pollTime=1):SensorSnapshot {
 }
 /** Rows by name, each with a key and a value of its own. */
 export const rowsOf=(labels:readonly string[],unit:string):Row[]=>labels.map((label,at)=>({key:`k:${label}`,label,unit,value:41.2+at*1.3}));
+/** A longer past than five steady reads: how many reads, one a second, and each row's value at a read; and settings of the strip beside its pane. */
+export type StripPast={reads?:number;valueAt?:(row:Row,read:number,reads:number)=>number;strip?:Record<string,unknown>};
 export type StripPanel={slices:string[];words:string[];autoNames:string[]};
 /** What a whole strip draws for `pane` after five reads of `rows`, on a + (4 dials) or a + XL (6), and then one more read that gives `next`. */
-export function drawStrip(rows:readonly Row[],pane:Record<string,unknown>,dials:4|6,next?:SensorSnapshot):StripPanel {
+export function drawStrip(rows:readonly Row[],pane:Record<string,unknown>,dials:4|6,next?:SensorSnapshot,past:StripPast={}):StripPanel {
 	let now=1_000_000,seq=0;
 	const timers=new Map<number,{at:number;fn:()=>void}>();
 	const clock={now:()=>now,setTimeout:(fn:()=>void,ms:number):unknown=>{timers.set(++seq,{at:now+Math.max(0,ms),fn});return seq;},clearTimeout:(id:unknown):void=>{timers.delete(id as number);}};
@@ -46,12 +48,13 @@ export function drawStrip(rows:readonly Row[],pane:Record<string,unknown>,dials:
 			setFeedback:feedback=>{last[column]=decodeURIComponent(feedback.canvas.slice('data:image/svg+xml,'.length));return Promise.resolve();},setTriggerDescription:()=>Promise.resolve(),setSettings:()=>Promise.resolve()};
 		settings.set(handle.id,{readingKey});controller.appear(handle,{readingKey});
 	}
-	controller.handlePi('d0',{event:'stripCreate',opId:'c',layout:'whole',columns,patch:Object.entries(pane).map(([path,value])=>({op:'set',path:`panes.0.${path}`,value}))} as never);
+	controller.handlePi('d0',{event:'stripCreate',opId:'c',layout:'whole',columns,patch:[...Object.entries(past.strip??{}).map(([path,value])=>({op:'set',path,value})),...Object.entries(pane).map(([path,value])=>({op:'set',path:`panes.0.${path}`,value}))]} as never);
 	const made=panel.find(payload=>(payload as {event?:string}).event==='stripEditResult') as {ok?:boolean}|undefined;
 	if(made?.ok!==true)throw new Error(`the strip was not made: ${JSON.stringify(made)}`);
-	for(let read=2;read<7;read++) {
+	const reads=past.reads??5,at=past.valueAt;
+	for(let read=2;read<reads+2;read++) {
 		advance(1000);
-		const snapshot=snapshotOf(rows,read);
+		const snapshot=snapshotOf(at===undefined?rows:rows.map(row=>({...row,value:at(row,read-2,reads)})),read);
 		history.ingest({kind:'ok',at:now,snapshot,source:'mac',evidence:true,stampAdvanced:true,evidenceAgeMs:0});
 		status={state:'ok',snapshot,source:'mac'};controller.onTick(status);
 	}

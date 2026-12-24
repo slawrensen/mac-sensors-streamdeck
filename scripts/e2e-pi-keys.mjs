@@ -39,7 +39,7 @@ import './lib/no-active-soak.mjs';
 // message shapes, not the Stream Deck app's embedded webview.
 import { launch } from "./lib/cdp.mjs";
 import { makeCheck, sleep } from "./lib/e2e-common.mjs";
-import { currentSnapshot } from "./lib/mac-scenes.ts";
+import { sampleSnapshot } from "./lib/mac-scenes.ts";
 import { startPiSim } from "./lib/pi-sim.mjs";
 import { buildSensorTree } from "../src/pi-protocol.ts";
 
@@ -439,7 +439,7 @@ try {
 		const disk = "mac:v1:system:disk-root-available", network = "mac:v1:system:network-receive";
 		const tagOf = (id) => textOf(`label[for="${id}"] [data-limit-unit]`);
 		const mac = { readingKey: disk, secondaryReadingKey: network, keyLayout: "dual", alertBelow: true, futureBlob: FUTURE_BLOB };
-		await open(mac, "key-configured", { snapshot: currentSnapshot() });
+		await open(mac, "key-configured", { snapshot: sampleSnapshot() });
 		await sleep(200);
 		check("Mac units: Warn at, Critical at and Clear by name the unit the key shows", same([await tagOf("f-warn"), await tagOf("f-crit"), await tagOf("f-hyst")], ["(GB)", "(GB)", "(GB)"]), await tagOf("f-warn"));
 		await typeInto("#f-warn", "50");
@@ -452,14 +452,14 @@ try {
 		await typeInto("#f-warn-s1", "100");
 		check("Mac units: 100 Mbps is saved in bytes a second", same(lastWrite().alertRules, { [network]: { warn: "12500000", unit: "B/s" } }), JSON.stringify(lastWrite().alertRules));
 		const saved = structuredClone(sim.settings);
-		await open(saved, "key-configured", { snapshot: currentSnapshot(), globals: { dataUnits: "binary" } });
+		await open(saved, "key-configured", { snapshot: sampleSnapshot(), globals: { dataUnits: "binary" } });
 		sim.pushPreview();
 		await sleep(300);
 		check("Mac units: with binary units the same limits read in GiB and MiB/s, and opening writes nothing", (await tagOf("f-warn")) === "(GiB)" && Math.abs(Number(await valueOf("#f-warn")) - 50e9 / 1024 ** 3) < 1e-9 && /\(MiB\/s\)$/.test((await textOf("#alert-name-1")) ?? "") && sim.writes.length === 0, `${await tagOf("f-warn")} ${await valueOf("#f-warn")} ${sim.writes.length}`);
 
 		// No answer about the reading: its saved key still says the unit.
 		const alertsLine = () => textOf('[data-summary="alerts"]');
-		await open({ readingKey: disk, alertBelow: true, warnValue: "50000000000" }, "key-configured", { snapshot: currentSnapshot(), data: "unavailable" });
+		await open({ readingKey: disk, alertBelow: true, warnValue: "50000000000" }, "key-configured", { snapshot: sampleSnapshot(), data: "unavailable" });
 		await sleep(250);
 		const away = [await tagOf("f-warn"), await valueOf("#f-warn"), await alertsLine()];
 		check("Mac units: with no sensor data a disk limit still reads in GB", same(away, ["(GB)", "50", "Warn ≤ 50 GB"]), JSON.stringify(away));
@@ -475,30 +475,30 @@ try {
 		await sleep(350);
 		const back = [await tagOf("f-crit"), await valueOf("#f-crit"), lastWrite()?.critValue, await tagOf("f-warn"), await valueOf("#f-warn")];
 		check("Mac units: data returning under the caret keeps the unit and the number", same(back, ["(GB)", "20", "20000000000", "(GB)", "60"]), JSON.stringify(back));
-		await open({ readingKey: "mac:v1:system:swap-used", secondaryReadingKey: disk, keyLayout: "dual" }, "key-configured", { snapshot: currentSnapshot() });
+		await open({ readingKey: "mac:v1:system:swap-used", secondaryReadingKey: disk, keyLayout: "dual" }, "key-configured", { snapshot: sampleSnapshot() });
 		await typeInto("#f-warn", "4");
 		check("Mac units: a saved reading missing from the list takes its limit in GB", (await tagOf("f-warn")) === "(GB)" && lastWrite()?.warnValue === String(4 * 1024 ** 3), `${await tagOf("f-warn")} ${JSON.stringify(lastWrite())}`);
 		// The header names it by what its key measured; a key that says nothing stays a saved reading.
 		const headLines = async () => [await textOf("#head-reading"), await textOf("#head-source"), await textOf("#head-state")];
 		const missingHead = await headLines();
 		check("missing: the header names a saved reading the list does not have", same(missingHead, ["Swap used", "Saved reading", "Saved reading not found"]), JSON.stringify(missingHead));
-		await open({ readingKey: "calc:gone" }, "key-configured", { snapshot: currentSnapshot() });
+		await open({ readingKey: "calc:gone" }, "key-configured", { snapshot: sampleSnapshot() });
 		check("missing: a calculated reading that is gone reads Saved reading", (await headLines())[0] === "Saved reading", JSON.stringify(await headLines()));
 		// A calculated reading's key does not say its unit, so its limits wait.
-		await open({ readingKey: "calc:gone" }, "key-configured", { snapshot: currentSnapshot(), data: "unavailable" });
+		await open({ readingKey: "calc:gone" }, "key-configured", { snapshot: sampleSnapshot(), data: "unavailable" });
 		await sleep(250);
 		const waits = await b.evaluate(`["f-warn", "f-crit", "f-hyst"].map((id) => { const i = document.getElementById(id); return [i.disabled, i.title]; })`);
 		check("Mac units: with no unit known the limits wait for the reading and say so", waits.every(([off, title]) => off && title === "This can be edited once this reading reports."), JSON.stringify(waits));
 
 		// The folded lines use the field's unit, a reading's own fixed one included.
-		await open({ readingKey: disk, alertBelow: true, warnValue: "1500000000000", alertHysteresis: "500000000", readingFormats: { [disk]: { unit: "GiB" } } }, "key-configured", { snapshot: currentSnapshot() });
+		await open({ readingKey: disk, alertBelow: true, warnValue: "1500000000000", alertHysteresis: "500000000", readingFormats: { [disk]: { unit: "GiB" } } }, "key-configured", { snapshot: sampleSnapshot() });
 		sim.pushPreview();
 		await sleep(250);
 		const lines = [await tagOf("f-warn"), await alertsLine(), await textOf('[data-summary="alert-timing"]')];
 		check("Mac units: the folded Alerts and Timing lines name the field's own unit", lines[0] === "(GiB)" && /^Warn ≤ 1396\.984 GiB/.test(lines[1]) && /clears 0\.466 GiB back/.test(lines[2]), JSON.stringify(lines));
 
 		const found = async (text) => {
-			await open({}, "key-configured", { snapshot: currentSnapshot() });
+			await open({}, "key-configured", { snapshot: sampleSnapshot() });
 			await b.evaluate(`document.getElementById("picker-search").focus()`);
 			await b.type(text);
 			await sleep(200);
@@ -510,7 +510,7 @@ try {
 		check('Mac search: "memory" lists the memory readings, named RAM', same(memory, ["RAM active"]), JSON.stringify(memory));
 
 		// Saved on another model: this Mac can never report it.
-		await open({ readingKey: "mac:v1:computed:Mac16%2C1:cpu-average:temp.v1" }, "key-configured", { snapshot: currentSnapshot() });
+		await open({ readingKey: "mac:v1:computed:Mac16%2C1:cpu-average:temp.v1" }, "key-configured", { snapshot: sampleSnapshot() });
 		sim.pushPreview();
 		await sleep(300);
 		const status = await b.evaluate("document.body.innerText");

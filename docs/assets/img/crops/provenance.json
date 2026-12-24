@@ -7,7 +7,7 @@
       "file": "crops/key-layouts-top-row.png",
       "source": {
         "file": "docs/assets/img/key-layouts.png",
-        "sha256": "82552292fb3d201407d23cb785f3b6d3ce40540764cc249e21f3d503cf569c1a"
+        "sha256": "58b63c94cfb1d509b1f4173434eb3397f3bce129b87fe254cf7888ac71df4e2b"
       },
       "regions": [
         {
@@ -45,7 +45,7 @@
       "file": "crops/details-top-rows.png",
       "source": {
         "file": "docs/assets/img/details.png",
-        "sha256": "7ba3c0c4d3f8d11e9a6354f41a17bdf1348fbea3697ff9db84e1bbaf28590c31"
+        "sha256": "865b8fc74104d9261d1edb8aa3c263dfc6b15e19077ee37ae2366c8670646178"
       },
       "regions": [
         {
@@ -57,14 +57,14 @@
       ],
       "width": 836,
       "height": 332,
-      "bytes": 28630,
-      "sha256": "c408307a60939399ce3396982005e2fbb17feb19fa73fbe9f089f321f8b66af0"
+      "bytes": 27986,
+      "sha256": "ecd8b6877e2b1e5d225ffc8ebe8fc7d9622498a617b03644eded9379b9df46e5"
     },
     {
       "file": "crops/settings-control-header.png",
       "source": {
         "file": "docs/assets/img/settings-control.png",
-        "sha256": "7cdc6c3b812f4422bf07bf8e17b3ba51ca64fa68adb79a99a93db499f3a3f30c"
+        "sha256": "eb03c58b2de150acf460fb29bcc5bfb94255f3c2d0f5e6915a44181fcff64038"
       },
       "regions": [
         {
@@ -83,7 +83,7 @@
       "file": "crops/readme-hero.png",
       "source": {
         "file": "docs/assets/img/readme-hero.png",
-        "sha256": "c6409ce2a7b2d9306e4986187f8a70e75bc74fc1508211abf3155f3861094983"
+        "sha256": "55cbc33e37c36e7bb517c61121429f6456b4f609c61ed7426dd87c48521d26e0"
       },
       "regions": [
         {
@@ -95,8 +95,8 @@
       ],
       "width": 1504,
       "height": 791,
-      "bytes": 165822,
-      "sha256": "13c87a5c4214296e056c4f0b878fda3d7b63397632f385e56801cb1a717e2d08"
+      "bytes": 165254,
+      "sha256": "517fef2656e303eaf077e1b91d5481a683412ab5b7393255a4575baffbdce185"
     },
     {
       "file": "crops/themes.png",
@@ -121,7 +121,7 @@
       "file": "crops/accents.png",
       "source": {
         "file": "docs/assets/img/accents.png",
-        "sha256": "d067d76a3fca188de90a5fe884c9660173fe21f79ad914cc8f8fb43bb8e57127"
+        "sha256": "b073b2e66da23e5d44b5d5d887a58fd3bad60f375245551dc10928bbc5553ead"
       },
       "regions": [
         {
@@ -133,8 +133,8 @@
       ],
       "width": 916,
       "height": 472,
-      "bytes": 48260,
-      "sha256": "77c8a1386f6f57bc1357ca3bcada8281fe05d7c786b5528a413620516fe185d6"
+      "bytes": 46396,
+      "sha256": "a02e63478553eb80ef4c0629b1af8bb5162ad48022d04f353f2e9f0cc2854c78"
     },
     {
       "file": "crops/reading-colors.png",
@@ -178,26 +178,32 @@
       "file": "crops/settings-reading-colors-display.png",
       "source": {
         "file": "docs/assets/img/settings-reading-colors.png",
-        "sha256": "1353e31e16a5a48df4edf4aa7dd262660b0e21b3c3a58c426d8a9bd6d7cf05ee"
+        "sha256": "10be685291e55d95d60b772cbe582f3b5f104cd14e54ccf3513e45d86078b4b1"
       },
       "regions": [
         {
           "left": 0,
-          "top": 1266,
+          "top": 1676,
           "width": 756,
-          "height": 1184
+          "height": 508
+        },
+        {
+          "left": 0,
+          "top": 2812,
+          "width": 756,
+          "height": 672
         }
       ],
       "width": 756,
-      "height": 1184,
-      "bytes": 65900,
-      "sha256": "35829047f112c1d709aee03e605cc3071edcdc452251591f657c9bee11296d57"
+      "height": 1180,
+      "bytes": 66282,
+      "sha256": "3ce6c84e9d8fa5a72a53de39f8f8a25f5146ec19a11c2c02b11ff416da4354d7"
     },
     {
       "file": "crops/settings-dial-display.png",
       "source": {
         "file": "docs/assets/img/settings-dial.png",
-        "sha256": "90dcaa9a1121c6a87757ecdc7e424b36cd491a95fed74ea8ce231fc22394cbbb"
+        "sha256": "c82480cf9f454dbe86e20c77545033497eecc32d41389b7f4ed0287e35035338"
       },
       "regions": [
         {
@@ -208,15 +214,15 @@
         },
         {
           "left": 0,
-          "top": 1266,
+          "top": 1328,
           "width": 756,
-          "height": 1252
+          "height": 1238
         }
       ],
       "width": 756,
-      "height": 1462,
-      "bytes": 93172,
-      "sha256": "810a3266ff9fac874e9b9b664492db17b0fcaf556cba82efbfdcb343da777dbc"
+      "height": 1448,
+      "bytes": 91323,
+      "sha256": "d0efe32b94be8b43f69e3aa7044b9f1016e179f55bb7b6fc165434224797e70e"
     },
     {
       "file": "brand/mac-sensors-icon-16.png",

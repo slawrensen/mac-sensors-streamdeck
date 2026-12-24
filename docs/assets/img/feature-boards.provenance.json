@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "version": "1.2.0",
+  "command": "npm run docs:assets -- docs/assets/img features",
+  "renderer": {
+    "name": "Installed app QtSvg through a measured local adapter",
+    "version": "6.11.1",
+    "deviceEquivalence": "INFERRED until physical photograph calibration"
+  },
+  "font": "fc1863ab504b9c160abaa12b92296363db72f5b759311982510a85fe2aa9ff4f",
+  "sampleData": true,
+  "assets": [
+    {
+      "file": "strip-display.png",
+      "width": 1280,
+      "height": 1458,
+      "sha256": "a22f0a0ed6b55b3d12bbc5d2ef3ca3c84d87fdc39e20ee8f450300ec4d52e76f",
+      "kind": "production-rendered sample data",
+      "faces": [
+        {
+          "id": "strip-trend-1",
+          "svgSha256": "26a406c65fe6b73bcad9f73e5f222a09cd4ee144f1812f38c8d253358fe57b21"
+        },
+        {
+          "id": "strip-trend-2",
+          "svgSha256": "7523d60fe190fa248f17eb49f7c6f6b877149f54d965c8f60cd63586af113d7c"
+        },
+        {
+          "id": "strip-trend-3",
+          "svgSha256": "23a3a9c4e7f8ed38c4aa3d39822fa86d0f7301254ef815e85fb25232026f5b3b"
+        },
+        {
+          "id": "strip-trend-4",
+          "svgSha256": "b32af9478fcc1b8d21ee0292cf28e9fcdc36a110ea10c5d4d83e3e827dbf9fbd"
+        },
+        {
+          "id": "strip-lanes-1",
+          "svgSha256": "ad812487a0e549604dd901bf8380e28291f8a7449ee490d1378631001974e1b4"
+        },
+        {
+          "id": "strip-lanes-2",
+          "svgSha256": "bc8fd518721ca1c18cfd7f9849077844331701335bf120a06c016c383a662cff"
+        },
+        {
+          "id": "strip-lanes-3",
+          "svgSha256": "4520efd09a8699aa23e650cd539d522f4ecab2c267019785448d2c0ada78f1b7"
+        },
+        {
+          "id": "strip-lanes-4",
+          "svgSha256": "0b621e6f1ff6a05a60e8cba7e9eedd058d3a12a48c176a3232b07ba5cc8285bd"
+        },
+        {
+          "id": "strip-rows-1",
+          "svgSha256": "455adac9aa9736a55712f032024faae9f51d05315f3e3044e76e5978a2bb437d"
+        },
+        {
+          "id": "strip-rows-2",
+          "svgSha256": "5b5d6bd6068ce4a15c7db606ca3141f83b3dc01273f60d911d991c7550eadfec"
+        },
+        {
+          "id": "strip-rows-3",
+          "svgSha256": "89395f6b9ffa766bfc482ab30a7a3576c95098694073dc5b751a976bb69f3e7b"
+        },
+        {
+          "id": "strip-rows-4",
+          "svgSha256": "33597661679e8a3dd3a15e272e79c79b2e170d30ffadcbe789f9be16a2e26bf5"
+        },
+        {
+          "id": "strip-tiles-1",
+          "svgSha256": "d93671e2dfcd6e8799e1ce5f5c5a0eacaac07093d4b4b47f299965bb23f2df12"
+        },
+        {
+          "id": "strip-tiles-2",
+          "svgSha256": "4ea632b2ecac1d298a8d489c776ead130824db04d00abf915ed691515e338ea2"
+        },
+        {
+          "id": "strip-tiles-3",
+          "svgSha256": "56b5d91475370bdea86c55c35a1b2061f8e52a67dc1c47307659c3b21e4bfe23"
+        },
+        {
+          "id": "strip-tiles-4",
+          "svgSha256": "40d5d3e490825a323ea7c6d77cbac2eb44addef1d476079451c67cb627f767ac"
+        },
+        {
+          "id": "strip-meters-1",
+          "svgSha256": "85759496fdf0c798541bf737f07c141f9f8a65bd0e784ec29e3c64f42e8258b2"
+        },
+        {
+          "id": "strip-meters-2",
+          "svgSha256": "4c00a619cea90645c36f8ca24f044a71ddea54878fc83cc09f55c0e0bc7ef9bd"
+        },
+        {
+          "id": "strip-meters-3",
+          "svgSha256": "f315693919eabc7e585876be44e4f2326779c1195c8c679d9b128b0d96bea51e"
+        },
+        {
+          "id": "strip-meters-4",
+          "svgSha256": "9a52746b3383122c19384e3b405cc8b16c86eae1c360d8f5e00bcb978aac3596"
+        },
+        {
+          "id": "strip-ambient-1",
+          "svgSha256": "e1915dcecd826d4a1b73768895b766b69556fd419b7454f844ed48eba8243605"
+        },
+        {
+          "id": "strip-ambient-2",
+          "svgSha256": "dde07b8c28d0f241e2a8d7d2e98ee11f3b445f0459ecc7d4ff1020d718702e57"
+        },
+        {
+          "id": "strip-ambient-3",
+          "svgSha256": "1986e1cd4ad605d2f7f7cb01919505ff1ad7bcc133d01d3f1ddab298712ffc8f"
+        },
+        {
+          "id": "strip-ambient-4",
+          "svgSha256": "0b5575ab8311cc9bbd6db3538580dfb07ff9b0af08489d6a67f77faaac2b4b5c"
+        }
+      ]
+    },
+    {
+      "file": "deck-backgrounds.png",
+      "width": 1598,
+      "height": 1202,
+      "sha256": "cb30da37328985e1515058cdc4384ee29871afe7b4caf4b713bf942a85cc3e89",
+      "kind": "production-rendered sample data",
+      "faces": [
+        {
+          "id": "sky-stars-key-1",
+          "svgSha256": "439315077332b0e818294348ea80b48faeae42285535e30a5282ce93b3c8bfb9"
+        },
+        {
+          "id": "sky-stars-key-2",
+          "svgSha256": "539f182a7874587078b131ff456b0c62675bc408bbd8d2b6bab5ca97624d356e"
+        },
+        {
+          "id": "sky-stars-key-3",
+          "svgSha256": "8f885e5fcff114d7fc52c4083f8b861073d1adad1f16b269692c94b7e565757b"
+        },
+        {
+          "id": "sky-stars-key-4",
+          "svgSha256": "1279476c5f929b3ee2bd0f7810d33bfc267e0e2bdbb607608290279bf6e5b5ea"
+        },
+        {
+          "id": "sky-stars-key-5",
+          "svgSha256": "6caafbe4b013c5bc9c112ee7daedeb93704bc56c2a225edb4bd82136f1753db4"
+        },
+        {
+          "id": "sky-stars-key-6",
+          "svgSha256": "67055842c33bbdd882a6289781c34280c8f975f6943cd52f3e78bfba9391bba9"
+        },
+        {
+          "id": "sky-stars-key-7",
+          "svgSha256": "4e06065b27d9613a4c8d802aced06c44d1e2a30dbf081d1bc028aa10611d1c58"
+        },
+        {
+          "id": "sky-stars-key-8",
+          "svgSha256": "247efbd0c1d4b64dba5b83905144de98664914fc552d955e6d533ab87a23a408"
+        },
+        {
+          "id": "sky-stars-dial-1",
+          "svgSha256": "f5f39ba62f955222024fb76a9248a33fe74b5f238f21d697e3d84ca99b205cb6"
+        },
+        {
+          "id": "sky-stars-dial-2",
+          "svgSha256": "fbaea30a521e740373a83ea94f66fdf6d02bc362faf5052befcbbe50519bd61d"
+        },
+        {
+          "id": "sky-stars-dial-3",
+          "svgSha256": "30fe401ef96f2ad06a6bdc8225c247c5ac5209dc48f9948e6bd40b37d767cf9b"
+        },
+        {
+          "id": "sky-stars-dial-4",
+          "svgSha256": "baec1f4bb4119cc3d814ecf292bd80be2e963be2489d9e1d0b7e0b67caa39bae"
+        },
+        {
+          "id": "sky-dusk-key-1",
+          "svgSha256": "c7696e07c86e91598bb9a1952040666155f1895da5b7ae0c51c692a2db4b345d"
+        },
+        {
+          "id": "sky-dusk-key-2",
+          "svgSha256": "5078b28daeaf3a4fb3eb9e9c9dc20110e2458c00f629f0526040ff26e270cca1"
+        },
+        {
+          "id": "sky-dusk-key-3",
+          "svgSha256": "9f0e79877c7143717c2ef3f2c13b913751ce7a70eabc47c2fa773e2fc3774ef0"
+        },
+        {
+          "id": "sky-dusk-key-4",
+          "svgSha256": "3a8666d0cc9df8b3166666c779a56d96e4d454e0a62385407e498f97c14bc171"
+        },
+        {
+          "id": "sky-dusk-key-5",
+          "svgSha256": "ddea0ebd80328949226a7bca546c9a1793757f3486a177ea38e9d63128c4de06"
+        },
+        {
+          "id": "sky-dusk-key-6",
+          "svgSha256": "68c9eadf5c556f5191934db25aa3918acf4f7fd901a2fda01c8d2e963c127dcf"
+        },
+        {
+          "id": "sky-dusk-key-7",
+          "svgSha256": "f8f291d5fd7d19f6b76cf36363a4c87882312a5ba5a6bf814f340bf83468a360"
+        },
+        {
+          "id": "sky-dusk-key-8",
+          "svgSha256": "7081ff3c7475ccabea95badc856fe300b9601275e7541e3a02d4fbd7399aade2"
+        },
+        {
+          "id": "sky-dusk-dial-1",
+          "svgSha256": "e70f6cd5298cd79ca3e0a2cea85a8c30633183efe84cf27f8d48da6457a8be12"
+        },
+        {
+          "id": "sky-dusk-dial-2",
+          "svgSha256": "ef852c89246a9d968dfdd725581f3e9b52963b107792fddde5af878de6ee8ce0"
+        },
+        {
+          "id": "sky-dusk-dial-3",
+          "svgSha256": "f4989b28e2ec26b3682e9770f67dd880b3296fa4557b6c1df58a9587aef924a9"
+        },
+        {
+          "id": "sky-dusk-dial-4",
+          "svgSha256": "ea0dc6414436f1977be8e0fca6ffd4b070879e18a4b16996bda40b6beed07c56"
+        },
+        {
+          "id": "sky-nebula-violet-key-1",
+          "svgSha256": "8f1508441a8acd96e15acf18ae95b2c9b35ac03ef6226ab9b090e9b3c5d3869a"
+        },
+        {
+          "id": "sky-nebula-violet-key-2",
+          "svgSha256": "addc134818baaeef47b7480671379c6271a2901ee7037e2c6301e895990c2b9c"
+        },
+        {
+          "id": "sky-nebula-violet-key-3",
+          "svgSha256": "5a252f4a8566f63a21b88365fc9eb60e116e6262556497b2589fc757d08d87c4"
+        },
+        {
+          "id": "sky-nebula-violet-key-4",
+          "svgSha256": "2675b5a90ba883368c3db4095156f7f159d91024b6785605c07c5d73edd0b80d"
+        },
+        {
+          "id": "sky-nebula-violet-key-5",
+          "svgSha256": "90874c96fad2c61cf2d0644b8a6b98723e6c582f3583c2d15ab0191f4e220c86"
+        },
+        {
+          "id": "sky-nebula-violet-key-6",
+          "svgSha256": "964d155198a5502b9b6dd779bb05b054b6bcba66f548bdb67aea6e1dcf6a238f"
+        },
+        {
+          "id": "sky-nebula-violet-key-7",
+          "svgSha256": "dd0b7c2d598bcc479605fda69ea0468646855811c52824571d2601cb061a4bf9"
+        },
+        {
+          "id": "sky-nebula-violet-key-8",
+          "svgSha256": "9b32ed83cca30b8ae6bb24230f84243be4c06f6a1ff9a4ac4b91de1ae4a4d45f"
+        },
+        {
+          "id": "sky-nebula-violet-dial-1",
+          "svgSha256": "a759fff6c4378e2b5ed95e7206a499444341cda4bec0fd59a4c07c70dec99abb"
+        },
+        {
+          "id": "sky-nebula-violet-dial-2",
+          "svgSha256": "04ece5bd7d3578564f52fc5cb4ef2d44b075274dc1d773e93100f2ba8ceadd88"
+        },
+        {
+          "id": "sky-nebula-violet-dial-3",
+          "svgSha256": "b11f10a3405b82a88a994d538176c60dcd46e500e2d9443bbded5d861622acf0"
+        },
+        {
+          "id": "sky-nebula-violet-dial-4",
+          "svgSha256": "ab91fb1f9f76dc162a301b35cce6aa32e22d9098d0a424c034d6c2269b2bb016"
+        },
+        {
+          "id": "sky-nebula-green-key-1",
+          "svgSha256": "b8c353a7eeeb76f21de99f9ee497dd8c86915cdd6ff4cd3e1120e055050b9cbb"
+        },
+        {
+          "id": "sky-nebula-green-key-2",
+          "svgSha256": "a3e048b220776a1018752ce0359100a2fca4904e29e2a510d56f1d224dafa3ef"
+        },
+        {
+          "id": "sky-nebula-green-key-3",
+          "svgSha256": "6c2a8aa0353521bba6fce0cf0b916da323e5f63d4f06821cc0f0fcc2fbae0554"
+        },
+        {
+          "id": "sky-nebula-green-key-4",
+          "svgSha256": "8e4fa11376de752064944bbeb1d5a40b4588afe0964a8a8085c780590cfdf6a6"
+        },
+        {
+          "id": "sky-nebula-green-key-5",
+          "svgSha256": "4957731b711b76613bcb5c07a2f13fc3e62fbd9e30c25e89598b628cedd8aecf"
+        },
+        {
+          "id": "sky-nebula-green-key-6",
+          "svgSha256": "0b5d7387431cad1db81201139ba1a8ed3608400071ec3efa8e9a4554bf010cf4"
+        },
+        {
+          "id": "sky-nebula-green-key-7",
+          "svgSha256": "9ad0b400007cd9e08b05bc574031c0da86156db875e8e22816b0b8b38187d546"
+        },
+        {
+          "id": "sky-nebula-green-key-8",
+          "svgSha256": "610a996d618d6e480ac74af34533d705075d4b479687e10c2e60d3eb5bdca97d"
+        },
+        {
+          "id": "sky-nebula-green-dial-1",
+          "svgSha256": "64640b26002200dc1a2dfc62e3733c547e3f2c707f12459da3ca0b287df7ac78"
+        },
+        {
+          "id": "sky-nebula-green-dial-2",
+          "svgSha256": "d035e7dc36de1f2a44da4a314efe684ebe053d0ce401c0b8dcd6a6495a0b5bcd"
+        },
+        {
+          "id": "sky-nebula-green-dial-3",
+          "svgSha256": "a38308240b7d6ca75992393aeebc5cf0ace8086a871d4326c68440fff8fba333"
+        },
+        {
+          "id": "sky-nebula-green-dial-4",
+          "svgSha256": "67b3fbd576302a57b69be960ee9eb863425db506d9eda620454f332ee1877533"
+        }
+      ]
+    }
+  ]
+}

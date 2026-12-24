@@ -5,7 +5,7 @@ import {compose,type ReadingSettings} from '../../src/actions/sensor-reading';
 import {withShorterNames} from '../../src/detail/detail-faces';
 import {nameRungs} from '../../src/strip/readout';
 import {catalog} from './sensor-list';
-import {drawStrip,rowsOf,snapshotOf,type Row} from './strip-rig';
+import {drawStrip,rowsOf,snapshotOf,type Row} from '../../scripts/lib/strip-rig';
 
 const numbered=(name:string,count:number,after=''):string[]=>Array.from({length:count},(_,at)=>`${name} ${at+1}${after}`);
 const CORE_USAGE=numbered('Core',18,' usage');

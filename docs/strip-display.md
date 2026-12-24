@@ -9,6 +9,10 @@ A **strip display** joins the Sensor Dials of a Stream Deck + or + XL into one g
 
 The strip display is checked in renderer tests and software tests only. It has not run on a physical Stream Deck + or + XL with Mac Sensors, and the Virtual Stream Deck has no dials or touch strip, so it cannot show one. [Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds) says what is still unmeasured.
 
+![Six strips of a Stream Deck +, one under the other. Trend draws two temperatures as lines with the current 62.4 °C at the right. Lanes stacks CPU usage, System total and Fan 1. Group as Rows shows the usage of 18 cores as colored time bars beside a large 64.0 %. Group as Tiles gives eight temperatures a small graph each. Meters as Liquid fills four frames to 37.5, 24.0, 61.8 and 80.0 %. Ambient draws every temperature as a colored line.](assets/img/strip-display.png)
+
+*Production-rendered sample data, not a capture from a device: the graphs the plugin draws for a Stream Deck +, on the Void theme over five minutes.*
+
 ## Make a strip
 
 1. In the Stream Deck app, drag a **Sensor Dial** from the **Mac Sensors** category onto each dial of the deck.

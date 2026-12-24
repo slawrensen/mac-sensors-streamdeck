@@ -29,9 +29,9 @@ For first-time setup, follow [Getting started](getting-started.html).
 
 When a key cannot show a current reading, it shows a two-line status screen. Dials use the same words in their title and value lines. The screen names the condition the plugin established; it may not identify the underlying cause. Saved settings never change because of a status screen.
 
-![Seven key status screens: Reading sensors / please wait, Source busy / retrying, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reinstall, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
+![Seven key status screens: Reading sensors / please wait, Source busy / check again, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reopen Stream Deck, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
 
-*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Status screens use fixed colors, so the theme does not change them. Since 1.2 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
+*Production-rendered status screens with sample scenarios. Status screens use fixed colors, so the theme does not change them.*
 
 | Key shows | Dial shows | Meaning |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ The **Reading** list shows the readings of the latest read, grouped by CPU, GPU,
 
 ![The Sensor Reading settings panel with cpu typed in the Reading search and the results open under the CPU group: CPU usage, 37.5 %, and Super core 1, 62.4 °C, highlighted](assets/img/settings-picker.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 1. **A status screen is showing.** The message under the panel header names the cause, with **Check again** and **Sensor setup**. Fix that first.
 2. **The search is too narrow.** The list then says `No readings match "…"` with your text. Every word you type has to match the group, the name or the kind of reading: `cpu temp` lists the CPU temperatures, `watt` the power readings and `download` finds **Network in**. Type fewer words, or clear the search box.

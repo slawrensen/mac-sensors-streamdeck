@@ -224,7 +224,7 @@ import { makeCheck, sleep } from "./lib/e2e-common.mjs";
 import { groupSnapshot, keyOf, sampleSnapshot } from "./lib/pi-fixtures.mjs";
 import { GROUP_TURN_PICKS_READING, groupRows, resolveGroup } from "../src/strip/group.ts";
 import { stripPaneOf } from "../src/strip/settings.ts";
-import { currentSnapshot } from "./lib/mac-scenes.ts";
+import { sampleSnapshot as macSnapshot } from "./lib/mac-scenes.ts";
 import { startPiSim } from "./lib/pi-sim.mjs";
 import { PanelFoldMemory } from "../src/panel-folds.ts";
 
@@ -1648,7 +1648,7 @@ try {
 	{
 		const disk = "mac:v1:system:disk-root-available";
 		const fx = sim.fixtures["dial-strip-plus"];
-		await open("dial-strip-plus", { snapshot: currentSnapshot(), settings: { ...fx.settings, readingKey: disk }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: disk }] }] } } });
+		await open("dial-strip-plus", { snapshot: macSnapshot(), settings: { ...fx.settings, readingKey: disk }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: disk }] }] } } });
 		await waitFor("running strip editor", () => visible("strip-edit"), 6000);
 		await b.evaluate(`document.getElementById("sec-stripmore").open = true`);
 		await sleep(100);
@@ -1676,7 +1676,7 @@ try {
 	{
 		const pressure = "mac:v1:system:memory-pressure", disk = "mac:v1:system:disk-root-available";
 		const fx = sim.fixtures["dial-strip-plus"];
-		await open("dial-strip-plus", { snapshot: currentSnapshot(), settings: { ...fx.settings, readingKey: disk }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: pressure }, { key: "calc:gone" }, { key: disk }] }] } } });
+		await open("dial-strip-plus", { snapshot: macSnapshot(), settings: { ...fx.settings, readingKey: disk }, strip: { ...fx.strip, create: { layout: "whole", from: 0, patch: [{ op: "set", path: "panes.0.series", value: [{ key: pressure }, { key: "calc:gone" }, { key: disk }] }] } } });
 		await waitFor("running strip editor", () => visible("strip-edit"), 6000);
 		const rows = await series(0);
 		const removes = await b.evaluate(`[...document.querySelectorAll("#sp0-series .hw-set-remove")].map((e) => e.getAttribute("aria-label"))`);
@@ -1693,7 +1693,7 @@ try {
 
 	// ---- a Mac's own readings: a Group's limits are sized by its own readings ----------
 	{
-		const ram = "mac:v1:system:memory-active", base = currentSnapshot();
+		const ram = "mac:v1:system:memory-active", base = macSnapshot();
 		const like = (key, from, more) => ({ ...base.byKey.get(from), key, ...more });
 		const readings = [...base.readings, like("mac:v1:system:memory-wired", ram, { label: "RAM wired", value: 3e9 }), like("mac:v1:system:disk-root-total", "mac:v1:system:disk-root-available", { label: "Disk total", value: 2e12 })];
 		const fx = sim.fixtures["dial-strip-plus"];

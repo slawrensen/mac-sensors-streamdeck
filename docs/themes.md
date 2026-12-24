@@ -67,15 +67,19 @@ A stored theme name this version does not know, for example from a configuration
 
 Folding the strip keeps the chosen chip and its source on screen. A key with no reading shows the theme once a reading is picked; until then the strip's help says *Shows on the key once a reading is picked.*
 
-![The theme strip with Void set on this key, the Default chip with its dashed frame, and the Text color select set to Default (shared: Theme text)](assets/img/settings-key.png)
+![The theme strip with Void set on this key, the Default chip with its dashed frame, and the Text color select on Theme text (shared)](assets/img/settings-key.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel in a simulated host with sample data and **Accent colors** set to **Theme accent everywhere**. Void is set on this key while the shared theme is also Void, so **Make shared** is hidden.*
+*Settings-panel capture of the 1.2.0.0 panel in a simulated host with sample data and **Accent colors** set to **Theme accent everywhere**. Void is set on this key while the shared theme is also Void, so **Make shared** is hidden.*
 
 ## Deck backgrounds: Stars, Dusk and Nebula
 
 These three looks are checked in renderer tests. **Stars** and **Nebula** also each drew their picture on a key in the Stream Deck 7.6.1 app's window with a Stream Deck MK.2 attached, on a development build made before 1.2.0. I have not looked at them on the deck's own keys, or checked that the parts line up there ([Hardware compatibility](hardware.html#strip-display-and-deck-backgrounds)).
 
 **Stars**, **Dusk** and **Nebula** are the last three choices under a key's or dial's **Background**, in a strip display's **Background**, and under **Advanced → Shared defaults → Background**. Instead of showing a picture set in the Stream Deck app, the plugin draws its own: one picture across the deck, of which each key and dial draws its part. Each part is placed from Elgato's published layout of the device's display, so a cloud, the glow or the band of stars continues behind the gaps between keys and into the touch strip.
+
+![Four Stream Deck + layouts of eight keys over a strip graph: Stars on Void with small stars and a faint band, Dusk on Midnight with a violet glow brightest on the lower keys, Nebula on Ultraviolet in violet and blue, and Nebula on Forest in green and teal. The clouds and the glow carry on from key to key and into the strip.](assets/img/deck-backgrounds.png)
+
+*Production-rendered sample data, not a photograph of a device. Each face sits where Elgato's published layout of the Stream Deck + puts it.*
 
 | Background | What the plugin draws |
 | --- | --- |
@@ -120,9 +124,9 @@ Tahoma Bold ships with macOS. The plugin asks macOS for the font named Tahoma-Bo
 
 **Advanced → Shared defaults → Accent colors → By sensor type** *(default)* colors sparklines, bars, rings and stat badges by reading category. Numbers, labels and units keep their Text color. **Theme accent everywhere** turns category accents off. On a dial, numbers take type accents only with **Color numbers by sensor type** on; see [Reading colors on dials](#reading-colors-on-dials).
 
-![Eight Sensor Reading keys whose trend lines take their sensor type's color: CPU super 1 and GPU 1 in rose, Fan 1 in cyan, System Total in gold, CPU activity in violet, Memory active in magenta, Network RX in blue, and Free space in the Void theme's sky-blue accent](assets/img/accents.png)
+![Eight Sensor Reading keys whose trend lines take their sensor type's color: CPU super 1 and GPU 1 in rose, Fan 1 in cyan, System total in gold, CPU activity in violet, RAM active in magenta, Network RX in blue, and Free space in the Void theme's sky-blue accent](assets/img/accents.png)
 
-*Production-rendered sample data with **Accent colors** on **By sensor type**, the default. Drawn before 1.2: System Total is now **System total** and Memory active is **RAM active**.*
+*Production-rendered sample data with **Accent colors** on **By sensor type**, the default.*
 
 | Category | Accent | Mac readings in the measured M5 Pro catalog |
 | --- | --- | --- |

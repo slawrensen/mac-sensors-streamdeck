@@ -42,7 +42,7 @@ With **Custom** selected, one select per gesture appears. **Touch zones** stays 
 
 ![The Controls section of the Sensor Dial settings with Gestures on Custom: Turn and Pressed turn on Cycle readings, Short push and Long push on Reset session stats, Touch tap on Cycle stat mode, Long touch on Back to current value, Touch zones Off, Ignore turns unticked, Auto cycle Off and an empty Link ID](assets/img/settings-dial-controls.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 | Gesture | Choices | Unset |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ With **Custom** selected, one select per gesture appears. **Touch zones** stays 
 | **Touch tap** | Cycle stat mode, Back to current value, Pause/resume auto cycle, Pin/unpin this reading, Reset session stats, Snooze alerts, Do nothing | Cycle stat mode |
 | **Long touch** | Back to current value, Cycle stat mode, Pause/resume auto cycle, Pin/unpin this reading, Reset session stats, Snooze alerts, Do nothing | Back to current value |
 
-**Snooze alerts** silences the dial's alerts for its **Snooze lasts** time ([Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze)). The 1.0.1.0 capture above predates it. While a dial is in a [strip display](strip-display.html#controls-in-a-strip), its gestures steer the strip instead.
+**Snooze alerts** silences the dial's alerts for its **Snooze lasts** time ([Dial: separate limits, timing and snooze](thresholds-alerts.html#dial-separate-limits-timing-and-snooze)). While a dial is in a [strip display](strip-display.html#controls-in-a-strip), its gestures steer the strip instead.
 
 On Custom, pushes are classified on release, like Elite. Switching from Elite to Custom copies Elite's map into every gesture you have not set yourself, so "Elite with one gesture changed" is a single change. A dial that goes straight from Legacy to Custom keeps the Legacy commands for every gesture you leave unset. On Custom the gesture list under **Gestures** shows only the gestures another setting changes, because the selects already name the rest.
 
@@ -119,9 +119,9 @@ Alert-aware cycling is opt-in, with **Auto cycle jumps to a critical reading in 
 
 **Sensor Control** is a key action that steers Sensor Dials and [strip displays](strip-display.html) from another key: a plain key, a pedal, a G-key or a Multi Action step, on this or another Stream Deck. The command carries its own target, so the key's own device does not matter. Pedals and G-keys have not been checked on hardware.
 
-![The Sensor Control settings panel at its defaults: the header reads Next reading, Sends to every dial; When pressed is on Next reading, Target is empty and shows Every dial, and Advanced is folded](assets/img/settings-control.png)
+![The Sensor Control settings panel at its defaults: the header reads Next reading, Sends to every dial; When pressed is on Next reading, Link ID is empty and shows Every dial, and Advanced is folded](assets/img/settings-control.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window. In the current panel that field is **Link ID** (was Target), and its list adds the snooze and **Strip** commands.*
+*Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 Pick a command under **When pressed**:
 

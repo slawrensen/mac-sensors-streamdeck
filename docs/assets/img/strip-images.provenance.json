@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.0.2",
+  "version": "1.2.0",
   "command": "npm run docs:assets -- docs/assets/img strips",
   "renderer": {
     "name": "Installed app QtSvg through a measured local adapter",

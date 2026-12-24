@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.2.0",
   "assets": [
     {
       "file": "thumbnail.png",
@@ -61,7 +61,7 @@
       "sha256": "c9326c35ba07edfec57e275e139dd0bbf954921bf050cd75a934175f3f2e6d9f",
       "inputs": [
         {
-          "file": "docs/assets/img/key-layouts.png",
+          "file": "marketing/inputs/key-layouts-1.0.2.png",
           "sha256": "82552292fb3d201407d23cb785f3b6d3ce40540764cc249e21f3d503cf569c1a"
         }
       ]
@@ -87,7 +87,7 @@
       "sha256": "b74ae455cc455769e4bf1f4e93f4157cf3a1df6fb4b47412c3ffcfca5b797068",
       "inputs": [
         {
-          "file": "docs/assets/img/details.png",
+          "file": "marketing/inputs/details-1.0.2.png",
           "sha256": "7ba3c0c4d3f8d11e9a6354f41a17bdf1348fbea3697ff9db84e1bbaf28590c31"
         }
       ]

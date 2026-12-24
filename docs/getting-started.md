@@ -35,15 +35,15 @@ Arrow keys browse, Return picks, and Tab or a click elsewhere closes the list wi
 
 ![The Sensor Reading settings panel with cpu typed in the Reading search and the results open under the CPU group: CPU usage, 37.5 %, and Super core 1, 62.4 °C, highlighted](assets/img/settings-picker.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 ## 5. Confirm a value
 
 The key shows a number and unit, and the settings header shows **Live · Mac sensors**. Readings update once per **Read every** interval, set under **Advanced**, **Connection**: 1 second by default, from 250 ms to 5 seconds. CPU usage, the usage of each core and transfer rates need two reads, so they appear about a quarter second after reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)).
 
-![Sensor Reading settings panel: the header with the key face, CPU super 1, CPU super core 1 · CPU and Live · Mac sensors, the theme chips, Reading with Label on the key and Readings on this key, and Display with Text color, Value shown, Decimals, Temperature and Graph under the value set to Sparkline](assets/img/settings-key.png)
+![Sensor Reading settings panel: the header with the key face, CPU super 1, Super core 1 · CPU and Live · Mac sensors, the theme chips, Reading with Label on the key and Readings on this key, and Display with Text color, Background, Value shown, Decimals, Temperature, Unit and decimals per reading, Graph under the value on Sparkline and Time window](assets/img/settings-key.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel in a simulated host with sample data, with **Accent colors** set to **Theme accent everywhere**, so the header face's sparkline uses the theme accent. CPU super core 1 is now named **Super core 1**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the 1.2.0.0 panel in a simulated host with sample data, with **Accent colors** set to **Theme accent everywhere**, so the header face's sparkline uses the theme accent. It is not the Stream Deck app's own window.*
 
 A press cycles current, min, max and avg. Min, max and avg for each reading cover the reads since the plugin last started reading sensors, and start over after a gap in that reading ([Value shown](sensor-reading.html#value-shown-stat-mode)). Dials keep their own local session statistics.
 

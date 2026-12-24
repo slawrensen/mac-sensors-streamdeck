@@ -18,9 +18,9 @@ Show one to four Mac readings on a display key. Add a graph to the one-reading l
 | Alerts | [Warn at and Critical at](#warn-at-and-critical-at), and [limits, timing and snooze](thresholds-alerts.html) |
 | Press behavior | [Cycle the statistic or open details](#pressing-the-key) |
 
-![Eight key faces: one reading with a sparkline, two stacked readings, three rows, a four-cell grid with small labels, a CPU usage bar and ring with amber and red zones, and Memory active and Network RX keys with sparklines](assets/img/key-layouts.png)
+![Eight key faces: one reading with a sparkline, two stacked readings, three rows, a four-cell grid with small labels, a CPU usage bar and ring with amber and red zones, and RAM active and Network RX keys with sparklines](assets/img/key-layouts.png)
 
-*Production-rendered sample data: Mac catalog readings, some with custom labels such as CPU super 1 and Network RX, and illustrative values. Rendered with **Accent colors** set to **Theme accent everywhere**, so every graph uses the Void accent instead of the default type accents. Drawn before 1.2: Memory active is now **RAM active**.*
+*Production-rendered sample data: Mac catalog readings, some with custom labels such as CPU super 1 and Network RX, and illustrative values. Rendered with **Accent colors** set to **Theme accent everywhere**, so every graph uses the Void accent instead of the default type accents.*
 
 ## Settings
 
@@ -30,7 +30,7 @@ The header shows the face the plugin last drew for this key, the reading's name 
 
 ![The Sensor Reading settings panel with the header, the theme strip, the Reading and Display sections open, and Alerts, Press and Advanced folded with their summaries](assets/img/settings-key.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel in a simulated host with sample data and **Accent colors** set to **Theme accent everywhere**: Void set on this key, the reading then named CPU super core 1 (now Super core 1) labeled CPU super 1, a sparkline, and sample thresholds of 75 and 90. The current panel adds **Background**, **Unit and decimals per reading** and **Time window** to Display, a **Timing** group to Alerts, and more groups to Advanced; this capture predates them.*
+*Settings-panel capture of the 1.2.0.0 panel in a simulated host with sample data and **Accent colors** set to **Theme accent everywhere**: Void set on this key, the reading Super core 1 labeled CPU super 1, a sparkline, and sample thresholds of 75 and 90.*
 
 ### Settings at a glance
 
@@ -103,7 +103,7 @@ One or two letters look in names only. Results are grouped under CPU, GPU, Memor
 
 ![The Sensor Reading settings panel with cpu typed in the Reading search and the results open under the CPU group: CPU usage, 37.5 %, and Super core 1, 62.4 °C, highlighted](assets/img/settings-picker.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 Arrow keys move through the results and Return picks the highlighted one. Return with nothing typed and nothing highlighted closes the list and keeps the saved reading. Tab or a click elsewhere closes the list without changing anything.
 
@@ -375,7 +375,7 @@ On a two-reading key with **Row 2 shows** at its default, a press cycles both ro
 
 ![The Press section of the Sensor Reading settings with A press on Opens sensor details, Readings per tile on One, an empty Title tile text, Also go back from this key's own position ticked, and Details list on Every reading from this reading's sensor](assets/img/settings-press-details.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 **Press → A press** sets what a press does:
 
@@ -393,9 +393,9 @@ The detail view's Back tile is this same Sensor Reading action with its press fi
 
 A two-line status replaces the value when the key cannot show a reading. The saved reading and settings stay unchanged, and the screen clears on the first read that produces a current reading.
 
-![Seven key status screens: Reading sensors / please wait, Source busy / retrying, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reinstall, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
+![Seven key status screens: Reading sensors / please wait, Source busy / check again, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reopen Stream Deck, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
 
-*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Since 1.2 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
+*Production-rendered status screens with sample scenarios.*
 
 | Key shows | Meaning | What to do |
 | --- | --- | --- |

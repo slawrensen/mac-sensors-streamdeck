@@ -15,7 +15,7 @@ import {frameInput,freshView,groupFrameOf,paneSeriesInputs} from '../../src/stri
 import {buildStripScene,renderLogical} from '../../src/strip/scene';
 import {stripConfigOf} from '../../src/strip/settings';
 import {effectiveTextSettings,parseTextSettings} from '../../src/ui/text-colors';
-import {drawStrip,snapshotOf} from './strip-rig';
+import {drawStrip,snapshotOf} from '../../scripts/lib/strip-rig';
 import {inkSpan} from '../../src/ui/format';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
 import {loadThemes} from '../../src/ui/themes';

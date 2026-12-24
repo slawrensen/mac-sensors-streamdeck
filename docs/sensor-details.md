@@ -30,7 +30,7 @@ Open **Press** in the Sensor Reading settings ([Pressing the key](sensor-reading
 
 ![The Press section of the Sensor Reading settings with A press on Opens sensor details, Readings per tile on One, an empty Title tile text, Also go back from this key's own position ticked, and Details list on Every reading from this reading's sensor](assets/img/settings-press-details.png)
 
-*Settings-panel capture of the shipped 1.0.1.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
+*Settings-panel capture of the 1.2.0.0 panel on a simulated host with sample readings and **Accent colors** set to **Theme accent everywhere**. It is not the Stream Deck app's own window.*
 
 | Setting | Choose |
 | --- | --- |
@@ -70,9 +70,9 @@ A tile layout last saved by 1.0.2 or earlier keeps its old rule until you next e
 
 ## The detail page
 
-![A 15-key Stream Deck detail page in five columns and three rows: a Back tile with CPU super 1 at 62.4 °C and a small return arrow at top left, a title tile reading Custom set over 1-7 / 7, dimmed Previous and Next chevrons down the left column, reading tiles without trend lines for GPU 1, Fan 1, System Total, CPU usage, Memory active, Network receive and Startup volume available, and four empty cells](assets/img/details.png)
+![A 15-key Stream Deck detail page in five columns and three rows: a Back tile with CPU super 1 at 62.4 °C and a small return arrow at top left, a title tile reading Custom set over 1-7 / 7, dimmed Previous and Next chevrons down the left column, reading tiles without trend lines for GPU 1, Fan 1, System total, CPU usage, RAM active, Network receive and Disk available, and four empty cells](assets/img/details.png)
 
-*Production-rendered sample data on the bundled 15-key detail layout, with a custom list and a blank title tile text, so the title reads Custom set. Long catalog labels are shortened the way the tile draws them. Drawn before 1.2: System Total is now **System total**, Memory active is **RAM active**, Network receive is **Network in** and Startup volume available is **Disk available**.*
+*Production-rendered sample data on the bundled 15-key detail layout, with a custom list and a blank title tile text, so the title reads Custom set.*
 
 Every detail page has these controls:
 

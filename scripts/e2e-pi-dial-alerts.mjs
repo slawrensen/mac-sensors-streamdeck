@@ -42,7 +42,7 @@ import './lib/no-active-soak.mjs';
 // message shapes, not the Stream Deck app's embedded webview.
 import { launch } from "./lib/cdp.mjs";
 import { makeCheck, sleep } from "./lib/e2e-common.mjs";
-import { currentSnapshot } from "./lib/mac-scenes.ts";
+import { sampleSnapshot } from "./lib/mac-scenes.ts";
 import { FUTURE_BLOB } from "./lib/pi-fixtures.mjs";
 import { startPiSim } from "./lib/pi-sim.mjs";
 
@@ -316,10 +316,10 @@ try {
 
 	// ---- a Mac's own readings ------------------------------------------------
 	{
-		const disk = "mac:v1:system:disk-root-available", fan = currentSnapshot().readings.find((r) => r.unit === "RPM").key;
+		const disk = "mac:v1:system:disk-root-available", fan = sampleSnapshot().readings.find((r) => r.unit === "RPM").key;
 		const tagOf = (id) => b.evaluate(`document.querySelector('label[for="${id}"] .hw-unit-tag').textContent`);
 		const valueOf = (id) => b.evaluate(`document.getElementById(${JSON.stringify(id)}).value`);
-		await open("dial-configured", { snapshot: currentSnapshot(), settings: { readingKey: disk, rotationKeys: [disk, fan], alertBelow: true } });
+		await open("dial-configured", { snapshot: sampleSnapshot(), settings: { readingKey: disk, rotationKeys: [disk, fan], alertBelow: true } });
 		await expandAlerts();
 		await b.evaluate(`document.getElementById("sec-display").open = true`);
 		await sleep(200);
@@ -335,7 +335,7 @@ try {
 		await typeInto("alert-own-warn", "20,5");
 		check("Mac units: an edit of them is saved in bytes", lastWrite()?.alertRules?.[disk]?.warn === "20500000000" && lastWrite()?.alertRules?.[disk]?.unit === "B", JSON.stringify(lastWrite()?.alertRules));
 		// Turned to a fan: the disk's limits keep saying GB until one is edited there.
-		await open("dial-configured", { snapshot: currentSnapshot(), settings: { readingKey: fan, rotationKeys: [disk, fan], warnValue: "50000000000", alertBelow: true, alertUnit: "B" } });
+		await open("dial-configured", { snapshot: sampleSnapshot(), settings: { readingKey: fan, rotationKeys: [disk, fan], warnValue: "50000000000", alertBelow: true, alertUnit: "B" } });
 		await expandAlerts();
 		await sleep(200);
 		const away = [await tagOf("f-warn"), await valueOf("f-warn"), await tagOf("alert-own-warn"), sim.writes.length];
@@ -348,7 +348,7 @@ try {
 
 	// ---- a Mac's memory: one size of GB on the face and in the fields ---------
 	{
-		const GIB = 1024 ** 3, base = currentSnapshot(), ram = "mac:v1:system:memory-active", disk = "mac:v1:system:disk-root-available", fan = base.readings.find((r) => r.unit === "RPM").key;
+		const GIB = 1024 ** 3, base = sampleSnapshot(), ram = "mac:v1:system:memory-active", disk = "mac:v1:system:disk-root-available", fan = base.readings.find((r) => r.unit === "RPM").key;
 		const usage = { ...base.byKey.get(ram), key: "mac:v1:system:memory-usage", label: "RAM usage", unit: "%", value: 62 }, swap = { ...base.byKey.get(ram), key: "mac:v1:system:swap-used", label: "Swap used", value: 2 * GIB };
 		const readings = [...base.readings, usage, swap], snapshot = { ...base, readings, byKey: new Map(readings.map((r) => [r.key, r])) };
 		const valueOf = (id) => b.evaluate(`document.getElementById(${JSON.stringify(id)}).value`), line = () => b.evaluate(`document.querySelector('[data-summary="alerts"]').textContent`);
@@ -394,7 +394,7 @@ try {
 
 	// ---- a Mac's own readings: the dial turns while a limit has the caret -----
 	{
-		const snapshot = currentSnapshot();
+		const snapshot = sampleSnapshot();
 		const disk = "mac:v1:system:disk-root-available", fan = snapshot.readings.find((r) => r.unit === "RPM").key, cpu = snapshot.readings.find((r) => r.unit === "°C").key;
 		const other = "mac:v1:computed:Mac16%2C1:cpu-average:temp.v1", other2 = "mac:v1:computed:Mac16%2C1:cpu-hottest:temp.v1";
 		const tagOf = (id) => b.evaluate(`document.querySelector('label[for="${id}"] .hw-unit-tag').textContent`);

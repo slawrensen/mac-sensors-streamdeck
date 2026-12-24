@@ -9,9 +9,9 @@ When a key or dial cannot show a current reading, it shows a two-line status scr
 
 A status screen never changes saved settings. The selected reading, its label, colors and every other setting stay as they were. **Pick a sensor** clears when you pick a reading, and **Sensor missing** when this Mac reports the saved reading again or you pick another. **No value now** is not a fault: see [A reading with no value right now](#a-reading-with-no-value-right-now). **Bridge failed** and **Needs macOS** last until the plugin restarts. Every other screen clears by itself on the first read that produces a current reading.
 
-![Seven key status screens: Reading sensors / please wait, Source busy / retrying, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reinstall, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
+![Seven key status screens: Reading sensors / please wait, Source busy / check again, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reopen Stream Deck, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
 
-*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Status screens use fixed colors, so the theme does not change them. Since 1.2 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
+*Production-rendered status screens with sample scenarios. Status screens use fixed colors, so the theme does not change them.*
 
 ## Key screens
 
