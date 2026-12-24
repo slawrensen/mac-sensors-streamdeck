@@ -29,7 +29,7 @@ Until the first read completes, the key shows **Reading sensors**. Then it shows
 
 ## 4. Select a reading
 
-Click **Reading**, type part of a reading or group name such as `cpu super` or `fan`, and choose a result. The list groups readings under CPU, GPU, Memory, Storage, Network, Battery, Fans and System, as far as this Mac reports them.
+Click **Reading**, type a name or a kind of reading, such as `fan`, `cpu temp` or `disk free`, and choose a result. The list groups readings under CPU, GPU, Memory, Storage, Network, Battery, Fans and System, as far as this Mac reports them.
 
 Arrow keys browse, Return picks, and Tab or a click elsewhere closes the list without changing anything. The button beside the box, **Reload the sensor list**, asks the plugin for the list again. Opening the panel saves nothing.
 
@@ -39,7 +39,7 @@ Arrow keys browse, Return picks, and Tab or a click elsewhere closes the list wi
 
 ## 5. Confirm a value
 
-The key shows a number and unit, and the settings header shows **Live · Mac sensors**. Readings update once per **Read every** interval, set under **Advanced**, **Connection**: 1 second by default, from 250 ms to 5 seconds. CPU usage and transfer rates need two reads, so they appear about a quarter second after reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)).
+The key shows a number and unit, and the settings header shows **Live · Mac sensors**. Readings update once per **Read every** interval, set under **Advanced**, **Connection**: 1 second by default, from 250 ms to 5 seconds. CPU usage, the usage of each core and transfer rates need two reads, so they appear about a quarter second after reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)).
 
 ![Sensor Reading settings panel: the header with the key face, CPU super 1, CPU super core 1 · CPU and Live · Mac sensors, the theme chips, Reading with Label on the key and Readings on this key, and Display with Text color, Value shown, Decimals, Temperature and Graph under the value set to Sparkline](assets/img/settings-key.png)
 

@@ -65,7 +65,7 @@ Build them in the dial's settings panel, under **Reading**:
 
 - **Split into groups** under the rotation list turns your current set into group 1 and adds an empty group 2, where new ticks then land.
 - The radio in front of a group (*New ticks land in this group*) marks where ticks land. Tick readings in the search above the lists and they join that group; the search's label then names it, for example **Readings for group 2**. A freshly opened panel marks the group that holds the reading on the dial.
-- **Earlier** and **Later** at a group's edge move the selected reading into the neighboring group. Option with Left or Right Arrow does the same from the list, Option+Home or Option+End moves it to either end of its group, and Delete takes it out of the set.
+- **Earlier** and **Later** at a group's edge move the selected reading into the neighboring group. Option with Left or Right Arrow does the same from the list, Option+Home or Option+End moves it to either end of its group, and the delete key takes it out of the set. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.
 - Each group has an optional name, such as *CPU*, *GPU* or *Cooling*. An unnamed group shows on the dial as *group 2* and so on.
 - **Add group** appends another group and marks it for new ticks. The **×** on a group removes it, and its readings leave the rotation. **Merge back into one set** flattens everything into a plain rotation set again.
 - A line under the lists says what this dial's gestures do with the groups. When no gesture can switch groups (Legacy, or Custom without **Switch sensor or group**), it says turns run through all groups as one list, in group order, with a **Change gestures** link.

@@ -54,16 +54,16 @@ The settings in panel order. Settings marked with a layout appear only for that 
 | Display | **Value shown** | Current value | Current value, Minimum, Maximum, Average |
 | Display | **Decimals** | Auto | Auto, 0, 1, 2, 3 |
 | Display | **°F** (under **Temperature**) | unticked | ticked shows °C readings in °F |
-| Display | **Unit and decimals per reading** | Auto, and Same as key | a fixed unit for a byte reading, and the reading's own decimals; see [Unit and decimals per reading](#unit-and-decimals-per-reading) |
+| Display | **Unit and decimals per reading** | Auto, and Same as key | a fixed unit for a memory or disk reading, and the reading's own decimals; see [Unit and decimals per reading](#unit-and-decimals-per-reading) |
 | Display | **Graph under the value** | None | None, Sparkline (recent history), Bar (value in its range), Ring (value in its range); one reading |
 | Display | **Time window** | Recent samples | Recent samples, 1 minute, 5 minutes, 15 minutes; Sparkline only |
 | Display | **Cell colors** | Signal (four hues) | Signal, Pairs, Uniform, or one color per cell; four readings |
 | Display | **Show a small label in each cell** | unticked | four readings |
-| Alerts | **Warn at**, **Critical at** | blank (Off) | any number |
+| Alerts | **Warn at**, **Critical at** | blank (Off) | any number, in the unit beside the name |
 | Alerts | **Alert when the value drops to or below these numbers (for fans and free space)** | unticked | ticked makes low values alert |
 | Alerts | a row for each other reading: **Warn at**, **Critical at**, **Clear by** and a direction box | blank (Off) | two, three and four readings; see [Limits for each reading on a key](thresholds-alerts.html#limits-for-each-reading-on-a-key) |
 | Alerts, Timing | **Alert after** | Immediately | Immediately, 2 seconds, 5 seconds, 10 seconds, 30 seconds |
-| Alerts, Timing | **Clear by** | 0 | any number |
+| Alerts, Timing | **Clear by** | 0 | any number, in the unit beside the name |
 | Alerts, Timing | **Snooze lasts** | Off (a press keeps its action) | Off, 5 minutes, 15 minutes, 1 hour |
 | Press | **A press** | Cycles current, min, max, avg | Opens sensor details; Tap cycles; hold opens details |
 | Press | **Readings per tile**, **Title tile text**, **Also go back from this key's own position**, **Details list** | One; blank; ticked; Every reading from this reading's sensor | when a press opens details; see [Sensor details](sensor-details.html) |
@@ -86,7 +86,19 @@ The settings in panel order. Settings marked with a layout appear only for that 
 
 ### Reading
 
-Type part of a reading or group name in **Reading**. Every word you type must appear in the group name or the reading's label, so `airflow` lists Airflow left and Airflow right, and `gpu 3` finds GPU 3. Results are grouped under CPU, GPU, Memory, Storage, Network, Battery, Fans and System. Each row shows its value when the list loaded and, where it has one, its type, such as Temp, Fan or Power. **Reload the sensor list**, the button beside the box, fetches the list again.
+Type part of a reading or group name in **Reading**, or a kind of reading such as `temp`, `fan` or `watt`. A result has to match every word you type, by its group, its name, its kind or its unit:
+
+| You type | The list shows |
+| --- | --- |
+| `airflow` | The Airflow readings |
+| `gpu 3` | GPU 3 and GPU region 3 |
+| `cpu temp` | Every CPU temperature, with CPU average first |
+| `gpu load` | GPU usage |
+| `memory used` | RAM used and Swap used |
+| `disk free` | Disk available |
+| `download` | Network in |
+
+One or two letters look in names only. Results are grouped under CPU, GPU, Memory, Storage, Network, Battery, Fans and System. Each row shows its value when the list loaded and, where it has one, its type, such as Temp, Fan or Power. **Reload the sensor list**, the button beside the box, fetches the list again.
 
 ![The Sensor Reading settings panel with cpu typed in the Reading search and the results open under the CPU group: CPU usage, 37.5 %, and Super core 1, 62.4 °C, highlighted](assets/img/settings-picker.png)
 
@@ -94,15 +106,17 @@ Type part of a reading or group name in **Reading**. Every word you type must ap
 
 Arrow keys move through the results and Return picks the highlighted one. Return with nothing typed and nothing highlighted closes the list and keeps the saved reading. Tab or a click elsewhere closes the list without changing anything.
 
-The key saves the reading's identity, so a change in the list's order never retargets a key. System readings (CPU usage, memory, swap, startup volume, network and storage) have fixed identities. SMC readings (temperatures, fans, power, voltage and current) include the Mac model in their identity, so a profile moved to a different model keeps its system readings and shows **Sensor missing** for SMC readings. [Data sources](data-sources.html) explains identities.
+The key saves the reading's identity, so a change in the list's order never retargets a key. System readings (CPU usage, memory, swap, startup volume, network and storage) have fixed identities. SMC readings (temperatures, fans, power, voltage and current) include the Mac model in their identity, so a profile moved to a different model keeps its system readings and shows **Sensor missing** for SMC readings. The panel then names the model the reading came from: *This reading was saved on another Mac model (Mac16,1), so this Mac cannot show it.* Choose **Pick another reading** and pick the matching one; until you do, the key keeps the saved reading, its label and its colors. [Data sources](data-sources.html) explains identities.
 
 **Sensor missing** / pick again means this Mac does not report the saved reading right now. The key keeps the reading with its label and colors and shows it again when this Mac reports it. The panel offers **Reload sensor list** and **Pick another reading**.
 
 A reading can be absent briefly:
 
-- CPU usage and the network and storage rates need two reads to compute. They are missing for about a quarter second when reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)), and for one read after the Mac sleeps.
+- CPU usage, Busiest core, each Core usage reading and the network and storage rates need two reads to compute. They are missing for about a quarter second when reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)), and for one read after the Mac sleeps.
 - The network or storage rates skip one read when the set of network interfaces or storage devices changes.
 - A failed SMC read removes that reading until a later read succeeds.
+- **GPU usage** joins the list after its first value above 0, so it can be absent while the graphics processor has done nothing since the plugin started reading.
+- **Time to empty** is there only on battery power and **Time to full** only while charging. Neither is there while macOS has no estimate.
 
 When the whole source is unavailable, the key shows a [status screen](#status-screens) instead.
 
@@ -245,33 +259,33 @@ The automatic cell colors are lifted for contrast against the background when ne
 - **Auto** *(default)*: precision follows the size of the number. Below 10 shows two decimals, from 10 one, from 100 none, and from 10,000 a k, M, G or T suffix (48700 reads 48.7k).
 - **0**, **1**, **2** or **3**: that many decimal places.
 
-Byte quantities and transfer rates rescale through their own units instead; see [Data units](#data-units). Auto shows zero as 0.00, so a stopped fan reads 0.00 RPM. Choose **0** for fan keys, or give a fan reading its own decimals under [Unit and decimals per reading](#unit-and-decimals-per-reading).
+Memory, disk and network readings rescale through their own units instead; see [Data units](#data-units). Battery cycles and the battery times read as whole numbers on Auto. **RAM pressure** shows a word, **Normal**, **Warning** or **Critical**, shortened to **Warn** and **Crit** on a four-reading key. Auto shows most other zeros as 0.00, so a stopped fan reads 0.00 RPM. Choose **0** for fan keys, or give a fan reading its own decimals under [Unit and decimals per reading](#unit-and-decimals-per-reading).
 
 ### Unit and decimals per reading
 
 **Unit and decimals per reading** is a folded group under **Decimals** in **Display**, with one row for each reading the key shows: each slot of the chosen layout. A slot that repeats an earlier slot's reading says so and has no choices of its own. A row names its slot and its reading; when two readings share a name, each also carries a short tag that tells them apart. Each row has two choices:
 
-- **Unit**: **Auto** *(default)* picks the unit from the size of the value, as before. A unit picked here stays at any value and never switches to another one; the group's help says *A unit picked here stays at any value.* A byte reading (RAM total, free, active, inactive, wired and compr., Swap used, Disk total and Disk available) offers **B**, then **KB**, **MB**, **GB** and **TB** (*Steps of 1000*) and **KiB**, **MiB**, **GiB** and **TiB** (*Steps of 1024*). Transfer rates, temperatures, percentages and every other unit stay on **Auto**, and the choice is disabled for them.
+- **Unit**: **Auto** *(default)* picks the unit from the size of the value, as before. A unit picked here stays at any value and never switches to another one; the group's help says *A unit picked here stays at any value.* A memory or disk reading (RAM total, used, free, active, inactive, wired and compr., Swap used, Disk total and Disk available) offers **B**, then **KB**, **MB**, **GB** and **TB** (*Steps of 1000*) and **KiB**, **MiB**, **GiB** and **TiB** (*Steps of 1024*). Transfer rates, temperatures, percentages and every other unit stay on **Auto**, and the choice is disabled for them.
 - **Decimals**: **Same as key** *(default)* uses the key's **Decimals** and names it, for example **Same as key (Auto)**. **Auto** or **0** to **3** set the reading's own, for any reading.
 
 MIN, MAX and AVG use the reading's unit and decimals too. A [calculated reading](data-sources.html#calculated-readings) has no MIN, MAX or AVG and shows **N/A** for them.
 
-Two byte readings from the live read on the measured M5 Pro in the [Data units](#data-units) table, through the plugin's formatter:
+Two readings from the live read on the measured M5 Pro in the [Data units](#data-units) table, through the plugin's formatter:
 
 | Reading | Source value | Auto (Decimal Data units) | GB, 2 decimals | GiB, 2 decimals |
 | --- | --- | --- | --- | --- |
-| RAM total | 68719476736 B | 68.7 GB | 68.72 GB | 64.00 GiB |
+| RAM total | 68719476736 B | 64.0 GB | 64.00 GB | 64.00 GiB |
 | Disk available | 292596883456 B | 293 GB | 292.60 GB | 272.50 GiB |
 
-Every Mac byte reading counts plain bytes, so **KB** to **TB** divide that count by 1000 per step, the way Decimal [Data units](#data-units) does, and **KiB** to **TiB** by 1024 per step, the way Binary does. Rounding works as everywhere else on the face.
+A disk in **KB** to **TB** counts in steps of 1000, as macOS shows storage. RAM and swap in **KB** to **TB** count in steps of 1024, as macOS shows memory, so a 64 GB Mac reads 64.00 GB even though the panel lists those units under *Steps of 1000*. **KiB** to **TiB** always count in steps of 1024. Rounding works as everywhere else on the face.
 
 On a two-reading key where both readings have their own format, both values draw at one size, the smaller of the two, so two memory readings in GB compare at a glance, and when one value needs a smaller size both take it; a reading that follows the key's **Decimals**, or that drops its decimals to fit, keeps its own size.
 
-When a number is too long for its place in the layout at the chosen unit (a fixed **B** on a reading of many GB, for example), the face drops its decimals, and if the number is still too long, shortens it, keeping the unit and never cutting digits. The row in the settings panel then says what the key shows and which unit fits, in the form *Shows … on this key. TB fits with 2 decimals.* On the three-row layout, more decimals leave less room for the row labels; short labels (**Label on the key**, **Label 2**, **Label 3**) keep the rows apart.
+When a number is too long for its place in the layout at the chosen unit (a fixed **B** on a reading of many GB, for example), the face drops its decimals, and if the number is still too long, shortens it, keeping the unit and never cutting digits. The row in the settings panel then says what the key shows and which unit fits, in the form *Shows … on this key. TB fits with 2 decimals.* On the three-row layout, more decimals leave less room for the row labels; short labels (**Label on the key**, **Label 2**, **Label 3**) keep the rows apart. With **Ring** under the value, the number also drops its decimals when it would cross the ring.
 
 The format follows the reading, not the slot: moving a reading to another slot keeps its format, and picking another reading for a slot does not carry the old one's over. Detail pages and the Back tile show the formats of the readings the key itself shows; other readings there use the key's **Decimals**.
 
-The format changes only what the face shows. **Warn at**, **Critical at**, the Bar and Ring ranges and the graph keep using the reading's own number and unit, so changing a unit never re-arms or silences an alert; type byte limits in bytes even when the key shows another unit ([Limits, timing and snooze](thresholds-alerts.html#units-the-limits-are-typed-in)). A [strip display](strip-display.html#unit-and-decimals-per-reading) keeps its own unit and decimals per reading, set from a dial of the strip. Mac Sensors 1.0.2.0 and earlier ignore these choices and show Auto with the key's **Decimals**.
+Changing a unit never re-arms or silences an alert: **Warn at**, **Critical at**, the Bar and Ring ranges and the graph keep using the reading's own number. The limit fields follow the unit you fix here, so with **GB** set you type `50` beside **(GB)** for 50 GB ([Limits, timing and snooze](thresholds-alerts.html#units-the-limits-are-typed-in)). A [strip display](strip-display.html#unit-and-decimals-per-reading) keeps its own unit and decimals per reading, set from a dial of the strip. Mac Sensors 1.0.2.0 and earlier ignore these choices and show Auto with the key's **Decimals**.
 
 ### Temperature unit
 
@@ -288,11 +302,11 @@ The **°F** box under **Temperature** converts °C readings to Fahrenheit for di
 
 Bar and Ring find their range automatically, and there are no bounds to type:
 
-- **Percentages** run 0 to 100: CPU usage, and Battery health on a Mac that reports it.
+- **Percentages** run 0 to 100: CPU usage, Busiest core, each Core usage reading, GPU usage, RAM usage, Battery charge and Battery health, where the Mac reports them.
 - Every other reading spans the values seen: the reading's MIN and MAX since the plugin last started reading sensors (see [Value shown](#value-shown-stat-mode)), the live value, and the recent samples the plugin holds for it, up to 36. The range therefore keeps its width when a **Read every** change clears the samples. While MIN and MAX are still equal, the range has no width, and the fill sits at the halfway point unless a threshold widens it.
 - **Warn at** and **Critical at** draw amber and red zones toward the alarmed end: the high end normally, the low end when the direction box is ticked. The range widens to keep a zone visible, with a small margin when a threshold sits at or past the edge.
 
-Zones draw as muted shades: the alert color blended 45 percent toward the key background. They mark positions; the fill on top shows the live value in the accent color. While the key alerts, the whole key takes the alert palette, and the fill and zones follow it.
+Zones draw as muted shades: the alert color blended 45 percent toward the key background. They mark positions; the fill on top shows the live value in the accent color. While the key alerts, the whole key takes the alert palette. The zone for the level it is at then shows as plain track, and the other level's zone still draws.
 
 Sparkline notes, for the default **Recent samples** [Time window](#time-window):
 
@@ -333,7 +347,7 @@ Unlike **Recent samples**, a time window is not cleared when reading stops 2 sec
 
 In **Alerts**. When the live value reaches **Warn at**, the whole key turns amber with dark text; at **Critical at**, red with white text. The two alert palettes are the same on every theme. Leave a field blank to turn it off; an empty field shows *Off*.
 
-Type temperature thresholds in the unit the key shows; the panel saves that unit with them, so a later **°F** switch converts them. Byte and rate thresholds use the reading's own unit, bytes or bytes per second, before [Data units](#data-units) or a fixed unit under [Unit and decimals per reading](#unit-and-decimals-per-reading) rescales it. A comma works as a decimal point (`70,5` is 70.5). Text that is not a number is kept as typed, ignored, and flagged under the field: *Not a number. Alerts ignore this field until it is one.*
+Type each number in the unit beside the field's name: **(°C)** for a temperature, **(GB)** for free disk space, **(Mbps)** for a network rate. For memory, disk, network and storage readings the unit follows the size of the reading when the panel first shows it, and stays put while the panel is open. For a temperature the panel saves the unit with the number, so a later **°F** switch converts it. A comma works as a decimal point (`70,5` is 70.5). Text that is not a number is kept as typed, ignored, and flagged under the field: *Not a number. Alerts ignore this field until it is one.*
 
 The folded Alerts title reads back the comparison in force, for example *Warn ≥ 80 °C · critical ≥ 90 °C*. On a multi-reading key it adds *first reading*, and *own limits on 2 readings* (for example) when other readings have rows of their own; it ends in *warning now* or *critical now* while the key alerts.
 
@@ -343,7 +357,7 @@ See [Thresholds and alerts](thresholds.html) for the full behavior and worked ex
 
 ### Direction
 
-**Alert when the value drops to or below these numbers (for fans and free space)** makes lower worse: the alert fires at or below each number. Use it for fan speed or free space on the startup volume. Unticked *(default)*, higher is worse, for temperatures, power and CPU usage.
+**Alert when the value drops to or below these numbers (for fans and free space)** makes lower worse: the alert fires at or below each number. Use it for fan speed, free disk space or battery charge. Unticked *(default)*, higher is worse, for temperatures, power and CPU usage.
 
 ## Pressing the key
 
@@ -375,15 +389,15 @@ A two-line status replaces the value when the key cannot show a reading. The sav
 
 ![Seven key status screens: Reading sensors / please wait, Source busy / retrying, Sensor missing / pick again, No sensor data / copy report, Bridge failed / reinstall, Tahoma needed / Open Font Book, and Source error / copy report](assets/img/status.png)
 
-*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Since 1.1 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
+*Production-rendered status screens with sample scenarios, drawn with 1.0.2. Since 1.2 the second line of **Source busy** reads check again, and of **Bridge failed** reads reopen Stream Deck.*
 
 | Key shows | Meaning | What to do |
 | --- | --- | --- |
 | **Pick a sensor** / in settings | The key works, but no reading is selected yet. | Type in the **Reading** box and choose a reading. |
-| **Reading sensors** / please wait | No reading has arrived since reading started: the first read is still out. | Wait for the first read. |
+| **Reading sensors** / please wait | No reading has arrived since reading started, or since the Mac woke from a sleep longer than 15 seconds. | Wait for the next read. |
 | **Sensor missing** / pick again | A reading is selected, but this Mac does not report it right now. | Choose **Reload sensor list** or **Pick another reading**; see [Reading](#reading). |
 | **Source busy** / check again | 15 seconds after reading started, the first read has still not finished. | Choose **Check again**. |
-| **No sensor data** / copy report | Every source answered, but no reading is current. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced → Support**. |
+| **No sensor data** / copy report | Every source answered without a reading, or the last reading is more than 15 seconds old. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced → Support**. |
 | **Tahoma needed** / Open Font Book | The plugin could not find the font Tahoma Bold. | Install Tahoma Bold in Font Book, then choose **Check again**. |
 | **Bridge failed** / reopen Stream Deck | The native reader for the Node runtime's architecture could not be used. | Quit and reopen Stream Deck. If it persists, see [Keys show Bridge failed](troubleshooting.html#keys-show-bridge-failed). |
 | **Source error** / copy report | A read failed in a way that has no more specific screen. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced → Support**. |
@@ -413,18 +427,18 @@ In the key's document each reading identity carries the reading's name after it,
 
 **Data units** sets how byte quantities and transfer rates read on every key and dial:
 
-- **Decimal (KB, MB, GB; rates in Mbps)** *(default)*: bytes in B, KB, MB, GB and TB (steps of 1000), and rates in bits per second, bps through Tbps (byte rates times 8).
-- **Binary (KiB, MiB, GiB; rates in MiB/s)**: bytes in B, KiB, MiB, GiB and TiB (steps of 1024), and rates in bytes per second, B/s through TiB/s.
+- **Decimal (KB, MB, GB; rates in Mbps)** *(default)*: sizes in B, KB, MB, GB and TB, and rates in bits per second, bps through Tbps (byte rates times 8). Disks count in steps of 1000 and RAM and swap in steps of 1024, each as macOS shows it.
+- **Binary (KiB, MiB, GiB; rates in MiB/s)**: sizes in B, KiB, MiB, GiB and TiB (steps of 1024), and rates in bytes per second, B/s through TiB/s.
 
 Every Mac rate is a byte rate, including Storage read and Storage write, so under Decimal those read in Mbps too.
 
 | Reading in a live read on the measured M5 Pro | Source value | Decimal | Binary |
 | --- | --- | --- | --- |
 | Disk available | 292596883456 B | 293 GB | 273 GiB |
-| RAM total | 68719476736 B | 68.7 GB | 64.0 GiB |
+| RAM total | 68719476736 B | 64.0 GB | 64.0 GiB |
 | Network out | 2909517.6 B/s | 23.3 Mbps | 2.77 MiB/s |
 
-This is display only. **Warn at**, **Critical at** and a dial's bar range compare against the source value in bytes or bytes per second, so switching Decimal and Binary never changes an alert. Data units sets the Auto unit only: a reading with its own unit under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps that unit.
+Switching Decimal and Binary never changes an alert: a limit set at 50 GB still fires at the same free space. The fields beside **Warn at**, **Critical at** and a dial's bar range show the same limit in the new unit. A [calculated reading](data-sources.html#calculated-readings) made from memory readings counts in steps of 1000 under Decimal. Data units sets the Auto unit only: a reading with its own unit under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps that unit.
 
 ## Where to go next
 

@@ -35,22 +35,31 @@ Thresholds also mark the range on any face that draws one. A key whose **Graph u
 
 ### Thresholds are in the displayed unit
 
-The value compared is the live reading in the unit the key shows, after the °C to °F conversion. The panel saves that unit with the numbers when you type them, so a later **°F** switch converts them: a **Warn at** of `80` typed while the key shows °C fires at 176 °F once you tick **°F**. Leave °F off and the same reading compares in °C.
+Type each number in the unit beside the field's name. **Warn at (°C)** takes degrees Celsius, **Warn at (GB)** takes gigabytes and **Warn at (Mbps)** takes megabits per second.
+
+A temperature is compared after the °C to °F conversion. The panel saves that unit with the numbers when you type them, so a later **°F** switch converts them: a **Warn at** of `80` typed while the key shows °C fires at 176 °F once you tick **°F**. Leave °F off and the same reading compares in °C.
 
 Numbers saved by Mac Sensors 1.0.2.0 or earlier carry no unit and compare in the unit the face shows. Tick **°F** on such a key and a **Warn at** of `80` fires at 80 °F, which is about 26.7 °C; every temperature in a live read on the measured M5 Pro was above that. Edit one of the numbers to save the unit, or enter Fahrenheit numbers: 176 for 80 °C. [Units the limits are typed in](thresholds-alerts.html#units-the-limits-are-typed-in) has the full rule.
 
-One exception: **Data units** rescales bytes and transfer rates for display only. Thresholds compare against the number in the reading's own unit, bytes or bytes per second. A Disk available reading of 292596883456 B shows 293 GB under Decimal and compares as 292596883456. Switching Decimal and Binary never changes an alert. A fixed unit under [Unit and decimals per reading](sensor-reading.html#unit-and-decimals-per-reading) changes the display only too. See [Data units](sensor-reading.html#data-units).
+For memory, disk, network and storage readings, the unit follows the size of the reading when the panel first shows it, and stays put while the panel is open. With **Data units** on Binary the fields say GiB or MiB/s instead. A fixed unit under [Unit and decimals per reading](sensor-reading.html#unit-and-decimals-per-reading) is the one the field shows. Switching any of these never changes an alert: the panel shows the same limit in the new unit. See [Data units](sensor-reading.html#data-units).
 
-| Mac readings | Unit a threshold compares in |
+In Mac Sensors 1.0.2 these limits were typed in bytes. A limit you saved that way keeps its meaning and now shows in GB or Mbps. If you typed `50` there and meant 50 GB, 1.0.2 saved 50 bytes: the folded title says *Warn ≤ 50 B*, and typing `50` beside **(GB)** fixes it.
+
+| Mac readings | Unit you type a limit in |
 | --- | --- |
 | Temperatures (CPU cores and zones, GPU, Battery, SSD, Wi-Fi, Airflow) | °C, or °F with **°F** ticked |
 | Fans | RPM |
 | Power (System total, DC in power, Battery power) | W |
 | Voltage | V |
 | Current | A |
-| CPU usage | % |
-| RAM total, free, active, inactive, wired and compr.; Swap used; Disk total and Disk available | B (bytes) |
-| Network in and Network out; Storage read and write | B/s (bytes per second), also when the key shows Mbps |
+| CPU usage, Busiest core, Core 1 usage and up, GPU usage, RAM usage, Battery charge, Battery health | % |
+| RAM total, used, free, active, inactive, wired and compr.; Swap used; Disk total and Disk available | MB, GB or TB; MiB, GiB or TiB on Binary |
+| Network in and Network out; Storage read and write | Mbps, Gbps or Tbps; MiB/s, GiB/s or TiB/s on Binary |
+| RAM pressure | its number: 1 is Normal, 2 is Warning, 4 is Critical |
+| Time to empty, Time to full | minutes |
+| Battery cycles | cycles |
+
+For **RAM pressure**, set **Warn at** to `2` and **Critical at** to `4`: the key turns amber when it reads **Warning** and red when it reads **Critical**.
 
 ### The trigger is at or past the limit
 
@@ -67,7 +76,7 @@ Both fields accept a period or a comma as the decimal point, so `70.5` and `70,5
 
 Anything that is not a number is kept as typed but ignored, and the field says so under it: *Not a number. Alerts ignore this field until it is one.* The folded Alerts title then names the field, such as *warn value is not a number*, or reads *Off: the values entered are not numbers* when neither field is a number.
 
-The fields also accept exponent notation, which helps with byte thresholds: `50e9` means 50000000000.
+The fields also accept exponent notation: `2e3` means 2000.
 
 ## Direction: alert when high or when low
 
@@ -75,6 +84,7 @@ By default higher is worse: the right setting for temperatures, power, CPU usage
 
 - **Fan speed**, on a fan that should keep spinning.
 - **Disk available**, to know when free space drops under a floor.
+- **Battery charge**, to know when it is time to plug in.
 
 With the box ticked, **Warn at** and **Critical at** become floors: the alert fires when the reading falls to or below them.
 
@@ -114,17 +124,17 @@ In the same read, **Fan 1** and **Fan 2** both read 0 RPM. A floor on those fans
 
 ### Free space on the startup volume
 
-**Disk available** reports bytes. In the same read it was 292596883456 B, which the key shows as 293 GB under Decimal or 273 GiB under Binary. Enter the limits in bytes:
+In the same read **Disk available** showed 293 GB, or 273 GiB with **Data units** on Binary. The fields say **(GB)**, so type the limits in GB:
 
-- **Warn at** `50000000000` or `50e9` (50 GB)
-- **Critical at** `20000000000` or `20e9` (20 GB)
+- **Warn at (GB)** `50`
+- **Critical at (GB)** `20`
 - **Alert when the value drops**: **ticked**
 
-When free space drops to 50 GB the key turns amber, and at 20 GB red. The folded title reads *Warn ≤ 50000000000 B · critical ≤ 20000000000 B*. If you think in binary units, 50 GiB is `53687091200`.
+When free space drops to 50 GB the key turns amber, and at 20 GB red. The folded title reads *Warn ≤ 50 GB · critical ≤ 20 GB*. With **Data units** on Binary the fields say **(GiB)**, and `50` there means 50 GiB.
 
 ### Network rate in bits
 
-**Network in** reports bytes per second, and Decimal shows bits per second. To warn at 100 Mbps, enter `12500000`: 100 million bits per second divided by 8. In the same read, Network out was 2909517.6 B/s, shown as 23.3 Mbps.
+To turn the key amber at 100 Mbps, pick **Network in** and type `100` beside **Warn at (Mbps)**. In the same read, Network out showed 23.3 Mbps, so the same limit on it would have stayed quiet. With **Data units** on Binary the field says **(MiB/s)**; one MiB/s is about 8.4 Mbps.
 
 > **Tip:** With the below direction, set **Critical at** lower than **Warn at**: critical is the deeper floor. Because critical is checked first, an inverted pair (Warn at 300, Critical at 500, box ticked) turns red at 500 and never shows amber. The same holds in the normal direction: a **Critical at** below **Warn at** turns red first.
 

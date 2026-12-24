@@ -27,15 +27,16 @@ The list's first words, **Screens for this Mac**, are a dropdown. **One reading 
 
 ### Build screens
 
-**Build screens** proposes screens from this Mac's sensors, found by sensor type and by words in the group and reading names. It skips any it cannot fill, any already on the strip, and any past the [Group history share](#group). On a Mac it can propose these five:
+**Build screens** proposes screens from this Mac's sensors, found by sensor type and by words in the group and reading names. It skips any it cannot fill, any already on the strip, and any past the [Group history share](#group). On a Mac it can propose these six:
 
 - **CPU**: Lanes of the CPU's temperature, usage and power (Trend with one of them). On the measured Mac17,9 that is **CPU average** and **CPU usage**, because no CPU power reading answers there.
+- **CPU cores**: a small history graph for the usage of each core, in [Tiles](#tiles). It needs at least four **Core 1 usage** style readings; Mac17,9 has 18. A Mac with more than 64 logical CPUs offers no per-core usage, so it gets no such screen.
 - **GPU**: Area of a GPU temperature, with **Large values on the left**. On Mac17,9, **GPU region 1**.
 - **CPU and GPU**: Compare of the two temperatures, when they share one unit.
 - **Cooling**: a meter for each fan's speed, or Group **Now** when there are more fans than dials. On Mac17,9, **Fan 1** and **Fan 2**. A fan's target, minimum and maximum speed and **Fan average** are not proposed.
-- **Every temperature**: Ambient of every °C reading.
+- **Every temperature**: Ambient of the °C readings. It draws up to 48; Mac17,9 has 61.
 
-Build screens also has a **CPU cores** screen and a **Core clocks** screen. They need per-thread usage and per-core clock readings, which Mac Sensors does not offer ([Data sources](data-sources.html#smc-readings)), so on a Mac they are not proposed.
+Build screens also has a **Core clocks** screen. It needs per-core clock speeds, which Mac Sensors does not offer ([Data sources](data-sources.html#smc-readings)), so on a Mac it is not proposed.
 
 Each row of the list is one line. A row too long for the panel is cut short, and hovering it shows the whole row.
 
@@ -43,12 +44,14 @@ On a running strip **Build screens** sits beside **Add a screen**, or under **Ed
 
 ### Equal split pairs
 
-An Equal split offers each pair only when this Mac's sensors fill both halves. On the measured Mac17,9 it offers these two, in this order:
+An Equal split offers each pair only when this Mac's sensors fill both halves. On the measured Mac17,9 it offers these four, in this order:
 
+- **CPU and RAM usage**: a [Liquid](#meters-and-events) meter on each half, one filling to **CPU usage** and one to **RAM usage**, in whole percent.
 - **CPU and GPU**: each temperature in Area, with **Large values on the left**.
+- **Temperature and load**: Compare of the CPU and GPU temperatures on one half, and of **CPU usage** and **GPU usage** on the other.
 - **CPU and cooling**: Lanes of the CPU's temperature, usage and power (Trend with one of them), and a meter for each fan's speed, or Group **Now** when there are more fans than the half has dials.
 
-Two more pairs, **CPU and RAM usage** and **Temperature and load**, need a RAM usage percentage and a GPU load reading. The Mac's own readings include neither (memory readings are in bytes, and GPU usage is not offered), so on Mac17,9 these pairs are not offered.
+**Temperature and load** needs **GPU usage**, which joins the list after its first value above 0. Until then the pair is not offered.
 
 With no pair, the split starts as before: this dial's reading on the left and an empty right half.
 
@@ -66,7 +69,7 @@ On a running Equal split, **Fill both halves** at the end of the line under the 
 | [**Group**](#group) | Up to 32, one unit | Every reading of a group, a filter or a list, picked by a rule. |
 | [**Ambient**](#ambient) | Up to 48, any units | Many readings as colored lines, with no numbers or scale. |
 | [**Meters**](#meters-and-events) | One per dial | Current values in large digits, each with a bar against its limits. |
-| [**Events**](#meters-and-events) | 1 to 4, Yes/No or with alert bands | When a reading passed a limit. |
+| [**Events**](#meters-and-events) | 1 to 4, with alert bands | When a reading passed a limit. |
 
 Tick readings in the order you want them drawn. A graph keeps up to six readings and each style draws the first ones up to its limit; a reading past that stays saved and its row says **not drawn in Trend** (for example). The **Graph** list offers only styles that can draw every ticked reading. A Compare saved with several units still draws them, and says so. A reading the plugin's history memory has no room for says **no history room**.
 
@@ -76,7 +79,7 @@ The graph takes the strip's full height. On a Trend, Area, Compare or Heat graph
 
 An automatic scale spans at least 5 °C or 0.05 V, or 2 % of the reading. It starts at zero for power, fan speed, current and data, and runs 0 to 100 for a percentage. It grows at once when a reading leaves it and narrows once the readings have fit in half of it for 10 seconds.
 
-**Scale from** and **Scale to** fix either end for readings in the unit shown beside them (for a byte or rate reading, the sensor source's unit: bytes or bytes per second), exactly as typed. A blank end follows the readings. A later **°F** switch converts a typed end, and a reading past it colors it.
+**Scale from** and **Scale to** fix either end for readings in the unit shown beside them, such as (°C), (GB) or (Mbps). Type the number in that unit. A blank end follows the readings. A later **°F** switch converts a typed end, and a reading past it colors it.
 
 Readings in more than one unit on a Trend, Area or Compare graph draw in stacked bands, one per unit.
 
@@ -93,7 +96,7 @@ A value that is stale, missing or not a number shows that word instead of digits
 
 **Show on the graph** (under **Scale and alerts**) turns the **Current value**, **Min and max**, the **Unit**, the **Names**, the **Time span** and **Scale and grid** on or off. **Scale and grid** adds round value ticks, time ticks, gridlines and the window's highest and lowest reading. A box the graph draws nothing for is hidden.
 
-**Alert bands** shade a warn and a critical range behind one reading, up to four per graph (**Add a band**). Each band is drawn only against the reading it names. A strip's alert bands are its own: the dials' **Warn at** and **Critical at** wait while they are in the strip.
+**Alert bands** shade a warn and a critical range behind one reading, up to four per graph (**Add a band**). Each band is drawn only against the reading it names, and its limits are typed in the unit after that name, for example **Disk available (GB)**. A strip's alert bands are its own: the dials' **Warn at** and **Critical at** wait while they are in the strip.
 
 **Background** and **Words in the accent color** work as on a single dial ([Background](sensor-dial.html#background)), set under **Display**, and so do the plugin's own pictures **Stars**, **Dusk** and **Nebula** ([Deck backgrounds](themes.html#deck-backgrounds-stars-dusk-and-nebula)). A new strip follows **Advanced → Shared defaults → Background**.
 
@@ -102,7 +105,7 @@ A value that is stale, missing or not a number shows that word instead of digits
 **Group** graphs a set of readings, worked out again from this Mac's current reading list on every update. **Readings from** picks the set:
 
 - **The folder of a ticked reading**: every reading in that reading's group (CPU, GPU, Memory, Storage, Network, Battery, Fans or System).
-- **Readings matching a filter**: the [detail filter](sensor-details.html#filter-patterns), over the group name and reading label together.
+- **Readings matching a filter**: the [detail filter](sensor-details.html#filter-patterns), over the group name and reading label together. Under the field the panel suggests up to four patterns that fit this Mac; on Mac17,9 they are `*core * usage`, `*super core*`, `*gpu region*` and `*fan ?`.
 - **A custom list**: the readings you tick, up to 128.
 - **Every reading in a unit**: every reading in the unit picked in **Unit**.
 
@@ -123,7 +126,7 @@ A Group keeps history for the window it shows, from its own share of the plugin'
 
 **Tiles** gives each reading its own small history graph. Tiles share one scale and one color ramp by height, blue at the bottom to peach at the top. There is no large readout.
 
-A reading labeled by core and thread in the form **Core 3 T1 Usage** takes a column per physical core, thread 0 over thread 1. No Mac reading is labeled that way, so on a Mac each reading takes one tile, with its name at the top left.
+A reading labeled by core and thread in the form **Core 3 T1 Usage** takes a column per physical core, thread 0 over thread 1. No Mac reading is labeled that way: on a Mac each reading, **Core 1 usage** and up included, takes one tile, with its name at the top left.
 
 | Mark | What it shows |
 | --- | --- |
@@ -155,16 +158,16 @@ It takes history from up to 384 KiB of the Group share (48 readings of 5 or 15 m
 
 With **Full bar** and **Liquid**, the name and the value sit beside the frame, so the fill never runs under a word. The fill and the value take the theme's accent color, or a reading's own color; where that color falls short of 4.5:1 the value takes a shade of it that does. On **Clear** the number takes the theme's value color, as the name and the unit do. A percentage always runs from 0 to 100, whatever **Scale from** and **Scale to** say: when every reading in the pane is a percentage or Yes/No, the two fields go, and beside a reading in another unit they stay for that reading. A value past 100 fills the frame and shows its own number. Another unit takes the Thin bar's scale, and its ends show under the value. Marks inside the frame show 25, 50 and 75 % of the scale and, with **Time span** on, the window's highest reading. A limit is a short mark in its alert color. Past it, the fill beyond the limit takes that color, the frame does too, and a bar runs along the bottom: 3 px for warn, 6 px for critical. The value takes the alert color, as on the Thin bar.
 
-**Events** gives each reading a row. It marks when a reading with an alert band was past its limit, in the band's color, and when a Yes/No reading said Yes. Mac Sensors reports no Yes/No readings ([Data sources](data-sources.html)), so on a Mac each row needs an alert band. A warn mark is half as tall as a critical mark. A thin line runs along a row only while the reading was watched. The bottom line counts the highlighted reading's events (**3 times past 85.0 °C in 15 min**), and a pressed turn highlights the next reading.
+**Events** gives each reading a row. It marks when the reading was past its alert band's limit, in the band's color, so each row needs an [alert band](#show-on-the-graph-bands-and-looks). A warn mark is half as tall as a critical mark. A thin line runs along a row only while the reading was watched. The bottom line counts the highlighted reading's events (**3 times past 85.0 °C in 15 min**), and a pressed turn highlights the next reading.
 
-On a strip of one screen, or a half with its own window, choosing Events sets the time window to 15 minutes in the same change; otherwise the window stays as it is. A reading with no alert band has nothing to mark: its row says **no limit**.
+On a strip of one screen, or a half with its own window, choosing Events sets the time window to 15 minutes in the same change; otherwise the window stays as it is. A reading with no alert band has nothing to mark: its row on the strip says **no limit**, and its row in the panel says **nothing to mark: no alert band**.
 
 ## Screens
 
 A **Whole strip** keeps up to eight screens and shows one at a time, each a full strip graph with its own settings. An Equal split draws its two graphs and keeps the screens for when the strip is whole again.
 
 - **Add a screen**, beside **This screen**, adds one after the screen on the strip, as a **Group** of **Readings matching a filter**.
-- With two or more screens, **This screen** holds the screen before, a list of names with its place (**3 of 8**), the screen after, and **Edit** (**Rename**, **Earlier**, **Later**, **Remove**, **Add**, **Build screens**). On the list, Left and Right show the screen before or after, Home and End the first or last, Option with an arrow moves the screen, F2 renames it and Delete twice removes it.
+- With two or more screens, **This screen** holds the screen before, a list of names with its place (**3 of 8**), the screen after, and **Edit** (**Rename**, **Earlier**, **Later**, **Remove**, **Add**, **Build screens**). On the list, Left and Right show the screen before or after, Home and End the first or last, Option with an arrow moves the screen, F2 renames it and the delete key pressed twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.
 - **The Screens dial**, with two or more screens, is the last dial of the strip (the rightmost one there). Its plain turn moves one screen per detent and stops at the first and the last. Its other gestures still do what the graph does.
 - **Sensor Control** keys have **Strip: next screen** and **Strip: previous screen** (both wrap) and **Strip: first screen** ([The Sensor Control key action](dial-controls.html#the-sensor-control-key-action)).
 - **Next screen** moves on by itself **Every 10 seconds**, **Every 30 seconds**, **Every minute** or **Every 5 minutes**, or **By hand** (the default). It skips a screen with nothing to draw and waits while you inspect, while the panel of a dial in the strip is open, and while keys and dials show a status screen instead of readings. A turn, push or touch on the strip, or a **Strip** command, starts its wait again.
@@ -194,7 +197,7 @@ A dial in a strip controls the graph it draws (in **Equal split**, the half it s
 
 On a **Whole strip** with two or more screens, the last dial's plain turn moves between screens instead, on every graph, live or inspecting ([Screens](#screens)).
 
-On a Trend, Area or Heat graph of one reading, with no **Scale from** or **Scale to** typed and not a Yes/No reading, a pressed turn widens or narrows the scale for as long as the plugin runs, and a long touch or long push goes back to the automatic scale. The dial's hint ends in **pressed: scale**.
+On a Trend, Area or Heat graph of one reading, with no **Scale from** or **Scale to** typed, a pressed turn widens or narrows the scale for as long as the plugin runs, and a long touch or long push goes back to the automatic scale. The dial's hint ends in **pressed: scale**.
 
 On a **Group** graph a turn picks the reading (past the first, back to the group's highest) and a pressed turn does what a turn does above. A touch on Rows or Now highlights the reading under your finger, and on the first dial slot goes back to the group's highest. A long touch goes back to the group's highest, and to live. On **Tiles** a touch on any dial inspects, a long touch clears the highlight, and a turn past the first reading leaves nothing highlighted.
 
@@ -213,6 +216,14 @@ If another dial's panel changed the strip first, your change is not applied and 
 ### Unit and decimals per reading
 
 A strip keeps its own unit and decimals for each of its readings, as a key or a dial does ([Unit and decimals per reading](sensor-reading.html#unit-and-decimals-per-reading)). A new strip starts with its creating dial's. On any dial of the strip, **Display → Unit and decimals per reading** lists the readings of every screen and both halves. A unit picked there applies to every number the strip draws for that reading, the scale included; readings in different fixed units on one scale leave that scale on Auto. **Same as strip** under **Decimals** follows the strip's **Decimals**.
+
+## Status messages in a strip
+
+When no sensor data arrives, every dial of the strip shows the same two-line message a dial of its own would, for example **Bridge failed** and **reopen Stream Deck**. The graphs come back with the next successful read. [Status screens](status-screens.html) lists each message and what to do.
+
+While the plugin is only starting to read, or the Mac has just woken, the graphs stay and show **unavailable** in place of values. Without Tahoma Bold, every dial shows the fixed **Tahoma needed** picture. The panel's preview shows the same message as the strip.
+
+While a message shows, turning, pushing or touching a dial does nothing. Sensor Control keys still reach the strip.
 
 ## Missing dials and leaving
 

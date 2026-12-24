@@ -86,7 +86,7 @@ These three looks are checked in renderer tests only. I have not run them on a p
 - **Same sky every time.** Each deck draws its own picture, chosen from the device's id, and draws the same one every time the plugin starts. Nothing moves: a face changes only when its readings do.
 - **Text.** Built-in values, units, labels and statistics keep 4.5:1 contrast against the brightest color the picture can draw behind them (a calculation), so labels and units draw lighter than on Theme. No star is drawn under a word. A **Custom color** for text stays exact.
 - **No alert colors.** The picture never uses amber, orange or red, and a key in alert keeps its alert face.
-- **Devices.** Keys and dials line up on the Stream Deck + XL and +; keys on the Stream Deck XL, the 15-key Stream Deck and the Neo. On another device, and for a key inside a Multi Action, each key draws its own small picture that does not line up with its neighbours. Keys of other plugins and empty cells do not show the picture.
+- **Devices.** Keys and dials line up on the Stream Deck + XL and +; keys on the Stream Deck XL, the 15-key Stream Deck, the Neo and the Mini. The Mini is checked in a renderer test, not on a physical Mini. On another device, and for a key inside a Multi Action, each key draws its own small picture that does not line up with its neighbours. Keys of other plugins and empty cells do not show the picture.
 - **Stars and Sky color.** On these three looks, **Stars** (All, Few or Off) sets how many stars draw and **Sky color** (Theme, Deep, Warmer, Cooler or Mono) moves the picture's colors. Both are also in **Advanced → Shared defaults**. The **Stars** look keeps at least Few, so Off draws Few there.
 - **Paper** draws Theme with any of the three looks. The panel says so under **Background**: *Paper draws no sky; a dark theme shows it.*
 - **Cost.** The picture is drawn as SVG with each key image: no image files. On a full + XL page it adds at most 1.6 KB per key image at the median (a unit test).
@@ -129,12 +129,12 @@ Tahoma Bold ships with macOS. The plugin asks macOS for the font named Tahoma-Bo
 | Temperature | Rose (`#FF7E8E`) | Every °C reading whose label has no Memory or RAM: CPU cores and zones, GPU, Battery, SSD, Wi-Fi, Airflow left and right |
 | Fan | Cyan (`#3FBEDD`) | Fan 1 and Fan 2 |
 | Power | Gold (`#D4AB33`) | Watt readings: System total, DC in power and Battery power |
-| Load | Violet (`#B195FF`) | CPU usage |
+| Load | Violet (`#B195FF`) | CPU usage, Busiest core, Core 1 usage and up, and GPU usage |
 | Network | Blue (`#6FA7FF`) | Every byte-rate reading: Network in and Network out, and Storage read and write |
-| Memory | Magenta (`#CE8BE0`) | Any reading whose label contains the word Memory or RAM: RAM total, free, active, inactive, wired and compr., RAM voltage and power, and the RAM temperatures on M1 and M4 |
+| Memory | Magenta (`#CE8BE0`) | Any reading whose label contains the word Memory or RAM: RAM total, used, usage, free, active, inactive, wired, compr. and pressure, RAM voltage and power, and the RAM temperatures on M1 and M4 |
 | Clock | Green (`#38CD89`) | No Mac reading in this release |
 
-Swap used, Disk total and Disk available, and DC in voltage and DC in current keep the theme accent. Storage rates take the Network accent because the category comes from the unit. On a multi-reading key the accent follows the first reading.
+Swap used, Disk total and Disk available, DC in voltage and DC in current, and Battery cycles, health, charge and times keep the theme accent. Storage rates take the Network accent because the category comes from the unit. On a multi-reading key the accent follows the first reading.
 
 **Paper always keeps its dark accent** (`#3B382E`), whatever **Accent colors** says.
 
@@ -157,7 +157,7 @@ Set **Warn at** or **Critical at** in the Alerts section. The [threshold guide](
 | Warning | Amber (`#E8940D`) | Near black (`#1C1200`) | `#E8940D` | `#E8940D`, lifted to 4.5:1 on its row when needed |
 | Critical | Red (`#CB2114`) | White (`#FFFFFF`) | `#CB2114` | `#FF3B30`, lifted to 4.5:1 on its row when needed |
 
-A key recolors its whole face from the alert palette, background, labels, units, accent and track included, on every theme. A dial keeps its theme: the single view's bar fill takes the alert color, and an overview view colors the alerting row's value.
+A key recolors its whole face from the alert palette, background, labels, units, accent and track included, on every theme. A dial keeps its theme: the single view's bar fill takes the alert color, and an overview view colors the alerting row's value. On **Ember**, a warning row puts its number in dark digits on an amber field, because Ember's own numbers are close to the warning color.
 
 Custom text, type accents, quad cell colors and dial reading colors do not replace alert colors. Physical recognition across displays and color-vision differences has not been established.
 
