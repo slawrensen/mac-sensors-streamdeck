@@ -69,6 +69,8 @@ export interface RestingPlace {
 	readonly sensorIndex: number;
 	/** How many of the snapshot's readings come before it. */
 	readonly at: number;
+	/** A calculated reading as evaluated, with the state that says why it has no value. */
+	readonly reading?: Reading;
 }
 
 /**
@@ -88,6 +90,8 @@ export interface SensorSnapshot {
 	/** Saved keys of readings this Mac has but which give no value right now, with each reading's own name and place: at
 	 * rest, not missing. Absent from a provider that cannot tell. A key in here is never in {@link SensorSnapshot.byKey}. */
 	readonly resting?: ReadonlyMap<string, RestingPlace>;
+	/** How the saved keys begin whose source has not answered since reading started: not known to be missing yet. Absent once every source has. */
+	readonly awaiting?: readonly string[];
 	/** Rendering invalidation for changed explicit provider links. */
 	readonly bindingRevision?: number;
 	/** Gadget readings withheld because their names are incomplete, or

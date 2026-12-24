@@ -151,6 +151,10 @@ const NATIVE_FIRMWARE_ERROR=5;
 const NATIVE_REFUSED_ERROR=13;
 /** The health rows macOS answers only at times, which the reader adds only on a Mac whose battery is present. Every other health row has a value at all times, so one without it stays missing. */
 const RESTING_HEALTH_KEYS=new Set(['battery-time-to-empty','battery-time-to-full']);
+/** How the saved keys of each source begin (measurementKey, computedKey), so a key is not called missing before its source has answered. */
+const SOURCE_KEY_STARTS:Record<NativeSource,readonly string[]>={public:['mac:v1:system:'],smc:['mac:v1:smc:','mac:v1:computed:'],health:['mac:v1:health:']};
+/** The same for the readings that compare two public reads (counterRows). */
+const COUNTER_KEY_STARTS=['mac:v1:system:cpu-','mac:v1:system:network-','mac:v1:system:storage-'] as const;
 /** Where this Mac's SMC rows come from: a model table measured on this model, chip and core layout, a chip family table not measured on this Mac, or the common keys only. */
 export type SmcTableEvidence='measured'|'source'|'none';
 /** Catalog keys of one SMC read by outcome, space separated: accepted, not on this Mac's SMC, and present but failed or out of range. Key names only, never values. */
@@ -211,10 +215,10 @@ export function counterRows(previous:NativePacket|null,packet:NativePacket):Nati
 		}
 		if(valid&&total>0) {
 			rows.push(derived(packet,'cpu-total','CPU usage','CPU','usage','%',100*(total-idle)/total));
-			// A CPU with no tick of its own in the window has no usage to state, so it gets no row and cannot be the busiest.
+			// A CPU with no tick of its own in the window has no usage to state, so its row has no value (it rests, accept) and cannot be the busiest.
 			const shares=own.map(([ticks,idleTicks])=>ticks>0?100*(ticks-idleTicks)/ticks:null),known=shares.filter((share):share is number=>share!==null);
 			if(known.length>0)rows.push(derived(packet,'cpu-busiest','Busiest core','CPU','usage','%',Math.max(...known)));
-			if(shares.length<=MAX_CORE_USAGE_ROWS)shares.forEach((share,cpu)=>{if(share!==null)rows.push(derived(packet,`cpu-core-${cpu+1}`,`Core ${cpu+1} usage`,'CPU','usage','%',share));});
+			if(shares.length<=MAX_CORE_USAGE_ROWS)shares.forEach((share,cpu)=>rows.push(derived(packet,`cpu-core-${cpu+1}`,`Core ${cpu+1} usage`,'CPU','usage','%',share??NaN)));
 		}
 	}
 	for(const [valid,oldValid,membership,oldMembership,fields] of [
@@ -265,6 +269,8 @@ export class MacProvider implements SnapshotProvider {
 	private fontKnown=false;
 	private fontAvailable=false;
 	private readonly completed=new Set<NativeSource>();
+	/** Set once two public reads were compared, so the counter readings have had their first chance. */
+	private counted=false;
 	private observation=0;
 	private valueRevision=0;
 	private freshnessRevision=0;
@@ -328,6 +334,7 @@ export class MacProvider implements SnapshotProvider {
 		const rows=[...(this.gpuSeenBusy?packet.rows:packet.rows.filter(row=>row.key!=='gpu-usage')),...(source==='public'?counterRows(this.previousPublic,packet):[])];
 		if(source==='public'){
 			if(this.previousPublic===null&&!this.rebaselined)this.armRebaseline(now);
+			if(this.previousPublic!==null)this.counted=true;
 			this.previousPublic=packet;
 		}
 		// One key per row, shared by the duplicate count and the acceptance pass.
@@ -346,18 +353,22 @@ export class MacProvider implements SnapshotProvider {
 		for(const [key,item] of accepted)this.rows.set(key,item);
 		if(this.rows.size)this.lapsedAt=null;
 		const resting=new Map<string,RestingRow>();
-		for(let index=0;index<packet.rows.length;index++) {
-			const row=packet.rows[index]!,key=keys[index];
+		for(let index=0;index<rows.length;index++) {
+			const row=rows[index]!,key=keys[index];
 			if(!key||accepted.has(key))continue;
 			const refused=!row.valid&&row.error===NATIVE_REFUSED_ERROR;
 			// An estimate admit() refused as past MAX_ESTIMATE_MINUTES is no estimate either.
-			if(source==='smc'?refused:source==='health'&&RESTING_HEALTH_KEYS.has(row.key)&&(refused||row.valid)){
+			// The one public row that rests here is a CPU with no tick in the window (counterRows).
+			if(source==='smc'?refused:source==='health'?RESTING_HEALTH_KEYS.has(row.key)&&(refused||row.valid):CORE_USAGE_KEY.test(row.key)&&!row.valid){
 				resting.set(key,{label:row.label,group:row.group,order:index,computed:false});
 				inputs.set(row.key,{...row,value:WHOLE_MAC_TEMPERATURE_C[0],valid:true});
 			}
 		}
 		// With a stand-in value for every resting input, a computed reading that appears now is missing only because of them, so it rests too. No stand-in is ever published.
 		if(source==='smc'&&resting.size)computed(inputs).forEach((row,index)=>{const key=computedKey(row,packet.model);if(key&&!accepted.has(key))resting.set(key,{label:row.label,group:row.group,order:index,computed:true});});
+		// GPU usage withheld above: macOS answered, with a 0 that is no measurement yet.
+		const gpu=source==='public'?packet.rows.findIndex(row=>row.key==='gpu-usage'&&row.valid&&row.value===0):-1,gpuKey=gpu<0?null:measurementKey(source,packet.rows[gpu]!,packet.model);
+		if(gpuKey&&!accepted.has(gpuKey))resting.set(gpuKey,{label:packet.rows[gpu]!.label,group:packet.rows[gpu]!.group,order:gpu,computed:false});
 		this.rest(source,resting,packet.continuousMs);
 		const evidence:SmcTableEvidence=packet.tableMeasured===true?'measured':packet.table?'source':'none';
 		let smcKeys=this.factsValue.smcKeys;
@@ -441,7 +452,14 @@ export class MacProvider implements SnapshotProvider {
 		if(!(this.native.now()-(this.healthRequestedAt??-Infinity)<HEALTH_MIN_SPACING_MS))this.request('health');
 		return this.current();
 	}
+	/** How the saved keys begin whose first value can still be on its way: for TTL_MS after the start at most, so a source that never answers does not hold a face. */
+	private awaiting(now:number):string[] {
+		if(!(now-this.startedAt<TTL_MS))return [];
+		return [...NATIVE_SOURCES.filter(source=>!this.completed.has(source)).flatMap(source=>SOURCE_KEY_STARTS[source]),...(this.counted?[]:COUNTER_KEY_STARTS)];
+	}
 	private rebuild():void {
+		const awaiting=this.awaiting(this.native.now());
+		if(awaiting.length!==(this.snapshot?.awaiting?.length??0))this.dirty=true;
 		if(this.catalogDirty){this.catalogRevision++;this.catalogDirty=false;}
 		this.factsValue.sourceRows={public:0,smc:0,health:0};this.factsValue.computedRows=0;for(const item of this.rows.values())if(item.computed)this.factsValue.computedRows++;else this.factsValue.sourceRows[item.source]++;
 		this.report(this.facts());
@@ -458,14 +476,14 @@ export class MacProvider implements SnapshotProvider {
 		const readings:Reading[]=[],resting=new Map<string,RestingPlace>();
 		for(const item of ordered){const sensorIndex=groups.indexOf(item.group);if(item.reading)readings.push({...item.reading,sensorIndex});else resting.set(item.key,{name:item.label,sensorIndex,at:readings.length});}
 		let latest:Accepted|undefined;for(const item of this.rows.values())if(!latest||item.row.continuousMs>latest.row.continuousMs)latest=item;
-		this.snapshot={catalogRevision:this.catalogRevision,pollTime:latest?.row.wallSeconds??0,valueRevision:this.valueRevision,freshnessRevision:this.freshnessRevision,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(reading=>[reading.key,reading])),resting};
+		this.snapshot={catalogRevision:this.catalogRevision,pollTime:latest?.row.wallSeconds??0,valueRevision:this.valueRevision,freshnessRevision:this.freshnessRevision,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(reading=>[reading.key,reading])),resting,...(awaiting.length?{awaiting}:{})};
 	}
 	current():SensorSnapshot|null {
 		if(this.closed)throw new MacSensorError('pending',PENDING_MESSAGE);
 		const now=this.native.now();
 		if(!Number.isFinite(now)){this.rows.clear();this.resting.clear();this.lapsedAt=null;this.dirty=true;this.catalogDirty=true;this.rebuild();throw new MacSensorError('source-error','The measurement clock is unavailable.');}
 		this.expire(now);
-		if(this.dirty)this.rebuild();
+		if(this.dirty||(this.snapshot&&this.awaiting(now).length!==(this.snapshot.awaiting?.length??0)))this.rebuild();
 		if(this.fontKnown&&!this.fontAvailable)throw new MacSensorError('font-missing','macOS did not return Tahoma Bold.');
 		if(!this.fontKnown&&this.completed.size<NATIVE_SOURCES.length){if(now-this.startedAt>=TTL_MS)throw new MacSensorError('busy','The first read has not finished after 15 seconds.');return null;}
 		if(!this.fontKnown)throw new MacSensorError('source-error','No system counter read has succeeded, so the font check has not run.');

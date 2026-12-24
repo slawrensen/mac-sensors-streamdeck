@@ -34,8 +34,10 @@ test('failure and independent expiry remove only affected rows without minting f
 	r.clock.now=30000;assert.equal(r.provider.current(),null,'rows that lapsed with no read asked since are a wait');r.clock.now=30000+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});r.provider.close();
 });
 test('steady genuine acquisitions count but late and closed-generation results cannot publish',async()=>{
-	const r=rig();r.provider.read();await publish(r,'public');await publish(r,'smc');const first=r.provider.current()!;
-	r.clock.now=200;r.provider.read();await publish(r,'public');const second=r.provider.current()!;assert.equal(second.valueRevision,first.valueRevision);assert.notEqual(second.readings[0]?.observationRevision,first.readings[0]?.observationRevision);
+	const r=rig();r.provider.read();await publish(r,'public');await publish(r,'smc');
+	// The second public read is the counters' first chance, which ends their wait (awaiting) and redraws once; from then on a steady read moves nothing.
+	r.clock.now=300;r.provider.read();await publish(r,'public');const first=r.provider.current()!;
+	r.clock.now=500;r.provider.read();await publish(r,'public');const second=r.provider.current()!;assert.equal(second.valueRevision,first.valueRevision);assert.notEqual(second.readings[0]?.observationRevision,first.readings[0]?.observationRevision);
 	const count=r.events();r.provider.close();await publish(r,'smc');assert.equal(r.events(),count);assert.equal(r.closed(),1);assert.throws(()=>r.provider.current(),{reason:'pending'});
 });
 test('invalid/duplicate measurements are withheld; valid zero survives; bad model withholds SMC only',async()=>{
@@ -78,8 +80,9 @@ test('each logical CPU gets its own usage from the ticks CPU usage already reads
 	// Four CPUs over one window: one pinned, one half busy, one idle and one with no tick of its own (user, system, idle, nice).
 	const before=ticks([[100,50,1000,0],[100,50,1000,0],[100,50,1000,0],[100,50,1000,0]]),after={...ticks([[190,60,1000,0],[130,70,1050,0],[100,50,1100,0],[100,50,1000,0]]),continuousMs:1100,awakeMs:1100};
 	const rows=counterRows(before,after).filter(row=>row.key.startsWith('cpu-')),value=(key:string)=>rows.find(row=>row.key===key)?.value;
-	assert.deepEqual(rows.map(row=>[row.key,row.label,row.group,row.kind,row.unit]),[['cpu-total','CPU usage','CPU','usage','%'],['cpu-busiest','Busiest core','CPU','usage','%'],['cpu-core-1','Core 1 usage','CPU','usage','%'],['cpu-core-2','Core 2 usage','CPU','usage','%'],['cpu-core-3','Core 3 usage','CPU','usage','%']]);
-	assert.deepEqual([value('cpu-core-1'),value('cpu-core-2'),value('cpu-core-3'),value('cpu-core-4'),value('cpu-busiest'),value('cpu-total')],[100,50,0,undefined,100,100*150/300],'a CPU with no tick in the window has no row, never a 0');
+	assert.deepEqual(rows.map(row=>[row.key,row.label,row.group,row.kind,row.unit]),[['cpu-total','CPU usage','CPU','usage','%'],['cpu-busiest','Busiest core','CPU','usage','%'],['cpu-core-1','Core 1 usage','CPU','usage','%'],['cpu-core-2','Core 2 usage','CPU','usage','%'],['cpu-core-3','Core 3 usage','CPU','usage','%'],['cpu-core-4','Core 4 usage','CPU','usage','%']]);
+	assert.deepEqual([value('cpu-core-1'),value('cpu-core-2'),value('cpu-core-3'),value('cpu-core-4'),value('cpu-busiest'),value('cpu-total')],[100,50,0,NaN,100,100*150/300],'a CPU with no tick in the window has no value, never a 0');
+	assert.deepEqual(rows.filter(row=>!row.valid).map(row=>row.key),['cpu-core-4'],'so nothing can publish it');
 	// Nice time is busy time; every row is as old as the packet.
 	const nice=counterRows(ticks([[0,0,0,0]]),{...ticks([[0,0,30,10]]),continuousMs:1100,awakeMs:1100});
 	assert.deepEqual(nice.filter(row=>row.key.startsWith('cpu-')).map(row=>[row.key,row.value,row.continuousMs]),[['cpu-total',25,1100],['cpu-busiest',25,1100],['cpu-core-1',25,1100]]);
@@ -98,11 +101,11 @@ test('GPU usage that has only ever read 0 is withheld; after one real value, 0 i
 	const GPU='mac:v1:system:gpu-usage',gpu=(at:number,value:number,valid=true):NativePacket=>{const next=packet('public',at);next.rows.push({...next.rows[0]!,key:'gpu-usage',label:'GPU usage',group:'GPU',kind:'usage',unit:'%',value,valid});return next;};
 	const r=rig();let at=100;const read=async(value:number,valid=true):Promise<SensorSnapshot>=>{r.clock.now=at;r.provider.read();await publish(r,'public',gpu(at,value,valid));at+=1000;return r.provider.current()!;};
 	// A Mac Studio M5 Ultra reports 0 % at full load (Stats issue 3812): the reading never appears there, and it is no 0 %.
-	for(let i=0;i<3;i++)assert.equal((await read(0)).byKey.get(GPU),undefined,`read ${i}`);
-	assert.equal((await read(NaN,false)).byKey.get(GPU),undefined,'a failed row is not a real value');
-	const busy=(await read(37)).byKey.get(GPU)!;assert.deepEqual([busy.value,busy.unit,busy.label,busy.type],[37,'%','GPU usage',7]);
+	for(let i=0;i<3;i++){const snapshot=await read(0);assert.equal(snapshot.byKey.get(GPU),undefined,`read ${i}`);assert.equal(snapshot.resting?.get(GPU)?.name,'GPU usage','this Mac has it, so it rests');}
+	const failed=await read(NaN,false);assert.deepEqual([failed.byKey.has(GPU),failed.resting?.has(GPU)],[false,false],'a failed row is not a real value, nor one macOS answered with 0');
+	const seen=await read(37),busy=seen.byKey.get(GPU)!;assert.equal(seen.resting?.has(GPU),false);assert.deepEqual([busy.value,busy.unit,busy.label,busy.type],[37,'%','GPU usage',7]);
 	assert.equal((await read(0)).byKey.get(GPU)?.value,0,'now 0 % is a measurement');
-	assert.equal((await read(101)).byKey.get(GPU),undefined,'outside 0 to 100 is withheld');
+	const past=await read(101);assert.deepEqual([past.byKey.has(GPU),past.resting?.has(GPU)],[false,false],'outside 0 to 100 is withheld, and its hint would not be true of it');
 	r.provider.close();
 	// A new provider starts over: it has seen nothing yet.
 	const fresh=rig();fresh.provider.read();await publish(fresh,'public',gpu(100,0));assert.equal(fresh.provider.current()!.byKey.get(GPU),undefined);fresh.provider.close();
@@ -202,7 +205,7 @@ test('a repeated value that moves only the mean still publishes, and a steady va
 	const r=rig();await readSmc(r,100,30);const moved=await readSmc(r,1100,40);
 	const repeated=await readSmc(r,2100,40);assert.ok(repeated.valueRevision!>moved.valueRevision!,'AVG moved from 35 to 36.67, so faces must redraw');
 	assert.ok(Math.abs(repeated.byKey.get(smcKey)!.valueAvg-110/3)<1e-9);
-	const r2=rig();const first=await readSmc(r2,100,30);const steady=await readSmc(r2,1100,30);assert.equal(steady.valueRevision,first.valueRevision,'a steady reading keeps its revision');
+	const r2=rig();await readSmc(r2,100,30);const first=await readSmc(r2,1100,30);const steady=await readSmc(r2,2100,30);assert.equal(steady.valueRevision,first.valueRevision,'a steady reading keeps its revision');
 	r.provider.close();r2.provider.close();
 });
 test('a read that settles after a sleep longer than the TTL starts a new session even before expiry runs',async()=>{
@@ -586,6 +589,25 @@ test('a resting reading knows its own place in the list and its sensor, and has 
 	const alone=await readRest(r,next+HEALTH_MIN_SPACING_MS,corePacket(next+HEALTH_MIN_SPACING_MS,parkedCore(next)),lone);
 	assert.equal(alone.resting!.get(TO_EMPTY)!.sensorIndex,-1);assert.equal(alone.sensors.some(sensor=>sensor.name==='Battery'),false,'no empty sensor is listed for it');
 	r.provider.close();
+});
+test('a logical CPU with no tick in the window rests under its own name until it has one',async()=>{
+	const r=rig(),CORE_2='mac:v1:system:cpu-core-2',step=async(at:number,cpuTicks:number[][]):Promise<SensorSnapshot>=>{r.clock.now=at;r.provider.read();await publish(r,'public',{...packet('public',at),cpuValid:true,cpuTicks});return r.provider.current()!;};
+	assert.equal((await step(100,[[10,10,20,0],[10,10,20,0]])).resting?.has(CORE_2),false,'one read alone says nothing about a CPU');
+	const still=await step(1100,[[20,20,40,0],[10,10,20,0]]);
+	assert.deepEqual([still.byKey.get('mac:v1:system:cpu-core-1')?.value,still.byKey.has(CORE_2),still.resting?.get(CORE_2)?.name],[50,false,'Core 2 usage']);
+	assert.equal(still.readings[still.resting!.get(CORE_2)!.at-1]?.key,'mac:v1:system:cpu-core-1','in its own place');
+	const back=await step(2100,[[30,30,60,0],[20,20,40,0]]);assert.deepEqual([back.byKey.get(CORE_2)?.value,back.resting?.has(CORE_2)],[50,false]);
+	r.provider.close();
+});
+test('a source counts as awaited until its first answer, good or bad, and for 15 seconds at most',async()=>{
+	const r=rig(),HEALTH='mac:v1:health:',CPU='mac:v1:system:cpu-';r.provider.read();await publish(r,'public');
+	const first=r.provider.current()!;assert.deepEqual(first.awaiting,['mac:v1:smc:','mac:v1:computed:',HEALTH,CPU,'mac:v1:system:network-','mac:v1:system:storage-'],'a counter needs a second read');
+	await publish(r,'smc');assert.equal(r.provider.current()!.awaiting?.includes('mac:v1:smc:'),false);
+	const before=r.provider.current()!,failed=healthPacket(100);failed.error=12;await publish(r,'health',failed);const after=r.provider.current()!;
+	assert.equal(after.awaiting?.includes(HEALTH),false,'a failed read is an answer');assert.ok(after.valueRevision!>before.valueRevision!,'a face draws again');
+	r.clock.now=1100;r.provider.read();await publish(r,'public',packet('public',1100));assert.equal(r.provider.current()!.awaiting,undefined);r.provider.close();
+	const hung=rig();for(let at=100;at<100+TTL_MS;at+=1000){hung.clock.now=at;hung.provider.read();await publish(hung,'public',packet('public',at));}
+	assert.ok(hung.provider.current()!.awaiting?.includes(HEALTH));hung.clock.now=100+TTL_MS;assert.equal(hung.provider.current()!.awaiting,undefined,'a source that never answers does not hold a face');hung.provider.close();
 });
 test('a computed reading rests when its missing inputs all rest, and stays missing when one is absent, failed or out of range',async()=>{
 	const r=rig(),park=(next:NativePacket,key:string):void=>{const at=next.rows.findIndex(row=>row.key===key);next.rows[at]=without(next.rows[at]!);};

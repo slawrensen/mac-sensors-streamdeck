@@ -465,11 +465,11 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "ab5aee9ee64b89d3f030482c61c309f4f22a620666f05048640cfa47f8443c0c",
+        "sha256": "7beb16cf5bf8ccb4813a98071cf53170a8eeb62f762371d4b38f12543a57bbfe",
         "seam": "S1/S2/S5",
-        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it."
+        "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. One whose source has not answered yet says it is being read."
       },
-      "postPatchSha256": "b79ee83a2e10458ce2367218b6185962c4af88779e63e54f2032d90efa35e5e7"
+      "postPatchSha256": "abe708ed42fddc27c1e7ea20c418b620d7facdda72e06512b6bd064e9e31d210"
     },
     {
       "source": "src/actions/sensor-reading.ts",
@@ -483,11 +483,11 @@
       "rewrittenSha256": "ae9d76a9dbdb028b56f921c818c0f1a3e447de383052fb5a52b7428daa3ba96f",
       "patch": {
         "path": "core-patches/src__actions__sensor-reading.ts.patch",
-        "sha256": "c86eaf59298e6326e5db1b73e3e782f612cac5c4e54f2d211aff9b156a015aa9",
+        "sha256": "8fd8535ebae0c297ddb82a1981ab14572674aa40ed16e35bd17003ffae8543fc",
         "seam": "S1/S2/S5",
-        "reason": "Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac. A reading with no value right now keeps its own name and asks for no repair."
+        "reason": "Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac. A reading with no value right now keeps its own name and look on its key or its row and asks for no repair."
       },
-      "postPatchSha256": "5c02d91d595bb2f9a170c67377f78ccd494d07a5fc466f4a3c88db663d8cf1b6"
+      "postPatchSha256": "341d0d193149855a0bc0c82fa9eba9d9debd087466ce3259d5574dfd8d508f3c"
     },
     {
       "source": "src/clock.ts",
@@ -558,11 +558,11 @@
       "rewrittenSha256": "0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638",
       "patch": {
         "path": "core-patches/src__detail__detail-faces.ts.patch",
-        "sha256": "32de51637fe75b764da98e3572ea3e97d5b05f6749b554ea0912943d5531e3fd",
+        "sha256": "8f0fb037f05f8c39aedbe5b05d0419056ed6f02d79791d8316dd58d419d13d82",
         "seam": "S1/S2",
-        "reason": "Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name on its tile and asks for no repair."
+        "reason": "Resolve the poller and platform status copy through checked aliases. A reading with no value right now keeps its own name and look on its tile or its row and asks for no repair."
       },
-      "postPatchSha256": "61729a854aa56d49f1015535790738c29bbcf48a39882dd3e47d0c1b62756778"
+      "postPatchSha256": "262b29bc28793620001b2ca1b016db68838ac4f191be7ca3d639a859c22c3521"
     },
     {
       "source": "src/detail/detail-group.ts",
@@ -851,11 +851,11 @@
       "rewrittenSha256": "8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27",
       "patch": {
         "path": "core-patches/src__hwinfo__types.ts.patch",
-        "sha256": "953859f36aa4acb1a3ca72a8cbf0c0189514cd76ac621e9f68c9a55de8c3f67a",
+        "sha256": "fa2a7a641847ed8105a12fee480a4f0d0721facd310741ff93962fefac2ebbe0",
         "seam": "S1/S2",
-        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision and the optional names and places of readings with no value right now without changing upstream snapshots."
+        "reason": "Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional sources still to answer without changing upstream snapshots."
       },
-      "postPatchSha256": "3243b8a0592de63912ecc52c05f2d717bbf2ab8d22dc6936c923415075dcadb9"
+      "postPatchSha256": "25cef744c9512b5bfe8f5d6a771807753598136b984eafc21c65fc917e275dc2"
     },
     {
       "source": "src/panel-folds.ts",
@@ -895,11 +895,11 @@
       "rewrittenSha256": "8515f8703fcdc3c8705cbb49e7cd802c2306bf231853f8f3f1ffea72bdda8330",
       "patch": {
         "path": "core-patches/src__pi-protocol.ts.patch",
-        "sha256": "fc289dbe96b26871e69911e947c44ce92b3578977fea0f0d312a9019ee2d962e",
+        "sha256": "1e984c4f6b2a5ec71629bce05112b4c9d619f3b93303a72be5962b68815c143f",
         "seam": "S1/S2",
-        "reason": "Expose Mac catalog revisions, an explicit manual refresh flag and the readings with no value right now; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does."
+        "reason": "Expose Mac catalog revisions, an explicit manual refresh flag, the readings with no value right now and a reading whose source has not answered yet; retain upstream payloads and cadence by default. The reading list shows a Mac's memory as its key does."
       },
-      "postPatchSha256": "b798b75e0eda90bb2446a226ad20cdf3dace9e6211d6c06883966a4b55bec896"
+      "postPatchSha256": "9a789a043c2278f93fb3a63b28ab9d84124c3008440ec5f8ae2b50f2d268c1a7"
     },
     {
       "source": "src/plugin.ts",
@@ -1140,11 +1140,11 @@
       "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "dba80da7c0a0a7ce3458703456803d0a0d60c645a8e1b40b7aaf19bd75032338",
+        "sha256": "2fd64438eb42d37cbf651c5f7c988dfae0772165a41a8d961ba4e1300cff3a8c",
         "seam": "S5",
-        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A status key's second line reads at 8.27:1."
+        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A status key's second line reads at 8.27:1. A key whose reading has no value right now keeps its name and look, with a clock and one line."
       },
-      "postPatchSha256": "92a27e38771996b71212c28a3e71d7f8ac00dad9999f0b25260b9278fe916451"
+      "postPatchSha256": "e9798ae9fb5ee23f2353880523d5698b8b2d969b567d415019ed91bceb85a8c4"
     },
     {
       "source": "src/ui/measure.ts",
@@ -1189,11 +1189,11 @@
       "rewrittenSha256": "a2ea812cf4cb9ee9236858c698965f6c9bc8035275e815abe6e627d1182263ca",
       "patch": {
         "path": "core-patches/src__ui__state-screens.ts.patch",
-        "sha256": "5fe86b23372d1f96b80c11eec83a6b68dd34b377a6a5f4b83ccb9d06629ab98d",
+        "sha256": "c817643ccf2d6b062c6dc0d76b1dbe89d6577f63fbde1287a245ff402256abb3",
         "seam": "S1/S2/S5",
-        "reason": "Declare optional raster dial setup output and select the status type through the platform seam; accept the snapshot and keys a platform may use to tell a reading at rest from a missing one, and ignore them here."
+        "reason": "Declare optional raster dial setup output and select the status type through the platform seam; accept the snapshot and keys a platform may use to tell a reading at rest, or one whose source has not answered yet, from a missing one, and ignore them here."
       },
-      "postPatchSha256": "93dd198e7fd57829dfd8b7c142976101b7ea7c6ec123dc49fd8b2ec4ea3ed0bc"
+      "postPatchSha256": "0873cc71ecc58a4e80507a47e5c6bd32a5b7c32207ebcf5242119467abd846a9"
     },
     {
       "source": "src/ui/tahoma-bold-metrics.ts",

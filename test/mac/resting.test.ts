@@ -7,7 +7,7 @@ import {composeDialSvg,type DialSettings} from '../../src/actions/sensor-dial';
 import {composeBackFace,composeChunkFace,type DetailFaceContext} from '../../src/detail/detail-faces';
 import type {DeviceDetailState} from '../../src/detail/navigation';
 import {SensorType,type Reading,type RestingPlace,type SensorSnapshot} from '../../src/hwinfo/types';
-import {missingReadingScreen,missingRowLabel,restingReading} from '../../src/mac/state-screens';
+import {missingRowLabel,restingReading,statusSentence} from '../../src/mac/state-screens';
 import {buildPreview,buildSensorTree} from '../../src/pi-protocol';
 import type {PollerStatus} from '../../src/poller';
 import {SessionStatsStore} from '../../src/stats';
@@ -26,35 +26,48 @@ const rest=statusWith(NAMES),none=statusWith(undefined);
 const words=(svg:string):string[]=>[...svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map(match=>match[1]!.replace(/<[^>]+>/g,'').trim());
 const key=(settings:object,status:PollerStatus=rest,back=false):string=>compose(settings as ReadingSettings,status,back);
 const dial=(settings:object,status:PollerStatus=rest):string=>composeDialSvg({settings:settings as DialSettings,stats:new SessionStatsStore(),statMode:'current',overlay:null,pinned:false,cyclePaused:false},status,()=>[]);
-const DASH=String.fromCharCode(0x2014),CALM='#4cc2ff',AMBER='#f5a623';
-const ESTIMATE=['No estimate','back by itself'],VALUE=['No value now','back by itself'],MISSING=['Sensor missing','pick again'];
+const DASH=String.fromCharCode(0x2014),AMBER='#f5a623',CLOCK='<circle cx="72" cy="46" r="19"';
+const ESTIMATE=['No estimate','waiting for macOS'],VALUE=['No value now','waiting for a value'],MISSING=['Sensor missing','pick again'];
 
-test('a key on one resting reading shows a calm face whose words fit whole, the Back key too',()=>{
-	for(const [saved,lines] of [[EMPTY,ESTIMATE],[FULL,ESTIMATE],[CORE,VALUE]] as const)for(const back of [false,true]) {
+test('a key on one resting reading keeps its name over a calm clock and one line, whole, the Back key too',()=>{
+	for(const [saved,name,line] of [[EMPTY,'Time to empty','No estimate'],[FULL,'Time to full','No estimate'],[CORE,'Perf core 3','No value now']] as const)for(const back of [false,true]) {
 		const svg=key({readingKey:saved},rest,back);
-		assert.deepEqual(words(svg),lines,`${saved}, whole and in this order`);assert.ok(svg.includes(CALM)&&!svg.includes(AMBER));
+		assert.deepEqual(words(svg),[name,line],`${saved}, whole and in this order`);assert.ok(svg.includes(CLOCK)&&!svg.includes(AMBER));
+		assert.equal(svg.includes('<polygon'),back,'the return arrow');
 	}
-	assert.equal(missingReadingScreen(rest.snapshot,[EMPTY]).icon,'clock');
+	assert.deepEqual(words(key({readingKey:CORE,label:'Core three'})),['Core three','No value now'],'a label of its own wins');
 });
-test('a key with several readings keeps a resting row under its own name, and shows the calm face only when all rest',()=>{
+test('the resting key keeps the label line, theme and look of the live key',()=>{
+	const label=(svg:string):string=>/<text x="72" y="32"[^>]*>/.exec(svg)![0],fill=(svg:string):string=>svg.slice(0,svg.indexOf('<text'));
+	for(const theme of Object.keys(loadThemes().themes))for(const keyBackground of ['theme','glass','tint','outline','clear','stars','nebula','dusk']) {
+		const look={theme,keyBackground,label:'Same name'},live=key({readingKey:LIVE,...look}),resting=key({readingKey:CORE,...look});
+		assert.equal(label(resting),label(live),`${theme} ${keyBackground}`);assert.equal(fill(resting),fill(live),`${theme} ${keyBackground}`);
+		assert.deepEqual(words(resting),['Same name','No value now']);
+	}
+});
+test('a key with several readings always keeps its rows while one of them rests, so no name is lost',()=>{
 	assert.deepEqual(words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,keyLayout:'dual'})).slice(-2),['Time to empty',DASH]);
 	assert.deepEqual(words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,secondaryLabel:'Left',keyLayout:'dual'})).slice(-2),['Left',DASH],'a label of its own still wins');
 	const triple=words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,quadReadingKey3:CORE,keyLayout:'triple'}));for(const name of ['Time to empty','Perf core 3'])assert.ok(triple.includes(name),triple.join());
 	const quad=words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,quadReadingKey3:CORE,keyLayout:'quad',quadLabels:true}));for(const name of ['TIME','PERF'])assert.ok(quad.includes(name),quad.join());
-	assert.deepEqual(words(key({readingKey:EMPTY,secondaryReadingKey:FULL,keyLayout:'dual'})),ESTIMATE);
-	assert.deepEqual(words(key({readingKey:EMPTY,secondaryReadingKey:FULL,quadReadingKey3:CORE,keyLayout:'triple'})),VALUE,'not all of them are estimates');
-	assert.deepEqual(words(key({readingKey:CORE,quadReadingKey4:EMPTY,keyLayout:'quad'})),VALUE,'empty cells do not count');
+	// All at rest: the same rows, never one face without the names.
+	assert.deepEqual(words(key({readingKey:EMPTY,secondaryReadingKey:FULL,keyLayout:'dual'})),['Time to empty',DASH,'Time to full',DASH]);
+	assert.deepEqual(words(key({readingKey:EMPTY,secondaryReadingKey:FULL,quadReadingKey3:CORE,keyLayout:'triple'})).sort(),['Time to empty','Time to full','Perf core 3',DASH,DASH,DASH].sort());
+	assert.deepEqual(words(key({readingKey:CORE,quadReadingKey4:EMPTY,keyLayout:'quad',quadLabels:true})).sort(),['PERF','TIME',DASH,DASH].sort(),'empty cells do not count');
 	assert.deepEqual(words(key({readingKey:EMPTY,secondaryReadingKey:GONE,keyLayout:'dual'})),['Time to empty',DASH,'Sensor missing',DASH],'each row says which of the two it is');
 });
 test('a detail tile and its Back tile follow the key',()=>{
 	const state={deviceId:'d',pageSize:11,density:1,tilePlan:[],primaryKey:EMPTY,groupSettings:{readingKey:EMPTY},presentation:{},group:{mode:'custom',primaryKey:EMPTY,title:'t',keys:[]},offset:0,statModes:new Map(),surfaceCount:1,pending:false,dispatchedAt:0,openerCell:null,mirrorSlotIndex:null} as unknown as DeviceDetailState;
 	const ctx:DetailFaceContext={config:loadThemes(),deckThemeId:'void',typeAccents:false,measure:{decimals:'auto',fahrenheit:false,dataUnits:'decimal'},text:effectiveTextSettings(parseTextSettings({}),null)};
 	const tile=(keys:string[],status:PollerStatus=rest):string=>composeChunkFace(state,keys,'current',status,ctx);
-	assert.deepEqual([words(tile([EMPTY])),words(tile([CORE])),words(tile([EMPTY,FULL])),words(composeBackFace(state,rest,ctx))],[ESTIMATE,VALUE,ESTIMATE,ESTIMATE]);
+	assert.equal(tile([EMPTY]),key({readingKey:EMPTY}),'the key face itself');assert.equal(composeBackFace(state,rest,ctx),key({readingKey:EMPTY},rest,true));
+	assert.deepEqual(words(tile([CORE])),['Perf core 3','No value now']);
+	assert.deepEqual(words(tile([EMPTY,FULL])),['Time to empty',DASH,'Time to full',DASH],'all at rest keeps the rows');
 	assert.deepEqual(words(tile([LIVE,EMPTY])).slice(-2),['Time to empty',DASH]);assert.ok(words(tile([LIVE,EMPTY,CORE])).includes('Perf core 3'));
 	const quad=words(tile([LIVE,EMPTY,FULL,CORE]));for(const name of ['TIME','PERF'])assert.ok(quad.includes(name),quad.join());
 	assert.deepEqual(words(tile([GONE])),['Sensor missing',DASH]);
 	for(const keys of [[GONE],[GONE,GONE+'2'],[LIVE,GONE,GONE+'2',GONE+'3']])assert.equal(tile(keys),tile(keys,none));
+	const named={...state,presentation:{label:'Left'}} as DeviceDetailState;assert.deepEqual(words(composeBackFace(named,rest,ctx)),['Left','No estimate']);
 });
 test('a dial keeps the name of its resting reading and asks for nothing',()=>{
 	assert.deepEqual(words(dial({readingKey:EMPTY})),['Time to empty',...ESTIMATE]);assert.deepEqual(words(dial({readingKey:CORE})),['Perf core 3',...VALUE]);
@@ -96,14 +109,34 @@ test('a rule pane counts what rests apart from what is not found',()=>{
 test('the settings panel is told what the deck shows, why, and that nothing needs doing',()=>{
 	const hint=(settings:object,kind:'key'|'dial'='key',status:PollerStatus=rest)=>buildPreview(status,settings as never,kind==='key',{kind});
 	const empty=hint({readingKey:EMPTY});assert.equal(empty.missing,true);
-	assert.deepEqual(empty.resting,{name:'Time to empty',hint:'The key shows "No estimate". macOS gives this estimate only on battery power, and needs a moment to work it out. The time comes back by itself; you don\'t need to change anything.'});
-	assert.equal(hint({readingKey:FULL},'dial').resting?.hint,'The dial shows "No estimate". macOS gives this estimate only while the battery charges, and needs a moment to work it out. The time comes back by itself; you don\'t need to change anything.');
-	assert.equal(hint({readingKey:CORE}).resting?.hint,'The key shows "No value now". This Mac has the sensor, but it has no usable value to give right now. The value comes back by itself; you don\'t need to change anything.');
-	assert.equal(hint({readingKey:AVERAGE}).resting?.hint,'The key shows "No value now". Mac Sensors works it out from other sensors, and at least one of them has no usable value to give right now. The value comes back by itself; you don\'t need to change anything.');
+	assert.deepEqual(empty.resting,{name:'Time to empty',hint:'The key shows "No estimate". macOS gives this estimate only on battery power, and needs a moment to work it out. It shows again as soon as there is one; you don\'t need to change anything.'});
+	assert.equal(hint({readingKey:FULL},'dial').resting?.hint,'The dial shows "No estimate". macOS gives this estimate only while the battery charges, and needs a moment to work it out. It shows again as soon as there is one; you don\'t need to change anything.');
+	assert.equal(hint({readingKey:CORE}).resting?.hint,'The key shows "No value now". This Mac has the sensor, but it has no usable value to give right now. It shows again as soon as there is one; you don\'t need to change anything.');
+	assert.equal(hint({readingKey:AVERAGE}).resting?.hint,'The key shows "No value now". Mac Sensors works it out from other readings, and at least one of them has no usable value to give right now. It shows again as soon as there is one; you don\'t need to change anything.');
 	// The first sentence is always what this key draws.
 	for(const settings of [{readingKey:EMPTY,secondaryReadingKey:LIVE,keyLayout:'dual'},{readingKey:EMPTY,secondaryReadingKey:GONE,keyLayout:'dual'}]){assert.match(hint(settings).resting!.hint,/^The key shows a dash for Time to empty\. /);assert.deepEqual(words(key(settings)).slice(0,2),['Time to empty',DASH]);}
-	const mixed={readingKey:EMPTY,secondaryReadingKey:CORE,keyLayout:'dual'};assert.match(hint(mixed).resting!.hint,/^The key shows "No value now"\. /);assert.deepEqual(words(key(mixed)),VALUE);
+	const both={readingKey:EMPTY,secondaryReadingKey:CORE,keyLayout:'dual'};assert.match(hint(both).resting!.hint,/^The key shows a dash for Time to empty\. /,'all at rest draws the rows too');
 	for(const preview of [hint({readingKey:GONE}),hint({readingKey:EMPTY},'key',none)])assert.deepEqual([preview.missing,'resting' in preview],[true,false]);
 	assert.equal('resting' in hint({readingKey:LIVE}),false);
 	assert.deepEqual(buildSensorTree(rest).resting,Object.fromEntries([...NAMES].map(([saved,{name}])=>[saved,name])));assert.equal('resting' in buildSensorTree(statusWith(new Map())),false);
+});
+test('GPU usage at rest says why in its own words, on a key and on a dial',()=>{
+	const GPU='mac:v1:system:gpu-usage',status=statusWith(new Map([[GPU,{name:'GPU usage',sensorIndex:-1,at:0}]]));
+	const hint=(kind:'key'|'dial')=>buildPreview(status,{readingKey:GPU} as never,kind==='key',{kind}).resting?.hint;
+	for(const kind of ['key','dial'] as const)assert.equal(hint(kind),`The ${kind} shows "No value now". macOS has only reported 0 % since the plugin started, and the ${kind} shows GPU usage once it reads above 0; you don't need to change anything.`);
+	assert.deepEqual([words(key({readingKey:GPU},status)),words(dial({readingKey:GPU},status))],[['GPU usage','No value now'],['GPU usage',...VALUE]]);
+});
+test('no word on a face or in the panel promises that a value returns',()=>{
+	const said=[...NAMES.keys()].flatMap(saved=>{const reading=restingReading(rest.snapshot,saved)!;return [...reading.lines,reading.word,...(['key','dial'] as const).flatMap(kind=>[reading.hint(kind),reading.hint(kind,'x')])];});
+	assert.ok(said.length>0&&said.every(text=>!/by itself|comes back|will /.test(text)),said.join('|'));
+});
+test('a reading whose source has not answered yet is being read, not missing',()=>{
+	const waiting:Extract<PollerStatus,{state:'ok'}>={...none,snapshot:{...none.snapshot,awaiting:['mac:v1:health:']}},READING=['Reading sensors','please wait'];
+	assert.deepEqual([words(key({readingKey:EMPTY},waiting)),words(key({readingKey:EMPTY,secondaryReadingKey:FULL,keyLayout:'dual'},waiting)),words(dial({readingKey:EMPTY},waiting))],[READING,READING,READING]);
+	assert.deepEqual(words(key({readingKey:LIVE,secondaryReadingKey:EMPTY,keyLayout:'dual'},waiting)).slice(-2),['Reading sensors',DASH]);
+	const preview=buildPreview(waiting,{readingKey:EMPTY} as never,true,{kind:'key'});
+	assert.deepEqual([preview.missing,preview.state,preview.hint],[false,'unavailable',statusSentence({state:'unavailable',reason:'pending',message:''})]);
+	// Another source's key is still missing, and so is this one once its source has answered.
+	assert.deepEqual([words(key({readingKey:GONE},waiting)),words(dial({readingKey:GONE},waiting))[0],words(key({readingKey:EMPTY},none))],[MISSING,'Sensor missing',MISSING]);
+	assert.equal(buildPreview(waiting,{readingKey:GONE} as never,true,{kind:'key'}).missing,true);
 });

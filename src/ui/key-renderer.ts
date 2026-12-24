@@ -630,6 +630,29 @@ export function renderReadingKey(opts: ReadingKeyOptions): string {
 	return face.end();
 }
 
+/** How far the resting face's clock sits below the status faces' icon row:
+ * centered at y=71, between the label's band and the line under it. */
+const RESTING_CLOCK_DROP = 25;
+/** The resting face's one line: the status headline's ladder, on the unit's
+ * baseline, which keeps the return hook's rows (y=119 on) clear. */
+const RESTING_LINE_SIZES = [19, 18, 17, 16, 15, 14] as const;
+const RESTING_LINE_Y = 114;
+
+/** One reading that has no value right now: the live face's label, look and
+ * colors, with a clock and one line where the number stands, so the key
+ * still says whose value it waits for. */
+export function renderRestingKey(opts: Pick<ReadingKeyOptions, "label" | "palette" | "text" | "background" | "returnMark"> & { line: string }): string {
+	const text = opts.text ?? themeTextColors(opts.palette);
+	const label = isTahoma() ? fitLensLabel(opts.label, LABEL_SIZES) : fitTextLadder(opts.label, labelBand(), LABEL_SIZES);
+	const line = isTahoma() ? fitLensLabel(opts.line, RESTING_LINE_SIZES) : fitTextLadder(opts.line, labelBand(), RESTING_LINE_SIZES);
+	const face = keyFace(opts.background, opts.palette);
+	face.mark(`<text x="72" y="32" text-anchor="middle" font-family="${fontFamily()}" font-size="${label.fontSize}" font-weight="600" fill="${text.label}">${escapeXml(label.text)}</text>`);
+	face.mark(`<g transform="translate(0 ${RESTING_CLOCK_DROP})">${ICONS.clock(text.unit)}</g>`);
+	face.mark(`<text x="72" y="${RESTING_LINE_Y}" text-anchor="middle" font-family="${fontFamily()}" font-size="${line.fontSize}" font-weight="600" fill="${text.value}">${escapeXml(line.text)}</text>`);
+	if (opts.returnMark === true) face.mark(returnMarkSvg(text.unit));
+	return face.end();
+}
+
 /** Dual rows: label baselines y=22/94, value baselines y=56/128 — row B is
  * row A shifted exactly 72 px, the key's midline, with a 2 px track-color
  * divider centered between them. Everything centers on x=72 like the single

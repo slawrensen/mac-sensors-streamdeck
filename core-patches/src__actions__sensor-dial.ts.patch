@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-dial.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it.
+Reason: Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. One whose source has not answered yet says it is being read.
 Before: 5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec
-After: b79ee83a2e10458ce2367218b6185962c4af88779e63e54f2032d90efa35e5e7
+After: abe708ed42fddc27c1e7ea20c418b620d7facdda72e06512b6bd064e9e31d210
 
 diff --git a/src/actions/sensor-dial.ts b/src/actions/sensor-dial.ts
-index d8888e6..9a00ee6 100644
+index d8888e6..9de7b44 100644
 --- a/src/actions/sensor-dial.ts
 +++ b/src/actions/sensor-dial.ts
 @@ -45,9 +45,9 @@ import { measurementIdentityOf } from "../hwinfo/calculated";
@@ -33,7 +33,7 @@ index d8888e6..9a00ee6 100644
  import { exactFallback, exactStatTexts, formatMeasurement, formatStat, isDataUnit, type MeasureOptions } from "../ui/measure";
  import { measureFor } from "../ui/reading-format";
 -import { statusDialText } from "../ui/state-screens";
-+import { restingReading, statusDialText } from "#platform/status";
++import { awaitedStatus, restingReading, statusDialText } from "#platform/status";
  import { mixToward, resolveTextColors, type TextColors } from "../ui/text-colors";
  import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
  import { classifyTypeAccent, loadThemes, resolvePalette, type Palette, type ThemesConfig } from "../ui/themes";
@@ -129,7 +129,7 @@ index d8888e6..9a00ee6 100644
  		const palette = resolvePalette(config, themeId, null, "normal");
  		return renderDial({ title: problem.title, valueText: problem.value, unitText: "", statsText: "", fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
-@@ -1657,6 +1671,17 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
+@@ -1657,6 +1671,19 @@ function composeDialFace(state: DialRenderState, status: PollerStatus, historyOf
  		// Turns are ignored here on purpose (see advance): the saved selection
  		// survives a transient HWiNFO outage instead of being rotated away.
  		const palette = resolvePalette(config, themeId, null, "normal");
@@ -144,10 +144,12 @@ index d8888e6..9a00ee6 100644
 +			const title = customLabelOf(settings) ?? readingNameOf(rotationNamesOf(settings), { key: settings.readingKey }) ?? resting.name;
 +			return renderDial({ title, valueText: resting.lines[0], unitText: "", statsText: resting.lines[1], fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
 +		}
++		const awaited = awaitedStatus(snapshot, settings.readingKey);
++		if (awaited !== null) return composeDialFace(state, awaited, historyOf, timelineOf);
  		return renderDial({ title: t("dial.missing.title"), valueText: t("dial.missing.value"), unitText: "", statsText: t("dial.missing.hint"), fraction: NaN, palette, barColor: palette.accent, text: textOf(palette), background });
  	}
  
-@@ -1828,6 +1853,8 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1828,6 +1855,8 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  	const window = rowCount === 2 ? dialHistoryWindowOf(settings) : undefined;
  	const baseOpts = measureOptionsFrom(settings);
  	const optsOf = (member: Reading): MeasureOptions => measureFor(baseOpts, settings.readingFormats, member);
@@ -156,7 +158,18 @@ index d8888e6..9a00ee6 100644
  	const stepList = stepListOf(settings, reading.key, rotationGroupsOf(settings.rotationGroups), snapshot);
  	// A set whose members are all absent from the snapshot (sensor asleep)
  	// still has a live selection to show; never render an empty face.
-@@ -1885,6 +1912,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1846,7 +1875,9 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+ 		const override = index === selectedIndex && customLabel !== undefined ? customLabel : readingNameOf(names, member);
+ 		return { text: override ?? member.label, locked: override !== undefined };
+ 	});
+-	const shorten = settings.overviewLabels !== "full";
++	// While the selection rests its own words take the footer, so nothing is
++	// dropped from the names that only the footer would say.
++	const shorten = settings.overviewLabels !== "full" && resting === null;
+ 	const deduped = shorten
+ 		? dedupeSharedLabelPrefix(
+ 				candidates.map((c) => c.text),
+@@ -1885,6 +1916,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// An alerting row's value is the alert indicator and stays fixed;
  			// custom text never recolors it.
  			valueColor: colors.value,
@@ -164,7 +177,7 @@ index d8888e6..9a00ee6 100644
  			// The selected two-row band resolves its label on the track like its unit.
  			selectedLabelColor: rowText.label,
  			unitColor: rowText.unit,
-@@ -1892,11 +1920,16 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1892,20 +1924,28 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			// poller's series store, which syncRowSeries keeps subscribed; a
  			// Trend window draws from the history store instead (the series
  			// stays the fallback when the budget refuses the window).
@@ -178,12 +191,16 @@ index d8888e6..9a00ee6 100644
 +	// A resting selection has no stats: its own words stand in their place,
 +	// with the tag that says whether the dial moves on.
 +	const held = state.pinned ? "pinned" : state.cyclePaused && parseAutoCycleMs(settings.autoCycleMs) !== null ? "cycle paused" : undefined;
-+	const restingLine = resting === null ? undefined : [resting.lines[0], held ?? resting.lines[1], deduped.prefix].filter((part) => part !== "").join(" · ");
  	const stats = state.stats.get(reading.key) ?? { min: reading.value, max: reading.value, sum: reading.value, count: 1 };
  	// The footer's stats are the reading on the dial's, in its own format.
  	const measureOpts = optsOf(reading);
-@@ -1905,7 +1938,7 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+ 	const minText = formatStat(stats.min, reading.unit, measureOpts);
+ 	const maxText = formatStat(stats.max, reading.unit, measureOpts);
  	const badge = STAT_BADGE[state.statMode];
++	// The badge leads: the other rows still show that stat. Beside it "cycle
++	// paused" is wider than the line, so it says "paused".
++	const restingTag = badge !== "" && held === "cycle paused" ? "paused" : (held ?? "");
++	const restingLine = resting === null ? undefined : [badge, resting.lines[0], restingTag].filter((part) => part !== "").join(" · ");
  	// One tag slot: pinned wins, then paused, then the stat badge; "session"
  	// fills the quiet default, but yields to the shared-prefix context.
 -	const stateTag = state.pinned ? "pinned" : state.cyclePaused && parseAutoCycleMs(settings.autoCycleMs) !== null ? "cycle paused" : badge !== "" || deduped.prefix !== "" ? "" : "session";
@@ -191,7 +208,7 @@ index d8888e6..9a00ee6 100644
  	const tags = [badge, stateTag].filter((part) => part !== "").join(" · ");
  	const overlay = state.overlay;
  	const overlayActive = overlay !== null && overlay.until > monotonicNow();
-@@ -1927,19 +1960,19 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
+@@ -1927,19 +1967,19 @@ function composeOverviewSvg(state: DialRenderState, snapshot: SensorSnapshot, re
  			const lines = statPairs(stats, reading.unit, measureOpts).flatMap(([min, max]) => [[`▼${min}`, `▲${max}`, tags, context].filter((part) => part !== "").join(" "), `▼${min} ▲${max}`]);
  			return lines.find(footerFits) ?? (lines[lines.length - 1] as string);
  		};

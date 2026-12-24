@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/ui/state-screens.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Declare optional raster dial setup output and select the status type through the platform seam; accept the snapshot and keys a platform may use to tell a reading at rest from a missing one, and ignore them here.
+Reason: Declare optional raster dial setup output and select the status type through the platform seam; accept the snapshot and keys a platform may use to tell a reading at rest, or one whose source has not answered yet, from a missing one, and ignore them here.
 Before: a2ea812cf4cb9ee9236858c698965f6c9bc8035275e815abe6e627d1182263ca
-After: 93dd198e7fd57829dfd8b7c142976101b7ea7c6ec123dc49fd8b2ec4ea3ed0bc
+After: 0873cc71ecc58a4e80507a47e5c6bd32a5b7c32207ebcf5242119467abd846a9
 
 diff --git a/src/ui/state-screens.ts b/src/ui/state-screens.ts
-index 296bdcc..5f57da0 100644
+index 296bdcc..c1a919e 100644
 --- a/src/ui/state-screens.ts
 +++ b/src/ui/state-screens.ts
 @@ -1,6 +1,7 @@
@@ -17,7 +17,7 @@ index 296bdcc..5f57da0 100644
  import type { StatusKeyOptions } from "./key-renderer";
  
  const BLUE = "#4cc2ff";
-@@ -49,18 +50,30 @@ export function noSelectionScreen(): StatusKeyOptions {
+@@ -49,18 +50,38 @@ export function noSelectionScreen(): StatusKeyOptions {
  	return { icon: "target", accent: BLUE, lines: [t("face.noSelection.title"), t("face.noSelection.hint")] };
  }
  
@@ -40,6 +40,14 @@ index 296bdcc..5f57da0 100644
 +/** What a platform says about a saved reading that is at rest rather than
 + * missing. This one cannot tell the two apart, so it never says it. */
 +export function restingReading(_snapshot: Pick<SensorSnapshot, "resting"> | undefined, _key: string | undefined): { name: string; lines: [string, string]; word: string; hint(kind: "key" | "dial", shown?: string): string } | null {
++	void _snapshot;
++	void _key;
++	return null;
++}
++
++/** The status a saved key is in while its own source has yet to answer. This
++ * platform reads its sources in one piece, so no key ever is. */
++export function awaitedStatus(_snapshot: Pick<SensorSnapshot, "awaiting"> | undefined, _key: string | undefined): PollerStatus | null {
 +	void _snapshot;
 +	void _key;
 +	return null;

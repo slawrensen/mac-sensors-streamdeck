@@ -187,7 +187,7 @@ test('a reading at rest gets its own hint and no repair; a missing one keeps the
 	const lift=(start,end)=>{const from=common.indexOf(start),to=common.indexOf(end,from);assert.ok(from>=0&&to>from,start);return common.slice(from,to+end.length);};
 	const chip=JSON.parse(vm.runInNewContext(`(()=>{${lift('\tfunction savedNameOf(key) {','\n\t}\n')}${lift('\tconst missingTitleOf = ','\n\t};\n')}${lift('\tfunction missingPill(key) {','\n\t}\n')}
 		return JSON.stringify(['rests','gone'].map((key)=>[missingPill(key).textContent,missingTitleOf(key),savedNameOf(key)]));})()`,{treeResting:{rests:'Perf core 3'},tree:{},model:{otherMacOf:()=>null,savedMacName:()=>null},document:{createElement:()=>({})}}));
-	assert.deepEqual(chip,[['no value','No value right now: keeps its place, is skipped, and comes back by itself','Perf core 3'],['missing',"Not in the sensor source's current list: keeps its place and is skipped until it returns",'gone']]);
+	assert.deepEqual(chip,[['no value','No value right now: keeps its place and is skipped until it has one','Perf core 3'],['missing',"Not in the sensor source's current list: keeps its place and is skipped until it returns",'gone']]);
 	// The line under the dial's picker: a dial at rest moves like any other, a missing one holds.
 	const moves=(preview)=>vm.runInNewContext(`(()=>{${lift('\t\t\tconst text =','this too.`;')}return text;})()`,{st:{preview:{state:'ok',missing:true,...preview}},movers:{words:['turning','auto cycle'],turnsOff:false},said:'turning and auto cycle'});
 	assert.deepEqual([moves({resting:rest}),moves({})],['Turning and auto cycle change this too.','Nothing moves the dial while its reading is missing; pick another to move on.']);

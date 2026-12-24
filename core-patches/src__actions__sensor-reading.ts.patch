@@ -1,14 +1,14 @@
 Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-reading.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S1/S2/S5
-Reason: Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac. A reading with no value right now keeps its own name and asks for no repair.
+Reason: Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac. A reading with no value right now keeps its own name and look on its key or its row and asks for no repair.
 Before: ae9d76a9dbdb028b56f921c818c0f1a3e447de383052fb5a52b7428daa3ba96f
-After: 5c02d91d595bb2f9a170c67377f78ccd494d07a5fc466f4a3c88db663d8cf1b6
+After: 341d0d193149855a0bc0c82fa9eba9d9debd087466ce3259d5574dfd8d508f3c
 
 diff --git a/src/actions/sensor-reading.ts b/src/actions/sensor-reading.ts
-index 8bb3b80..900883d 100644
+index 8bb3b80..f941ab7 100644
 --- a/src/actions/sensor-reading.ts
 +++ b/src/actions/sensor-reading.ts
-@@ -27,9 +27,10 @@ import { deviceCapabilities } from "../devices";
+@@ -27,17 +27,18 @@ import { deviceCapabilities } from "../devices";
  import type { HistoryWindowId } from "../history/types";
  import { parseHistoryWindow } from "../history/window";
  import { buildThemesPayload, forgetPanelFace, handlePiRequest, pushPreviewToPi } from "../pi-protocol";
@@ -20,25 +20,31 @@ index 8bb3b80..900883d 100644
  import { convertUnit, isStatMode, nextStatMode, parseThreshold, readingStatBadge, sharedStatBadge, statValue, type AlertLevel, type DecimalsSetting, type StatMode } from "../ui/format";
  import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
  import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
-@@ -37,7 +38,7 @@ import { measureFor } from "../ui/reading-format";
- import { KEY_TREND_WIDTH_PX, QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
+ import { measureFor } from "../ui/reading-format";
+-import { KEY_TREND_WIDTH_PX, QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
++import { KEY_TREND_WIDTH_PX, QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderRestingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
  import { renderDetailBlankKey, renderDetailIdleBackKey } from "../ui/detail-renderer";
  import { drawnKeyLayout, nonEmptyKey } from "../ui/key-layout";
 -import { keyLabel, missingReadingScreen, missingRowLabel, noSelectionScreen, statusScreen } from "../ui/state-screens";
-+import { keyLabel, missingReadingScreen, missingRowLabel, noSelectionScreen, statusScreen } from "#platform/status";
++import { keyLabel, missingReadingScreen, missingRowLabel, noSelectionScreen, restingReading, statusScreen } from "#platform/status";
  import { artPlace, paintArt, withArtSky } from "../ui/deck-art";
  import { lookOn } from "../ui/dial-background";
  import { backgroundOption, keyIdentitySurface, keyLookOf } from "../ui/key-background";
-@@ -907,7 +908,7 @@ function composeFace(settings: ReadingSettings, status: PollerStatus, returnMark
+@@ -907,7 +908,12 @@ function composeFace(settings: ReadingSettings, status: PollerStatus, returnMark
  	}
  	const reading = snapshot.byKey.get(primaryKey);
  	if (reading === undefined) {
 -		return renderStatusKey({ ...missingReadingScreen(), returnMark });
-+		return renderStatusKey({ ...missingReadingScreen(snapshot, [primaryKey]), returnMark });
++		const resting = restingReading(snapshot, primaryKey);
++		if (resting === null) return renderStatusKey({ ...missingReadingScreen(snapshot, [primaryKey]), returnMark });
++		const { level, themeId, accent } = primaryContext(settings, undefined, view);
++		const palette = resolvePalette(loadThemes(), themeId, accent, level);
++		const { background, text } = keyLookOf(settings, palette, effectiveTextFor(settings), level);
++		return renderRestingKey({ label: keyLabel(settings.label, resting.name), line: resting.lines[0], palette, text, returnMark, ...backgroundOption(background) });
  	}
  
  	const fahrenheit = settings.fahrenheit === true;
-@@ -1011,7 +1012,10 @@ function keyGauge(settings: ReadingSettings, reading: Reading, fahrenheit: boole
+@@ -1011,7 +1017,10 @@ function keyGauge(settings: ReadingSettings, reading: Reading, fahrenheit: boole
  		crit: limits.crit,
  		alertBelow: limits.below
  	});
@@ -50,23 +56,21 @@ index 8bb3b80..900883d 100644
  }
  
  /** The gauge zones' limits in the displayed unit: the legacy pair exactly
-@@ -1043,6 +1047,15 @@ function primaryContext(settings: ReadingSettings, primary: Reading | undefined,
+@@ -1043,6 +1052,13 @@ function primaryContext(settings: ReadingSettings, primary: Reading | undefined,
  	return { level: view.face.level, themeId, accent };
  }
  
 +/** Whether a key with several readings draws one status face: none of them
-+ * reports, and either all are at rest or none is. A mix keeps its rows, so
-+ * a resting reading's own name stands beside the one to pick again. */
++ * reports and none is at rest. A resting reading keeps the rows, so its own
++ * name stays on the key. */
 +function drawsNoRow(snapshot: SensorSnapshot, slotKeys: ReadonlyArray<string | undefined>): boolean {
-+	const keys = slotKeys.filter((key) => key !== undefined);
-+	const resting = keys.filter((key) => snapshot.resting?.has(key) === true).length;
-+	return keys.every((key) => snapshot.byKey.get(key) === undefined) && (resting === 0 || resting === keys.length);
++	return slotKeys.every((key) => key === undefined || (snapshot.byKey.get(key) === undefined && snapshot.resting?.has(key) !== true));
 +}
 +
  /** A row's value color: the alert palette's unit token for a row that
   *  gives way (rowGivesWay), else the shared value color (undefined). */
  function rowValueColor(view: KeyAlertView, slot: number, unitColor: string): string | undefined {
-@@ -1070,8 +1083,8 @@ function rowValueColor(view: KeyAlertView, slot: number, unitColor: string): str
+@@ -1070,8 +1086,8 @@ function rowValueColor(view: KeyAlertView, slot: number, unitColor: string): str
  function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primaryKey: string, secondaryKey: string, view: KeyAlertView, returnMark = false): string {
  	const primary = snapshot.byKey.get(primaryKey);
  	const secondary = snapshot.byKey.get(secondaryKey);
@@ -77,7 +81,7 @@ index 8bb3b80..900883d 100644
  	}
  	const measureOpts = measureOptionsFrom(settings);
  	const config = loadThemes();
-@@ -1086,8 +1099,8 @@ function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primar
+@@ -1086,8 +1102,8 @@ function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primar
  	const shared = !pinned || bottomMode === topMode;
  	const band = snoozeBandOf(view, config, palette);
  	return renderDualKey({
@@ -88,7 +92,7 @@ index 8bb3b80..900883d 100644
  		sharedBadge: shared ? sharedStatBadge([primary, secondary], topMode) : "",
  		palette,
  		text,
-@@ -1114,8 +1127,8 @@ function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primar
+@@ -1114,8 +1130,8 @@ function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primar
   */
  function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slotKeys: ReadonlyArray<string | undefined>, view: KeyAlertView, returnMark = false): string {
  	const readings = slotKeys.map((key) => (key === undefined ? undefined : snapshot.byKey.get(key)));
@@ -99,7 +103,7 @@ index 8bb3b80..900883d 100644
  	}
  	const measureOpts = measureOptionsFrom(settings);
  	const config = loadThemes();
-@@ -1126,7 +1139,7 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
+@@ -1126,7 +1142,7 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
  	const customLabels = [settings.label, settings.secondaryLabel, settings.quadLabel3];
  	const band = snoozeBandOf(view, config, palette);
  	return renderTripleKey({
@@ -108,7 +112,7 @@ index 8bb3b80..900883d 100644
  		sharedBadge: sharedStatBadge(readings, mode),
  		palette,
  		text,
-@@ -1153,8 +1166,8 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
+@@ -1153,8 +1169,8 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
   */
  function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKeys: ReadonlyArray<string | undefined>, view: KeyAlertView, returnMark = false): string {
  	const readings = slotKeys.map((key) => (key === undefined ? undefined : snapshot.byKey.get(key)));
@@ -119,7 +123,7 @@ index 8bb3b80..900883d 100644
  	}
  	const measureOpts = measureOptionsFrom(settings);
  	const config = loadThemes();
-@@ -1180,7 +1193,7 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
+@@ -1180,7 +1196,7 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
  			// The default variant's value IS the cell color; the labeled one
  			// keeps its micro-label in the alert token and moves the value.
  			const color = givesWay !== undefined && !labeled ? givesWay : (alertColor ?? quadIdentityColor(colors[i] as QuadIdentity, labeled, textSettings, text, identitySurface));
@@ -128,7 +132,7 @@ index 8bb3b80..900883d 100644
  		}),
  		labels: labeled,
  		sharedBadge: sharedStatBadge(readings, mode),
-@@ -1192,10 +1205,11 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
+@@ -1192,10 +1208,11 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
  	});
  }
  
