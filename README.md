@@ -96,7 +96,7 @@ Seven themes, set once for the whole deck or per key and dial.
 - **Alert when the value drops to or below these numbers (for fans and free space)** makes a low value the alarm. Use it for fans, free space and battery charge.
 - **Accent colors** (By sensor type, the default) color each graph by reading type; **Theme accent everywhere** uses each theme's own color.
 
-<img src=".github/readme/deck-backgrounds.png" width="100%" alt="Four Stream Deck + layouts of eight keys over a strip graph: Stars on Void with small stars and a faint band, Dusk on Midnight with a violet glow brightest on the lower keys, Nebula on Ultraviolet in violet and blue, and Nebula on Forest in green and teal. The clouds and the glow carry on from key to key and into the strip.">
+<img src=".github/readme/deck-backgrounds.png" width="100%" alt="Four Stream Deck + layouts of eight keys over a strip graph: Stars on Void with small stars and a faint band, Dusk on Midnight with a blue glow brightest on the lower keys, Nebula on Ultraviolet in violet and blue, and Nebula on Forest in green and teal. The clouds and the glow carry on from key to key and into the strip.">
 
 **More:** [Themes and colors](https://docs.slawrensen.com/mac-streamdeck/themes.html) · [Thresholds and alerts](https://docs.slawrensen.com/mac-streamdeck/thresholds.html)
 

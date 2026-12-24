@@ -4,7 +4,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import sharp from 'sharp';
-import {composeFeatureBoards} from '../../scripts/lib/feature-boards';
+import {composeFeatureBoards,featureReadings} from '../../scripts/lib/feature-boards';
 import {composeScenes,composeStripScenes,stripDefinitions,STRIP_LOOKS,sampleReadings,sampleSnapshot,sampleGroups,PROVIDER_GROUPS,boardDefinitions,boardFooter} from '../../scripts/lib/mac-scenes';
 import {GLASS_OPACITY,TINT_OPACITY} from '../../src/ui/glass';
 import {DETAIL_PROFILES} from '../../src/detail/managed-profiles';
@@ -127,6 +127,16 @@ test('sample readings sit in the groups the shipped Mac provider reports, in its
  assert.deepEqual(snapshot.sensors,present.map((name,index)=>({index,id:groups[name],instance:0,name})));
  for(const reading of snapshot.readings){assert.equal(reading.id,0);assert.equal(snapshot.sensors[reading.sensorIndex]?.name,sampleGroups[reading.key]);}
  assert.deepEqual(snapshot.readings.map(row=>row.key.replace(/^mac:v1:(?:system:|smc:Mac17%2C9:)/,'')),['cpu-total','54703034:temp.v1','54673055:temp.v1','memory-active','disk-root-available','network-receive','46304163:rpm.v1','50535452:power.v1']);
+});
+
+test('the strip and deck background samples carry the keys and names a Mac17,9 lists',()=>{
+ const catalog=(JSON.parse(fs.readFileSync('native/hwmac/catalog.json','utf8')) as {rows:{key:string;label:string;scope?:string;variants?:string[]}[]}).rows.filter(entry=>entry.scope===undefined||entry.scope==='common'||entry.scope==='m5'),code=fs.readFileSync('src/mac/provider.ts','utf8')+fs.readFileSync('native/hwmac/collectors.c','utf8');
+ for(const {key,label} of featureReadings) {
+  const smc=/^mac:v1:smc:Mac17%2C9:([0-9a-f]{8}):/.exec(key),core=/^mac:v1:system:cpu-core-(\d+)$/.exec(key);
+  if(smc)assert.equal(catalog.find(entry=>entry.key===Buffer.from(smc[1]!,'hex').toString('ascii')&&(entry.variants===undefined||entry.variants.includes('pro')))?.label,label,key);
+  else if(core)assert.equal(label,`Core ${core[1]!} usage`);
+  else{const name=/^mac:v1:(?:system:|health:|computed:Mac17%2C9:)([a-z-]+)/.exec(key)?.[1];assert.ok(name!==undefined&&new RegExp(`['"]${name}['"], ?(?:label:)?['"]${label}['"]`).test(code),`${key} is ${label}`);}
+ }
 });
 
 test('every 1920 by 960 listing image is fully opaque',async()=>{

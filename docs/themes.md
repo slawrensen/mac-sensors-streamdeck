@@ -77,9 +77,9 @@ These three looks are checked in renderer tests. **Stars** and **Nebula** also e
 
 **Stars**, **Dusk** and **Nebula** are the last three choices under a key's or dial's **Background**, in a strip display's **Background**, and under **Advanced → Shared defaults → Background**. Instead of showing a picture set in the Stream Deck app, the plugin draws its own: one picture across the deck, of which each key and dial draws its part. Each part is placed from Elgato's published layout of the device's display, so a cloud, the glow or the band of stars continues behind the gaps between keys and into the touch strip.
 
-![Four Stream Deck + layouts of eight keys over a strip graph: Stars on Void with small stars and a faint band, Dusk on Midnight with a violet glow brightest on the lower keys, Nebula on Ultraviolet in violet and blue, and Nebula on Forest in green and teal. The clouds and the glow carry on from key to key and into the strip.](assets/img/deck-backgrounds.png)
+![Four Stream Deck + layouts of eight keys over a strip graph: Stars on Void with small stars and a faint band, Dusk on Midnight with a blue glow brightest on the lower keys, Nebula on Ultraviolet in violet and blue, and Nebula on Forest in green and teal. The clouds and the glow carry on from key to key and into the strip.](assets/img/deck-backgrounds.png)
 
-*Production-rendered sample data, not a photograph of a device. Each face sits where Elgato's published layout of the Stream Deck + puts it.*
+*Production-rendered sample data, not a photograph of a device. Each face sits where Elgato's published layout of the Stream Deck + puts it. **Accent colors** set to **Theme accent everywhere**.*
 
 | Background | What the plugin draws |
 | --- | --- |

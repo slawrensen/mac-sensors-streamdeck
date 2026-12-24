@@ -10,15 +10,17 @@ import {drawStrip,snapshotOf,type Row} from './strip-rig';
 export type FeatureFace={id:string;svg:string;rect:PanelRect};
 export type FeaturePart={id:string;caption:string;w:number;h:number;faces:FeatureFace[]};
 export type FeatureBoard={id:string;title:string;subtitle:string;columns:number;partW:number;parts:FeaturePart[]};
-const smc=(name:string):string=>`mac:v1:smc:Mac17%2C9:${Buffer.from(name).toString('hex')}:temp.v1`;
+const smc=(name:string,meaning='temp'):string=>`mac:v1:smc:Mac17%2C9:${Buffer.from(name).toString('hex')}:${meaning}.v1`;
 const row=(key:string,label:string,unit:string,value:number):Row=>({key,label,unit,value});
-/** Illustrative values under the names a Mac17,9 lists. */
-const CORES=[62.4,58.9,64.7,60.1,57.2,66.3].map((value,index)=>row(smc(`Tp0${index}`),`Super core ${index+1}`,'°C',value));
-const GPU=row(smc('Tg0U'),'GPU 1','°C',54.8),FAN=row('k:fan','Fan 1','RPM',1820),POWER=row('k:total','System total','W',38.6);
-const HOTTEST=row('mac:v1:computed:hottest','Hottest core','°C',66.3),AVERAGE=row('mac:v1:computed:average','CPU average','°C',61.6);
-const CPU=row('mac:v1:system:cpu-total','CPU usage','%',37.5),GPU_USAGE=row('mac:v1:system:gpu-usage','GPU usage','%',24),RAM=row('mac:v1:system:memory-usage','RAM usage','%',61.8),CHARGE=row('k:charge','Battery charge','%',80);
+/** Illustrative values under the keys and names a Mac17,9 lists (test/mac/docs-assets.test.ts checks both). */
+const SUPER_CORES=['Tp04','Tp0G','Tp0R','Tp0a','Tp0j','Tp0u'],CORES=[62.4,58.9,64.7,60.1,57.2,66.3].map((value,index)=>row(smc(SUPER_CORES[index]!),`Super core ${index+1}`,'°C',value));
+const GPU=row(smc('Tg0U'),'GPU 1','°C',54.8),FAN=row(smc('F0Ac','rpm'),'Fan 1','RPM',1820),POWER=row(smc('PSTR','power'),'System total','W',38.6);
+const HOTTEST=row('mac:v1:computed:Mac17%2C9:cpu-hottest:temp.v1','Hottest core','°C',66.3),AVERAGE=row('mac:v1:computed:Mac17%2C9:cpu-average:temp.v1','CPU average','°C',61.6);
+const CPU=row('mac:v1:system:cpu-total','CPU usage','%',37.5),GPU_USAGE=row('mac:v1:system:gpu-usage','GPU usage','%',24),RAM=row('mac:v1:system:memory-usage','RAM usage','%',61.8),CHARGE=row('mac:v1:health:battery-charge:percent.v1','Battery charge','%',80);
 /** Core 1 to 18 usage: a few busy cores over many quiet ones. */
 const USAGES=Array.from({length:18},(_,index)=>row(`mac:v1:system:cpu-core-${index+1}`,`Core ${index+1} usage`,'%',index<6?64-index*7:22-(index%5)*3));
+/** Every sample reading of the boards, for the check against the catalog. */
+export const featureReadings:readonly Row[]=[...CORES,GPU,FAN,POWER,HOTTEST,AVERAGE,CPU,GPU_USAGE,RAM,CHARGE,...USAGES];
 /** Five minutes of one read a second. */
 const READS=300;
 /** A fixed past for a row: slow swells and one busy stretch, no randomness, ending at the row's own value. */

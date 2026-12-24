@@ -70,7 +70,7 @@ A tile layout last saved by 1.0.2 or earlier keeps its old rule until you next e
 
 ## The detail page
 
-![A 15-key Stream Deck detail page in five columns and three rows: a Back tile with CPU super 1 at 62.4 °C and a small return arrow at top left, a title tile reading Custom set over 1-7 / 7, dimmed Previous and Next chevrons down the left column, reading tiles without trend lines for GPU 1, Fan 1, System total, CPU usage, RAM active, Network receive and Disk available, and four empty cells](assets/img/details.png)
+![A 15-key Stream Deck detail page in five columns and three rows: a Back tile with CPU super 1 at 62.4 °C and a small return arrow at top left, a title tile reading Custom set over 1-7 / 7, dimmed Previous and Next chevrons down the left column, reading tiles without trend lines for GPU 1, Fan 1, System total, CPU usage, RAM active, Network in and Disk available, and four empty cells](assets/img/details.png)
 
 *Production-rendered sample data on the bundled 15-key detail layout, with a custom list and a blank title tile text, so the title reads Custom set.*
 
