@@ -7,6 +7,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {validateNativeFiles} from './validate-native.mjs';
 import {readMachO} from './lib/macho.mjs';
+import {toolchainRecordProblem} from './native-toolchain.mjs';
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 /** The build record's toolchain facts are published as release evidence, so one that is not a version is refused, never recorded. */
 export function toolchainProblem(record) {
@@ -39,10 +40,12 @@ export function describeNative(directory) {
 			identifier,unsignedSha256:built.unsignedSha256,napi:gate.metadata.napi,protocol:gate.metadata.protocol,nativeVersion:gate.metadata.version,sourceId:gate.metadata.sourceId,
 			segments:facts.segments.map(item=>({...item,sha256:range(item.fileOffset,item.fileSize)})),sections:facts.sections.map(item=>({...item,sha256:range(item.offset,item.size)}))});
 	}
+	const toolchainFile=path.join(directory,'../toolchain.json');if(!fs.existsSync(toolchainFile))throw new Error('toolchain.json is missing beside the readers; rebuild with npm run build:native');
+	const toolchain=JSON.parse(fs.readFileSync(toolchainFile,'utf8')),stale=toolchainRecordProblem(toolchain,record);if(stale)throw new Error(stale);
 	// The gate held both readers to native/hwmac/version.h and to this source id, so their own reports are the manifest's.
 	const [first]=entries;
 	return {schema:1,protocol:first.protocol,nativeVersion:first.nativeVersion,sourceId:record.sourceId,sourceFiles:record.sourceFiles,nodeHeaders:record.nodeHeaders,compiler:record.compiler,sdk:record.sdk,entries,
-		napi:first.napi,deploymentTarget:record.deploymentTarget,headerArchiveSha256:record.headerArchiveSha256};
+		napi:first.napi,deploymentTarget:record.deploymentTarget,headerArchiveSha256:record.headerArchiveSha256,toolchain};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
 	const destination=process.argv[3]??'build/native-manifest.json';let output;

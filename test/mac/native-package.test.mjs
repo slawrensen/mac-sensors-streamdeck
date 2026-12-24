@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {validateNativeFiles,readNativeContract,verifyLoaderContract} from '../../scripts/validate-native.mjs';
 import {toolchainProblem} from '../../scripts/native-manifest.mjs';
+import {movedToolchain,toolchainRecordProblem} from '../../scripts/native-toolchain.mjs';
 import {readMachO} from '../../scripts/lib/macho.mjs';
 const record=JSON.parse(fs.readFileSync('build/native/build-record.json','utf8'));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -17,7 +18,7 @@ const patch=(file,from,to)=>{const bytes=fs.readFileSync(file),at=bytes.indexOf(
 function manifestRun(edit) {
 	const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-native-manifest-'));
 	try {
-		fs.cpSync('build/native/production',path.join(temp,'production'),{recursive:true});fs.copyFileSync('build/native/build-record.json',path.join(temp,'build-record.json'));edit?.(temp);
+		fs.cpSync('build/native/production',path.join(temp,'production'),{recursive:true});for(const name of ['build-record.json','toolchain.json'])fs.copyFileSync('build/native/'+name,path.join(temp,name));edit?.(temp);
 		const out=path.join(temp,'manifest.json'),result=spawnSync(process.execPath,['scripts/native-manifest.mjs',path.join(temp,'production'),out],{encoding:'utf8'});
 		return {...result,manifest:fs.existsSync(out)?fs.readFileSync(out,'utf8'):null};
 	}finally{fs.rmSync(temp,{recursive:true,force:true});}
@@ -83,7 +84,7 @@ test('readers expose every segment and every file-backed section, which together
 test('the native manifest keeps its published fields and records each reader from its own bytes, with no machine path',()=>{
 	const run=manifestRun();assert.equal(run.status,0,run.stderr);
 	const manifest=JSON.parse(run.manifest),contract=readNativeContract();
-	assert.deepEqual(Object.keys(manifest),['schema','protocol','nativeVersion','sourceId','sourceFiles','nodeHeaders','compiler','sdk','entries','napi','deploymentTarget','headerArchiveSha256']);
+	assert.deepEqual(Object.keys(manifest),['schema','protocol','nativeVersion','sourceId','sourceFiles','nodeHeaders','compiler','sdk','entries','napi','deploymentTarget','headerArchiveSha256','toolchain']);
 	assert.deepEqual([manifest.schema,manifest.protocol,manifest.nativeVersion,manifest.napi,manifest.sourceId,manifest.compiler,manifest.sdk],[1,contract.protocol,contract.version,contract.napi,record.sourceId,record.compiler,record.sdk]);
 	for(const entry of manifest.entries) {
 		const bytes=fs.readFileSync(path.join('build/native/production',entry.file)),built=record.records.find(item=>item.kind==='production'&&item.architecture===entry.architecture);
@@ -100,6 +101,8 @@ test('the native manifest refuses a reader or build record it cannot vouch for, 
 		'appended bytes':[temp=>fs.appendFileSync(path.join(temp,'production/hwmac-arm64.node'),'appended'),/codesign/],
 		'a record of other bytes':[temp=>{const file=path.join(temp,'build-record.json'),data=JSON.parse(fs.readFileSync(file));data.records.find(item=>item.kind==='production'&&item.architecture==='arm64').sha256='0'.repeat(64);fs.writeFileSync(file,JSON.stringify(data));},/build-record\.json does not describe hwmac-arm64\.node/],
 		'a compiler that is not a version':[temp=>{const file=path.join(temp,'build-record.json');fs.writeFileSync(file,JSON.stringify({...JSON.parse(fs.readFileSync(file)),compiler:'usage: clang [options] file...'}));},/compiler "usage: clang \[options\] file\.\.\." is not a version/],
+		'no toolchain record':[temp=>fs.rmSync(path.join(temp,'toolchain.json')),/toolchain\.json is missing beside the readers/],
+		'a toolchain record of an older build':[temp=>{const file=path.join(temp,'toolchain.json'),data=JSON.parse(fs.readFileSync(file));data.readers.arm64='0'.repeat(64);fs.writeFileSync(file,JSON.stringify(data));},/toolchain\.json does not describe this build \(readers\); rebuild with npm run build:native/],
 	};
 	for(const [name,[edit,message]] of Object.entries(cases)) {
 		const run=manifestRun(edit);
@@ -108,4 +111,16 @@ test('the native manifest refuses a reader or build record it cannot vouch for, 
 	}
 	assert.equal(toolchainProblem(record),null);
 	for(const [field,value] of [['sdk','unknown'],['deploymentTarget',undefined],['nodeHeaders','v24'],['headerArchiveSha256','abc'],['sourceId','unset']])assert.match(toolchainProblem({...record,[field]:value})??'',new RegExp(`^build-record\\.json ${field} `),field);
+});
+test('the toolchain record names the compiler, linker, strip, codesign, SDK and macOS build of these readers, and a move is named by tool',()=>{
+	const toolchain=JSON.parse(fs.readFileSync('build/native/toolchain.json','utf8'));
+	assert.equal(toolchainRecordProblem(toolchain,record),null);
+	assert.deepEqual([toolchain.compiler.version,toolchain.sdk.version],[record.compiler,record.sdk]);
+	assert.equal(toolchain.codesign.sha256,sha(fs.readFileSync('/usr/bin/codesign')));
+	for(const [change,named] of [[{linker:{version:'unknown',sha256:toolchain.linker.sha256}},'linker version'],[{codesign:{}},'codesign'],[{sdk:{version:toolchain.sdk.version}},'sdk'],[{macOSBuild:''},'macOS build'],[{compiler:{...toolchain.compiler,version:'other'}},'compiler version']])
+		assert.match(toolchainRecordProblem({...toolchain,...change},record)??'',new RegExp(`\\(${named}\\)`),named);
+	assert.deepEqual(movedToolchain(toolchain,toolchain),[]);
+	// The same version banner with another binary is still a move.
+	assert.deepEqual(movedToolchain({...toolchain,linker:{...toolchain.linker,sha256:'0'.repeat(64)},macOSBuild:'99Z9'},toolchain),['linker','macOSBuild']);
+	assert.equal(movedToolchain(toolchain,undefined),null,'1.0.x manifests hold no toolchain record');
 });

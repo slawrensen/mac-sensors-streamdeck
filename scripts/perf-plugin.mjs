@@ -284,7 +284,7 @@ const subjects = opts.subjects.map((spec) => resolveSubject(spec));
 if (new Set(subjects.map((s) => s.label)).size !== subjects.length) throw new Error("subject labels must differ");
 const readings = await inventory(subjects[0]);
 console.log(`inventory from ${subjects[0].label}: ${readings.length} readings on this Mac`);
-// Built before any run, so a workload this Mac cannot build (calc32 needs 8 power readings) fails first.
+// Built before any run, so a workload this Mac cannot build (calc32 needs 8 power readings or 8 temperatures) fails first.
 const workloads = opts.workloads.map((name) => buildWorkload(name, readings));
 
 const harnessFiles = ["scripts/perf-plugin.mjs", "scripts/lib/perf-metrics.mjs", "scripts/lib/perf-workloads.mjs", "scripts/lib/perf-probe-preload.mjs", "scripts/lib/perf-subject.mjs", "native/observer/process-observer.c"];

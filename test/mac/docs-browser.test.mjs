@@ -3,10 +3,12 @@
 // 022cb3f, and the checks its 1.8 (9d2d471e) added, where they apply to the Mac
 // docs, driven through scripts/lib/cdp.mjs.
 //
-//   DOCS_TEST_URL=http://127.0.0.1:4173/mac-streamdeck/ node --test test/mac/docs-browser.test.mjs
+//   npm run docs:test:browser -- <Jekyll build folder>
+//   DOCS_TEST_URL=https://docs.slawrensen.com/mac-streamdeck/ npm run docs:test:browser
 //
-// Serve a Jekyll build beneath its base path (or use the published site). Set
-// CHROME for a custom browser. Without DOCS_TEST_URL every test reports UNAVAILABLE.
+// The command (scripts/docs-browser.mjs) serves a build beneath its base path and
+// fails without a site. Set CHROME for a custom browser. Run directly without
+// DOCS_TEST_URL, every test in this file reports UNAVAILABLE.
 //
 // Not carried from the sibling, because the Mac docs have no such surface: the
 // legacy edition and its return links, archive search and archive viewer; the
@@ -868,6 +870,8 @@ test("phone navigation is collapsed before the deferred enhancements load", opti
 	await browser.viewport(390, 844);
 	const script = await holdRequests(new URL("assets/js/docs.js", base).pathname);
 	try {
+		// The page before this one may be the same page, and would answer the check below: leave it first.
+		await browser.goto("about:blank");
 		// A deferred script delays DOMContentLoaded: look at the first rendered content while its response is held.
 		await browser.send("Page.navigate", { url: siteUrl() });
 		await waitFor("document.querySelector('.home-intro')?.getBoundingClientRect().height > 0 && document.getElementById('search-input')", 8000);

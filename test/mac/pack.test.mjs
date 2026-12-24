@@ -41,6 +41,15 @@ test('the pack contract ships every settings panel file the build stages, and no
 	assert.ok(PANEL_MEMBERS.every(member=>SHIPPED_MEMBERS.includes(member))&&NATIVE_MEMBERS.every(member=>SHIPPED_MEMBERS.includes(member)));
 	assert.equal(new Set(SHIPPED_MEMBERS).size,SHIPPED_MEMBERS.length);
 });
+test('every script and stylesheet a settings panel loads is in the package',()=>{
+	// A new upstream panel script passes the member checks until its page asks for it, so read the pages themselves.
+	let references=0;
+	for(const page of PANEL_MEMBERS.filter(member=>member.endsWith('.html')))for(const [,url] of fs.readFileSync(PLUGIN_ROOT+'/'+page,'utf8').matchAll(/<(?:script|link|img)\b[^>]*?\s(?:src|href)="([^"]+)"/g)) {
+		if(/^[a-z]+:/.test(url))continue;
+		references++;assert.ok(SHIPPED_MEMBERS.includes(new URL(url,'file:///'+page).pathname.slice(1)),`${page} loads ${url}, which does not ship`);
+	}
+	assert.ok(references>=8,`only ${references} references found`);
+});
 test('a native manifest holds the packed readers to the hashes it records, before anything is extracted',()=>{
 	// Every contract member present, so only the native-manifest check and then the manifest version can stop it.
 	const archive=writeZip(SHIPPED_MEMBERS.map(member=>({name:PLUGIN_ROOT+'/'+member,data:Buffer.from(member==='manifest.json'?'{"Version":"0.0.0.0"}':member)})));

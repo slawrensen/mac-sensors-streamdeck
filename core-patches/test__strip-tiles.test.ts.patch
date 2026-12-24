@@ -1,0 +1,37 @@
+Source: slawrensen/hwinfo-streamdeck/test/strip-tiles.test.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S5
+Reason: Lay the tiles out in Tahoma alone on a Mac, which never draws Segoe UI, so the layout limits hold for the face a Mac draws.
+Before: 64aba03f6f92fd8bec0ea443e3f9f604c08b8de9acc2f9aae601f3f9cd0832a9
+After: a6a111c988d20691d75ca8f0e581f658f2a0786b55f1308ad55afe15c924cb2f
+
+diff --git a/test/strip-tiles.test.ts b/test/strip-tiles.test.ts
+index 8c14c5b..04a010a 100644
+--- a/test/strip-tiles.test.ts
++++ b/test/strip-tiles.test.ts
+@@ -15,6 +15,7 @@
+ import assert from "node:assert/strict";
+ import { describe, it } from "node:test";
+ 
++import { runtime as platform } from "#platform/runtime";
+ import { busyCpu, threadLabels, tilesFixture, tilesKeyOf, tilesSamples, type TilesFixtureParams } from "../scripts/lib/tiles-fixtures";
+ import { diffRasters, renderCase } from "../scripts/lib/strip-fixtures";
+ import { deriveCapabilities } from "../src/devices";
+@@ -440,7 +441,8 @@ describe("Tiles: every word inside its own tile and clear of every other word, o
+ 		{ id: "+ whole", layout: "whole", encoders: 4 },
+ 		{ id: "+ split", layout: "split", encoders: 4 }
+ 	] as const;
+-	const FONTS = ["tahoma", "segoe-ui"] as const;
++	// Mac (seam S5): a Mac face always draws Tahoma, so Segoe UI layouts are never on a Mac deck.
++	const FONTS: readonly ("tahoma" | "segoe-ui")[] = platform.forceTahoma ? ["tahoma"] : ["tahoma", "segoe-ui"];
+ 
+ 	/** How far a word's drawn ink can run past its modeled ink, on the side
+ 	 * it grows toward from its anchor: Segoe UI's model has no ink table and
+@@ -617,7 +619,7 @@ describe("Tiles: every word inside its own tile and clear of every other word, o
+ 	const report = (list: readonly string[]): string => `${list.length} in ${sweep().layouts} layouts: ${list.slice(0, 12).join("; ")}`;
+ 
+ 	it("no word's ink reaches more than 3 px past its own tile: 4-digit even grids of 3 to 32, CPU layouts of 4-digit and 100 % threads, Build's Core clocks, powers, counters and temperatures at values wider than their scale's ends, on the + XL and the +, whole and split, in Tahoma and Segoe UI", () => {
+-		assert.ok(sweep().layouts >= 2 * 2 * 4 * 90);
++		assert.ok(sweep().layouts >= FONTS.length * 2 * 4 * 90);
+ 		assert.deepEqual(sweep().outside, [], report(sweep().outside));
+ 	});
+ 

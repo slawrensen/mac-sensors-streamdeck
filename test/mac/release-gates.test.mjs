@@ -88,7 +88,28 @@ test('native drift fails moved addon bytes without a native source change, even 
 	// A toolchain move that leaves the addon bytes alone has nothing to explain.
 	const rebuilt=drift({...previous,compiler:'Apple clang version 21.0.0 (clang-2100.9.9.9)',sdk:'26.6'});assert.equal(rebuilt.status,0,rebuilt.stderr);
 	assert.deepEqual(JSON.parse(rebuilt.stdout).moved,[]);assert.equal(JSON.parse(rebuilt.stdout).toolchainChanged,true);
+	// When both releases recorded their tools, the refusal names the one that moved and the way out.
+	const tools={compiler:{sha256:'c'},linker:{sha256:'l'},strip:{sha256:'s'},codesign:{sha256:'g'},sdk:{version:'26.5',build:'25F1'},macOSBuild:'25F1'};
+	const recorded=write('previous-tools.json',{...previous,toolchain:tools}),named=run('native-drift.mjs',[write('current.json',{...moved,toolchain:{...tools,codesign:{sha256:'other'}}}),recorded]);
+	assert.notEqual(named.status,0);assert.match(named.stderr,/tools moved codesign\. Restore the toolchain, or raise HWMAC_NATIVE_VERSION/);
+	assert.match(bare.stderr,/tools moved not recorded by both releases/);
 	const first=run('native-drift.mjs',[before]);assert.equal(first.status,0);assert.match(first.stdout,/establishes the baseline/);
+});
+test('the docs browser command serves a build beneath its base path and refuses to run without a site',async t=>{
+	const none=run('docs-browser.mjs',[],root,{DOCS_TEST_URL:''});assert.equal(none.status,1);assert.match(none.stderr,/every journey would be skipped/);
+	const {serveSite,BASE_PATH}=await import(pathToFileURL(path.join(root,'scripts/docs-browser.mjs')).href);
+	const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mac-docs-serve-test-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+	const site=path.join(dir,'site');fs.mkdirSync(site);fs.writeFileSync(path.join(dir,'secret.txt'),'outside');
+	await assert.rejects(serveSite(site),/holds no index\.html/);
+	fs.writeFileSync(path.join(site,'index.html'),'home');fs.writeFileSync(path.join(site,'404.html'),'missing');
+	const served=await serveSite(site);t.after(()=>served.close());
+	assert.equal(new URL(served.url).pathname,BASE_PATH);assert.equal(BASE_PATH,'/mac-streamdeck/');
+	const get=async url=>{const response=await fetch(new URL(url,served.url));return [response.status,await response.text()];};
+	assert.deepEqual(await get(''),[200,'home']);assert.deepEqual(await get('gone.html'),[404,'missing']);
+	assert.deepEqual(await get('/index.html'),[404,'missing'],'nothing answers outside the base path');
+	assert.deepEqual(await get('%2e%2e%2fsecret.txt'),[404,'missing']);
+	// The workflow runs the journeys on the site it just built, so a skip cannot pass for a check.
+	assert.match(fs.readFileSync(path.join(root,'.github/workflows/docs-static.yml'),'utf8'),/run: npm run docs:test:browser -- build\/docs-static$/m);
 });
 test('every ci and release job sets its own timeout, so a hung job cannot bill the 360-minute default',()=>{
 	// Each job is a two-space key, which may carry trailing spaces or a comment; its own keys sit four spaces in.
@@ -124,6 +145,18 @@ test('pack refuses a missing native manifest and an Elgato CLI other than the pi
 	// A stand-in for a newer CLI; it exits nonzero if pack ever runs it.
 	fs.writeFileSync(path.join(cli,'package.json'),JSON.stringify({version:'1.10.3',bin:{streamdeck:'bin/streamdeck.mjs'}}));fs.writeFileSync(path.join(cli,'bin/streamdeck.mjs'),'process.exit(9);\n');
 	result=pack();assert.notEqual(result.status,0);assert.match(result.stderr,/node_modules holds @elgato\/cli 1\.10\.3, package\.json pins 1\.7\.4; run npm ci/);
+	assert.equal(fs.existsSync(path.join(dir,'release')),false,'nothing packed');
+});
+test('pack refuses a build older than its sources, and packs nothing',t=>{
+	const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mac-pack-stale-test-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+	for(const name of ['package.json','package-lock.json','identity.json','platform-map.json','rollup.config.mjs','tsconfig.json','tsconfig.mac.json','src','core-patches','com.lawrensen.mac.sdPlugin','scripts','native/hwmac','build/native/build-record.json'])fs.cpSync(path.join(root,name),path.join(dir,name),{recursive:true});
+	fs.symlinkSync(path.join(root,'node_modules'),path.join(dir,'node_modules'));fs.mkdirSync(path.join(dir,'build/plugin'),{recursive:true});
+	const record=spawnSync(process.execPath,['--input-type=module','-e',`import {recordBuild} from ${JSON.stringify(pathToFileURL(path.join(root,'scripts/lib/build-evidence.mjs')).href)};recordBuild('build/plugin');`],{cwd:dir,encoding:'utf8'});assert.equal(record.status,0,record.stderr);
+	const pack=()=>run('pack.mjs',[],dir,{MACSENSORS_NATIVE_MANIFEST:''});
+	// The recorded build passes the freshness check, so the empty staging folder is what stops this one.
+	assert.match(pack().stderr,/Package member inventory differs/);
+	fs.appendFileSync(path.join(dir,'com.lawrensen.mac.sdPlugin/ui/sensor-reading.html'),'<!-- edited after the build -->\n');
+	const stale=pack();assert.notEqual(stale.status,0);assert.match(stale.stderr,/Build inputs or outputs changed; run npm run build/);
 	assert.equal(fs.existsSync(path.join(dir,'release')),false,'nothing packed');
 });
 test('validate-pack refuses an unknown option or a native manifest it cannot use before reading the archive',t=>{
