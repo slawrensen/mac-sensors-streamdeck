@@ -346,6 +346,52 @@ try {
 		check("Mac units: a limit typed there is the fan's: 900 RPM, as typed", (await tagOf("f-warn")) === "(RPM)" && lastWrite()?.warnValue === "900" && lastWrite()?.alertDisplayUnit === "RPM", `${await tagOf("f-warn")} ${JSON.stringify(lastWrite())}`);
 	}
 
+	// ---- a Mac's memory: one size of GB on the face and in the fields ---------
+	{
+		const GIB = 1024 ** 3, base = currentSnapshot(), ram = "mac:v1:system:memory-active", disk = "mac:v1:system:disk-root-available", fan = base.readings.find((r) => r.unit === "RPM").key;
+		const usage = { ...base.byKey.get(ram), key: "mac:v1:system:memory-usage", label: "RAM usage", unit: "%", value: 62 }, swap = { ...base.byKey.get(ram), key: "mac:v1:system:swap-used", label: "Swap used", value: 2 * GIB };
+		const readings = [...base.readings, usage, swap], snapshot = { ...base, readings, byKey: new Map(readings.map((r) => [r.key, r])) };
+		const valueOf = (id) => b.evaluate(`document.getElementById(${JSON.stringify(id)}).value`), line = () => b.evaluate(`document.querySelector('[data-summary="alerts"]').textContent`);
+		const turnTo = async (key) => {
+			sim.pushSettings({ ...sim.settings, readingKey: key });
+			sim.pushPreview();
+			await sleep(200);
+		};
+		const limits = { warnValue: String(48 * GIB), barMax: String(64 * GIB), alertUnit: "B" };
+		for (const [name, rotationKeys, away] of [["a fan", [ram, fan], fan], ["RAM usage, with a disk in the rotation", [ram, disk, usage.key], usage.key], ["RAM usage, with no rotation set", undefined, usage.key]]) {
+			await open("dial-configured", { snapshot, settings: { readingKey: ram, ...(rotationKeys === undefined ? {} : { rotationKeys }), ...limits } });
+			await expandAlerts();
+			sim.pushPreview();
+			await sleep(200);
+			const here = [await valueOf("f-warn"), await valueOf("f-bar-max")];
+			await turnTo(away);
+			const there = [await valueOf("f-warn"), await valueOf("f-bar-max")];
+			check(`Mac memory: a limit typed on RAM reads the same from ${name}`, same([here, there], [["48", "64"], ["48", "64"]]) && /Warn ≥ 48 GB · memory and disk readings only/.test(await line()) && sim.writes.length === 0, JSON.stringify({ here, there, line: await line() }));
+			await typeInto("f-hyst", "2");
+			check(`Mac memory: Clear by typed from ${name} is saved in the same GB`, lastWrite()?.alertHysteresis === String(2 * GIB) && (await valueOf("f-hyst")) === "2", JSON.stringify(lastWrite()?.alertHysteresis));
+		}
+		await open("dial-configured", { snapshot, settings: { readingKey: ram, rotationKeys: [ram, disk], ...limits } });
+		await expandAlerts();
+		sim.pushPreview();
+		await sleep(200);
+		await b.evaluate(`(() => { const i = document.getElementById("f-warn"); i.focus(); i.select(); })()`);
+		await turnTo(disk);
+		await b.type("50");
+		await sleep(400);
+		check("Mac memory: with the caret in Warn at, a turn from RAM to a disk saves 50 GB as the disk counts it", lastWrite()?.warnValue === "50000000000" && /Warn ≥ 50 GB/.test(await line()), JSON.stringify([lastWrite()?.warnValue, await line()]));
+		// A calculated reading made from RAM and swap, as the shared settings hold it.
+		const total = "calc:MMMMMMMMMMMMMMMMMMMMMA", calculatedReadings = [{ id: total, op: "sum", inputs: [ram, swap.key], unit: "B", sensorType: 8, label: "RAM and swap" }];
+		await open("dial-configured", { snapshot, globals: { calculatedReadings }, settings: { readingKey: total, rotationKeys: [total, fan] } });
+		await expandAlerts();
+		sim.pushPreview();
+		await sleep(200);
+		await typeInto("f-warn", "19");
+		const listed = await b.evaluate(`window.__hwPanel.tree.groups.flatMap((g) => g.readings).find((r) => r.key === ${JSON.stringify(total)}).display`);
+		check("Mac memory: a calculated reading of RAM and swap lists and takes limits in their GB", listed === "19.3 GB" && lastWrite()?.warnValue === String(19 * GIB) && (await valueOf("f-warn")) === "19", JSON.stringify([listed, lastWrite()?.warnValue]));
+		const groups = await b.evaluate(`(() => { document.getElementById("sec-display").open = true; document.getElementById("sec-formats").open = true; return [...document.querySelector("#format-rows select").querySelectorAll("optgroup")].map((g) => g.label); })()`);
+		check("Mac memory: its Unit list says KB to TB count in steps of 1024", same(groups, ["Steps of 1024, as in macOS", "Steps of 1024"]), JSON.stringify(groups));
+	}
+
 	// ---- a Mac's own readings: the dial turns while a limit has the caret -----
 	{
 		const snapshot = currentSnapshot();
