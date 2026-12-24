@@ -385,6 +385,21 @@
         "before": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped,",
         "after": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped + foreignNote(foreign),",
         "count": 1
+      },
+      {
+        "before": "\t\tfunction unitOptions(units) {\n",
+        "after": "\t\tfunction unitOptions(units, memory) {\n",
+        "count": 1
+      },
+      {
+        "before": "{ group: \"Steps of 1000\", options",
+        "after": "{ group: memory ? \"Steps of 1024, as in macOS\" : \"Steps of 1000\", options",
+        "count": 1
+      },
+      {
+        "before": "unitOptions(offeredUnits)",
+        "after": "unitOptions(offeredUnits, isMemory(row.key))",
+        "count": 1
       }
     ],
     "pi-model.js": [

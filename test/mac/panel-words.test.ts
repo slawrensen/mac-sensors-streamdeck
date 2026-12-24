@@ -194,6 +194,15 @@ test('limits on a calculated reading are typed in the GB its face shows',()=>{
 	// Its saved limits read the same while the list has no readings yet.
 	assert.equal(limitFieldsOf([],{},[],{calculatedReadings:calculated}).view('B',id('M'),undefined,[String(48*GIB)]).factor,GIB);
 });
+test('the Unit list says how KB to TB count for the reading',()=>{
+	const text=stagedPanels['pi-common.js']!,from=text.indexOf('\t\tconst STEPS_1000 ='),to=text.indexOf('\t\tfunction writeFormat(');
+	const options=new Function(`${text.slice(from,to)}\nreturn unitOptions;`)() as (units:readonly string[],memory:boolean)=>({group:string;options:string[][]}|string[])[];
+	const groups=(memory:boolean)=>options(FIXED_DATA_UNITS,memory).flatMap(entry=>Array.isArray(entry)?[]:[[entry.group,...entry.options.map(([unit])=>unit)]]);
+	const binary=['Steps of 1024','KiB','MiB','GiB','TiB'];
+	assert.deepEqual(groups(false),[['Steps of 1000','KB','MB','GB','TB'],binary]);
+	assert.deepEqual(groups(true),[['Steps of 1024, as in macOS','KB','MB','GB','TB'],binary]);
+	assert.match(text,/unitOptions\(offeredUnits, isMemory\(row\.key\)\)/);
+});
 test('a pane\'s typed scale is sized by the readings it draws',()=>{
 	const text=stagedPanels['pi-strip.js']!,from=text.indexOf('\tfunction scaleView(p, view) {'),to=text.indexOf('\tconst viewText =',from),asked:string[][]=[];
 	const scaleView=new Function('model','readingOf','viewFor','hw',`${text.slice(from,to)}\nreturn scaleView;`)(models.hwStripModel,()=>({unit:'B'}),(_unit:string,_key:string,_stored:unknown,group:{readings:{key:string}[]})=>{asked.push(group.readings.map(reading=>reading.key));return {unit:'GB',factor:1e9};},{}) as (p:object,view:string)=>View;
