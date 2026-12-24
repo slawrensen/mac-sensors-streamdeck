@@ -58,11 +58,13 @@ On Apple silicon the plugin loads its arm64 reader when the Stream Deck app's No
 
 ### Why is a reading missing?
 
-The key shows **Sensor missing** / **pick again** when its saved reading is not in the current catalog on this Mac. This Mac may not offer that reading, its last read may have failed, or its value may have expired: a failed reading is removed at once, and no value is shown more than 15 seconds after it was acquired.
+The key shows **Sensor missing** / **pick again** when its saved reading is not in the current catalog on this Mac. This Mac may not have that reading, its last read may have failed, or its value may have expired: a failed reading is removed at once, and no value is shown more than 15 seconds after it was acquired.
 
-The saved selection, label and colors stay. When the same reading returns, the key shows it again. The plugin never substitutes the nearest name or list position. See [Status screens](status-screens.html).
+A key that keeps the reading's name and says **No value now**, or **No estimate** for a battery time, is different: this Mac has the reading, but nothing usable to show at the moment. There is nothing to change.
 
-Some readings are missing by design until they mean something. **GPU usage** appears after its first value above 0. **Time to empty** shows only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** can be missing while the chip is idle; **CPU average** is the steadier pick. See [A reading is absent on this Mac](troubleshooting.html#a-reading-is-absent-on-this-mac).
+In both cases the saved selection, label and colors stay. When the same reading returns, the key shows it again. The plugin never substitutes the nearest name or list position. See [Status screens](status-screens.html).
+
+Some readings have a value only some of the time. **GPU usage** joins the list after its first value above 0. **Time to empty** has a number only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** can show **No value now** while the chip is idle; **CPU average** is the steadier pick. See [A reading shows No value now or No estimate](troubleshooting.html#a-reading-shows-no-value-now-or-no-estimate).
 
 If values are shown but do not seem to change, see [Values do not seem to update](troubleshooting.html#values-do-not-seem-to-update).
 
@@ -84,7 +86,7 @@ Alerts keep checking the current value whatever **Value shown** says.
 
 A Sensor Dial keeps its own minimum, maximum and average for each reading, from the observations it accepted since the session started. Each new acquisition counts once, including one with an unchanged value; drawing the same acquisition again does not count. Each reading in a rotation keeps its own session, so turning away and back shows that reading's numbers.
 
-A session starts over when you reset it, when the reading goes missing, when its unit or type changes, or when a status screen replaces the readings. After a status screen, the first live frame shows **stats reset: data gap**. Sessions live in the plugin's memory only.
+A session starts over when you reset it, when the reading goes missing or has no value, when its unit or type changes, or when a status screen replaces the readings. After a status screen, the first live frame shows **stats reset: data gap**. Sessions live in the plugin's memory only.
 
 A dial and a key showing the same reading can therefore show different numbers. A key's statistics cover every read since the plugin started reading sensors. A dial counts only the reads made while it follows the reading (the reading on the dial, its rotation set or an overview's list), from when it first followed it or was last reset, and any status screen ends its sessions. See [Sensor Dial](sensor-dial.html#session-stats-are-the-dials-own-per-reading).
 
@@ -239,7 +241,7 @@ After a sleep longer than 15 seconds, keys and dials show **Reading sensors** / 
 
 ### What do the two-line screens on my keys mean?
 
-They name the condition the plugin can establish and the next step: for example **Reading sensors** before the first sample or after a long sleep, **Sensor missing** for a saved reading this Mac does not offer now, **Tahoma needed** when the font is not installed, and **Bridge failed** when the native reader cannot load. The saved selection stays through every one of them, so there is no need to delete and rebuild a key. See [Status screens](status-screens.html) for each screen and [Troubleshooting](troubleshooting.html) for what to do.
+They name the condition the plugin can establish and, where you can do something, the next step: for example **Reading sensors** before the first sample or after a long sleep, **Sensor missing** for a saved reading this Mac does not offer now, **No value now** under a reading's name when this Mac has it but there is nothing usable to show, **Tahoma needed** when the font is not installed, and **Bridge failed** when the native reader cannot load. The saved selection stays through every one of them, so there is no need to delete and rebuild a key. See [Status screens](status-screens.html) for each screen and [Troubleshooting](troubleshooting.html) for what to do.
 
 ### How do updates arrive?
 

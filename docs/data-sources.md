@@ -69,7 +69,7 @@ CPU usage, Busiest core, each Core usage reading and the four rates are worked o
 - for the storage rates, any counted storage driver that reports no byte counts, on every read where it does so;
 - for the network rates, no interface named `en` followed by a number, or a counted interface whose byte counters macOS does not return.
 
-When a worked-out reading is left out, a key showing only that reading shows **Sensor missing** until the next read brings it back. Its sparkline starts again.
+When a worked-out reading is left out, a key showing only that reading shows **Reading sensors** if reading has just started, and otherwise **Sensor missing** until the next read brings it back. Its sparkline starts again. A core that counted no tick between two reads shows **No value now** instead.
 
 **Network counters are 64-bit from 1.0.2.0.** The plugin reads each interface's 64-bit byte counters from the kernel's interface table, so the network rates carry on when an interface passes 4 GiB. 1.0.1.0 and earlier read 32-bit counters, which start again from zero at 4 GiB, and showed no network rate for the read in which that happened.
 
@@ -125,10 +125,10 @@ I have measured one Mac: a MacBook Pro (Mac17,9) with the 18-core M5 Pro, 6 supe
 
 A table lists a fixed set of rows. A chip with fewer cores answers for fewer, on a chip with more cores the readings cover only the listed ones, and a name can be wrong for a chip I have not seen. What the public evidence says about single chips:
 
-- **M4 Pro and M4 Max.** A single **Perf core** or **CPU sensor** key can show **Sensor missing** while the Mac is idle. The chip parks its performance core sensors in two banks, and a parked one reports exactly 40.0 °C, which the plugin withholds. **CPU average** and **Hottest core** cover whichever sensors are awake; at idle that can be **Eff core 1** and **Eff core 2** alone. Pick one of those two for a key that keeps a number.
-- **M3 Pro.** **GPU 1** to **GPU 8** show **Sensor missing** while the GPU is powered down, and return when it is in use.
+- **M4 Pro and M4 Max.** A single **Perf core** or **CPU sensor** key can show **No value now** while the Mac is idle. The chip parks its performance core sensors in two banks, and a parked one reports exactly 40.0 °C, which the plugin withholds. **CPU average** and **Hottest core** cover whichever sensors are awake; at idle that can be **Eff core 1** and **Eff core 2** alone. Pick one of those two for a key that keeps a number.
+- **M3 Pro.** **GPU 1** to **GPU 8** can have no value while the GPU is idle. In one public load run they came and went, and had a value once the GPU was under load; in another they had one throughout. I have not measured an M3 Pro, so I do not know whether a key shows **No value now** or **Sensor missing** then. Leave the key as it is: once the GPU is in use, the number can take up to 96 reads to return.
 - **M3 Max.** **SoC sensor 5** and **6** repeat **SoC sensor 1**, and **11** and **12** repeat **SoC sensor 7**. They stay in the list so a saved key keeps its sensor.
-- **M2 Pro and M2 Max.** A performance row can go blank while its cores are parked.
+- **M2 Pro and M2 Max.** A performance row can show **No value now** while its cores are parked.
 - **M1.** The rows come from a 13-inch MacBook Pro. MacBook Air, Mac mini and iMac with the M1 are not confirmed. **CPU sensor 4** warms less under load than the other six.
 - **M6.** Each performance core has two sensors, and which two share a core is not settled. **Perf core 1** to **4** is one sensor per core either way. The evidence is from the base M6 only.
 
@@ -177,7 +177,7 @@ Each kind of reading has a range. A value outside it is withheld, never shown:
 | Battery time estimate | min | 0 to 6,000 |
 | Percent (battery charge, battery health, RAM usage) | % | 0 to 200 |
 
-A successful zero stays zero; an idle power rail or a stopped fan can read 0. Two power readings are the exception, because a running Mac always draws power. **System total** at exactly 0 W is withheld, and **DC in power** at 0 W is withheld in the same read. Two owners of a Mac Studio with the M5 Ultra reported both at 0 under load ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)). On that Mac pick **DC in rail**, which read about 7 % below a wall meter there. In the public dumps from M4 and M6 desktops, **DC in rail** equals **DC in power**. The measured M5 Pro does not have it.
+A successful zero stays zero; an idle power rail or a stopped fan can read 0. Two power readings are the exception, because a running Mac always draws power. **System total** at exactly 0 W is withheld, and **DC in power** at 0 W is withheld in the same read; a key on either then shows **No value now**. Two owners of a Mac Studio with the M5 Ultra reported both at 0 under load ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)). On that Mac pick **DC in rail**, which read about 7 % below a wall meter there. In the public dumps from M4 and M6 desktops, **DC in rail** equals **DC in power**. The measured M5 Pro does not have it.
 
 **Battery power** can read far too low while charging: owners of an M1 and of a 2019 Intel MacBook Pro reported that to Stats (issues [3776](https://github.com/exelban/stats/issues/3776) and [3577](https://github.com/exelban/stats/issues/3577)). I have not measured it while charging.
 
@@ -215,14 +215,14 @@ The SMC carries each battery sensor twice, and TG Pro changed which copy it logs
 
 A computed reading follows its inputs:
 
-- On Mac17,9 with its measured core layout each one is computed only when every input of its fixed list was accepted from the same SMC read: valid, a finite number, inside its range, not duplicated and less than 15 seconds old. If any input is missing or withheld, the computed reading is left out of that read.
+- On Mac17,9 with its measured core layout each one is computed only when every input of its fixed list was accepted from the same SMC read: valid, a finite number, inside its range, not duplicated and less than 15 seconds old. If any input is missing or withheld, the computed reading is left out of that read. Its key shows **No value now** when every input held back is only waiting for a value, and **Sensor missing** when one is missing.
 - On another Mac the plugin cannot know ahead which of the table's rows the chip has, and a row can fail a read on its own. These readings cover the rows accepted in that read, so a read in which one was withheld averages one fewer. A read in which too few were accepted leaves them out. A temperature outside 10 to 120 °C counts as a broken or idle sensor for Mac average and Hottest sensor, even where the reading itself is accepted.
 - A computed reading is never computed from a value kept from an earlier read.
 - Its acquisition time is that of its oldest input, so it expires no later than that input.
 - A failed or expired SMC read removes it with the SMC readings.
 - It keeps its own MIN, MAX and AVG, which start over after a read in which it was left out.
 
-For one CPU temperature on a key, **CPU average** or **Hottest core** is the steadier choice on a Mac I have not measured: a single core row shows **Sensor missing** for any read in which that core was withheld.
+For one CPU temperature on a key, **CPU average** or **Hottest core** is the steadier choice on a Mac I have not measured: a single core row shows **No value now** for any read in which that core was withheld.
 
 ### Battery and drive health
 
@@ -236,7 +236,7 @@ For one CPU temperature on a key, **CPU average** or **Hottest core** is the ste
 | SSD SMART | Storage | °C | Composite temperature from the internal NVMe drive's SMART data, read through the public NVMe SMART plug-in; the drive reports whole kelvin, and the plugin subtracts 273.15. **SSD** in the same group is a different reading: the SMC's own sensor at the drive |
 
 - Battery readings appear only when `IOPSCopyPowerSourcesInfo` lists a present internal battery, so a desktop Mac has none.
-- A key on **Time to empty** or **Time to full** shows **Sensor missing** while macOS is still working out the estimate, on the charger when the battery is full, and whenever the other of the two applies. The number returns by itself. No reading says whether the battery is charging.
+- A key on **Time to empty** or **Time to full** keeps its name and shows **No estimate** while macOS is still working out the estimate, on the charger when the battery is full, and whenever the other of the two applies. The number shows as soon as macOS has one. No reading says whether the battery is charging.
 - To be warned about a low battery, pick **Battery charge**, type the percent in **Warn at** and tick **Alert when the value drops to or below these numbers (for fans and free space)**. The tick box works for a battery too.
 - Battery health is not the **Maximum Capacity** that macOS shows; Apple does not publish how that figure is calculated. On the measured M5 Pro, `system_profiler SPPowerDataType` reported Maximum Capacity 96 % while this reading said 92.1 %. macOS 27.0.1 there published no `BatteryHealth` condition through the public interfaces, so the plugin offers no condition text.
 - Only a drive marked internal is read. External drives get no reading. A Mac with two internal NVMe drives that report SMART gets no drive reading, because one reading cannot name two drives. The drive's model and serial number are not read into a reading.
@@ -262,10 +262,10 @@ The settings panel's picker shows the readings of the latest read, grouped as CP
 
 - **New calculated reading** opens a draft: an **Operation** (**Sum**, **Average**, **Lowest**, **Highest**, **Difference (A - B)** or **Ratio (A / B)**), the **Readings** (**Add a reading**) and an optional label. The lines under it show what the plugin would publish (value, unit, the expression with every input named) before you press **Save**. Editing the draft and **Cancel** write nothing.
 - All inputs need one unit (°C and °F, and data sizes or rates of one kind, convert). Temperatures, voltages, fan speeds and percentages can be averaged, compared or subtracted but not summed. A difference of two temperatures is shown in Δ°C (Δ°F with **°F** on), converted by 1.8 with no offset.
-- A calculated reading made from memory readings shows a larger number than the same amount on a **RAM used** key: on **Decimal** it counts in steps of 1000, and memory counts in steps of 1024. **Data units** on **Binary** counts both in steps of 1024.
+- A calculated reading made only from RAM and swap readings counts in steps of 1024, like **RAM used**. One that also takes a disk reading counts in steps of 1000, as disks do. **Data units** on **Binary** counts both in steps of 1024.
 - Without a label the plugin names the reading after its inputs. A sum of reported powers is what those sensors report, not what this Mac draws from the wall, so a label on a sum of powers cannot name wall, system, total, PSU or outlet power; the generated label is used instead.
 - A calculated reading can use a calculated reading listed above it, up to 3 levels deep. Counting one reading twice (directly or through a nested sum) is refused. At most 32 calculated readings can be stored.
-- When an input is missing, has no value, changed unit, or a ratio divides by zero, the calculated reading has no value and the list says why; it never shows 0 in its place. It is as fresh as its inputs: recalculating is not new data.
+- When an input is missing, has no value, changed unit, or a ratio divides by zero, the calculated reading has no value and the list says why; it never shows 0 in its place. Its key shows **No value now** when its inputs are only waiting for a value, and **Sensor missing** otherwise. It is as fresh as its inputs: recalculating is not new data.
 - A calculated reading has no MIN, MAX or AVG on a key: **Value shown** and a press show **N/A** for them. A dial keeps its own session statistics for it, as for any reading. A changed definition (operation, inputs) starts a new dial session and a new trend line; a label change does not.
 - **Delete** asks for a second press (*Press again to delete*), and is refused while another calculated reading uses the one you delete. A key showing a deleted calculated reading shows **Sensor missing**.
 - A detail filter matches a calculated reading as `Calculated (plugin)` followed by its label, so a saved filter of `*` lists them too once any are defined.
@@ -303,7 +303,7 @@ The first system counter read after reading starts only sets the starting point 
 - If the regular read is due first, as at **Read every** 250 ms, the regular read takes its place.
 - A regular read that starts within 200 ms after the extra read started reads only the SMC, so CPU usage and the rates are never computed over a gap of only a few milliseconds.
 
-Until the extra read, a key that shows only CPU usage or a rate shows **Sensor missing**. In an earlier 1.0.1 release candidate, measured as a development copy in the Stream Deck app on the M5 Pro, CPU usage showed a value a median 253.6 ms after a key appeared, over 40 appearances (PERF.md, 2026-10-16 actual-app entry). That candidate had no 2 second hold, so each of those appearances started reading.
+Until the extra read, a key that shows only CPU usage or a rate shows **Reading sensors**. In an earlier 1.0.1 release candidate, measured as a development copy in the Stream Deck app on the M5 Pro, CPU usage showed a value a median 253.6 ms after a key appeared, over 40 appearances (PERF.md, 2026-10-16 actual-app entry). That candidate had no 2 second hold, so each of those appearances started reading.
 
 **Check again** in a settings panel reads at once, so CPU usage and rates from that read cover the time since the read before it, at least 0.2 seconds. When the last system read is newer than that, **Check again** reads the SMC, and battery and drive health when they are due; the system readings keep their values until the next read.
 
@@ -346,7 +346,9 @@ Each reading expires 15 seconds after its own acquisition time and is then remov
 
 - A read that fails removes that source's readings at once, and the readings computed from it. The other sources keep serving. One exception: SMC readings wait for the first successful system counter read, which carries the font check. Until then keys show **Source error**, or **Source busy** if a read is still out after 15 seconds.
 - A row that is invalid, out of range, not a finite number or duplicated is withheld.
-- The plugin never draws an expired or failed reading as live. It has no held-value state: a reading is current or it is absent, and an absent reading shows **Sensor missing** on its key or **Sensor missing** / **waiting** on its dial (see [Status screens](status-screens.html#key-screens)).
+- The plugin never draws an expired or failed reading as live. It never holds an old value on screen: a reading is current or it has none.
+- An absent reading shows **Sensor missing** on its key or **Sensor missing** / **waiting** on its dial (see [Status screens](status-screens.html#key-screens)). That covers a reading this Mac does not have, a sensor of another Mac model, a deleted calculated reading and a failed read.
+- A reading this Mac has, with nothing usable to show, keeps its name and shows **No value now** or **No estimate** ([Status screens](status-screens.html#a-reading-with-no-value-right-now)). That covers an SMC sensor that was read and withheld, such as a parked core or **System total** at 0 W; **Time to empty** and **Time to full** without an estimate; **GPU usage** that has only read 0 since the plugin started; a core with no tick between two reads; and a computed or calculated reading that waits only for readings like these.
 - An unchanged value can be a genuine new measurement. A hardware register that stopped changing internally cannot be told apart from a steady one by reading it.
 - Nothing is shown before the first successful read: keys and dials show **Reading sensors** until then.
 

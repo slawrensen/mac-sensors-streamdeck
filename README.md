@@ -123,6 +123,7 @@ When a key can't show a reading, it names the condition and what to do.
 | **Bridge failed** | Quit and reopen Stream Deck. If it repeats, remove Mac Sensors and install it again. |
 | **Source error** | Choose **Check again**. If it stays, copy a support report, reopen Stream Deck and open an issue. |
 | **Needs macOS** | Not expected with the runtime Stream Deck supplies. Check the requirements, then copy a support report. |
+| A reading's name with **No value now** or **No estimate** | Nothing. This Mac has the reading, with no usable value right now. |
 | **Pick a sensor** / **Sensor missing** | Open the key's settings and pick the reading again. The panel says whether this Mac reports it or the key was saved on another Mac model. |
 
 **Copy support report** is in the key's settings under **Advanced**, **Support**.

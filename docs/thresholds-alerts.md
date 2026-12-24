@@ -18,7 +18,7 @@ Each reading has one set of limits:
 - A reading shown on two rows (say a live value above its pinned maximum) has one set. The second row has no fields and names the row or fields that cover it.
 - If limits saved in a row belong to the first reading, for example after you swap two readings, that row shows under the fields and is the one in force. A note under **Warn at** says the fields are not in use, and the title line drops *first reading*.
 - A row's direction box and **Clear by** wait until the row has a **Warn at** or **Critical at**.
-- A row can be edited only while this Mac reports its reading, because its unit is saved with the numbers. While the reading is missing, the row is disabled and says *Limits can be edited once this reading reports.* A reading saved on another Mac model says that instead; pick this Mac's own reading for that slot, then set its limits.
+- A row can be edited only while its reading has a value, because its unit is saved with the numbers. While the reading is missing or has no value right now, the row is disabled and says *Limits can be edited once this reading reports.* A reading saved on another Mac model says that instead; pick this Mac's own reading for that slot, then set its limits.
 
 A row's numbers keep the unit they were typed in, as the first reading's do. If a reading later reports a different unit (other than a °C and °F switch, which converts), its row says the limits were set for the old unit, and they stay off until you edit them.
 

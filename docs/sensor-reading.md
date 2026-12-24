@@ -94,6 +94,7 @@ Type part of a reading or group name in **Reading**, or a kind of reading such a
 | `gpu 3` | GPU 3 and GPU region 3 |
 | `cpu temp` | Every CPU temperature, with CPU average first |
 | `gpu load` | GPU usage |
+| `memory load` | RAM usage |
 | `memory used` | RAM used and Swap used |
 | `disk free` | Disk available |
 | `download` | Network in |
@@ -110,13 +111,16 @@ The key saves the reading's identity, so a change in the list's order never reta
 
 **Sensor missing** / pick again means this Mac does not report the saved reading right now. The key keeps the reading with its label and colors and shows it again when this Mac reports it. The panel offers **Reload sensor list** and **Pick another reading**.
 
-A reading can be absent briefly:
+**No value now** under the reading's name means this Mac has the reading, but nothing usable to show at the moment. **Time to empty** and **Time to full** say **No estimate** there. The number shows again as soon as there is one, and there is nothing to change. See [A reading with no value right now](status-screens.html#a-reading-with-no-value-right-now).
 
-- CPU usage, Busiest core, each Core usage reading and the network and storage rates need two reads to compute. They are missing for about a quarter second when reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)), and for one read after the Mac sleeps.
+What you see in the usual cases:
+
+- CPU usage, Busiest core, each Core usage reading and the network and storage rates need two reads to compute. The key shows **Reading sensors** for about a quarter second when reading starts ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)), and **Sensor missing** for one read after the Mac sleeps.
 - The network or storage rates skip one read when the set of network interfaces or storage devices changes.
 - A failed SMC read removes that reading until a later read succeeds.
-- **GPU usage** joins the list after its first value above 0, so it can be absent while the graphics processor has done nothing since the plugin started. After that it stays, and an idle graphics processor shows 0.
-- **Time to empty** is there only on battery power and **Time to full** only while charging. Neither is there while macOS has no estimate.
+- **GPU usage** joins the list after its first value above 0. A key saved on it shows **No value now** until then. After that it stays until the plugin restarts, and an idle graphics processor shows 0.
+- **Time to empty** has a number only on battery power and **Time to full** only while charging. Otherwise, and while macOS has no estimate, the key shows **No estimate**.
+- A core temperature shows **No value now** while the chip parks that core and the sensor returns a placeholder.
 
 When the whole source is unavailable, the key shows a [status screen](#status-screens) instead.
 
@@ -227,13 +231,14 @@ Each row shows its own reading's statistics. For a minimum and maximum pair, set
 - **Decimals** and **°F** apply to every reading, except that a reading set under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps its own unit and decimals. The type accent follows the first reading.
 - **Graph under the value** is for one reading only. It stays saved while hidden.
 - A reading this Mac does not report shows a dash while the others continue. In two and three rows its row keeps its custom label, or reads *Sensor missing*. If every picked reading is missing, the key shows **Sensor missing** / pick again.
+- A reading with no value right now also shows a dash, and its row keeps its own name.
 - Changing layouts keeps readings, labels and colors. Reading 2 serves all three multi-reading layouts, and Reading 3 serves both three rows and the quad grid. Switching to One reading draws the single face again.
 
 ### Layout: three readings in rows
 
 Choose **Readings on this key → Three readings, rows**, then set **Reading 2** and **Reading 3**, with optional **Label 2** and **Label 3**. Each row has a left-aligned label and a right-aligned value with its unit. The layout needs the first reading and at least one more; an unpicked row stays empty.
 
-All rows show the same statistic and a press cycles them together; the badge appears once, on the first separator. Values share one size, and a long label shortens so its number stays whole. The [multi-reading rules](#layout-two-readings-on-one-key) apply.
+All rows show the same statistic and a press cycles them together; the badge appears once, on the first separator. Values share one size, and the value always stays whole. A name with no room beside it becomes a shorter whole name where one fits: **Core 12 usage** reads Core 12, **Perf core 12** reads Perf 12 and **Swap used** reads Swap. When all three names start with the same words, the rows show the rest, such as Active, Wired and Compr. for three RAM readings. Two readings do not get the same short name; one is cut with an ellipsis instead. If two rows still look alike, type a label. A label you type is only ever cut. The [multi-reading rules](#layout-two-readings-on-one-key) apply.
 
 ### Layout: four readings in a quad grid
 
@@ -259,13 +264,13 @@ The automatic cell colors are lifted for contrast against the background when ne
 - **Auto** *(default)*: precision follows the size of the number. Below 10 shows two decimals, from 10 one, from 100 none, and from 10,000 a k, M, G or T suffix (48700 reads 48.7k).
 - **0**, **1**, **2** or **3**: that many decimal places.
 
-Memory, disk and network readings rescale through their own units instead; see [Data units](#data-units). Battery cycles and the battery times read as whole numbers on Auto. **RAM pressure** shows a word, **Normal**, **Warning** or **Critical**, shortened to **Warn** and **Crit** on a four-reading key. Auto shows most other zeros as 0.00, so a stopped fan reads 0.00 RPM. Choose **0** for fan keys, or give a fan reading its own decimals under [Unit and decimals per reading](#unit-and-decimals-per-reading).
+Memory, disk and network readings rescale through their own units instead; see [Data units](#data-units). Battery cycles and the battery times read as whole numbers on Auto. **RAM pressure** shows a word, **Normal**, **Warning** or **Critical**, shortened to **Warn** and **Crit** on a four-reading key. Its average is a number, such as 1.33 level. Auto shows most other zeros as 0.00, so a stopped fan reads 0.00 RPM. Choose **0** for fan keys, or give a fan reading its own decimals under [Unit and decimals per reading](#unit-and-decimals-per-reading).
 
 ### Unit and decimals per reading
 
 **Unit and decimals per reading** is a folded group under **Decimals** in **Display**, with one row for each reading the key shows: each slot of the chosen layout. A slot that repeats an earlier slot's reading says so and has no choices of its own. A row names its slot and its reading; when two readings share a name, each also carries a short tag that tells them apart. Each row has two choices:
 
-- **Unit**: **Auto** *(default)* picks the unit from the size of the value, as before. A unit picked here stays at any value and never switches to another one; the group's help says *A unit picked here stays at any value.* A memory or disk reading (RAM total, used, free, active, inactive, wired and compr., Swap used, Disk total and Disk available) offers **B**, then **KB**, **MB**, **GB** and **TB** (*Steps of 1000*) and **KiB**, **MiB**, **GiB** and **TiB** (*Steps of 1024*). Transfer rates, temperatures, percentages and every other unit stay on **Auto**, and the choice is disabled for them.
+- **Unit**: **Auto** *(default)* picks the unit from the size of the value, as before. A unit picked here stays at any value and never switches to another one; the group's help says *A unit picked here stays at any value.* A memory or disk reading (RAM total, used, free, active, inactive, wired and compr., Swap used, Disk total and Disk available) offers **B**, then **KB**, **MB**, **GB** and **TB** (*Steps of 1000* for a disk, *Steps of 1024, as in macOS* for memory) and **KiB**, **MiB**, **GiB** and **TiB** (*Steps of 1024*). Transfer rates, temperatures, percentages and every other unit stay on **Auto**, and the choice is disabled for them.
 - **Decimals**: **Same as key** *(default)* uses the key's **Decimals** and names it, for example **Same as key (Auto)**. **Auto** or **0** to **3** set the reading's own, for any reading.
 
 MIN, MAX and AVG use the reading's unit and decimals too. A [calculated reading](data-sources.html#calculated-readings) has no MIN, MAX or AVG and shows **N/A** for them.
@@ -277,7 +282,7 @@ Two readings from the live read on the measured M5 Pro in the [Data units](#data
 | RAM total | 68719476736 B | 64.0 GB | 64.00 GB | 64.00 GiB |
 | Disk available | 292596883456 B | 293 GB | 292.60 GB | 272.50 GiB |
 
-A disk in **KB** to **TB** counts in steps of 1000, as macOS shows storage. RAM and swap in **KB** to **TB** count in steps of 1024, as macOS shows memory, so a 64 GB Mac reads 64.00 GB even though the panel lists those units under *Steps of 1000*. **KiB** to **TiB** always count in steps of 1024. Rounding works as everywhere else on the face.
+A disk in **KB** to **TB** counts in steps of 1000, as macOS shows storage. RAM and swap in **KB** to **TB** count in steps of 1024, as macOS shows memory, so a 64 GB Mac reads 64.00 GB. **KiB** to **TiB** always count in steps of 1024. Rounding works as everywhere else on the face.
 
 On a two-reading key where both readings have their own format, both values draw at one size, the smaller of the two, so two memory readings in GB compare at a glance, and when one value needs a smaller size both take it; a reading that follows the key's **Decimals**, or that drops its decimals to fit, keeps its own size.
 
@@ -303,6 +308,7 @@ The **°F** box under **Temperature** converts °C readings to Fahrenheit for di
 Bar and Ring find their range automatically, and there are no bounds to type:
 
 - **Percentages** run 0 to 100: CPU usage, Busiest core, each Core usage reading, GPU usage, RAM usage, Battery charge and Battery health, where the Mac reports them.
+- **RAM pressure** runs 0 to 4: Normal fills a quarter, Warning half and Critical all of it, or nearly all once **Critical at** is 4.
 - Every other reading spans the values seen: the reading's MIN and MAX since the plugin last started reading sensors (see [Value shown](#value-shown-stat-mode)), the live value, and the recent samples the plugin holds for it, up to 36. The range therefore keeps its width when a **Read every** change clears the samples. While MIN and MAX are still equal, the range has no width, and the fill sits at the halfway point unless a threshold widens it.
 - **Warn at** and **Critical at** draw amber and red zones toward the alarmed end: the high end normally, the low end when the direction box is ticked. The range widens to keep a zone visible, with a small margin when a threshold sits at or past the edge.
 
@@ -394,8 +400,9 @@ A two-line status replaces the value when the key cannot show a reading. The sav
 | Key shows | Meaning | What to do |
 | --- | --- | --- |
 | **Pick a sensor** / in settings | The key works, but no reading is selected yet. | Type in the **Reading** box and choose a reading. |
-| **Reading sensors** / please wait | No reading has arrived since reading started, or since the Mac woke from a sleep longer than 15 seconds. | Wait for the next read. |
+| **Reading sensors** / please wait | This key's reading has not arrived since reading started, or since the Mac woke from a sleep longer than 15 seconds. | Wait for the next read. |
 | **Sensor missing** / pick again | A reading is selected, but this Mac does not report it right now. | Choose **Reload sensor list** or **Pick another reading**; see [Reading](#reading). |
+| The name with **No value now** or **No estimate** | This Mac has the reading, but no usable value for it right now. | Nothing. The number shows again as soon as there is one. |
 | **Source busy** / check again | 15 seconds after reading started, the first read has still not finished. | Choose **Check again**. |
 | **No sensor data** / copy report | Every source answered without a reading, or the last reading is more than 15 seconds old. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced**, **Support**. |
 | **Tahoma needed** / Open Font Book | The plugin could not find the font Tahoma Bold. | Install Tahoma Bold in Font Book, then choose **Check again**. |
@@ -403,7 +410,7 @@ A two-line status replaces the value when the key cannot show a reading. The sav
 | **Source error** / copy report | A read failed in a way that has no more specific screen. | Choose **Check again**. If it stays, choose **Copy support report** under **Advanced**, **Support**. |
 | **Needs macOS** / check requirements | The plugin is not running on macOS with an arm64 or x86_64 Node runtime. | See [Installation and requirements](installation.html#system-requirements). |
 
-Key status screens draw on black in every theme. [Status screens](status-screens.html) and [Troubleshooting](troubleshooting.html) give every screen, its causes and the full repair path.
+Key status screens draw on black in every theme. **No value now** and **No estimate** keep the key's own theme and background. [Status screens](status-screens.html) and [Troubleshooting](troubleshooting.html) give every screen, its causes and the full repair path.
 
 ## Advanced (shared by keys and dials)
 
@@ -438,7 +445,7 @@ Every Mac rate is a byte rate, including Storage read and Storage write, so unde
 | RAM total | 68719476736 B | 64.0 GB | 64.0 GiB |
 | Network out | 2909517.6 B/s | 23.3 Mbps | 2.77 MiB/s |
 
-Switching Decimal and Binary never changes an alert: a limit set at 50 GB still fires at the same free space. The fields beside **Warn at**, **Critical at** and a dial's bar range show the same limit in the new unit. A [calculated reading](data-sources.html#calculated-readings) made from memory readings counts in steps of 1000 under Decimal. Data units sets the Auto unit only: a reading with its own unit under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps that unit.
+Switching Decimal and Binary never changes an alert: a limit set at 50 GB still fires at the same free space. The fields beside **Warn at**, **Critical at** and a dial's bar range show the same limit in the new unit. A [calculated reading](data-sources.html#calculated-readings) made only from memory readings counts in steps of 1024, like them; one that also takes a disk counts in steps of 1000 under Decimal. Data units sets the Auto unit only: a reading with its own unit under [Unit and decimals per reading](#unit-and-decimals-per-reading) keeps that unit.
 
 ## Where to go next
 
