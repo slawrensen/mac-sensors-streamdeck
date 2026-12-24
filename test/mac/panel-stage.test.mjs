@@ -64,7 +64,7 @@ test('Sensor Control lists every command the copied panel has, in four groups',(
 	assert.doesNotMatch(panel,/G-key/);
 }));
 test('the reset menu of a dial has its own row, and says what Every dial, everywhere reaches as the control panel does',()=>withStaged((read)=>{
-	const HELP=/<p class="hw-help" id="reset-help">([^<]*)<\/p>/,dial=read('sensor-dial.html');
+	const HELP=/<p class="hw-help" id="reset-help"(?: hidden)?>([^<]*)<\/p>/,dial=read('sensor-dial.html');
 	assert.match(dial,/<div class="hw-field">\s*<label for="f-reset">A stats reset clears<\/label>\s*<select id="f-reset"[^>]* aria-describedby="reset-help">/);
 	assert.match(dial,/<\/p>\s*<\/div>\s*<div class="hw-field">\s*<label for="f-reset">/,'no pair around it');
 	assert.equal(HELP.exec(dial)?.[1],HELP.exec(read('control.html'))[1]);

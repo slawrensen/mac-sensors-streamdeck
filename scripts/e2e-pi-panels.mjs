@@ -3946,6 +3946,11 @@ try {
 			await sleep(150);
 			menuRoom.push(await b.evaluate(`(() => { const s = document.getElementById("${id}"), cs = getComputedStyle(s), c = document.createElement("canvas").getContext("2d"); c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; return { id: s.id, room: Math.floor(s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 24), widest: Math.ceil(Math.max(...[...s.options].map((o) => c.measureText(o.text).width))) }; })()`));
 		}
+		const resetHelp = () => b.evaluate(`document.getElementById("reset-help").getClientRects().length > 0`);
+		const resetBefore = await resetHelp();
+		await b.evaluate(`(() => { const s = document.getElementById("f-reset"); s.value = "all"; s.dispatchEvent(new Event("change")); })()`);
+		await sleep(200);
+		check("Mac reset: a dial says what Every dial, everywhere reaches once it is chosen", !resetBefore && (await resetHelp()) && lastWrite()?.resetScope === "all", JSON.stringify({ resetBefore, scope: lastWrite()?.resetScope }));
 		await b.viewport(400, 900, 1);
 		check("Mac widths: Readings on this key and A stats reset clears show their longest choice whole at 378 px", menuRoom.every((m) => m.room > 0 && m.widest <= m.room), JSON.stringify(menuRoom));
 		// R20: Check again (was Retry now) answers even when nothing changed.
