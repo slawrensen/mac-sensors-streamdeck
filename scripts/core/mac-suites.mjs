@@ -23,8 +23,7 @@ export const MAC_DIFFERENCES={
 		'dual chunk':GOLDEN,'triple chunk':GOLDEN,'quad chunk with the shared badge':GOLDEN},
 	'test/deck-art.test.ts':{
 		'Stars and Nebula keep their pinned bytes, whatever Dusk draws':GOLDEN,
-		'draw exactly the pinned SVG (Stars, Dusk and Nebula x every theme x key layouts, dial views and a strip slice, at fixed places on a + XL)':GOLDEN,
-		'no star or glow touches any text box of its face, and none crosses a face edge, on every key layout, dial view and strip slice':'TODO(mac-layout): a star touches a text box on a quad key with labels under the Mac measurements'},
+		'draw exactly the pinned SVG (Stars, Dusk and Nebula x every theme x key layouts, dial views and a strip slice, at fixed places on a + XL)':GOLDEN},
 	'test/dial-background.test.ts':{
 		'cuts a two-row second line to the room the value leaves, in both fonts':SEGOE,
 		'draw exactly the pinned SVG (Glass, Tint, Outline and Clear; every view and a status face; Tahoma and Segoe UI; a dark and a light theme; accent words on the three looks that take them)':GOLDEN},
