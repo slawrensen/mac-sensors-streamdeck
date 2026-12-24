@@ -71,6 +71,14 @@ test('the panel style names Mac fonts alone',()=>withStaged((read)=>{
 	assert.equal(font('font'),'system-ui, -apple-system, "Helvetica Neue", sans-serif');assert.equal(font('mono'),'ui-monospace, Menlo, monospace');
 	assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/Segoe UI|Consolas|Cascadia|Arial/);
 }));
+test('the page layout help and notes share a place, and the calculated preview hides its empty value line',()=>withStaged((read)=>{
+	const css=read('pi.css'),key=read('sensor-reading.html');
+	assert.match(key,/<div class="hw-layout-foot">\s*<div class="hw-layout-notes" id="layout-note"[\s\S]*?<\/div>\s*<p class="hw-help" id="layout-help">[^<]*<\/p>\s*<\/div>/,'the help and the notes share one place');
+	assert.match(css,/\.hw-layout-foot > \* \{\n\tgrid-area: 1 \/ 1;/);
+	// A value on its way keeps its line, so only a message without one hides it.
+	assert.match(css,/\.hw-calc-preview:has\(> #calc-preview-message:not\(:empty\)\) > \.hw-calc-value:empty \{\n\tdisplay: none;/);
+	assert.match(css,/\.hw-note-line \{\n\tmin-height: 1lh;/);
+}));
 test('the fixed text font line uses the field label style, not a bare paragraph',()=>withStaged((read)=>{
 	for(const name of ['sensor-reading.html','sensor-dial.html']) {
 		const text=read(name);

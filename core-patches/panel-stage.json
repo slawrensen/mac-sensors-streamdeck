@@ -921,6 +921,21 @@
         "before": "--hw-mono: ui-monospace, Consolas, \"Cascadia Mono\", monospace;",
         "after": "--hw-mono: ui-monospace, Menlo, monospace;",
         "count": 1
+      },
+      {
+        "before": ".hw-layout-notes > [data-shown=\"false\"] {\n\tvisibility: hidden;\n}\n",
+        "after": ".hw-layout-notes > [data-shown=\"false\"] {\n\tvisibility: hidden;\n}\n\n/* Mac: the help takes the notes' place while none shows. */\n.hw-layout-foot {\n\tdisplay: grid;\n}\n\n.hw-layout-foot > * {\n\tgrid-area: 1 / 1;\n}\n\n.hw-layout-foot:has(> .hw-layout-notes > [data-shown=\"true\"]) > .hw-help {\n\tvisibility: hidden;\n}\n",
+        "count": 1
+      },
+      {
+        "before": "#sec-formats > .hw-sub-body {\n\tcontainer-type: inline-size;\n}\n",
+        "after": "#sec-formats > .hw-sub-body {\n\tcontainer-type: inline-size;\n\t/* Mac: the last row's note line, always laid out, is the space under\n\t   the list. */\n\tpadding-bottom: 0;\n}\n\n.hw-format-row:last-child > .hw-note-line {\n\tmargin-bottom: -6px;\n}\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-link-value,\n.hw-calc-value {\n\theight: 1.4em;",
+        "after": "/* Mac: a message with no value to show takes the value's line. */\n.hw-calc-preview:has(> #calc-preview-message:not(:empty)) > .hw-calc-value:empty {\n\tdisplay: none;\n}\n\n.hw-link-value,\n.hw-calc-value {\n\theight: 1.4em;",
+        "count": 1
       }
     ],
     "sensor-dial.html": [
@@ -1229,6 +1244,16 @@
       {
         "before": "\t\t\t\t\t\t<div class=\"hw-field\" id=\"snooze-item\">",
         "after": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"clear-help\">An alert stays on until the value is back past its limit by the Clear by amount.</p>\n\t\t\t\t\t\t<div class=\"hw-field\" id=\"snooze-item\">",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t\t\t\t\t<!-- Every note is always here, stacked in one place, the\n\t\t\t\t\t\t\t\t\t     shown one visible: the area keeps the tallest note's\n\t\t\t\t\t\t\t\t\t     height, so a note coming or going on live data moves\n\t\t\t\t\t\t\t\t\t     nothing below the grid. -->\n\t\t\t\t\t\t\t\t\t<div class=\"hw-layout-notes\" id=\"layout-note\" aria-live=\"polite\">",
+        "after": "\t\t\t\t\t\t\t\t\t<!-- The help and every note are always here, stacked in one\n\t\t\t\t\t\t\t\t\t     place, the shown one visible: the area keeps the tallest\n\t\t\t\t\t\t\t\t\t     one's height, so a note coming or going on live data\n\t\t\t\t\t\t\t\t\t     moves nothing below the grid. -->\n\t\t\t\t\t\t\t\t\t<div class=\"hw-layout-foot\">\n\t\t\t\t\t\t\t\t\t<div class=\"hw-layout-notes\" id=\"layout-note\" aria-live=\"polite\">",
+        "count": 1
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"layout-help\">Press a cell to keep it empty; readings move to the next free one.</p>\n",
+        "after": "<p class=\"hw-help\" id=\"layout-help\">Press a cell to keep it empty; readings move to the next free one.</p>\n\t\t\t\t\t\t\t\t\t</div>\n",
         "count": 1
       }
     ],
