@@ -505,6 +505,16 @@
         "before": "const label = readingLabelOf(p.key);",
         "after": "const label = readingLabelOf(p.key) ?? restingNameOf(p.key);",
         "count": 1
+      },
+      {
+        "before": "\t\tconst unitTags = Array.from(document.querySelectorAll(\"[data-alert-unit]\"));\n",
+        "after": "\t\tconst unitTags = Array.from(document.querySelectorAll(\"[data-alert-unit]\"));\n\t\tconst ownParts = Array.from(document.querySelectorAll(\"[data-alert-own]\"));\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
+        "after": "\t\t\t// They stay for every reading the dial turns to once one has limits\n\t\t\t// of its own: a turn or the auto cycle never moves the panel.\n\t\t\tconst none = found === null && !readingColorKeys().some((each) => ownOf(each) !== null);\n\t\t\tfor (const el of ownParts) if (el.hidden !== none) el.hidden = none;\n\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
+        "count": 1
       }
     ],
     "pi-model.js": [
@@ -1062,6 +1072,26 @@
       {
         "before": "\t\t\t\t<div class=\"hw-row2\">\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-autocycle\">Auto cycle</label>\n\t\t\t\t\t\t<select id=\"f-autocycle\" data-setting=\"autoCycleMs\" data-default=\"off\" data-kept=\"interval\" aria-describedby=\"autocycle-help\">\n\t\t\t\t\t\t\t<option value=\"off\">Off</option>\n\t\t\t\t\t\t\t<option value=\"5000\">Every 5 seconds</option>\n\t\t\t\t\t\t\t<option value=\"10000\">Every 10 seconds</option>\n\t\t\t\t\t\t\t<option value=\"30000\">Every 30 seconds</option>\n\t\t\t\t\t\t\t<option value=\"60000\">Every minute</option>\n\t\t\t\t\t\t\t<option value=\"300000\">Every 5 minutes</option>\n\t\t\t\t\t\t</select>\n\t\t\t\t\t</div>\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-reset\">A stats reset clears</label>\n\t\t\t\t\t\t<select id=\"f-reset\" data-setting=\"resetScope\" data-default=\"current\">\n\t\t\t\t\t\t\t<option value=\"current\">This reading only</option>\n\t\t\t\t\t\t\t<option value=\"set\">The whole rotation set</option>\n\t\t\t\t\t\t\t<option value=\"all\">Every dial, everywhere (use with care)</option>\n\t\t\t\t\t\t</select>\n\t\t\t\t\t</div>\n\t\t\t\t</div>\n\t\t\t\t<p class=\"hw-help\" id=\"autocycle-help\">Auto cycle steps through the rotation (or the picked sensor's readings) on a timer, even while turns are ignored.</p>\n",
         "after": "\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t<label for=\"f-autocycle\">Auto cycle</label>\n\t\t\t\t\t<select id=\"f-autocycle\" data-setting=\"autoCycleMs\" data-default=\"off\" data-kept=\"interval\" aria-describedby=\"autocycle-help\">\n\t\t\t\t\t\t<option value=\"off\">Off</option>\n\t\t\t\t\t\t<option value=\"5000\">Every 5 seconds</option>\n\t\t\t\t\t\t<option value=\"10000\">Every 10 seconds</option>\n\t\t\t\t\t\t<option value=\"30000\">Every 30 seconds</option>\n\t\t\t\t\t\t<option value=\"60000\">Every minute</option>\n\t\t\t\t\t\t<option value=\"300000\">Every 5 minutes</option>\n\t\t\t\t\t</select>\n\t\t\t\t\t<p class=\"hw-help\" id=\"autocycle-help\">Auto cycle steps through the rotation (or the picked sensor's readings) on a timer, even while turns are ignored.</p>\n\t\t\t\t</div>\n\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t<label for=\"f-reset\">A stats reset clears</label>\n\t\t\t\t\t<select id=\"f-reset\" data-setting=\"resetScope\" data-default=\"current\" aria-describedby=\"reset-help\">\n\t\t\t\t\t\t<option value=\"current\">This reading only</option>\n\t\t\t\t\t\t<option value=\"set\">The whole rotation set</option>\n\t\t\t\t\t\t<option value=\"all\">Every dial, everywhere (use with care)</option>\n\t\t\t\t\t</select>\n\t\t\t\t\t<p class=\"hw-help\" id=\"reset-help\">\"Every dial, everywhere\" ignores the Link ID and clears session stats on all dials, on all Stream Decks, including hidden ones.</p>\n\t\t\t\t</div>\n",
+        "count": 1
+      },
+      {
+        "before": "fields stay in place (disabled while the box is clear), the\n\t\t\t\t     unit after each label has a fixed width, and a field that is\n\t\t\t\t     not a number says so in the one-line note below instead of\n\t\t\t\t     an error line of its own, so the panel never changes height\n\t\t\t\t     as the dial rotates between readings with and without\n\t\t\t\t     limits. -->",
+        "after": "fields show once a reading the dial turns to has limits of\n\t\t\t\t     its own and then stay (disabled on a reading without), the\n\t\t\t\t     unit after each label has a fixed width, and a field that is\n\t\t\t\t     not a number says so in the one-line note below instead of\n\t\t\t\t     an error line of its own, so the panel never changes height\n\t\t\t\t     as the dial rotates between readings with and without\n\t\t\t\t     limits. -->",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t<div class=\"hw-row2\">\n\t\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"alert-own-warn\">",
+        "after": "\t\t\t\t\t<div class=\"hw-row2\" data-alert-own hidden>\n\t\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"alert-own-warn\">",
+        "count": 1
+      },
+      {
+        "before": "<label class=\"hw-check\"><input type=\"checkbox\" id=\"alert-own-below\" disabled />",
+        "after": "<label class=\"hw-check\" data-alert-own hidden><input type=\"checkbox\" id=\"alert-own-below\" disabled />",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t\t\t<label for=\"alert-own-hyst\"",
+        "after": "\t\t\t\t\t\t\t<div class=\"hw-field\" data-alert-own hidden>\n\t\t\t\t\t\t\t\t<label for=\"alert-own-hyst\"",
         "count": 1
       }
     ],
