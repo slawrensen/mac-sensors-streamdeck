@@ -79,6 +79,18 @@ function changedKeys(before, after) {
 	return [...keys].filter((k) => !same(before[k], after[k])).sort();
 }
 const expandAlerts = () => b.evaluate(`(() => { document.getElementById("sec-alerts").open = true; document.getElementById("sec-timing").open = true; })()`);
+/** The folded Alerts line once it says `wanted`, or whatever it still says at
+ * the deadline: it waits for the plugin's answer to a write, which a slow
+ * hosted runner can deliver later than a fixed pause. */
+async function settledAlertsLine(wanted) {
+	const read = () => b.evaluate(`document.querySelector('[data-summary="alerts"]').textContent`), deadline = performance.now() + 5000;
+	let text = await read();
+	while (!wanted.test(text) && performance.now() < deadline) {
+		await sleep(25);
+		text = await read();
+	}
+	return text;
+}
 /** Types into a field the way a person does, then leaves it. */
 async function typeInto(id, text) {
 	await b.evaluate(`(() => { const i = document.getElementById(${JSON.stringify(id)}); i.focus(); i.select(); })()`);
@@ -385,7 +397,8 @@ try {
 		await turnTo(disk);
 		await b.type("50");
 		await sleep(400);
-		check("Mac memory: with the caret in Warn at, a turn from RAM to a disk saves 50 GB as the disk counts it", lastWrite()?.warnValue === "50000000000" && /Warn ≥ 50 GB/.test(await line()), JSON.stringify([lastWrite()?.warnValue, await line()]));
+		const answered = await settledAlertsLine(/Warn ≥ 50 GB/);
+		check("Mac memory: with the caret in Warn at, a turn from RAM to a disk saves 50 GB as the disk counts it", lastWrite()?.warnValue === "50000000000" && /Warn ≥ 50 GB/.test(answered), JSON.stringify([lastWrite()?.warnValue, answered]));
 		// A calculated reading made from RAM and swap, as the shared settings hold it.
 		const total = "calc:MMMMMMMMMMMMMMMMMMMMMA", calculatedReadings = [{ id: total, op: "sum", inputs: [ram, swap.key], unit: "B", sensorType: 8, label: "RAM and swap" }];
 		await open("dial-configured", { snapshot, globals: { calculatedReadings }, settings: { readingKey: total, rotationKeys: [total, fan] } });
@@ -406,8 +419,9 @@ try {
 		const other = "mac:v1:computed:Mac16%2C1:cpu-average:temp.v1", other2 = "mac:v1:computed:Mac16%2C1:cpu-hottest:temp.v1";
 		const tagOf = (id) => b.evaluate(`document.querySelector('label[for="${id}"] .hw-unit-tag').textContent`);
 		const line = () => b.evaluate(`document.querySelector('[data-summary="alerts"]').textContent`);
-		/** Focuses `field` on one reading, moves the dial to another, then types. */
-		const turnThenType = async (from, to, field, text) => {
+		/** Focuses `field` on one reading, moves the dial to another, then types and
+		 * waits for the line to say `wanted`. */
+		const turnThenType = async (from, to, field, text, wanted = /./) => {
 			await open("dial-configured", { snapshot, settings: { readingKey: from, rotationKeys: [disk, fan, cpu], alertBelow: true } });
 			await expandAlerts();
 			await b.evaluate(`document.getElementById("sec-display").open = true`);
@@ -420,14 +434,14 @@ try {
 			const turned = await tagOf(field);
 			await b.type(text);
 			await sleep(400);
-			return { turned, tag: await tagOf(field), write: lastWrite() ?? {}, line: await line() };
+			return { turned, tag: await tagOf(field), write: lastWrite() ?? {}, line: await settledAlertsLine(wanted) };
 		};
-		let t = await turnThenType(disk, fan, "f-warn", "900");
+		let t = await turnThenType(disk, fan, "f-warn", "900", /Warn ≤ 900 RPM/);
 		check("Mac units: with the caret in Warn at, a turn from a disk to a fan names RPM before the next number", t.turned === "(RPM)" && t.tag === "(RPM)", JSON.stringify(t));
 		check("Mac units: and 900 is saved as 900 RPM", t.write.warnValue === "900" && t.write.alertDisplayUnit === "RPM" && /Warn ≤ 900 RPM/.test(t.line), JSON.stringify(t));
 		t = await turnThenType(disk, cpu, "f-crit", "85");
 		check("Mac units: a turn from a disk to a temperature saves 85 °C", t.tag === "(°C)" && t.write.critValue === "85" && t.write.alertDisplayUnit === "°C", JSON.stringify(t));
-		t = await turnThenType(fan, disk, "f-warn", "50");
+		t = await turnThenType(fan, disk, "f-warn", "50", /Warn ≤ 50 GB/);
 		check("Mac units: a turn from a fan to a disk names GB and saves 50 GB", t.turned === "(GB)" && t.write.warnValue === "50000000000" && t.write.alertDisplayUnit === "B" && /Warn ≤ 50 GB/.test(t.line), JSON.stringify(t));
 		t = await turnThenType(fan, disk, "f-bar-max", "1000");
 		check("Mac units: a bar end does the same", t.turned === "(GB)" && t.write.barMax === "1000000000000", JSON.stringify(t));
