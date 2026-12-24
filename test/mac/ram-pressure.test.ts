@@ -9,6 +9,7 @@ import {SessionStatsStore} from '../../src/stats';
 import {autoTarget,candidateScales,dialStops,scaleKindOf,scaleView,slotTexts,type ScaleAsk} from '../../src/strip/scale';
 import {buildStripScene,historyWidthFor,stripAlertColors,stripBandsFor,WINDOW_MS,type StripSceneInput} from '../../src/strip/scene';
 import {stripConfigOf} from '../../src/strip/settings';
+import {inkEdges} from '../../src/ui/format';
 import {computeGauge} from '../../src/ui/gauge';
 import {formatMeasurement,formatQuadMeasurement,formatStat,type MeasureOptions} from '../../src/ui/measure';
 import {applyGlobalThemeSettings} from '../../src/ui/theme-store';
@@ -89,4 +90,16 @@ test('an average between two levels keeps its decimals; the levels and whole cou
 	for(const keyLayout of [undefined,'dual','triple','quad'])assert.match(words(key({statMode:'avg',keyLayout,secondaryReadingKey:USAGE,quadReadingKey3:CYCLES},2,4/3)),/1\.33 ?level/,String(keyLayout));
 	const limit=scene(1,{style:'heat',bands:[{key:PRESSURE,warn:2.5,unit:'level'}]}).all;
 	assert.match(limit,/warn 2\.50 level/,'a typed 2.5 is not said as 3');
+});
+test('a four-reading key says Warn and Crit inside the lens, with its own decimals too',()=>{
+	const quad={keyLayout:'quad',secondaryReadingKey:PRESSURE,quadReadingKey3:CYCLES,quadReadingKey4:PRESSURE};
+	for(const quadLabels of [false,true])for(const level of [1,2,4]) {
+		const plain=key({...quad,quadLabels},level),own=key({...quad,quadLabels,readingFormats:{[PRESSURE]:{decimals:'2'}}},level);
+		assert.equal(own,plain,`${level}: a word has no decimals`);
+		for(const [,x,size,text] of own.matchAll(/<text x="(36|108)"[^>]*font-size="(\d+)"[^>]*>(Normal|Warn|Crit)</g)) {
+			const ink=inkEdges([{text:text!,fontSize:Number(size),fontWeight:700}],'middle',Number(x));
+			assert.ok(ink.left>=9.35&&ink.right<=134.1,`${text} at ${x} inks ${ink.left} to ${ink.right}`);
+		}
+	}
+	assert.match(words(key({...quad,statMode:'avg',readingFormats:{[PRESSURE]:{decimals:'3'}}},2,4/3)),/1\.333/,'a number keeps its decimals');
 });

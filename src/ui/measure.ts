@@ -409,16 +409,16 @@ export function exactStatTexts(value: number, unit: string, opts: MeasureOptions
 /** The quad-cell variant: same tiering, value aimed at the quad glyph
  * budget. A value that only fits with its own magnitude suffix (a negative
  * near a binary tier edge, "-1010") promotes a tier instead. A reading with
- * its own format keeps its full text (formatMeasurement): the quad renderer
+ * its own format keeps its full number (formatMeasurement): the quad renderer
  * fits it by size, and drops its decimals only when no size it allows
  * holds it (exactFallback). */
 export function formatQuadMeasurement(value: number, unit: string, opts: MeasureOptions): Measurement {
-	if (opts.exact === true) {
-		return formatMeasurement(value, unit, opts);
-	}
 	const word = booleanMeasurement(value, unit, QUAD_PRESSURE_WORDS);
 	if (word !== null) {
 		return word;
+	}
+	if (opts.exact === true) {
+		return formatMeasurement(value, unit, opts);
 	}
 	const converted = convertUnit(value, unit, opts.fahrenheit);
 	const data = parseDataUnit(converted.unit);

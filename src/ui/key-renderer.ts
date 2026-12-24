@@ -1383,8 +1383,9 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
 		face.structure(snoozeBandSvg(opts.snoozeBand));
 	}
 	// Cells with their own format: their text and size by quadExactRung,
-	// the ones drawing their exact text at one shared size.
-	const picks = opts.cells.map((cell) => (cell !== null && cell !== undefined && cell.exact === true ? quadExactRung([{ valueText: cell.valueText, unitText: cell.unitText }, ...(cell.fallback ?? [])], labeled) : null));
+	// the ones drawing their exact text at one shared size. A word (Crit,
+	// Yes) has no decimals to keep and fits as any other cell does.
+	const picks = opts.cells.map((cell) => (cell !== null && cell !== undefined && cell.exact === true && !/^[A-Za-z]/.test(cell.valueText) ? quadExactRung([{ valueText: cell.valueText, unitText: cell.unitText }, ...(cell.fallback ?? [])], labeled) : null));
 	const drawnSizes = quadExactCellSizes(picks);
 	for (let i = 0; i < 4; i++) {
 		const cell = opts.cells[i] ?? null;

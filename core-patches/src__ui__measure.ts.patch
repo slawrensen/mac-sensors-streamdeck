@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/ui/measure.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, with its range of 0 to 4 and the decimals of an average between two levels.
+Reason: Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, short ones on a four-reading key, with its range of 0 to 4 and the decimals of an average between two levels.
 Before: 5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34
-After: 546e7a188575dc5765e3bbc0dc29328b53b46c6ad0d6db76795fcaaf0a67ed02
+After: c00c9ba5208122a34430df583286ed5a67298ff3d0fdd45fe75b1a4abbef4bf6
 
 diff --git a/src/ui/measure.ts b/src/ui/measure.ts
-index fa4d5e1..da641e0 100644
+index fa4d5e1..4e593dc 100644
 --- a/src/ui/measure.ts
 +++ b/src/ui/measure.ts
 @@ -28,6 +28,13 @@ import { bandPrecision, convertUnit, fixed, formatCompactValue, formatQuadValue,
@@ -161,15 +161,26 @@ index fa4d5e1..da641e0 100644
  		return Number.isFinite(scaled) && Math.abs(scaled) < FIXED_LIMIT ? { n: scaled, unitText: opts.fixedUnit } : null;
  	}
  	if (data === null) {
-@@ -376,14 +416,14 @@ export function formatQuadMeasurement(value: number, unit: string, opts: Measure
- 	if (opts.exact === true) {
- 		return formatMeasurement(value, unit, opts);
- 	}
+@@ -369,21 +409,21 @@ export function exactStatTexts(value: number, unit: string, opts: MeasureOptions
+ /** The quad-cell variant: same tiering, value aimed at the quad glyph
+  * budget. A value that only fits with its own magnitude suffix (a negative
+  * near a binary tier edge, "-1010") promotes a tier instead. A reading with
+- * its own format keeps its full text (formatMeasurement): the quad renderer
++ * its own format keeps its full number (formatMeasurement): the quad renderer
+  * fits it by size, and drops its decimals only when no size it allows
+  * holds it (exactFallback). */
+ export function formatQuadMeasurement(value: number, unit: string, opts: MeasureOptions): Measurement {
+-	if (opts.exact === true) {
+-		return formatMeasurement(value, unit, opts);
+-	}
 -	const word = booleanMeasurement(value, unit);
 +	const word = booleanMeasurement(value, unit, QUAD_PRESSURE_WORDS);
  	if (word !== null) {
  		return word;
  	}
++	if (opts.exact === true) {
++		return formatMeasurement(value, unit, opts);
++	}
  	const converted = convertUnit(value, unit, opts.fahrenheit);
  	const data = parseDataUnit(converted.unit);
  	if (data === null || !Number.isFinite(converted.value)) {
