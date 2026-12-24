@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {compose,type ReadingSettings} from '../../src/actions/sensor-reading';
-import {CalcEditor} from '../../src/editors/calc-editor';
+import {CalcEditor,calcStateText} from '../../src/editors/calc-editor';
 import {calculatedExpressionOf,calculatedInfoOf,parseCalculatedReadings,withCalculatedReadings} from '../../src/hwinfo/calculated';
 import {SensorType,type Reading,type SensorSnapshot} from '../../src/hwinfo/types';
 import {buildPreview} from '../../src/pi-protocol';
@@ -48,13 +48,21 @@ test('Calculated readings in the panel names the resting input and says why ther
 	const rows=[row(A,[LIVE,PARKED]),row(B,[LIVE,GONE])],snapshot=withRows(rows);
 	const editor=new CalcEditor({status:()=>({state:'ok',source:'mac',snapshot}),linked:()=>base(),globals:()=>({calculatedReadings:rows as never}),dataUnits:()=>'decimal',mintId:()=>C});
 	const [resting,missing]=editor.workspace().rows;
-	assert.equal(resting?.stateText,'No value now: an input has no value right now: Perf core 3.');assert.equal(resting?.label,snapshot.resting!.get(A)!.name);
+	assert.equal(resting?.stateText,'Perf core 3 has no value now.');assert.equal(resting?.label,snapshot.resting!.get(A)!.name);
 	assert.deepEqual(resting?.inputs.map(input=>[input.label,input.source,input.present]),[['Perf core 1','CPU',true],['Perf core 3','no value right now',true]]);
 	assert.match(resting?.expression??'',/Perf core 3/);assert.doesNotMatch(resting?.expression??'',/missing/);
 	assert.match(missing?.stateText??'',/^No value: an input is missing/);assert.deepEqual(missing?.inputs[1],{key:GONE,label:'Missing reading',source:'',present:false});
 	// An edit that keeps the inputs previews by the same name and can be saved.
 	const draft={op:'max' as const,inputs:[LIVE,PARKED],percent:false,label:''},preview=editor.preview(draft,A);
-	assert.deepEqual([preview.ok,preview.stateText],[true,'No value now: an input has no value right now: Perf core 3.']);assert.match(preview.generatedLabel,/Perf core 3/);
+	assert.deepEqual([preview.ok,preview.stateText],[true,'Perf core 3 has no value now.']);assert.match(preview.generatedLabel,/Perf core 3/);
 	assert.equal(editor.plan(rows,{op:'update',id:A,draft}).ok,true);
 	assert.match(calculatedExpressionOf(A,parseCalculatedReadings(rows),snapshot)??'',/Perf core 3/);
+});
+test('the reason leads with the resting input, and a refused delete names the resting reading that uses it',()=>{
+	assert.deepEqual([calcStateText('input-resting','Time to full'),calcStateText('input-resting')],['Time to full has no value now.','An input has no value now.']);
+	const rows=[row(A,[LIVE,PARKED]),row(B,[A,LIVE],{label:'Nested'})];
+	for(const parked of [true,false]) {
+		const snapshot=withRows(rows,parked),editor=new CalcEditor({status:()=>({state:'ok',source:'mac',snapshot}),linked:()=>base(parked),globals:()=>({calculatedReadings:rows as never}),dataUnits:()=>'decimal',mintId:()=>C});
+		assert.equal(snapshot.byKey.has(B),!parked);assert.deepEqual([editor.labelOf(B),editor.labelOf(C),editor.labelOf(undefined)],['Nested',undefined,undefined]);
+	}
 });
