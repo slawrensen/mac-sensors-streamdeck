@@ -11,6 +11,7 @@ import type { PollerStatus } from '../../src/poller';
 import { statusDialText, stripStatusText } from '../../src/mac/state-screens';
 import { StripController, type StripDialHandle, type StripHost } from '../../src/strip/controller';
 import { MIN_FRAME_MS, type SchedulerClock } from '../../src/strip/scheduler';
+import { setMemoryCalculations } from '../../src/ui/reading-format';
 import { snap, type Spec } from '../strip-rule-runtime';
 
 class FakeClock implements SchedulerClock {
@@ -48,7 +49,8 @@ const SPECS: Spec[] = [
 	{ sensor: 'CPU', label: 'Core 0 Clock', unit: 'MHz', value: 4800 },
 	{ sensor: 'CPU', label: 'Core 1 Clock', unit: 'MHz', value: 4700 },
 	{ sensor: 'GPU', label: 'GPU Temperature', unit: '°C', value: 55, type: SensorType.Temperature },
-	{ sensor: 'GPU', label: 'GPU Power', unit: 'W', value: 200, type: SensorType.Power }
+	{ sensor: 'GPU', label: 'GPU Power', unit: 'W', value: 200, type: SensorType.Power },
+	{ sensor: 'Calculated', label: 'Larger', unit: 'B', value: 62e9 }
 ];
 const KEY = Object.fromEntries(snap(SPECS).readings.map((reading) => [reading.label, reading.key])) as Record<string, string>;
 const CPU = KEY['CPU Package']!;
@@ -195,3 +197,15 @@ for (const device of ['xl', 'plus'] as const) {
 		assert.deepEqual(back.filter((word) => /^[A-Z ]+$/.test(word)), live.filter((word) => /^[A-Z ]+$/.test(word)), 'the same mode words as before the outage');
 	});
 }
+
+test('a scale starts over on round ends when an edited calculated reading becomes memory', () => {
+	const key = KEY['Larger']!, r = rig('plus', [set('panes.0.series', [{ key }]), set('panes.0.overlays.axes', true)]);
+	const top = (): string | undefined => words(r.dials[0]!.last).find((word) => word.endsWith('GB'));
+	try {
+		r.tick(); r.tick();
+		assert.equal(top(), '100GB');
+		setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used', 'mac:v1:system:swap-used'] }]);
+		r.tick();
+		assert.equal(top(), '100GB', 'not the old end in the new GB, 93.132');
+	} finally { setMemoryCalculations([]); }
+});
