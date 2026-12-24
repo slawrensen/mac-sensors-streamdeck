@@ -76,7 +76,36 @@ test('a three-row key drops a word from a name before it drops the number',()=>{
 	const m6=rowLabels([row('Perf core 1','°C',70.2),row('Perf zone 1','°C',71.5),row('Super core 1','°C',72.4)]);
 	assert.equal(new Set(m6).size,3,JSON.stringify(m6));assert.ok(m6.every(label=>!label.includes('…')&&label!=='Perf 1'),JSON.stringify(m6));
 	assert.deepEqual(rowLabels([row('Fan 1 target','RPM',1820),row('Fan 2 target','RPM',1840),row('CPU usage','%',58)]),['Fan 1','Fan 2','CPU usage']);
-	assert.deepEqual(rowLabels([row('Time to empty','min',312),row('Time to full','min',120),row('Battery charge','%',100)]),['To empty','To full','Charge']);
+	assert.deepEqual(rowLabels([row('Time to empty','min',312),row('Time to full','min',120),row('Battery charge','%',100)]),['To empty','To full','Battery']);
+});
+test('a three-row key never gives two readings one shortened name',()=>{
+	const widest:Record<string,[string,number]>={temperature:['°C',70.2],fan:['RPM',1820],power:['W',12.4],current:['A',1.25],voltage:['V',12.1]};
+	const known=new Map(catalog.filter(item=>!/ [3-9]\b/.test(item.label)).map(item=>[item.label,row(item.label,...widest[item.type]!)]));
+	for(const name of ['CPU average','Hottest core','Battery hottest','Hottest sensor'])known.set(name,row(name,'°C',70.2));
+	for(const name of ['CPU usage','Busiest core','GPU usage','RAM usage','Battery health','Battery charge',...CORE_USAGE])known.set(name,row(name,'%',45.6));
+	const rows=[...known.values()];
+	for(const [at,one] of rows.entries())for(const two of rows.slice(at+1)) {
+		const [first,second]=rowLabels([one,two,row('SSD','°C',41.5)]);
+		assert.notEqual(first,second,`${one.label} and ${two.label}`);
+	}
+	assert.deepEqual(rowLabels([row('CPU proximity','°C',70.2),row('GPU proximity','°C',64.1),row('SSD','°C',41.5)]),['CPU','GPU','SSD']);
+	assert.deepEqual(rowLabels([row('Battery','V',12.1),row('Battery power','W',12.4),row('SSD','°C',41.5)]),['Battery','Battery…','SSD'],'one keeps the word, the other is cut');
+	const three=rowLabels([row('Battery power','W',12.4),row('Hottest core','°C',92.4),row('Battery hottest','°C',34.1)]);
+	assert.equal(new Set(three).size,3,JSON.stringify(three));
+	assert.notEqual(rowLabels([row('CPU proximity','°C',70.2),row('SSD','°C',41.5),row('Fan 1','RPM',1820)],{secondaryLabel:'CPU'})[0],'CPU','nor the words of a typed label');
+});
+test('a three-row key keeps the word that says what a reading is',()=>{
+	const bytes=(label:string,id:string,value:number):Row=>({key:`mac:v1:system:${id}`,label,unit:'B',value});
+	const used=bytes('RAM used','memory-used',12.4e9),swap=bytes('Swap used','swap-used',2.1e9);
+	assert.deepEqual(rowLabels([used,swap,bytes('Disk available','disk-root-available',412e9)]),['RAM used','Swap','Disk']);
+	assert.deepEqual(rowLabels([row('Airflow left','°C',41.2),row('System total','W',112.4),row('Battery current','A',1.25)]),['Airflow','System total','Battery']);
+	// Without it only where the whole key is one family, or where a cut would leave the family's words alone.
+	assert.deepEqual(rowLabels([bytes('RAM active','memory-active',12.4e9),bytes('RAM wired','memory-wired',2.1e9),bytes('RAM compr.','memory-compressed',4.12e9)]),['Active','Wired','Compr.']);
+	const mixed=rowLabels([row('CPU usage','%',58),row('GPU proximity','°C',64.1),row('GPU high side','A',0.82)]);
+	assert.ok(mixed[1]!.startsWith('GPU ')&&mixed[2]!.startsWith('GPU '),JSON.stringify(mixed));
+	assert.deepEqual(rowLabels([row('Fan 1 target','RPM',1820),row('Fan 1 min','RPM',1200),row('Fan 1 max','RPM',5800)]),['Target','Min','Max']);
+	assert.deepEqual(rowLabels([row('Fan 1 min','RPM',1200),row('Fan 2 min','RPM',1200),row('CPU usage','%',58)]),['Fan 1','Fan 2','CPU usage']);
+	assert.ok(rowLabels([row('Fan 1 min','RPM',1200),row('Fan 1 max','RPM',5800),row('Fan 2','RPM',1820)]).every(label=>!/^\d/.test(label)),'never 1 min, which reads as a time');
 });
 /** The four labels of a labeled four-reading key. */
 const cellLabels=(rows:readonly Row[],settings:object={}):string[]=>[...keyFace('quad',rows,{quadLabels:true,...settings}).matchAll(/y="(?:22|94)" text-anchor="middle"[^>]*>([^<]*)</g)].map(match=>match[1]!);

@@ -558,11 +558,11 @@
       "rewrittenSha256": "0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638",
       "patch": {
         "path": "core-patches/src__detail__detail-faces.ts.patch",
-        "sha256": "f38b2c8083dc0a27ab3b3cff935a204c69913158d69ead4a6ce6c52fba3c90ed",
+        "sha256": "c7edd4c29eab9b61d5a6dd68def35430642c4c6426f21f830dfa9edff0bf2aeb",
         "seam": "S1/S2",
-        "reason": "Resolve the poller and platform status copy through checked aliases, and give three-reading rows the shorter names of their Mac readings, never of a typed label."
+        "reason": "Resolve the poller and platform status copy through checked aliases, and give three-reading rows the shorter names of their Mac readings and the words that tell two of a family apart, never of a typed label."
       },
-      "postPatchSha256": "7e272c5cf4ac5d0a6af620334c8af277684ccec3c368c7d22085b9ad5b1da212"
+      "postPatchSha256": "413f19ad57d39762da4022a69cbd0bd91ecd3372c24710c911028256920562bc"
     },
     {
       "source": "src/detail/detail-group.ts",
@@ -1135,11 +1135,11 @@
       "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "aab2cea5117606ea521af21384a77e2edd98107de169fc95476c218ef7b4bfd9",
+        "sha256": "f767904776230711e63789b43e0a8a9d59058e4a31c94e1fc102d08b5bebb3f0",
         "seam": "S5",
-        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A three-reading name with no room draws a shorter whole name before it is cut. A status key's second line reads at 8.27:1."
+        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A three-reading name with no room draws a shorter whole name before it is cut, and never the same shortened name as another row. A status key's second line reads at 8.27:1."
       },
-      "postPatchSha256": "62e94e41078a88f2eff8f1a358dddb904b2a96fdf0008b60f9a7aab65758bf3a"
+      "postPatchSha256": "7aaa2bce258d8333995214cff32c2e5c33354010b9b6bad8aed98351449060db"
     },
     {
       "source": "src/ui/measure.ts",
@@ -2729,11 +2729,11 @@
       "rewrittenSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0",
       "patch": {
         "path": "core-patches/src__strip__readout.ts.patch",
-        "sha256": "3c2adf2698668375ac8eba2953e04bfcba67b7e69722638aa90fc101e225e240",
+        "sha256": "d775b949e908cb2f11c321a26313807c59cc47a2356cb3a1d6c01487e51d90c8",
         "seam": "S2",
-        "reason": "Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time), and a key's rows keep the words their readings share (Perf 12, never a bare 12)."
+        "reason": "Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time), and a key's rows keep the words their readings share (Perf 12, never a bare 12) and the word that says what a reading is (Swap for Swap used), unless the whole key is one family (Active, Wired) or a cut would leave only that family's words."
       },
-      "postPatchSha256": "1b56bea4bc38cd85128667ff2476ea9b16e6f8b75774408ac706759943abcf1e"
+      "postPatchSha256": "f3d282c40f32517af63b9c4da642ffa9d41f8648daa6c2a76b254af71216d20e"
     },
     {
       "source": "src/strip/registry.ts",

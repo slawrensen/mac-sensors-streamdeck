@@ -24,7 +24,7 @@ import { renderDetailBlankKey, renderDetailIdleBackKey, renderDetailIdleKey, ren
 import { readingStatBadge, sharedStatBadge, statValue, type AlertLevel } from "../ui/format";
 import { backgroundOption, keyIdentitySurface, keyLookOf, type KeyBackground } from "../ui/key-background";
 import { quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DualKeyRow, type QuadKeyCell, type TripleKeyRow } from "../ui/key-renderer";
-import { keyNameRungs } from "../strip/readout";
+import { keyNames } from "../strip/readout";
 import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
 import { measureFor } from "../ui/reading-format";
 import { keyLabel, missingReadingScreen, missingRowLabel, statusScreen } from "#platform/status";
@@ -202,16 +202,18 @@ export function readingRow(reading: Reading | undefined, mode: StatMode, measure
 }
 
 /** Three rows with, beside each reading's own name, its shorter ones
- * (readout.ts keyNameRungs), so a name with no room loses a word before it
+ * (readout.ts keyNames), so a name with no room loses a word before it
  * loses its number. A typed label gets none, nor does the name typed for a
  * calculated reading: those keep every word. */
 export function withShorterNames(rows: readonly (TripleKeyRow | null)[], readings: readonly (Reading | undefined)[], customLabels: readonly unknown[]): (TripleKeyRow | null)[] {
 	const own = readings.map((reading, i) => (reading === undefined || reading.key.startsWith(CALCULATED_KEY_PREFIX) || keyLabel(customLabels[i], "") !== "" ? undefined : reading.label));
 	const peers = own.filter((name) => name !== undefined);
+	const capital = (rung: string): string => rung.charAt(0).toUpperCase() + rung.slice(1);
 	return rows.map((row, i) => {
 		const name = own[i];
 		if (row === null || name === undefined) return row;
-		return { ...row, shorter: keyNameRungs(name, peers).slice(1).map((rung) => rung.charAt(0).toUpperCase() + rung.slice(1)) };
+		const { shorter, apart } = keyNames(name, peers);
+		return { ...row, shorter: shorter.map(capital), ...(apart === undefined ? {} : { apart: capital(apart) }) };
 	});
 }
 

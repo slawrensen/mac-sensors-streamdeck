@@ -1019,6 +1019,9 @@ export interface TripleKeyRow {
 	 * whole or not at all; the label is cut only when none fits. Absent for
 	 * a label the person typed, which never loses a word. */
 	shorter?: readonly string[];
+	/** What the label says besides the words another row's label starts with
+	 * too: drawn whole when the cut label ends inside those words. */
+	apart?: string;
 	valueText: string;
 	unitText: string;
 	/** This row's value color in place of the text value token (see
@@ -1139,7 +1142,7 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
 		const chunkInk = tahoma ? inkEdges([{ text: row.valueText, fontSize: valueSize, fontWeight: 700, fallbackAdvance12: fallback }, { text: row.unitText, fontSize: TRIPLE_UNIT_SIZE, fallbackAdvance12: fallback }], "end", TRIPLE.valueRight).left : 0;
 		const labelBudget = tahoma ? chunkInk - INK_CLEAR_GAP - TRIPLE.labelX : TRIPLE.rowWidth - chunkWidth - TRIPLE_LABEL_GAP;
 		if (labelBudget < TRIPLE_LABEL_MIN_BUDGET) {
-			return { chunkWidth, chunkInk, label: null };
+			return { chunkWidth, chunkInk, label: null, cut: null, apart: null };
 		}
 		const fitInk = (name: string, gap: number): FittedText => {
 			const fitsInk = (line: string, size: number): boolean => inkEdges([{ text: line, fontSize: size, fallbackAdvance12: fallback }], "start", TRIPLE.labelX).right <= chunkInk - gap;
@@ -1152,9 +1155,20 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
 			const clear = fitInk(name, TRIPLE_LABEL_CLEAR_GAP);
 			return clear.text === name || (fit.text !== name && clear.text !== "…") ? clear : fit;
 		};
-		let label = fitName(row.label);
-		if (!goldenFaces() && label.text !== row.label) label = (row.shorter ?? []).map(fitName).find((fit, k) => fit.text === row.shorter?.[k]) ?? label;
-		return { chunkWidth, chunkInk, label: label.text === "" || label.text === "…" ? null : label };
+		const cut = fitName(row.label);
+		const whole = (names: readonly string[]): FittedText | null => (goldenFaces() || cut.text === row.label ? null : (names.map(fitName).find((fit, k) => fit.text === names[k]) ?? null));
+		const drawn = (fit: FittedText): FittedText | null => (fit.text === "" || fit.text === "…" ? null : fit);
+		return { chunkWidth, chunkInk, label: whole(row.shorter ?? []) ?? drawn(cut), cut: drawn(cut), apart: whole(row.apart === undefined ? [] : [row.apart]) };
+	});
+	// Two readings never end on one shortened name: a row that would takes its
+	// cut label, and where the cut leaves only words another row starts with
+	// too, the words that tell it apart.
+	const taken = fitted.map((f, i) => f !== null && f.label !== f.cut && fitted.some((o, j) => o?.label?.text === f.label?.text && rows[j]?.label !== rows[i]?.label));
+	fitted.forEach((f, i) => {
+		if (f === null || (f.label !== f.cut && !taken[i])) return;
+		f.label = f.cut;
+		const kept = (f.cut?.text ?? "").replace(/…$/, "").trimEnd();
+		if (f.apart !== null && !fitted.some((o) => o?.label?.text === f.apart?.text) && rows.some((o, j) => j !== i && o !== null && o.label !== rows[i]?.label && o.label.startsWith(kept))) f.label = f.apart;
 	});
 	const minLabelSize = Math.min(...fitted.map((f) => (f !== null && f.label !== null ? f.label.fontSize : Number.POSITIVE_INFINITY)));
 	const face = keyFace(background, palette);
