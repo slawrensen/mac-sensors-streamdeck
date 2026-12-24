@@ -873,7 +873,7 @@ export class SceneBuilder {
 	 * marked "memory" when all of them, and all `beside` them that share
 	 * their typed ends, print as a Mac's memory. */
 	fixedUnitOf(draws: readonly SeriesDraw[], beside: readonly SeriesDraw[] = []): ScaleUnit | undefined {
-		const memory = draws.length > 0 && [...draws, ...beside].every((d) => isMacMemory(d.input));
+		const memory = draws.length > 0 && allMacMemory([...draws, ...beside].map((d) => d.input));
 		const auto = memory && this.measure.dataUnits === "decimal" ? "memory" : undefined;
 		let unit: FixedDataUnit | undefined;
 		for (const d of draws) {
@@ -3509,10 +3509,19 @@ function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals
 	return measureFor(base, formats, { key, unit });
 }
 
+/** Whether the numbers these readings share print as a Mac's memory: every
+ * one of them is. A reading no longer found has no say while another is, as
+ * the panel sizes the same fields by the readings in its list; nor has one
+ * with no unit, never seen since the start, while the source is down. */
+export function allMacMemory(readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): boolean {
+	const found = readings.filter((reading) => reading.state !== "missing" && reading.unit !== "");
+	return (found.length > 0 ? found : readings).every((reading) => isMacMemory(reading));
+}
+
 /** `own`, a reading's measure, for a Group's one set of limits: `dataUnits`
  * is the deck's unless every reading they cover is a Mac's memory. */
-function groupMeasure(own: MeasureOptions, dataUnits: MeasureOptions["dataUnits"], readings: readonly { readonly key: string }[]): MeasureOptions {
-	return readings.every((reading) => isMacMemory(reading)) ? own : { ...own, dataUnits };
+function groupMeasure(own: MeasureOptions, dataUnits: MeasureOptions["dataUnits"], readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): MeasureOptions {
+	return allMacMemory(readings) ? own : { ...own, dataUnits };
 }
 
 /**

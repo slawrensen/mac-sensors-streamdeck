@@ -80,10 +80,10 @@ function rig(device: 'xl' | 'plus', patch: Op[]) {
 	let poll = 1;
 	return {
 		clock, ctl, dials,
-		/** One read with new evidence, `ms` after the last. */
-		tick(ms = 1000): void {
+		/** One read of `specs` with new evidence, `ms` after the last. */
+		tick(ms = 1000, specs = SPECS): void {
 			poll++; clock.advance(ms);
-			const snapshot = snap(SPECS, { pollTime: poll, valueRevision: poll });
+			const snapshot = snap(specs, { pollTime: poll, valueRevision: poll });
 			history.ingest({ kind: 'ok', at: clock.t, snapshot, source: 'mac', evidence: true, stampAdvanced: true, evidenceAgeMs: 0 });
 			status = { state: 'ok', snapshot, source: 'mac' }; ctl.onTick(status);
 		},
@@ -207,5 +207,17 @@ test('a scale starts over on round ends when an edited calculated reading become
 		setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used', 'mac:v1:system:swap-used'] }]);
 		r.tick();
 		assert.equal(top(), '100GB', 'not the old end in the new GB, 93.132');
+	} finally { setMemoryCalculations([]); }
+});
+
+test('a Group of memory with a deleted reading keeps its limit in memory GB while readings start again', () => {
+	const key = KEY['Larger']!, deleted = `calc:${'G'.repeat(21)}A`;
+	setMemoryCalculations([{ id: key, inputs: ['mac:v1:system:memory-used'] }]);
+	try {
+		const r = rig('plus', [set('panes.0.style', 'group'), set('panes.0.group', { from: 'list', keys: [key, deleted], view: 'now', limits: { warn: 48 * 1024 ** 3, unit: 'B' } })]);
+		r.tick(); r.tick(); r.clock.advance(MIN_FRAME_MS * 3);
+		assert.ok(r.text().includes('warn 48.0GB'), JSON.stringify(r.text()));
+		r.down('pending');
+		assert.ok(r.text().includes('unavailable') && r.text().includes('warn 48.0GB'), JSON.stringify(r.text()));
 	} finally { setMemoryCalculations([]); }
 });

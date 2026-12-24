@@ -57,11 +57,11 @@ test('a key, a dial, the reading list and the live preview agree',()=>{
 	assert.deepEqual(buildSensorTree(status).groups[0]!.readings.map(row=>row.display),['64.0 GB','512 MB','293 GB','94 cycles']);
 	assert.equal(buildPreview(status,{readingKey:RAM},true).display?.value,'64.0');
 });
-/** The texts of a one-pane strip over these readings. */
-function paneTexts(rows:readonly Reading[],pane:object,highlight=0,readingFormats={}):string[] {
+/** The texts of a one-pane strip over these readings; one in `gone` is not in the sensor list. */
+function paneTexts(rows:readonly Reading[],pane:object,highlight=0,readingFormats={},gone:readonly Reading[]=[]):string[] {
 	const config=stripConfigOf({layout:'whole',encoders:6,window:'5m',theme:'void',panes:[{series:rows.map(row=>({key:row.key,name:row.label})),overlays:{minmax:true,axes:true},...pane}],readingFormats}),themes=loadThemes(),palette=resolvePalette(themes,'void',null,'normal');
 	const widthPx=historyWidthFor(config,6,0,2),measure={fahrenheit:false,decimals:config.decimals,dataUnits:'decimal' as const};
-	const series=rows.map(row=>({key:row.key,name:row.label,unit:row.unit,state:'ok' as const,current:row.value,history:makeView({windowMs:WINDOW_MS[config.window],widthPx,unit:row.unit,type:SensorType.Other,value:f=>row.value*(.5+.5*f)})}));
+	const series=rows.map(row=>gone.includes(row)?{key:row.key,name:row.label,unit:'',state:'missing' as const}:({key:row.key,name:row.label,unit:row.unit,state:'ok' as const,current:row.value,history:makeView({windowMs:WINDOW_MS[config.window],widthPx,unit:row.unit,type:SensorType.Other,value:f=>row.value*(.5+.5*f)})}));
 	const input:StripSceneInput={config,encoders:6,palette,text:{mode:'theme',color:undefined,dimSecondary:false},alertColors:stripAlertColors(themes.alertValues,palette,config.background),dataUnits:'decimal',panes:[{series,bands:stripBandsFor(config.panes[0],series,measure,config.readingFormats),view:{mode:'live'},highlight}]};
 	return buildStripScene(input).prims.filter(prim=>prim.k==='text').map(prim=>(prim as {text:string}).text);
 }
@@ -150,6 +150,15 @@ test('a Group of memory and disks prints its one limit as its scale counts, Rows
 		assert.match(texts,/warn 50\.0GB/,`${view} ${lit}: ${texts}`);assert.doesNotMatch(texts,/46\.6/,`${view} ${lit}: ${texts}`);
 	}
 	for(const view of ['rows','now'])assert.match(paneTexts([ram,USED],group(48*GIB,view)).join(' | '),/warn 48\.0GB/,view);
+});
+test('a reading no longer in the sensor list does not change the GB of a Group of memory',()=>{
+	const lost=reading(calcId('G'),'Deleted','B',0),total={...ram,value:56*GIB};
+	for(const view of ['rows','now'])for(const rows of [[total,USED,lost],[lost,total,USED]])for(let lit=0;lit<rows.length;lit++){
+		const pane={style:'group',group:{from:'list',view,keys:[],limits:{warn:48*GIB,unit:'B'}}},texts=paneTexts(rows,pane,lit,{},[lost]).join(' | ');
+		assert.match(texts,/warn 48\.0GB/,`${view} ${lit}: ${texts}`);
+		// 56 GB of RAM is 60.1 GB in steps of 1000, whose scale ends at 100.
+		assert.match(texts,/\| 80GB/,`${view} ${lit}: ${texts}`);assert.doesNotMatch(texts,/100GB/,`${view} ${lit}: ${texts}`);
+	}
 });
 test('a typed scale end prints as typed on every meter and lane of a pane',()=>{
 	const scale=scaleTo(64e9);

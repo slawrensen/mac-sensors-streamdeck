@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key, a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws.
+Reason: A Mac's memory, its limits and its scales print as on a key, a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found, limits on whole counts as whole numbers, and Large values are sized for the widest digits a Mac draws.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 05f232a2da4f831ba04c50a343d7217c6cd888525c051825c61278a20c6e965e
+After: 36d8f96938d05d762d8518f214f4d3c3060721a3a52c289b1631208d5f082e64
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..3b0317d 100644
+index ed62ea5..266baed 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -57,7 +57,7 @@ index ed62ea5..3b0317d 100644
 +	 * marked "memory" when all of them, and all `beside` them that share
 +	 * their typed ends, print as a Mac's memory. */
 +	fixedUnitOf(draws: readonly SeriesDraw[], beside: readonly SeriesDraw[] = []): ScaleUnit | undefined {
-+		const memory = draws.length > 0 && [...draws, ...beside].every((d) => isMacMemory(d.input));
++		const memory = draws.length > 0 && allMacMemory([...draws, ...beside].map((d) => d.input));
 +		const auto = memory && this.measure.dataUnits === "decimal" ? "memory" : undefined;
  		let unit: FixedDataUnit | undefined;
  		for (const d of draws) {
@@ -131,7 +131,7 @@ index ed62ea5..3b0317d 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3506,13 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3506,22 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
@@ -139,14 +139,23 @@ index ed62ea5..3b0317d 100644
 +	return measureFor(base, formats, { key, unit });
 +}
 +
++/** Whether the numbers these readings share print as a Mac's memory: every
++ * one of them is. A reading no longer found has no say while another is, as
++ * the panel sizes the same fields by the readings in its list; nor has one
++ * with no unit, never seen since the start, while the source is down. */
++export function allMacMemory(readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): boolean {
++	const found = readings.filter((reading) => reading.state !== "missing" && reading.unit !== "");
++	return (found.length > 0 ? found : readings).every((reading) => isMacMemory(reading));
++}
++
 +/** `own`, a reading's measure, for a Group's one set of limits: `dataUnits`
 + * is the deck's unless every reading they cover is a Mac's memory. */
-+function groupMeasure(own: MeasureOptions, dataUnits: MeasureOptions["dataUnits"], readings: readonly { readonly key: string }[]): MeasureOptions {
-+	return readings.every((reading) => isMacMemory(reading)) ? own : { ...own, dataUnits };
++function groupMeasure(own: MeasureOptions, dataUnits: MeasureOptions["dataUnits"], readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): MeasureOptions {
++	return allMacMemory(readings) ? own : { ...own, dataUnits };
  }
  
  /**
-@@ -3541,7 +3566,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
+@@ -3541,7 +3575,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
  		const shown = stampedLimits(limits, unit, measure.fahrenheit);
  		if (shown === null) continue;
  		const displayUnit = convertUnit(0, unit, measure.fahrenheit).unit;
@@ -155,7 +164,7 @@ index ed62ea5..3b0317d 100644
  		const label = (level: "warn" | "crit", value: number): string => `${level} ${bandNumber(value, unit, own)}${isDataUnit(unit) || displayUnit === "" ? "" : ` ${displayUnit}`}`;
  		const { warn, crit } = shown;
  		if (!limits.below) {
-@@ -3585,6 +3610,15 @@ function usualReach(displayUnit: string): readonly number[] {
+@@ -3585,6 +3619,15 @@ function usualReach(displayUnit: string): readonly number[] {
  	return [99.9, 999];
  }
  
