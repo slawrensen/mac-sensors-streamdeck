@@ -353,7 +353,7 @@
       },
       {
         "before": "\t\t\tname.title = MISSING_TITLE;",
-        "after": "\t\t\tname.title = missingTitleOf(key);",
+        "after": "\t\t\tname.title = restingNameOf(key) === null ? missingTitleOf(key) : \"No value right now: its tile stays and shows it again when there is one\";",
         "count": 1
       },
       {

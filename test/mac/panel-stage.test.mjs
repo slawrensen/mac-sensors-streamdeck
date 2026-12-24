@@ -270,6 +270,12 @@ test('the calculated editor names a saved input at rest, and shows a raw key onl
 	assert.deepEqual(kept(ABSENT,NAMES),[ABSENT,'Not in the sensor list now (Temperature Tp0u)']);
 	assert.deepEqual(kept('calc:gone',undefined),['calc:gone','Not in the sensor list now (calc:gone)']);
 }));
+test('the details list says a tile at rest stays, where a rotation chip says it is skipped',()=>withStaged((read)=>{
+	const common=read('pi-common.js');
+	const title=(key)=>vm.runInNewContext(`(()=>{${liftFrom(common,'\tfunction restingNameOf(','\n\t}\n')}${liftFrom(common,'\tconst missingTitleOf = ','\n\t};\n')}const name={};${liftFrom(common,'name.title = restingNameOf(key)',';\n')}return name.title;})()`,{key,treeResting:NAMES,tree:null,model:{otherMacOf:()=>null}});
+	assert.equal(title(RESTS),'No value right now: its tile stays and shows it again when there is one');
+	assert.equal(title(ABSENT),"Not in the sensor source's current list: keeps its place and is skipped until it returns");
+}));
 test('missing staging anchors fail before an output is packaged',()=>{
 	const source='core-patches/panel-stage.json';const saved=fs.readFileSync(source);const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mac-panel-negative-'));
 	try {
