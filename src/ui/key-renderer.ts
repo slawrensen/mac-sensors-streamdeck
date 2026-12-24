@@ -1015,6 +1015,10 @@ const TRIPLE_BADGE_TEXT_Y = 52;
 
 export interface TripleKeyRow {
 	label: string;
+	/** Shorter names for a label with no room, longest first, each drawn
+	 * whole or not at all; the label is cut only when none fits. Absent for
+	 * a label the person typed, which never loses a word. */
+	shorter?: readonly string[];
 	valueText: string;
 	unitText: string;
 	/** This row's value color in place of the text value token (see
@@ -1137,16 +1141,19 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
 		if (labelBudget < TRIPLE_LABEL_MIN_BUDGET) {
 			return { chunkWidth, chunkInk, label: null };
 		}
-		const fitInk = (gap: number): FittedText => {
+		const fitInk = (name: string, gap: number): FittedText => {
 			const fitsInk = (line: string, size: number): boolean => inkEdges([{ text: line, fontSize: size, fallbackAdvance12: fallback }], "start", TRIPLE.labelX).right <= chunkInk - gap;
-			const fit = fitLadderBy(row.label, TRIPLE_LABEL_SIZES, fitsInk);
-			return fit.text !== row.label && fitsInk(row.label, TRIPLE_LABEL_WHOLE_MIN) ? { text: row.label, fontSize: TRIPLE_LABEL_WHOLE_MIN } : fit;
+			const fit = fitLadderBy(name, TRIPLE_LABEL_SIZES, fitsInk);
+			return fit.text !== name && fitsInk(name, TRIPLE_LABEL_WHOLE_MIN) ? { text: name, fontSize: TRIPLE_LABEL_WHOLE_MIN } : fit;
 		};
-		let label = tahoma ? fitInk(INK_CLEAR_GAP) : fitTextLadder(row.label, labelBudget, TRIPLE_LABEL_SIZES, see ? { minimumSlack: 2, fallbackAdvance12: fallback } : { minimumSlack: 2 });
-		if (!goldenFaces()) {
-			const clear = fitInk(TRIPLE_LABEL_CLEAR_GAP);
-			if (clear.text === row.label || (label.text !== row.label && clear.text !== "…")) label = clear;
-		}
+		const fitName = (name: string): FittedText => {
+			const fit = tahoma ? fitInk(name, INK_CLEAR_GAP) : fitTextLadder(name, labelBudget, TRIPLE_LABEL_SIZES, see ? { minimumSlack: 2, fallbackAdvance12: fallback } : { minimumSlack: 2 });
+			if (goldenFaces()) return fit;
+			const clear = fitInk(name, TRIPLE_LABEL_CLEAR_GAP);
+			return clear.text === name || (fit.text !== name && clear.text !== "…") ? clear : fit;
+		};
+		let label = fitName(row.label);
+		if (!goldenFaces() && label.text !== row.label) label = (row.shorter ?? []).map(fitName).find((fit, k) => fit.text === row.shorter?.[k]) ?? label;
 		return { chunkWidth, chunkInk, label: label.text === "" || label.text === "…" ? null : label };
 	});
 	const minLabelSize = Math.min(...fitted.map((f) => (f !== null && f.label !== null ? f.label.fontSize : Number.POSITIVE_INFINITY)));

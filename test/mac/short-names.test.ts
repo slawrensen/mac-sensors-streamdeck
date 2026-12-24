@@ -1,9 +1,11 @@
 // Readings that share words stay apart where a face shortens their names: two cores never read alike.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {compose,type ReadingSettings} from '../../src/actions/sensor-reading';
+import {withShorterNames} from '../../src/detail/detail-faces';
 import {nameRungs} from '../../src/strip/readout';
 import {catalog} from './sensor-list';
-import {drawStrip,rowsOf} from './strip-rig';
+import {drawStrip,rowsOf,snapshotOf,type Row} from './strip-rig';
 
 const numbered=(name:string,count:number,after=''):string[]=>Array.from({length:count},(_,at)=>`${name} ${at+1}${after}`);
 const CORE_USAGE=numbered('Core',18,' usage');
@@ -50,4 +52,27 @@ for(const dials of [4,6] as const) {
 test('meters name two cores and two computed readings apart',()=>{
 	const labels=['Super core 1','Perf core 1','Hottest core','Busiest core'];
 	for(const meterLook of ['full','liquid'])assert.deepEqual(namesIn(drawStrip(rowsOf(labels,'°C'),{style:'meters',meterLook,series:labels.map(label=>({key:`k:${label}`}))},4).words),['Busiest','Hottest','Perf core 1','Super 1'],meterLook);
+});
+
+const SLOTS=['readingKey','secondaryReadingKey','quadReadingKey3','quadReadingKey4'];
+/** A key showing `rows` in one layout. */
+const keyFace=(keyLayout:string,rows:readonly Row[],settings:object={}):string=>compose({...Object.fromEntries(rows.map((row,at)=>[SLOTS[at],row.key])),keyLayout,...settings} as ReadingSettings,{state:'ok',source:'mac',snapshot:snapshotOf(rows)});
+const row=(label:string,unit:string,value:number):Row=>({key:`k:${label}`,label,unit,value});
+/** The three labels of a three-row key, top to bottom. */
+const rowLabels=(rows:readonly Row[],settings:object={}):string[]=>[...keyFace('triple',rows,settings).matchAll(/text-anchor="start"[^>]*>([^<]*)</g)].map(match=>match[1]!);
+test('a three-row key drops a word from a name before it drops the number',()=>{
+	for(const values of [[12.3,45.6,7.89],[100,100,100]])assert.deepEqual(rowLabels([10,11,12].map((core,at)=>row(`Core ${core} usage`,'%',values[at]!))),['Core 10','Core 11','Core 12']);
+	assert.deepEqual(rowLabels([10,11,12].map(core=>row(`Perf core ${core}`,'°C',70.2))),['Perf 10','Perf 11','Perf 12'],'never a bare 10');
+	const m6=rowLabels([row('Perf core 1','°C',70.2),row('Perf zone 1','°C',71.5),row('Super core 1','°C',72.4)]);
+	assert.equal(new Set(m6).size,3,JSON.stringify(m6));assert.ok(m6.every(label=>!label.includes('…')&&label!=='Perf 1'),JSON.stringify(m6));
+	assert.deepEqual(rowLabels([row('Fan 1 target','RPM',1820),row('Fan 2 target','RPM',1840),row('CPU usage','%',58)]),['Fan 1','Fan 2','CPU usage']);
+	assert.deepEqual(rowLabels([row('Time to empty','min',312),row('Time to full','min',120),row('Battery charge','%',100)]),['To empty','To full','Charge']);
+});
+test('a label the person typed keeps every word it has room for and is only ever cut',()=>{
+	const rows=[10,11,12].map(core=>row(`Core ${core} usage`,'%',45.6));
+	assert.deepEqual(rowLabels(rows,{label:'Core 10 usage'}).map(label=>label.endsWith('…')),[true,false,false],'typed as the reading is named');
+	const own=withShorterNames(rows.map(item=>({label:item.label,valueText:'',unitText:''})),snapshotOf(rows).readings,['  ','Mine',undefined]);
+	assert.deepEqual(own.map(item=>item?.shorter?.[0]),['Core 10',undefined,'Core 12']);
+	const calculated={...rows[0]!,key:'calc:AAAAAAAAAAAAAAAAAAAAAA',label:'My core 10 usage'};
+	assert.match(rowLabels([calculated,rows[1]!,rows[2]!])[0]!,/^My c.*…$/,'the name of a calculated reading is typed too');
 });

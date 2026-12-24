@@ -492,6 +492,12 @@ export function nameRungs(name: string, peers: readonly string[]): string[] {
 	return readingRungs(name, peers);
 }
 
+/** The rungs of a name on a key, where nothing else says the words the
+ * readings share: "Perf 12" beside two more Perf cores, never a bare "12". */
+export function keyNameRungs(name: string, peers: readonly string[]): string[] {
+	return readingRungs(name, peers, true);
+}
+
 /** Words that join others and never end a shortened name. */
 const JOINING_WORDS = /^(and|or|of|with|for|in|on|at|to|the|a|&|\+|·|-|\||\/|,)$/i;
 
@@ -517,6 +523,7 @@ export function phraseRungs(name: string): string[] {
 
 /** What a numbered reading counts ("Perf core 1", "CPU sensor 3"). */
 const COUNTED_WORDS = /^(core|zone|sensor|region)$/i;
+const WHOLE_NUMBER = /^\d{1,3}$/;
 type Numbered = { readonly lead: string; readonly counted: string; readonly number: string };
 
 /** A name that is a word, perhaps what it counts, and a number ("Perf core
@@ -526,7 +533,7 @@ function numberedOf(own: readonly string[]): Numbered | null {
 	const lead = w[0] ?? "";
 	const number = w[w.length - 1] ?? "";
 	const counted = w.length === 3 ? (w[1] as string) : "";
-	return (w.length === 2 || (w.length === 3 && COUNTED_WORDS.test(counted))) && /^\d{1,3}$/.test(number) && !/^\d/.test(lead) ? { lead, counted, number } : null;
+	return (w.length === 2 || (w.length === 3 && COUNTED_WORDS.test(counted))) && WHOLE_NUMBER.test(number) && !/^\d/.test(lead) ? { lead, counted, number } : null;
 }
 
 /** A numbered name's shorter forms, longest first, each its own among the
@@ -552,7 +559,7 @@ function saysLittle(rest: readonly string[]): boolean {
 	return /^(in|out|to)$/i.test(rest[0] as string) || (rest.length === 1 && COUNTED_WORDS.test(rest[0] as string));
 }
 
-function readingRungs(name: string, peers: readonly string[]): string[] {
+function readingRungs(name: string, peers: readonly string[], keepShared = false): string[] {
 	const words = (s: string): string[] => s.split(/\s+/).filter((w) => w !== "");
 	const plain = (s: string): string => words(s.replace(/\([^)]*\)|\[[^\]]*\]/g, " ")).join(" ");
 	const short = (s: string): string => words(s).map((w) => SHORT_WORDS[w.toLowerCase()] ?? w).join(" ");
@@ -562,7 +569,7 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
 	const peerWords = peers.map((p) => words(short(plain(p))));
 	let shared = 0;
 	let sharedTail = 0;
-	if (peerWords.length >= 2) {
+	if (peerWords.length >= 2 && !keepShared) {
 		const cap = Math.min(...peerWords.map((w) => w.length)) - 1;
 		const first = peerWords[0] as string[];
 		while (shared < cap && peerWords.every((w) => (w[shared] as string).toLowerCase() === (first[shared] as string).toLowerCase())) shared++;
@@ -591,7 +598,11 @@ function readingRungs(name: string, peers: readonly string[]): string[] {
 		const rest = shared === 0 ? own.slice(1) : [];
 		const lone = !others.some((w) => w[0]?.toLowerCase() === own[0]?.toLowerCase());
 		if (rest.length > 0 && !(rest.length === 1 && UNIT_WORDS.test(rest[0] as string)) && !(lone && saysLittle(rest))) out.push(rest.join(" "));
-		if (own.length > 0) out.push(own[0] as string);
+		// On a key "Fan 1 target" ends at "Fan 1", unless another of that fan's
+		// readings is there: a bare "Fan" would drop what tells two fans apart.
+		const count = keepShared ? own.findIndex((w) => WHOLE_NUMBER.test(w)) + 1 : 0;
+		const head = own.slice(0, Math.max(1, count)).join(" ");
+		if (count === 0 || !others.some((w) => w.slice(0, count).join(" ").toLowerCase() === head.toLowerCase())) out.push(head);
 	}
 	return out.filter((rung, i) => rung !== "" && out.indexOf(rung) === i);
 }

@@ -16,7 +16,7 @@ import { immediateKeyView, keyAlertPanelOf, keyAlerts, referencedSlotKeys, rowGi
 import { parseAlertConfig, ruleFor, ruleUnitFor, valueInUnit } from "../alerts/rules";
 import { alertIdentityOf, alertStore } from "../alerts/store";
 import { monotonicNow } from "../clock";
-import { readingRow } from "../detail/detail-faces";
+import { readingRow, withShorterNames } from "../detail/detail-faces";
 import { trace } from "../recorder";
 import { detailScopePayloadOf, onDetailPage, scopedKeyHidden, type DetailPageView } from "../detail/detail-scope";
 import { detailMirrorBackOf, detailRoleOf, detailScopeOf, pressBehaviorOf } from "../detail/detail-settings";
@@ -1130,7 +1130,7 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
 	const customLabels = [settings.label, settings.secondaryLabel, settings.quadLabel3];
 	const band = snoozeBandOf(view, config, palette);
 	return renderTripleKey({
-		rows: slotKeys.map((key, i) => (key === undefined ? null : readingRow(readings[i], mode, slotMeasure(measureOpts, settings, readings[i]), customLabels[i], "", missingRowLabel(), rowValueColor(view, i, text.unit)))),
+		rows: withShorterNames(slotKeys.map((key, i) => (key === undefined ? null : readingRow(readings[i], mode, slotMeasure(measureOpts, settings, readings[i]), customLabels[i], "", missingRowLabel(), rowValueColor(view, i, text.unit)))), readings, customLabels),
 		sharedBadge: sharedStatBadge(readings, mode),
 		palette,
 		text,

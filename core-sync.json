@@ -483,11 +483,11 @@
       "rewrittenSha256": "ae9d76a9dbdb028b56f921c818c0f1a3e447de383052fb5a52b7428daa3ba96f",
       "patch": {
         "path": "core-patches/src__actions__sensor-reading.ts.patch",
-        "sha256": "cffd31dde26f96b75fa7d0260579b090f93d8f0e0f09c6dbe65ee4fdbc66988f",
+        "sha256": "d63359d2e5c42c0ee490198861fe2788b2387d099c3f11e104e999894d31f950",
         "seam": "S1/S2/S5",
-        "reason": "Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac."
+        "reason": "Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac. Three-reading rows carry the shorter names of their readings."
       },
-      "postPatchSha256": "5a788af2efb5330159ef04ebece1607c8005162823ced391bc8dc05699764eec"
+      "postPatchSha256": "4ceb5606dc94992a1050ffb79ad9c505bf818f77273c9bfc14e56631e5683dfc"
     },
     {
       "source": "src/clock.ts",
@@ -558,11 +558,11 @@
       "rewrittenSha256": "0569b8dea6b92e65a9e02a22a181e4612ac5085a7743759bef03a8245dac6638",
       "patch": {
         "path": "core-patches/src__detail__detail-faces.ts.patch",
-        "sha256": "d0899a6e0e1d07d1c8edc63d9bc041517d15cbb2d75fdce2a423ce11cd8baece",
+        "sha256": "f38b2c8083dc0a27ab3b3cff935a204c69913158d69ead4a6ce6c52fba3c90ed",
         "seam": "S1/S2",
-        "reason": "Resolve the poller and platform status copy through checked aliases."
+        "reason": "Resolve the poller and platform status copy through checked aliases, and give three-reading rows the shorter names of their Mac readings, never of a typed label."
       },
-      "postPatchSha256": "ad3da805f60ecbc494398ddf382681e8fc10869733bb15a7e436532c6ecef9d4"
+      "postPatchSha256": "7e272c5cf4ac5d0a6af620334c8af277684ccec3c368c7d22085b9ad5b1da212"
     },
     {
       "source": "src/detail/detail-group.ts",
@@ -1135,11 +1135,11 @@
       "rewrittenSha256": "95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836",
       "patch": {
         "path": "core-patches/src__ui__key-renderer.ts.patch",
-        "sha256": "dba80da7c0a0a7ce3458703456803d0a0d60c645a8e1b40b7aaf19bd75032338",
+        "sha256": "aab2cea5117606ea521af21384a77e2edd98107de169fc95476c218ef7b4bfd9",
         "seam": "S5",
-        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A status key's second line reads at 8.27:1."
+        "reason": "Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A three-reading name with no room draws a shorter whole name before it is cut. A status key's second line reads at 8.27:1."
       },
-      "postPatchSha256": "92a27e38771996b71212c28a3e71d7f8ac00dad9999f0b25260b9278fe916451"
+      "postPatchSha256": "62e94e41078a88f2eff8f1a358dddb904b2a96fdf0008b60f9a7aab65758bf3a"
     },
     {
       "source": "src/ui/measure.ts",
@@ -2729,11 +2729,11 @@
       "rewrittenSha256": "c62c6fbdbe430d9974b80aad784a70148f4cf19117e2999c485e01d058dd31f0",
       "patch": {
         "path": "core-patches/src__strip__readout.ts.patch",
-        "sha256": "8d16f28d33eda5a2d08b09be7925cf21e44239427ce684ebef746ddd093d6e8a",
+        "sha256": "3c2adf2698668375ac8eba2953e04bfcba67b7e69722638aa90fc101e225e240",
         "seam": "S2",
-        "reason": "Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), and a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time)."
+        "reason": "Shortened names keep what tells Mac readings apart: a numbered core, zone, sensor or region keeps its number and a word or letter of its own (Super 1, S1; P core 1 beside a Perf zone 1), a lone core, or words that hang on the word before them, give way to the first word (Hottest, Time), and a key's rows keep the words their readings share (Perf 12, never a bare 12)."
       },
-      "postPatchSha256": "63674474d280eea4328a40e213b4a20cc3b9ada3ace25a9b65e780fa587fe1a5"
+      "postPatchSha256": "1b56bea4bc38cd85128667ff2476ea9b16e6f8b75774408ac706759943abcf1e"
     },
     {
       "source": "src/strip/registry.ts",
