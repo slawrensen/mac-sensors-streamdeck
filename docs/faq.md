@@ -64,7 +64,7 @@ A key that keeps the reading's name and says **No value now**, or **No estimate*
 
 In both cases the saved selection, label and colors stay. When the same reading returns, the key shows it again. The plugin never substitutes the nearest name or list position. See [Status screens](status-screens.html).
 
-Some readings have a value only some of the time. **GPU usage** joins the list after its first value above 0. **Time to empty** has a number only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** can show **No value now** while the chip is idle; **CPU average** is the steadier pick. See [A reading is absent on this Mac](troubleshooting.html#a-reading-is-absent-on-this-mac).
+Some readings have a value only some of the time. **GPU usage** joins the list after its first value above 0. **Time to empty** has a number only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** can show **No value now** while the chip is idle; **CPU average** is the steadier pick. See [A reading shows No value now or No estimate](troubleshooting.html#a-reading-shows-no-value-now-or-no-estimate).
 
 If values are shown but do not seem to change, see [Values do not seem to update](troubleshooting.html#values-do-not-seem-to-update).
 

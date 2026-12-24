@@ -127,11 +127,11 @@ Tahoma Bold ships with macOS. The plugin asks macOS for the font named Tahoma-Bo
 | Category | Accent | Mac readings in the measured M5 Pro catalog |
 | --- | --- | --- |
 | Temperature | Rose (`#FF7E8E`) | Every °C reading whose label has no Memory or RAM: CPU cores and zones, GPU, Battery, SSD, Wi-Fi, Airflow left and right |
-| Fan | Cyan (`#3FBEDD`) | Fan 1 and Fan 2 |
+| Fan | Cyan (`#3FBEDD`) | Every RPM reading: Fan average, and Fan 1 and Fan 2, each with its target, min and max |
 | Power | Gold (`#D4AB33`) | Watt readings: System total, DC in power and Battery power |
 | Load | Violet (`#B195FF`) | CPU usage, Busiest core, Core 1 usage and up, and GPU usage |
 | Network | Blue (`#6FA7FF`) | Every byte-rate reading: Network in and Network out, and Storage read and write |
-| Memory | Magenta (`#CE8BE0`) | Any reading whose label contains the word Memory or RAM: RAM total, used, usage, free, active, inactive, wired, compr. and pressure, RAM voltage and power, and the RAM temperatures on M1 Pro, Max and Ultra and on M4 |
+| Memory | Magenta (`#CE8BE0`) | Any reading whose label contains the word Memory or RAM: RAM total, used, usage, free, active, inactive, wired, compr. and pressure. Macs that report them also have RAM voltage, RAM power or RAM temperatures here; the measured M5 Pro reports none of these |
 | Clock | Green (`#38CD89`) | No Mac reading in this release |
 
 Swap used, Disk total and Disk available, DC in voltage and DC in current, and Battery cycles, health, charge and times keep the theme accent. Storage rates take the Network accent because the category comes from the unit. On a multi-reading key the accent follows the first reading.

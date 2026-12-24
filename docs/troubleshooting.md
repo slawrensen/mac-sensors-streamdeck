@@ -128,7 +128,7 @@ Causes, most lasting first:
 
 The settings panel tells this apart from a source problem. Its header shows the reading's name with **Saved reading not found**, and the message under it says the key keeps the saved reading with its label and colors and shows it again when this Mac reports it, with **Reload sensor list** and **Pick another reading** buttons. For a reading saved on another Mac model it says that this Mac cannot show it, and offers **Pick another reading** only.
 
-**Fix:** for a temporary cause, wait; the reading returns by itself under the same identity. If the reading is gone for good, choose **Pick another reading** and select one from the list on this Mac. A dial shows **Sensor missing** / **waiting** and ignores turns while the reading is gone, so a dropout cannot move it off your saved pick.
+**Fix:** for a temporary cause, wait; the reading returns by itself under the same identity. On an M3 Pro that may include **GPU 1** to **8** while the GPU is idle. If the reading is gone for good, choose **Pick another reading** and select one from the list on this Mac. A dial shows **Sensor missing** / **waiting** and ignores turns while the reading is gone, so a dropout cannot move it off your saved pick.
 
 ## A reading shows No value now or No estimate
 
@@ -136,9 +136,9 @@ Nothing is wrong. This Mac has the reading, but nothing usable to show at the mo
 
 - **Time to empty** and **Time to full** show **No estimate** while macOS has none. The first has a number only on battery power, the second only while charging.
 - On an M4 Pro or M4 Max a single **Perf core** or **CPU sensor** has no value while the chip parks that core. Pick **CPU average** or **Hottest core** for a key that should always read.
-- On an M3 Pro the GPU temperatures have no value while the GPU is powered down.
-- **GPU usage** has no value until macOS first reports it above 0. On a Mac Studio with the M5 Ultra it can stay that way.
-- **System total** and **DC in power** have no value on a Mac that reports them as 0 W, and it can stay that way too. Pick **DC in rail** there if the list has it.
+- On an M3 Pro **GPU 1** to **8** can have no value while the GPU is idle. I have not measured one, so the key may show **Sensor missing** instead. Leave it either way: once the GPU is in use, the number can take up to 96 reads to return.
+- **GPU usage** has no value until macOS first reports it above 0, so give the GPU something to draw. A Mac Studio with the M5 Ultra reports 0 even under load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)), so it can stay that way there.
+- **System total** and **DC in power** have no value while the SMC reports both as 0 W, as it does on a Mac Studio with the M5 Ultra ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)). It can stay that way too. Pick **DC in rail** there if the list has it.
 - A calculated reading has no value while one of its inputs has none.
 
 Turning a dial or its auto cycle moves on from such a reading and skips it until it has a value.
@@ -174,8 +174,8 @@ The **Reading** list shows the readings of the latest read, grouped by CPU, GPU,
 
 Available readings depend on the Mac model and macOS version:
 
-- **GPU usage** appears after its first value above 0, so give the GPU something to draw. A Mac where no graphics accelerator reports it, or more than one does, has no such reading. A Mac Studio with the M5 Ultra reports 0 under load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)), so it is not in the list there, and a key saved on it shows **No value now**.
-- **System total** and **DC in power** are not in the list on a Mac Studio with the M5 Ultra, where the SMC reports both as 0. A key saved on one shows **No value now**. Pick **DC in rail** there ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)).
+- A reading with no value right now is also left out of the list until it has one, for example **GPU usage** before its first value above 0, or **System total** at 0 W. [A reading shows No value now or No estimate](#a-reading-shows-no-value-now-or-no-estimate) has the usual cases.
+- **GPU usage** needs one graphics accelerator that reports it. A Mac where none does, or more than one, has no such reading.
 - **Battery charge**, **Battery cycles**, **Battery health** and the two time estimates need an internal battery.
 - The SMC table lists 326 rows. Every Mac is asked for 55 common rows, Mac computers with Apple silicon for 5 more, a Mac with an Apple M1 to M6 or A18 Pro chip for its chip's 8 to 36 rows, and the Mac17,9 with the t6050 chip for 24 more. Keys that the SMC on this Mac does not have are left out. On the measured M5 Pro, 68 of 110 answer.
 - **RAM free**, **RAM active**, **RAM inactive**, **RAM wired** and **RAM compr.** were missing in 1.0.2 on macOS 13.5 to 15 and 26.0 to 26.4. From 1.2.0 the plugin asks for them in a form those versions answer; I have not run it on one of them.

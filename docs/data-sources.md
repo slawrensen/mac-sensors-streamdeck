@@ -126,7 +126,7 @@ I have measured one Mac: a MacBook Pro (Mac17,9) with the 18-core M5 Pro, 6 supe
 A table lists a fixed set of rows. A chip with fewer cores answers for fewer, on a chip with more cores the readings cover only the listed ones, and a name can be wrong for a chip I have not seen. What the public evidence says about single chips:
 
 - **M4 Pro and M4 Max.** A single **Perf core** or **CPU sensor** key can show **No value now** while the Mac is idle. The chip parks its performance core sensors in two banks, and a parked one reports exactly 40.0 °C, which the plugin withholds. **CPU average** and **Hottest core** cover whichever sensors are awake; at idle that can be **Eff core 1** and **Eff core 2** alone. Pick one of those two for a key that keeps a number.
-- **M3 Pro.** **GPU 1** to **GPU 8** show **No value now** while the GPU is powered down, and return when it is in use.
+- **M3 Pro.** **GPU 1** to **GPU 8** can have no value while the GPU is idle. In one public load run they came and went, and had a value once the GPU was under load; in another they had one throughout. I have not measured an M3 Pro, so I do not know whether a key shows **No value now** or **Sensor missing** then. Leave the key as it is: once the GPU is in use, the number can take up to 96 reads to return.
 - **M3 Max.** **SoC sensor 5** and **6** repeat **SoC sensor 1**, and **11** and **12** repeat **SoC sensor 7**. They stay in the list so a saved key keeps its sensor.
 - **M2 Pro and M2 Max.** A performance row can show **No value now** while its cores are parked.
 - **M1.** The rows come from a 13-inch MacBook Pro. MacBook Air, Mac mini and iMac with the M1 are not confirmed. **CPU sensor 4** warms less under load than the other six.
