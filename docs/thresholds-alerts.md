@@ -7,7 +7,7 @@ description: "Give each reading on a key its own limits, make an alert wait or h
 
 Each reading on a multi-reading key can turn the key amber or red on its own limits. An alert can wait before it shows, hold until the reading is clearly back, and be snoozed with a press or a dial gesture. [Thresholds and alerts](thresholds.html) covers **Warn at**, **Critical at**, the direction box and the alert colors; this page covers what sits beside them.
 
-These settings change only what the plugin shows. They never write to the Mac. Their behavior comes from the code and its software tests; I have not judged an alert, a wait or a snooze on a physical deck with Mac Sensors.
+An alert shows on the deck, and only while its key, dial or detail tile is there: it sends no macOS notification, and nothing is watched while no Mac Sensors reading is on any deck. These settings never write to the Mac. Their behavior comes from the code and its software tests; I have not judged an alert, a wait or a snooze on a physical deck with Mac Sensors.
 
 ## Limits for each reading on a key
 

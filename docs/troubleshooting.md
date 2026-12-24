@@ -127,7 +127,7 @@ Causes, most lasting first:
 
 The settings panel tells this apart from a source problem. Its header shows the reading's name with **Saved reading not found**, and the message under it says the key keeps the saved reading with its label and colors and shows it again when this Mac reports it, with **Reload sensor list** and **Pick another reading** buttons. For a reading saved on another Mac model it says that this Mac cannot show it, and offers **Pick another reading** only.
 
-**Fix:** for a temporary cause, wait; the reading returns by itself under the same identity. On an M3 Pro that may include **GPU 1** to **8** while the GPU is idle. If the reading is gone for good, choose **Pick another reading** and select one from the list on this Mac. A dial shows **Sensor missing** / **waiting** and ignores turns while the reading is gone, so a dropout cannot move it off your saved pick.
+**Fix:** for a temporary cause, wait; the reading returns by itself under the same identity. On an M3 Pro that may include **GPU 1** to **8** while the GPU is idle, and on a MacBook Neo **GPU 1** to **4**. If the reading is gone for good, choose **Pick another reading** and select one from the list on this Mac. A dial shows **Sensor missing** / **waiting** and ignores turns while the reading is gone, so a dropout cannot move it off your saved pick.
 
 ## A reading shows No value now or No estimate
 
@@ -135,7 +135,7 @@ Nothing is wrong. This Mac has the reading, but nothing usable to show at the mo
 
 - **Time to empty** and **Time to full** show **No estimate** while macOS has none. The first has a number only on battery power, the second only while charging.
 - On an M4 Pro or M4 Max a single **Perf core** or **CPU sensor** has no value while the chip parks that core. Pick **CPU average** or **Hottest core** for a key that should always read.
-- On an M3 Pro **GPU 1** to **8** can have no value while the GPU is idle. I have not measured one, so the key may show **Sensor missing** instead. Leave it either way: once the GPU is in use, the number can take up to 96 reads to return.
+- On an M3 Pro **GPU 1** to **8**, and on a MacBook Neo **GPU 1** to **4**, can have no value while the GPU is idle. I have not measured either Mac, so the key may show **Sensor missing** instead. Leave it either way: once the GPU is in use, the number can take up to 96 reads to return.
 - **GPU usage** has no value until macOS first reports it above 0, so give the GPU something to draw. A Mac Studio with the M5 Ultra reports 0 even under load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)), so it can stay that way there.
 - **System total** and **DC in power** have no value while the SMC reports both as 0 W, as it does on a Mac Studio with the M5 Ultra ([Stats issue 3759](https://github.com/exelban/stats/issues/3759)). It can stay that way too. Pick **DC in rail** there if the list has it.
 - A calculated reading has no value while one of its inputs has none.
