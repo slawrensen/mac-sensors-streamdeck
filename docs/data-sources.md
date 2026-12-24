@@ -53,7 +53,7 @@ GB and Mbps stand for the size that fits: a key moves to MB, TB, kbps or Gbps wi
 
 **RAM pressure shows a word.** The number behind it is 1 for Normal, 2 for Warning and 4 for Critical, and limits compare that number: set **Warn at** to 2 and **Critical at** to 4. A key with four readings shortens the words to Warn and Crit. The level comes from a kernel value Apple does not document, so a Mac without it has no RAM pressure reading.
 
-**GPU usage appears once the GPU has been used.** The plugin leaves it out until the first value above 0, because a Mac Studio with the M5 Ultra reports 0 even at full load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)). A Mac where no accelerator reports it, or more than one does, has no GPU usage reading. Each value covers the time since any app last asked, so a second monitoring app that reads GPU usage can make it drop to 0 for a moment. I have measured it on the M5 Pro only.
+**GPU usage appears once the GPU has been used.** The plugin leaves it out until the first value above 0, because a Mac Studio with the M5 Ultra reports 0 even at full load ([Stats issue 3812](https://github.com/exelban/stats/issues/3812)). From then on 0 % is an idle GPU and shows as 0, also when you come back to a page, until the plugin restarts. A Mac where no accelerator reports it, or more than one does, has no GPU usage reading. Each value covers the time since any app last asked, so a second monitoring app that reads GPU usage can make it drop to 0 for a moment. I have measured it on the M5 Pro only.
 
 **Core numbers do not name a kind of core.** **Core 1 usage** is the first logical CPU the kernel lists. It does not belong to the temperature **Super core 1** or **Perf core 1**, and nothing in the name says which cluster it is on.
 
@@ -305,7 +305,7 @@ The first system counter read after reading starts only sets the starting point 
 
 Until the extra read, a key that shows only CPU usage or a rate shows **Sensor missing**. In an earlier 1.0.1 release candidate, measured as a development copy in the Stream Deck app on the M5 Pro, CPU usage showed a value a median 253.6 ms after a key appeared, over 40 appearances (PERF.md, 2026-10-16 actual-app entry). That candidate had no 2 second hold, so each of those appearances started reading.
 
-**Check again** in a settings panel reads at once, so CPU usage and rates from that read cover the time since the read before it, which can be a fraction of a second.
+**Check again** in a settings panel reads at once, so CPU usage and rates from that read cover the time since the read before it, at least 0.2 seconds. When the last system read is newer than that, **Check again** reads the SMC, and battery and drive health when they are due; the system readings keep their values until the next read.
 
 ## Read every
 

@@ -21,7 +21,7 @@ test('opening and pending work provide no measurement; each accepted row owns it
 	await publish(r,'public');const first=r.provider.current();assert.ok(first);assert.equal(first.readings.length,1);
 	await publish(r,'smc');const both=r.provider.current();assert.equal(both?.readings.length,2);assert.ok(both!.catalogRevision!>first.catalogRevision!);assert.equal(both?.readings[0]?.statistics,'producer');assert.equal(both!.readings[0]!.valueMin,both!.readings[0]!.value);
 	const key='mac:v1:smc:Mac17%2C9:54423154:temp.v1',temperature=both!.byKey.get(key)!;
-	r.clock.now=200;r.provider.read();await publish(r,'public');const updated=r.provider.current()!;
+	r.clock.now=300;r.provider.read();await publish(r,'public');const updated=r.provider.current()!;
 	assert.equal(updated.catalogRevision,both!.catalogRevision);assert.equal(updated.byKey.get(key)?.observationRevision,temperature.observationRevision);assert.equal(updated.byKey.get(key)?.observationTime,100);
 	r.provider.close();await publish(r,'smc');
 });
@@ -35,7 +35,7 @@ test('failure and independent expiry remove only affected rows without minting f
 });
 test('steady genuine acquisitions count but late and closed-generation results cannot publish',async()=>{
 	const r=rig();r.provider.read();await publish(r,'public');await publish(r,'smc');const first=r.provider.current()!;
-	r.clock.now=200;r.provider.read();await publish(r,'public');const second=r.provider.current()!;assert.equal(second.valueRevision,first.valueRevision);assert.notEqual(second.readings[0]?.observationRevision,first.readings[0]?.observationRevision);
+	r.clock.now=300;r.provider.read();await publish(r,'public');const second=r.provider.current()!;assert.equal(second.valueRevision,first.valueRevision);assert.notEqual(second.readings[0]?.observationRevision,first.readings[0]?.observationRevision);
 	const count=r.events();r.provider.close();await publish(r,'smc');assert.equal(r.events(),count);assert.equal(r.closed(),1);assert.throws(()=>r.provider.current(),{reason:'pending'});
 });
 test('invalid/duplicate measurements are withheld; valid zero survives; bad model withholds SMC only',async()=>{
@@ -47,8 +47,8 @@ test('invalid/duplicate measurements are withheld; valid zero survives; bad mode
 });
 test('continuous time expires values despite wall rollback and font recovery preserves sensor keys',async()=>{
 	const r=rig();r.provider.read();const missing=packet('public');missing.fontAvailable=false;await publish(r,'public',missing);await publish(r,'smc');await publish(r,'health');assert.throws(()=>r.provider.current(),{reason:'font-missing'});
-	r.clock.now=200;assert.throws(()=>r.provider.read(),{reason:'font-missing'});const fixed=packet('public',200);fixed.wallSeconds=100;fixed.rows[0]!.wallSeconds=100;await publish(r,'public',fixed);await publish(r,'smc',packet('smc',200));assert.equal(r.provider.current()!.readings.length,2);
-	r.clock.now=15200;assert.equal(r.provider.current(),null,'rows that lapsed with no read asked since are a wait');r.clock.now=15200+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});r.provider.close();
+	r.clock.now=300;assert.throws(()=>r.provider.read(),{reason:'font-missing'});const fixed=packet('public',300);fixed.wallSeconds=100;fixed.rows[0]!.wallSeconds=100;await publish(r,'public',fixed);await publish(r,'smc',packet('smc',300));assert.equal(r.provider.current()!.readings.length,2);
+	r.clock.now=15300;assert.equal(r.provider.current(),null,'rows that lapsed with no read asked since are a wait');r.clock.now=15300+TTL_MS;assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});r.provider.close();
 });
 test('all-source first-read failure is explicit, and an invalid clock never becomes age zero',async()=>{
 	const r=rig();r.provider.read();for(const source of ['public','smc'] as const){const p=packet(source);p.rows=[];await publish(r,source,p);}assert.equal(r.provider.current(),null,'the health source has not answered yet');const empty=packet('health');empty.rows=[];await publish(r,'health',empty);assert.throws(()=>r.provider.current(),{reason:'no-readable-sensors'});
@@ -94,7 +94,7 @@ test('each logical CPU gets its own usage from the ticks CPU usage already reads
 	assert.equal(measurementKey('public',core,'Mac17,9'),'mac:v1:system:cpu-core-2');assert.equal(measurementKey('public',rows[1]!,'Mac17,9'),'mac:v1:system:cpu-busiest');
 	for(const key of ['cpu-core-0','cpu-core-100','cpu-core-01','cpu-core-','cpu-core-1a'])assert.equal(measurementKey('public',{...core,key},'Mac17,9'),null,key);
 });
-test('GPU usage that has only ever read 0 is withheld; after one real value, 0 is an idle GPU',async()=>{
+test('GPU usage that has only ever read 0 is withheld; after one real value, 0 is an idle GPU for as long as the plugin runs',async()=>{
 	const GPU='mac:v1:system:gpu-usage',gpu=(at:number,value:number,valid=true):NativePacket=>{const next=packet('public',at);next.rows.push({...next.rows[0]!,key:'gpu-usage',label:'GPU usage',group:'GPU',kind:'usage',unit:'%',value,valid});return next;};
 	const r=rig();let at=100;const read=async(value:number,valid=true):Promise<SensorSnapshot>=>{r.clock.now=at;r.provider.read();await publish(r,'public',gpu(at,value,valid));at+=1000;return r.provider.current()!;};
 	// A Mac Studio M5 Ultra reports 0 % at full load (Stats issue 3812): the reading never appears there, and it is no 0 %.
@@ -104,8 +104,22 @@ test('GPU usage that has only ever read 0 is withheld; after one real value, 0 i
 	assert.equal((await read(0)).byKey.get(GPU)?.value,0,'now 0 % is a measurement');
 	assert.equal((await read(101)).byKey.get(GPU),undefined,'outside 0 to 100 is withheld');
 	r.provider.close();
-	// A new provider starts over: it has seen nothing yet.
-	const fresh=rig();fresh.provider.read();await publish(fresh,'public',gpu(100,0));assert.equal(fresh.provider.current()!.byKey.get(GPU),undefined);fresh.provider.close();
+	// Coming back to a page after reading stopped builds a new provider: this Mac's GPU has shown a real value, so 0 is still a measurement.
+	const next=rig();next.provider.read();await publish(next,'public',gpu(100,0));assert.equal(next.provider.current()!.byKey.get(GPU)?.value,0);next.provider.close();
+});
+test('a Check again just after a read, or just before one, never measures the counters over a few ms',async()=>{
+	// The kernel counts CPU time in 10 ms ticks: over 5 ms one of these CPUs has one tick and the other none.
+	const ticks=(at:number,cpus:number[][]):NativePacket=>({...packet('public',at),cpuValid:true,cpuTicks:cpus}),r=rig();
+	const usage=():(number|undefined)[]=>['cpu-core-1','cpu-core-2','cpu-busiest'].map(key=>r.provider.current()!.byKey.get(`mac:v1:system:${key}`)?.value);
+	const read=async(at:number,cpus:number[][]):Promise<void>=>{r.clock.now=at;r.provider.read();if(r.pending.has('public'))await publish(r,'public',ticks(at,cpus));await publish(r,'smc');};
+	await read(1000,[[0,0,0,0],[0,0,0,0]]);await read(2000,[[30,0,70,0],[60,0,40,0]]);assert.deepEqual(usage(),[30,60,60]);
+	r.clock.now=2005;r.provider.read();assert.deepEqual([r.pending.has('public'),r.pending.has('smc')],[false,true],'the SMC is still read at once');
+	await publish(r,'smc');assert.deepEqual(usage(),[30,60,60],'every core keeps the reading it had');
+	// A press half a read later has a real window; the scheduled read 5 ms after it keeps that sample.
+	await read(2995,[[60,0,140,0],[70,0,130,0]]);assert.deepEqual(usage(),[30,10,30]);
+	await read(3000,[[61,0,140,0],[70,0,130,0]]);assert.deepEqual(usage(),[30,10,30]);
+	await read(4000,[[61,0,240,0],[170,0,130,0]]);assert.equal(usage()[1],100,'the next scheduled read measures again');
+	r.provider.close();
 });
 test('the memory, battery and time readings keep their own identity, kind and range',async()=>{
 	const r=rig();r.provider.read();const system=packet('public');
@@ -488,8 +502,8 @@ test('the health source is read at most every 1.5 s and its readings keep their 
 	r.clock.now=100+HEALTH_MIN_SPACING_MS-1;r.provider.read();assert.deepEqual([...r.pending.keys()].sort(),['public','smc'],'too soon for another health read');
 	await publish(r,'public');await publish(r,'smc');const between=r.provider.current()!;
 	assert.equal(between.byKey.get(CYCLES)?.observationTime,100,'the skipped read never freshens a health reading');assert.equal(between.byKey.get(SSD)?.value,35.85);
-	r.clock.now=100+HEALTH_MIN_SPACING_MS;r.provider.read();assert.deepEqual([...r.pending.keys()].sort(),['health','public','smc']);
-	await publish(r,'public');await publish(r,'smc');await publish(r,'health',healthPacket(r.clock.now,[HEALTH_ROWS[0]!,HEALTH_ROWS[1]!,[...HEALTH_ROWS[2]!.slice(0,5),36.85] as HealthRow]));
+	r.clock.now=100+HEALTH_MIN_SPACING_MS;r.provider.read();assert.deepEqual([...r.pending.keys()].sort(),['health','smc'],'due, and 1 ms is no window for the system counters');
+	await publish(r,'smc');await publish(r,'health',healthPacket(r.clock.now,[HEALTH_ROWS[0]!,HEALTH_ROWS[1]!,[...HEALTH_ROWS[2]!.slice(0,5),36.85] as HealthRow]));
 	const ssd=r.provider.current()!.byKey.get(SSD)!;assert.deepEqual([ssd.value,ssd.valueMin,ssd.valueMax,ssd.observationTime],[36.85,35.85,36.85,100+HEALTH_MIN_SPACING_MS]);
 	r.provider.close();
 });
