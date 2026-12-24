@@ -54,6 +54,18 @@ test('a limit typed for a reading in another unit clears the ones it leaves alon
 		assert.deepEqual([next.warnValue,next.critValue,next.barMax,next.alertHysteresis,next.alertUnit],['30','10',undefined,undefined,'min']);
 	});
 });
+test('a limit typed for a reading this Mac turns out not to have takes the unit of the next reading chosen',async()=>{
+	await dial({readingKey:'gone',rotationKeys:SET},snap([],['gone']),rig=>{
+		assert.equal(rig.edit({warnValue:'80'}).alertUnit,undefined);
+		rig.show('core');assert.equal(rig.tick(snap()).alertUnit,'°C');
+	});
+});
+test('a Clear by typed after the old limits were emptied is kept',async()=>{
+	await dial({readingKey:'ram',rotationKeys:SET,warnValue:'80',alertHysteresis:'5',alertUnit:'°C'},snap(),rig=>{
+		rig.edit({warnValue:''});rig.edit({alertHysteresis:'3'});const next=rig.edit({warnValue:'21474836480'});
+		assert.deepEqual([next.warnValue,next.alertHysteresis,next.alertUnit],['21474836480','3','B']);
+	});
+});
 test('emptying one limit leaves the other in its own unit',async()=>{
 	await dial({readingKey:'ram',rotationKeys:SET,warnValue:'80',critValue:'95',alertUnit:'°C'},snap(),rig=>{
 		const next=rig.edit({warnValue:''});assert.deepEqual([next.critValue,next.alertUnit],['95','°C']);
@@ -69,5 +81,7 @@ test('the °C or °F a limit was typed in still counts after the others go',asyn
 test('details open from a key whose reading has no value right now',()=>{
 	const group=resolveDetailGroup(snap(['empty']),{readingKey:'empty'} as never);
 	assert.deepEqual([group?.title,group?.keys],['Battery',['charge','core','ram']]);
+	const alone={...snap(['empty']),resting:new Map([['empty',{name:'Time to empty',unit:'min',sensorIndex:-1,at:0}]])};
+	assert.deepEqual(resolveDetailGroup(alone,{readingKey:'empty'} as never),{mode:'source',primaryKey:'empty',title:'Time to empty',keys:[]},'nothing of its sensor has a value');
 	assert.equal(resolveDetailGroup(snap(),{readingKey:'gone'} as never),null);
 });

@@ -37,6 +37,9 @@ export interface AlertTrack {
 	/** Monotonic time each level above `level` was first entered, over
 	 * consecutive valid observations. */
 	readonly pending: Readonly<Partial<Record<AlertSeverity, number>>>;
+	/** The producer's read (AlertObservation revision) each pending level was
+	 * first entered on. Absent where the producer counts none. */
+	readonly entered?: Readonly<Partial<Record<AlertSeverity, number>>>;
 	/** The last observation was invalid: nothing numeric is drawn, so the
 	 * latched level does not show. */
 	readonly afterGap: boolean;
@@ -86,7 +89,8 @@ function holds(limits: AlertLimits, level: AlertSeverity, value: number, hyst: n
  * 2. each level above latched that v enters keeps its first-entry time, any
  *    other loses it;
  * 3. level = the highest of latched and every pending level held for at
- *    least dwellMs;
+ *    least dwellMs, which with a dwell takes a second read: a repeat of the
+ *    read that entered the level proves nothing about the time since;
  * 4. a snooze ends on recovery (normal), on escalation above the snoozed
  *    level, or when this valid observation is at or past its end time.
  */
@@ -104,21 +108,27 @@ export function stepAlert(track: AlertTrack, observation: AlertObservation, limi
 	}
 
 	const pending: Partial<Record<AlertSeverity, number>> = {};
+	const entered: Partial<Record<AlertSeverity, number>> = {};
 	let level: AlertLevel = latched;
 	for (const candidate of SEVERITIES) {
 		if (RANK[candidate] <= RANK[latched] || !enters(limits, candidate, value)) continue;
 		const since = track.pending[candidate] ?? now;
 		pending[candidate] = since;
-		if (now - since >= dwell && RANK[candidate] > RANK[level]) level = candidate;
+		const first = track.pending[candidate] === undefined ? observation.revision : track.entered?.[candidate];
+		if (first !== undefined) entered[candidate] = first;
+		const readOnce = dwell > 0 && first !== undefined && first === observation.revision;
+		if (now - since >= dwell && !readOnce && RANK[candidate] > RANK[level]) level = candidate;
 	}
 	// Levels at or below the new level no longer wait for anything.
 	for (const candidate of SEVERITIES) {
-		if (RANK[candidate] <= RANK[level]) delete pending[candidate];
+		if (RANK[candidate] > RANK[level]) continue;
+		delete pending[candidate];
+		delete entered[candidate];
 	}
 
 	let snooze = track.snooze;
 	if (snooze !== null && (level === "normal" || RANK[level] > RANK[snooze.level] || now >= snooze.until)) snooze = null;
-	return { level, pending, afterGap: false, snooze };
+	return { level, pending, ...(entered.warn === undefined && entered.crit === undefined ? {} : { entered }), afterGap: false, snooze };
 }
 
 /**

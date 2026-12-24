@@ -5,7 +5,6 @@ import { HwinfoError, type Reading, type SensorSnapshot } from '../hwinfo/types'
 import { pushSample } from '../series';
 import {trace,traceEnabled} from '../recorder';
 import type { PollerStatus, SourceMode } from '../poller';
-import { tickSignature } from '../detail/tick-signature';
 import { monotonicNow } from '../clock';
 import { HistoryStore, type HistoryTick } from '../history/store';
 import { calculatedInfoOf, calculatedReadingsSignature, measurementIdentityOf, NO_CALCULATED_READINGS, parseCalculatedReadings, withCalculatedReadings, type CalculatedPlan } from '../hwinfo/calculated';
@@ -303,16 +302,12 @@ export class MacPoller extends EventEmitter {
 		if (!this.refs) return;
 		// A read that has already waited longer than FAST_SETTLE_MS when the next one starts was slow: the timer bounds the reads that follow.
 		if (this.waitingSince !== null && !this.waitIsFast(this.provider?.now?.() ?? NaN)) this.fastReads = 0;
-		const held = this.waitingSince !== null, before = tickSignature(this.status);
 		try {
 			if (!this.provider) this.provider = this.factory(() => this.settled());
 			this.provider.read();
 		} catch (error) { this.failure(error); }
 		// refresh accepts current() and arms expiry once; a read() that threw fails again there, or stays failed without a provider.
-		this.refresh(false);
-		// The read just started publishes when it settles. Telling the faces the held values again here would count them as seen
-		// a second time, and an alert waiting for Alert after would show for a value read once.
-		if (held || this.status.state !== 'ok' || (this.provider?.inFlight?.() ?? 0) === 0 || tickSignature(this.status) !== before) this.emit('tick', this.status);
+		this.refresh(false); this.emit('tick', this.status);
 	}
 }
 export const poller = new MacPoller();

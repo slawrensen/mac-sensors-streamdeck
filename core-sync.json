@@ -465,11 +465,11 @@
       "rewrittenSha256": "5bd1c6d0823eef44b40bc67a81c97ec3039aef6a176ddb131a2773add7797cec",
       "patch": {
         "path": "core-patches/src__actions__sensor-dial.ts.patch",
-        "sha256": "ff43b74df11122f419e084784d73f0580eb2f0b762bc17d97e3313b7044b84ec",
+        "sha256": "7d2a108062738745044e8a90a0da54b43e7854457ff13176c8f3ca4425d22c9b",
         "seam": "S1/S2/S5",
         "reason": "Select Mac poller/status copy, empty-dial title and fixed setup pixels. Pass a row's alert field to the face, and RAM pressure's unit to its bar. A reading with no value right now keeps its name and row and asks for no repair, and turns and auto cycle move off it. One whose source has not answered yet says it is being read. A limit typed while the reading has no value takes that reading's unit, and one typed for a reading in another unit clears the numbers left in the old one."
       },
-      "postPatchSha256": "9874d54882b03e0d1e0bd536b3dde97561733f053ac0980e7c1d9f7b40ff2267"
+      "postPatchSha256": "40e11e57e9828fadd305785122c63eba8131a983d7457c4556ec08c720f49523"
     },
     {
       "source": "src/actions/sensor-reading.ts",
@@ -576,11 +576,11 @@
       "rewrittenSha256": "391ee79345091c08aa3126101e8c95e5912d6c4022f685535bfabdcdf77bc644",
       "patch": {
         "path": "core-patches/src__detail__detail-group.ts.patch",
-        "sha256": "dcdf093bca24e14c58c4214d6be3413d872fe450d9c8e2fee7d18c541079b307",
+        "sha256": "c8e4b0fde1761d96c8b2b78db2ea924f0db1ef8b4259854a7cce6f0dec89d7cb",
         "seam": "S2",
         "reason": "Details also open from a key whose reading has no value right now, on the other readings of its sensor."
       },
-      "postPatchSha256": "0fd995b201a21de778177435bdfcd0e1d2e054128ec507fb0b97a5b0d990fd99"
+      "postPatchSha256": "89e1962cda67e48d99a0ae352bdf7c9b31e8ee827091b100c9377b180462d49b"
     },
     {
       "source": "src/detail/detail-settings.ts",
@@ -2200,8 +2200,13 @@
         0
       ],
       "rewrittenSha256": "da89d837245cb5b44befa206b1cbba258d95abd879353c1c0878930e3a857f82",
-      "patch": null,
-      "postPatchSha256": "da89d837245cb5b44befa206b1cbba258d95abd879353c1c0878930e3a857f82"
+      "patch": {
+        "path": "core-patches/src__alerts__engine.ts.patch",
+        "sha256": "818ebc4a22c041ed1e5f749a4b44721a1129c0886b469626c1a674be75a290bb",
+        "seam": "S1",
+        "reason": "Where the producer counts its reads, a value told again under the same count is one read, so Alert after takes a second read to complete."
+      },
+      "postPatchSha256": "0861d2a9431794bbec55f0e8e9c95f960ecc73c2a1bcc80a2842e5df0342e17d"
     },
     {
       "source": "src/alerts/instant.ts",
@@ -2239,8 +2244,13 @@
         0
       ],
       "rewrittenSha256": "5eff118bb979ac1231193c7be44125c8bcfacd489f91fa8916e9ba395f0bee69",
-      "patch": null,
-      "postPatchSha256": "5eff118bb979ac1231193c7be44125c8bcfacd489f91fa8916e9ba395f0bee69"
+      "patch": {
+        "path": "core-patches/src__alerts__rules.ts.patch",
+        "sha256": "d2abc6eff5ee773b3675ca4945162ff0be82077e9fa8e380d277222de8e71d8e",
+        "seam": "S1",
+        "reason": "Pass a reading's own read count to the alert engine."
+      },
+      "postPatchSha256": "981e791dc0b9ab4dba29c788371e11b764a5d49c60b47161200fb1bcbda9b844"
     },
     {
       "source": "src/alerts/store.ts",

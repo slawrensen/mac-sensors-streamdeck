@@ -416,15 +416,17 @@ export function ruleValue(rule: ResolvedRule, reading: Pick<Reading, "unit" | "v
 }
 
 /** An observation for the engine: valid only with data that is current
- * (`ok`), a published reading, a rule, a comparable unit and a finite value. */
-export type AlertObservation = { readonly valid: false } | { readonly valid: true; readonly value: number };
+ * (`ok`), a published reading, a rule, a comparable unit and a finite value.
+ * `revision` is the producer's own count of its reads of that reading, where
+ * it keeps one: a value told again under the same count was read once. */
+export type AlertObservation = { readonly valid: false } | { readonly valid: true; readonly value: number; readonly revision?: number };
 
 export const INVALID_OBSERVATION: AlertObservation = Object.freeze({ valid: false });
 
-export function alertObservation(rule: ResolvedRule | null, reading: Pick<Reading, "unit" | "value"> | undefined, fahrenheit: boolean, ok: boolean): AlertObservation {
+export function alertObservation(rule: ResolvedRule | null, reading: Pick<Reading, "unit" | "value" | "observationRevision"> | undefined, fahrenheit: boolean, ok: boolean): AlertObservation {
 	if (!ok || rule === null || reading === undefined) return INVALID_OBSERVATION;
 	const value = ruleValue(rule, reading, fahrenheit);
-	return value === undefined || !Number.isFinite(value) ? INVALID_OBSERVATION : { valid: true, value };
+	return value === undefined || !Number.isFinite(value) ? INVALID_OBSERVATION : reading.observationRevision === undefined ? { valid: true, value } : { valid: true, value, revision: reading.observationRevision };
 }
 
 /** Equal for rules that compare the same way; a change resets dwell,

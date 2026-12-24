@@ -100,6 +100,10 @@ export function resolveDetailGroup(snapshot: SensorSnapshot | null, settings: De
 	// A reading with no value right now is not listed, but its sensor is
 	// known, so its details open on the readings beside it.
 	const resting = snapshot.resting?.get(primaryKey);
+	// Its whole sensor can be at rest and list nothing: they open on it alone.
+	if (resting !== undefined && resting.sensorIndex < 0 && !snapshot.byKey.has(primaryKey)) {
+		return { mode, primaryKey, title: customTitle ?? resting.name, keys: [] };
+	}
 	const primary = snapshot.byKey.get(primaryKey) ?? (resting === undefined ? undefined : { sensorIndex: resting.sensorIndex, label: resting.name });
 	if (primary === undefined) {
 		return null;

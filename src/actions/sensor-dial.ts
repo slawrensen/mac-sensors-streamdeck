@@ -647,6 +647,8 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 		// resurrect from a later whole-settings write), then stamp the new unit
 		// as soon as the reading is resolvable (immediately, or a later tick).
 		const edited = UNIT_ANCHOR_FIELDS.filter((field) => previous[field] !== state.settings[field]);
+		// A number typed since the limits last had a unit is not one of the old ones.
+		if (state.pendingAlertUnitFrom !== undefined) state.pendingAlertUnitFrom = { ...state.pendingAlertUnitFrom, untouched: state.pendingAlertUnitFrom.untouched.filter((field) => previous[field] === state.settings[field]) };
 		const holds = (field: LimitField): boolean => parseThreshold(state.settings[field]) !== undefined;
 		const anyLeft = UNIT_ANCHOR_FIELDS.some(holds);
 		// Emptying a field types no number, so what is left keeps its unit.
@@ -1266,8 +1268,10 @@ export class SensorDialAction extends SingletonAction<DialSettings> {
 		if (status.state === "unavailable") {
 			return; // stamped by a later tick, once the reading resolves
 		}
-		const key = state.pendingAlertUnitKey ?? nonEmptyKey(state.settings.readingKey);
-		const unit = key === undefined ? undefined : (status.snapshot.byKey.get(key)?.unit ?? status.snapshot.resting?.get(key)?.unit);
+		const unitOf = (key: string | undefined): string | undefined => (key === undefined ? undefined : (status.snapshot.byKey.get(key)?.unit ?? status.snapshot.resting?.get(key)?.unit));
+		// Waited for, and this Mac does not have it: the next reading chosen says the unit.
+		if (unitOf(state.pendingAlertUnitKey) === undefined && awaitedStatus(status.snapshot, state.pendingAlertUnitKey) === null) state.pendingAlertUnitKey = undefined;
+		const unit = unitOf(state.pendingAlertUnitKey ?? nonEmptyKey(state.settings.readingKey));
 		if (unit === undefined) {
 			return;
 		}

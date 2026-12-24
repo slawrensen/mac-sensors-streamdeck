@@ -2,13 +2,13 @@ Source: slawrensen/hwinfo-streamdeck/src/detail/detail-group.ts@d2d5305bcdc6864b
 Seam: S2
 Reason: Details also open from a key whose reading has no value right now, on the other readings of its sensor.
 Before: 391ee79345091c08aa3126101e8c95e5912d6c4022f685535bfabdcdf77bc644
-After: 0fd995b201a21de778177435bdfcd0e1d2e054128ec507fb0b97a5b0d990fd99
+After: 89e1962cda67e48d99a0ae352bdf7c9b31e8ee827091b100c9377b180462d49b
 
 diff --git a/src/detail/detail-group.ts b/src/detail/detail-group.ts
-index 111b753..095db29 100644
+index 111b753..cacf6fa 100644
 --- a/src/detail/detail-group.ts
 +++ b/src/detail/detail-group.ts
-@@ -97,7 +97,10 @@ export function resolveDetailGroup(snapshot: SensorSnapshot | null, settings: De
+@@ -97,7 +97,14 @@ export function resolveDetailGroup(snapshot: SensorSnapshot | null, settings: De
  			keys
  		};
  	}
@@ -16,6 +16,10 @@ index 111b753..095db29 100644
 +	// A reading with no value right now is not listed, but its sensor is
 +	// known, so its details open on the readings beside it.
 +	const resting = snapshot.resting?.get(primaryKey);
++	// Its whole sensor can be at rest and list nothing: they open on it alone.
++	if (resting !== undefined && resting.sensorIndex < 0 && !snapshot.byKey.has(primaryKey)) {
++		return { mode, primaryKey, title: customTitle ?? resting.name, keys: [] };
++	}
 +	const primary = snapshot.byKey.get(primaryKey) ?? (resting === undefined ? undefined : { sensorIndex: resting.sensorIndex, label: resting.name });
  	if (primary === undefined) {
  		return null;

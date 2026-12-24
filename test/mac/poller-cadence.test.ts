@@ -124,7 +124,7 @@ test('a read whose sources settle 35 ms apart publishes its new readings once', 
 	await advance(5 * INTERVAL_MS);
 	poller.release();
 	for (let k = 1; k < 5; k++) assert.deepEqual(changes(emits)[k], [40], `interval ${k}`);
-	for (let k = 1; k < 5; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}: one settled publication, no repeat of the last read at the timer tick or the window deadline`);
+	for (let k = 1; k < 5; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}: the timer tick, then one settled publication and no repeat at the window deadline`);
 });
 
 test('the first publication carries every source that settles inside the window', async () => {
@@ -162,7 +162,7 @@ test('after eight fast reads in a row a read waits for its last source without a
 		await advance(READS * INTERVAL_MS);
 		poller.release();
 		assert.deepEqual(timedReads(timers.at), range(0, TRUSTED_READS), 'one settle timer for each of the first reads, then none');
-		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}: one publication, when the last source settles`);
+		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}: the timer tick, then one publication when the last source settles`);
 		for (let k = 1; k < READS; k++) assert.deepEqual(changes(emits)[k], [40], `interval ${k}`);
 	} finally { timers.restore(); }
 });
@@ -182,7 +182,7 @@ test('the first slow SMC read after a fast run holds public readings at most unt
 		for (const at of [slowAt + INTERVAL_MS, slowAt + 2 * INTERVAL_MS]) assert.ok(published.get(at)! - at <= 5 + SETTLE_WINDOW_MS, `with the slow SMC read still out, public read at ${at} ms published at ${published.get(at)} ms`);
 		const slowInterval = slowAt / INTERVAL_MS;
 		assert.deepEqual(timedReads(timers.at), [...range(0, TRUSTED_READS), ...range(slowInterval + 1, slowInterval + 3 + TRUSTED_READS)], 'timed for the two reads the slow one overlaps and the fast ones that rebuild trust, then untimed');
-		for (let k = slowInterval + 3; k < READS; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}: one publication per read again`);
+		for (let k = slowInterval + 3; k < READS; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}: one publication per read again`);
 	} finally { timers.restore(); }
 });
 
@@ -212,7 +212,7 @@ test('a provider that cannot time its reads keeps the settle timer on every read
 		await advance(READS * INTERVAL_MS);
 		poller.release();
 		assert.deepEqual(timedReads(timers.at), range(0, READS));
-		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [40], `interval ${k}`);
+		for (let k = 1; k < READS; k++) assert.deepEqual(offsets(emits)[k], [0, 40], `interval ${k}`);
 	} finally { timers.restore(); }
 });
 
@@ -502,8 +502,7 @@ test('sources that stop answering while the Mac is awake keep their last values 
 		await advance(20_000);
 		poller.release();
 		// The last good read began half an interval before the hold; its newest row was acquired at its request.
-		// Nothing is told again while the reads hang, so the first word after the hold is the end of the TTL.
-		assert.deepEqual(statusChanges(emits, from), [[15_000 - intervalMs / 2, 'no-readable-sensors']], `${intervalMs} ms`);
+		assert.deepEqual(statusChanges(emits, from), [[intervalMs / 2, 'ok'], [15_000 - intervalMs / 2, 'no-readable-sensors']], `${intervalMs} ms`);
 	}
 });
 
@@ -604,10 +603,10 @@ test('a network counter that decreases is a reset: that read withholds the netwo
 
 test('an alert with Alert after does not show for a value read once, at a slow Read every or across a short sleep', async () => {
 	const SPIKE_C = 90, WARN_C = '80', READ_EVERY_MS = 5000, SHORT_SLEEP_MS = 9000;
-	for (const [name, intervalMs, dwellMs, slept] of [['Read every 5 s, Alert after 2 s', READ_EVERY_MS, '2000', 0], ['a 9 s sleep, Alert after 5 s', INTERVAL_MS, '5000', SHORT_SLEEP_MS]] as const) for (const readsPast of [1, 3]) {
+	for (const [name, intervalMs, dwellMs, slept, smcMs] of [['Read every 5 s, Alert after 2 s', READ_EVERY_MS, '2000', 0, 11], ['the same with a slow SMC read', READ_EVERY_MS, '2000', 0, 150], ['a 9 s sleep, Alert after 5 s', INTERVAL_MS, '5000', SHORT_SLEEP_MS, 11]] as const) for (const readsPast of [1, 3]) {
 		let asleep = 0;
 		const SPIKE_READ = 4;
-		const { poller } = rig({ public: 3, smc: 11 }, { intervalMs, asleepMs: () => asleep, temperature: (n) => (n >= SPIKE_READ && n < SPIKE_READ + readsPast ? SPIKE_C : 40) });
+		const { poller } = rig({ public: 3, smc: smcMs }, { intervalMs, asleepMs: () => asleep, temperature: (n) => (n >= SPIKE_READ && n < SPIKE_READ + readsPast ? SPIKE_C : 40) });
 		const alerts = new KeyAlerts(new AlertStore()), settings = { readingKey: SMC, warnValue: WARN_C, alertDwellMs: dwellMs }, levels: string[] = [];
 		poller.onTick((status) => {
 			const now = Date.now() + asleep;

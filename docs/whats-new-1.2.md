@@ -57,7 +57,7 @@ On my 18-core M5 Pro the list grew from 89 readings to 116, seen while its batte
 | M4 Pro, M4 Max | A parked core showed its placeholder, 40.0 °C, as a temperature. CPU performance core 6 read about 10 °C above the others, so CPU hottest core jumped. | **Perf core 1** to **10** and **CPU sensor 1** to **10**. A parked core shows **No value now**, so for a key that should always read, pick **CPU average** or **Hottest core**. At idle those two can cover the efficiency cores alone. |
 | M5 Pro with 15 cores | It was treated as the 18-core chip I measured. | **CPU average** and **Hottest core** cover the core and **Super zone** sensors that answer. It has no **Battery hottest**. |
 
-The M1 Pro, M1 Max, M1 Ultra, base M4, A18 Pro, 18-core M5 Pro, M5 Max and M5 Ultra keep the same core sensors. M2, base M4, base M5 and M6 have new names for some of theirs.
+The M1 Pro, M1 Max, M1 Ultra, A18 Pro, 18-core M5 Pro, M5 Max and M5 Ultra keep the same core sensors. M2, base M4, base M5 and M6 have new names for some of theirs.
 
 ## Saved keys by chip
 
