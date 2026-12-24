@@ -202,7 +202,7 @@ Statistics are kept per reading. Every Sensor Reading key and detail tile that s
 
 A reading's statistics start over:
 
-- after a gap in that reading: a read where it is missing or withheld (invalid, out of range or duplicated), or a failed read of its source, which removes every reading from that source;
+- after a gap in that reading: a read where it is missing or withheld (invalid, out of range or duplicated), or a failed read of its source, which removes every reading from that source. **SSD SMART** is the exception: it keeps its last value for up to 15 seconds while another app is reading the drive;
 - when the reading expires, 15 seconds after its last accepted read, for example across a sleep longer than that;
 - when the reading's unit or type changes;
 - for CPU usage and the network and storage rates, after any sleep, because they skip one read; the rates also skip one when the set of network interfaces or storage devices changes;

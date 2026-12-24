@@ -589,6 +589,25 @@ test('a core whose value was read and refused rests under its own name; an absen
 	assert.equal((await readRest(r,at,corePacket(at,{...core,continuousMs:at}))).byKey.get(PARKED)?.value,40,'it is live again with its next value');
 	r.provider.close();
 });
+test('the SSD temperature stays through a SMART read another app blocked, until it is 15 s old',async()=>{
+	const r=rig(),at=(n:number):number=>100+n*HEALTH_MIN_SPACING_MS,blocked=(now:number,error:number):NativePacket=>{const next=healthPacket(now);next.rows=next.rows.map(row=>row.key==='ssd-temperature'?without(row,error):row);return next;};
+	const first=await readAll(r,at(0)),value=first.byKey.get(SSD)!.value;
+	for(const [n,error] of [[1,11],[2,3]] as const){const kept=await readAll(r,at(n),blocked(at(n),error));assert.equal(kept.byKey.get(SSD)?.value,value,`error ${error}`);assert.equal(kept.catalogRevision,first.catalogRevision,'no panel is asked for its list again');}
+	// Its age is still that of the read that answered, so the 15 s run from there.
+	let last=await readAll(r,at(9),blocked(at(9),11));assert.ok(at(9)-at(0)<TTL_MS&&last.byKey.has(SSD));
+	last=await readAll(r,at(10),blocked(at(10),11));assert.ok(at(10)-at(0)>=TTL_MS&&!last.byKey.has(SSD));
+	assert.equal((await readAll(r,at(11))).byKey.get(SSD)?.value,value,'and it comes back with the next read');
+	// A drive that answers without a temperature, or that is no longer listed, is not a busy one.
+	assert.ok(!(await readAll(r,at(12),blocked(at(12),13))).byKey.has(SSD));await readAll(r,at(13));
+	assert.ok(!(await readAll(r,at(14),healthPacket(at(14),HEALTH_ROWS.filter(row=>row[0]!=='ssd-temperature')))).byKey.has(SSD));r.provider.close();
+	// On a Mac with no battery it is the only health row. Its source answers all along, so it runs out as missing, never as a wait.
+	const desk=rig(),only=(now:number,error?:number):NativePacket=>{const next=error===undefined?healthPacket(now):blocked(now,error);next.rows=next.rows.filter(row=>row.key==='ssd-temperature');return next;};
+	await readAll(desk,at(0),only(at(0)));for(let n=1;n<10;n++)await readAll(desk,at(n),only(at(n),11));
+	desk.clock.now=at(0)+TTL_MS;const ended=desk.provider.current()!;assert.ok(!ended.byKey.has(SSD));assert.deepEqual(ended.awaiting??[],[]);
+	// Asleep past the TTL right after a blocked read, it waits for its next read like any other.
+	await readAll(desk,at(20),only(at(20)));await readAll(desk,at(21),only(at(21),11));const wake=at(21)+TTL_MS;
+	assert.ok((await readRest(desk,wake,packet('smc',wake))).awaiting?.some(start=>SSD.startsWith(start)));desk.provider.close();
+});
 test('the battery times rest while macOS gives no estimate, and only on a Mac with a battery',async()=>{
 	const r=rig(),smc=(at:number):NativePacket=>corePacket(at,labelled('Tp0a','Perf core 3','CPU',45,at));
 	const step=(at:number,health:NativePacket):Promise<SensorSnapshot>=>readRest(r,at,smc(at),health),spaced=(n:number):number=>100+n*HEALTH_MIN_SPACING_MS;

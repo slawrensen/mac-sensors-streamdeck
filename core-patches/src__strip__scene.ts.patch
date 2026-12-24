@@ -1,11 +1,11 @@
 Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S2
-Reason: A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found. One whose value is still on its way says "please wait" and is not counted as not found.
+Reason: A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found. One whose value is still on its way says "please wait" and is not counted as not found. A heat graph and a Group of counters that have only read 0 paint their lowest step.
 Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
-After: 603a5db1bbdc31f66e57d5f315c1a81a5903caa8dff933cf305474793eabd9c5
+After: b73b40065e77f033b35a4d016b545916afdcd2f35626ef6a36bb4f465f84889d
 
 diff --git a/src/strip/scene.ts b/src/strip/scene.ts
-index ed62ea5..f220a6d 100644
+index ed62ea5..68a15cb 100644
 --- a/src/strip/scene.ts
 +++ b/src/strip/scene.ts
 @@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
@@ -237,7 +237,17 @@ index ed62ea5..f220a6d 100644
  		const scale = drawn === null ? null : { lo: drawn.held.lo, hi: drawn.held.hi };
  		const color = d?.color ?? t.value;
  		const steps = Array.from({ length: HEAT_STEPS }, (_, k) => mixToward(color, this.look.surface, 0.85 * (1 - k / (HEAT_STEPS - 1))));
-@@ -2509,8 +2561,7 @@ export class SceneBuilder {
+@@ -2257,7 +2309,8 @@ export class SceneBuilder {
+ 			}
+ 			const hit = bandsNative.filter((b) => (upward ? v >= b.from && v < b.to : v > b.from && v <= b.to));
+ 			const level = hit.some((b) => b.level === "crit") ? "crit" : hit.length > 0 ? "warn" : null;
+-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1));
++			// A counter that has only read 0 has a scale with no height: its cells take the lowest step.
++			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1)) : 0;
+ 			// The cell keeps its numeric color; an alerting cell adds a cap in the
+ 			// alert color, so the scale stays readable through an alert.
+ 			this.rect("base", x, top, f.plot.bucketPx, PLOT_BOTTOM - top, `fill="${steps[k]}"`);
+@@ -2509,8 +2562,7 @@ export class SceneBuilder {
  		if (thread !== undefined) parts.push(thread);
  		if (info.sameUnit > n) parts.push(t("strip.group.shown", { shown: n, total: info.sameUnit }));
  		if (info.otherUnits > 0) parts.push(t("strip.group.otherUnits", { count: info.otherUnits }));
@@ -247,7 +257,7 @@ index ed62ea5..f220a6d 100644
  		if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: n - info.refused, total: n }));
  		const cursor = this.cursorNote(f);
  		if (cursor !== undefined) parts.push(cursor);
-@@ -2584,7 +2635,7 @@ export class SceneBuilder {
+@@ -2584,7 +2636,7 @@ export class SceneBuilder {
  		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
  		this.baseline(f, GROUP_BOTTOM + 1);
  		if (scale === null) return;
@@ -256,7 +266,16 @@ index ed62ea5..f220a6d 100644
  		const leadDraw = draws[lead];
  		this.groupLimits(f, leadDraw ?? draws[0], map);
  		const ordered = [...draws.filter((d) => d.index !== lead), ...(leadDraw === undefined ? [] : [leadDraw])];
-@@ -2752,7 +2803,7 @@ export class SceneBuilder {
+@@ -2698,7 +2750,7 @@ export class SceneBuilder {
+ 					return;
+ 				}
+ 				const level = levelAt(d, v);
+-				const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
++				const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
+ 				base.put(level === "crit" ? paintOf(d, this.alertColors.crit, true) : paintOf(d, ramp[k] as string, false), x);
+ 				cap.put(level === "warn" ? paintOf(d, this.alertColors.warn, true) : null, x);
+ 			});
+@@ -2752,7 +2804,7 @@ export class SceneBuilder {
  			for (const level of ["warn", "crit"] as const) {
  				const value = limits[level];
  				if (value === undefined) continue;
@@ -265,7 +284,16 @@ index ed62ea5..f220a6d 100644
  			}
  		}
  		const scaleItems = (swatchW: number, withUnit: boolean): LegendItem[] => [{ kind: "text", text: loText, fill: t0.unit, gap: 0, slot: loSlot }, ...ramp.map((color, k): LegendItem => ({ kind: "swatch", color, w: swatchW, gap: k === 0 ? 4 : 0 })), { kind: "text", text: `${hiText}${withUnit ? unitWord : ""}`, fill: t0.unit, gap: 4, slot: withUnit ? hiSlot : hiSlotBare }];
-@@ -2912,7 +2963,7 @@ export class SceneBuilder {
+@@ -2850,7 +2902,7 @@ export class SceneBuilder {
+ 			}
+ 			if (v === undefined) return;
+ 			const level = this.levelOf(f, d, v);
+-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
++			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
+ 			const color = level !== null ? this.alertColors[level] : i === lead ? highlight : (ramp[k] as string);
+ 			const y = yOf(map, v);
+ 			add(`fill="${this.dimIfStale(d, color)}" fill-opacity="${GROUP_BAR_OPACITY}"`, col.x0, y, w, Math.max(1, GROUP_BOTTOM - y));
+@@ -2912,7 +2964,7 @@ export class SceneBuilder {
  		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
  		this.baseline(f, GROUP_BOTTOM + 1);
  		if (scale === null) return;
@@ -274,7 +302,7 @@ index ed62ea5..f220a6d 100644
  		const leadDraw = draws[lead];
  		this.groupLimits(f, leadDraw ?? draws[0], map);
  		const buckets = f.plot.buckets;
-@@ -3479,7 +3530,7 @@ export function renderLogical(scene: LogicalScene): string {
+@@ -3479,7 +3531,7 @@ export function renderLogical(scene: LogicalScene): string {
   * already in the displayed unit, so it is never converted again here).
   */
  function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
@@ -283,7 +311,7 @@ index ed62ea5..f220a6d 100644
  }
  
  /** The measure the strip's limits of one reading print with: the strip's
-@@ -3487,7 +3538,22 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+@@ -3487,7 +3539,22 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
   * when `formats` (the strip's readingFormats) holds them (issue #59). */
  function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
  	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
@@ -307,7 +335,7 @@ index ed62ea5..f220a6d 100644
  }
  
  /**
-@@ -3541,7 +3607,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
+@@ -3541,7 +3608,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
  		const shown = stampedLimits(limits, unit, measure.fahrenheit);
  		if (shown === null) continue;
  		const displayUnit = convertUnit(0, unit, measure.fahrenheit).unit;
@@ -316,7 +344,7 @@ index ed62ea5..f220a6d 100644
  		const label = (level: "warn" | "crit", value: number): string => `${level} ${bandNumber(value, unit, own)}${isDataUnit(unit) || displayUnit === "" ? "" : ` ${displayUnit}`}`;
  		const { warn, crit } = shown;
  		if (!limits.below) {
-@@ -3585,6 +3651,15 @@ function usualReach(displayUnit: string): readonly number[] {
+@@ -3585,6 +3652,15 @@ function usualReach(displayUnit: string): readonly number[] {
  	return [99.9, 999];
  }
  

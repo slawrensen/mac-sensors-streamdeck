@@ -56,7 +56,7 @@ Install from the [Marketplace listing]({{ site.plugin_release.marketplace }}). C
 
 - **Newer version:** open the newer package the same way. The Stream Deck app replaces the installed plugin. Your keys, dials and their settings stay, because the Stream Deck app stores them outside the plugin folder. On the measured Mac, 1.0.0.0 installed this way over an earlier build.
 - **Same version:** opening a package of the installed version changes nothing. The app writes `AlreadyInstalled` to its log in `~/Library/Logs/ElgatoStreamDeck`, the running plugin keeps going, and its files stay as they were. To install the same version again, remove it first.
-- **Detail view:** after an update that changes the bundled detail view, Stream Deck asks again to install it the first time details open on each kind of deck. 1.0.1.0 and 1.0.2.0 ship the 1.0.0.0 detail view files unchanged.
+- **Detail view:** after an update that changes the bundled detail view, Stream Deck asks again to install it the first time details open on each kind of deck. 1.0.1.0, 1.0.2.0 and 1.2.0.0 ship the 1.0.0.0 detail view files unchanged.
 
 ### Removing
 

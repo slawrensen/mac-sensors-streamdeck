@@ -101,6 +101,13 @@ test('a joined strip names the resting reading and says it has no value, where a
 		assert.deepEqual(calm.some(word=>/no estimate/.test(word)),gone.some(word=>/not found/.test(word)),`${style}: ${calm.join('|')} / ${gone.join('|')}`);
 	}
 });
+test('a strip of counters that have only read 0 paints real colors in every style and Group view',()=>{
+	for(const unit of ['min','cycles','count','','RPM']) {
+		const rows=['One','Two'].map(label=>({key:`k:${label}`,label,unit,value:0})),series=rows.map(row=>({key:row.key}));
+		const panes=[...['trend','area','compare','lanes','heat','meters','events'].map(style=>({style,series})),...['auto','rows','now','spread','tiles'].map(view=>({style:'group',group:{from:'filter',filter:'*',keys:[],view}}))];
+		for(const pane of panes)for(const dials of [4,6] as const){const svg=drawStrip(rows,pane,dials).slices.join('');assert.ok(svg.includes('<rect')&&!/undefined|NaN/.test(svg),`${unit} ${JSON.stringify(pane)} ${dials}`);}
+	}
+});
 test('a meter prints no scale for a reading that never gave a value, and keeps the one its history gives',()=>{
 	for(const meterLook of ['thin','full','liquid'])for(const [status,word] of [[rest,'no estimate'],[none,'not found']] as const) {
 		const said=drawn({style:'meters',meterLook,series:[{key:EMPTY}]},status);

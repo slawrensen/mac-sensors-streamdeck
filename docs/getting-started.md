@@ -11,7 +11,7 @@ Put one live reading on a key, then customize it.
 
 ## 1. Install the plugin
 
-Install Mac Sensors from the [Elgato Marketplace]({{ site.plugin_release.marketplace }}). Or download `com.lawrensen.mac.streamDeckPlugin`, version {{ site.plugin_release.package_version }}, from the [latest GitHub release](https://github.com/slawrensen/mac-sensors-streamdeck/releases/latest), double-click it in Finder and choose **Install** when the Stream Deck app asks. The actions list gains a **Mac Sensors** category. [Installation](installation.html#install-the-plugin) covers checking, updating and removing the package.
+Install Mac Sensors from the [Elgato Marketplace]({{ site.plugin_release.marketplace }}). Or download `com.lawrensen.mac.streamDeckPlugin`, version {{ site.plugin_release.package_version }}, from the [latest GitHub release](https://github.com/slawrensen/mac-sensors-streamdeck/releases/latest), double-click it in Finder and choose **Install** when the Stream Deck app asks. The actions list gains a **Mac Sensors** category. The Marketplace has {{ site.plugin_release.marketplace_version }} until Elgato approves a newer version. [Installation](installation.html#install-the-plugin) covers checking, updating and removing the package.
 
 ## 2. Confirm Tahoma Bold
 

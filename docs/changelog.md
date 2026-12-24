@@ -33,7 +33,7 @@ Corrected readings:
 - The chip tables in 1.0.2 named sensors that some chips do not have, and gave some the wrong name. The new tables follow the Stats project and public sensor dumps and load tests. I have measured one Mac, a MacBook Pro Mac17,9 with an M5 Pro, and none of the other chips.
 - Base M1: no core temperature, **CPU average** or **Hottest core** could show, because 1.0.2 asked for the M1 Pro's sensors. It now has **CPU sensor 1** to **7** and **Eff zone 1**. It has no GPU or RAM temperature.
 - M3 and M3 Pro: the twelve performance cores in 1.0.2 do not exist on these chips. They now have **CPU sensor** rows (8 on M3, 12 on M3 Pro) and GPU temperatures from the chip's own GPU sensors.
-- M3 Max: the twelve performance cores in 1.0.2 were other sensors on the chip that warm less than the cores. They are now **SoC sensor 1** to **12**, and the cores are **CPU sensor 1** to **12**. **CPU average** and **Hottest core** read higher under load. M3 Ultra uses the same table, and I know of no public dump of one.
+- M3 Max: the twelve performance cores in 1.0.2 were other sensors on the chip that warm less than the cores. They are now **SoC sensor 1** to **12**, and the cores are **CPU sensor 1** to **12**. **CPU average** and **Hottest core** read higher under load. M3 Ultra uses the same table, which I have not checked on one.
 - M4 Pro and M4 Max: a parked core's placeholder, 40.0 °C, showed as its temperature and counted in **CPU average**, and CPU performance core 6 read about 10 °C above the others. They now have **Perf core 1** to **10** and **CPU sensor 1** to **10**, and a parked core shows **No value now**. Use **CPU average** or **Hottest core** for a key that should always read.
 - M2, base M5 and M6: some sensors have new names that say which cores they sit on, and M2 and base M5 gain **Eff zone** readings.
 - A 15-core M5 Pro is no longer treated as the 18-core one I measured. Its **CPU average** and **Hottest core** cover the core and **Super zone** sensors that answer.
@@ -52,6 +52,7 @@ Fixes and easier settings:
 - The **Reading** search knows kinds of readings: `cpu temp`, `watt`, `download` and `battery time` all find something.
 - After a sleep longer than 15 seconds, keys and dials show **Reading sensors** until a new read returns, instead of **No sensor data**.
 - Ring numbers of three or more digits stay clear of the ring, names on three-reading keys stay clear of their numbers, and a warning row on an **Ember** dial stands out.
+- **SSD SMART** stays on the key when another app is reading the drive at the same moment. Before, the key showed **Sensor missing** for a read and started **MIN**, **MAX** and **AVG** again.
 - A sparkline never records a value the sensor did not send again, so a held reading draws a gap instead of a flat line.
 - **Battery cycles** is a whole number unless you set decimals.
 - The key marked delete removes a reading from a dial's list. Before, only fn+delete did.

@@ -39,7 +39,7 @@
 
 ## Install
 
-1. **Install** from the [Elgato Marketplace](https://marketplace.elgato.com/product/mac-sensors-f04e345c-21c5-411c-9ecd-01864c3a8c3c), or download `com.lawrensen.mac.streamDeckPlugin` from [Releases](https://github.com/slawrensen/mac-sensors-streamdeck/releases/latest), double-click it and choose **Install**.
+1. **Install** from the [Elgato Marketplace](https://marketplace.elgato.com/product/mac-sensors-f04e345c-21c5-411c-9ecd-01864c3a8c3c), or download `com.lawrensen.mac.streamDeckPlugin` from [Releases](https://github.com/slawrensen/mac-sensors-streamdeck/releases/latest), double-click it and choose **Install**. The Marketplace has 1.0.1 until Elgato approves 1.2, so use Releases for what this page describes.
 2. **Drag** *Mac Sensors → Sensor Reading* onto a key.
 3. **Pick a reading**: type in the **Reading** box and choose one from this Mac's list.
 

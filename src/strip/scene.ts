@@ -2309,7 +2309,8 @@ export class SceneBuilder {
 			}
 			const hit = bandsNative.filter((b) => (upward ? v >= b.from && v < b.to : v > b.from && v <= b.to));
 			const level = hit.some((b) => b.level === "crit") ? "crit" : hit.length > 0 ? "warn" : null;
-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1));
+			// A counter that has only read 0 has a scale with no height: its cells take the lowest step.
+			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1)) : 0;
 			// The cell keeps its numeric color; an alerting cell adds a cap in the
 			// alert color, so the scale stays readable through an alert.
 			this.rect("base", x, top, f.plot.bucketPx, PLOT_BOTTOM - top, `fill="${steps[k]}"`);
@@ -2749,7 +2750,7 @@ export class SceneBuilder {
 					return;
 				}
 				const level = levelAt(d, v);
-				const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
+				const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
 				base.put(level === "crit" ? paintOf(d, this.alertColors.crit, true) : paintOf(d, ramp[k] as string, false), x);
 				cap.put(level === "warn" ? paintOf(d, this.alertColors.warn, true) : null, x);
 			});
@@ -2901,7 +2902,7 @@ export class SceneBuilder {
 			}
 			if (v === undefined) return;
 			const level = this.levelOf(f, d, v);
-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
+			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
 			const color = level !== null ? this.alertColors[level] : i === lead ? highlight : (ramp[k] as string);
 			const y = yOf(map, v);
 			add(`fill="${this.dimIfStale(d, color)}" fill-opacity="${GROUP_BAR_OPACITY}"`, col.x0, y, w, Math.max(1, GROUP_BOTTOM - y));
