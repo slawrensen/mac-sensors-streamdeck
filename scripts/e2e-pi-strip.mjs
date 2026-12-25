@@ -369,7 +369,10 @@ const checked = () => b.evaluate(`document.querySelector('input[name="strip-layo
 const visible = (id) => b.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); return e !== null && e.getClientRects().length > 0; })()`);
 /** The sensor reload shows right after this field, on its row, at its height. */
 const reloadBeside = (id) => b.evaluate(`(() => { const r = document.getElementById("picker-refresh"); const f = document.getElementById(${JSON.stringify(id)}); const a = r.getBoundingClientRect(); const c = f.getBoundingClientRect(); return r.getClientRects().length > 0 && r.previousElementSibling === f && Math.abs(a.top - c.top) < 1 && Math.abs(a.height - c.height) < 1; })()`);
-const summary = () => b.evaluate(`document.querySelector('[data-summary="strip"]').textContent`);
+/** The fold's line, two frames on: the panel draws it on the frame after the
+ * strip's own controls, which a slow hosted runner can reach later than the
+ * next read. */
+const summary = () => b.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.querySelector('[data-summary="strip"]').textContent))))`);
 const docsNow = () => {
 	const out = {};
 	for (const [context, doc] of sim.strip.settings) out[context] = structuredClone(doc);
