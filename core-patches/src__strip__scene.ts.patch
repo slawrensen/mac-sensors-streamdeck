@@ -1,0 +1,362 @@
+Source: slawrensen/hwinfo-streamdeck/src/strip/scene.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: A Mac's memory, its limits and its scales print as on a key; a Group's one set of limits and a pane's typed scale ends count in one GB for every reading they cover that is still found; limits on whole counts print as whole numbers, and one between two levels keeps its decimals. Large values are sized for the widest digits a Mac draws. A graph of RAM pressure keeps its range of 0 to 4 with room for a limit on its top, and a min and max in words carry no unit. A reading with no value right now says so and is counted apart from one that is not found. One whose value is still on its way says "please wait" and is not counted as not found. A heat graph and a Group of counters that have only read 0 paint their lowest step.
+Before: ee54428ca0495c8c92ce85b50940aa8fd439e4e9d3de770a0e7f7ace6cfc549a
+After: b73b40065e77f033b35a4d016b545916afdcd2f35626ef6a36bb4f465f84889d
+
+diff --git a/src/strip/scene.ts b/src/strip/scene.ts
+index ed62ea5..68a15cb 100644
+--- a/src/strip/scene.ts
++++ b/src/strip/scene.ts
+@@ -60,12 +60,12 @@ import type { HistoryView, HistoryWindowId } from "../history/types";
+ import { t } from "../i18n";
+ import { artPaint, isArtLook } from "../ui/deck-art";
+ import { dialBackgroundTraits, dialFaceOpen, dialTextColors, dialTextPalette, HALO_CLOSE, HALO_GROUP, haloFilterDefsAt, haloRingColor, lookOn, structureFill, type DialBackground } from "../ui/dial-background";
+-import { isTahoma } from "../ui/face-font";
++import { goldenFaces, isTahoma } from "../ui/face-font";
+ import { convertUnit, cutToFit, estimateKeyTextWidth, formatValue, inkEdges } from "../ui/format";
+ import { flatPaint, GLASS_INK_OPACITY, GLASS_OPACITY, TINT_OPACITY } from "../ui/glass";
+ import { escapeXml, fontFamily } from "../ui/key-renderer";
+-import { exactFallback, formatMeasurement, formatStat, isDataUnit, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
+-import { measureFor } from "../ui/reading-format";
++import { decimalsFor, exactFallback, formatMeasurement, formatStat, isDataUnit, PRESSURE_UNIT, type DataUnitsPref, type FixedDataUnit, type MeasureOptions } from "../ui/measure";
++import { isMacMemory, measureFor } from "../ui/reading-format";
+ import { ciede2000 } from "../ui/color-difference";
+ import { appliedTextMode, contrastRatio, mixToward, noDimmerThan, readableColorAtHue, readableValueColor, type TextColors, type TextSettings } from "../ui/text-colors";
+ import type { Palette } from "../ui/themes";
+@@ -78,7 +78,7 @@ import { GROUP_BAND_OPACITY, GROUP_BAR_OPACITY, GROUP_BOTTOM, GROUP_NAMED_LINES,
+ import { ambientPane, ambientPlotOf, everyReadingStopped } from "./ambient";
+ import { tileShapeOf, tilesPane } from "./tiles";
+ import { activePanes, drawnSeries, isRuleStyle, isValuesOnly, paneWindowOf, seriesLimitsOf, type StripConfigV1, type StripGapMode, type StripPaneV1, type StripStyle } from "./settings";
+-import { autoTarget, candidateScales, endText, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleView, type TypedEnds } from "./scale";
++import { autoTarget, candidateScales, endText, FIXED_KINDS, nextHeldScale, reserveSlot, resolvedScale, scaleKindOf, scaleStartsAtZero, scaleTicks, scaleUnitWord, scaleView, slotTexts, stampedLimits, tickNative, toView, type HeldScale, type ResolvedScale, type ScaleAsk, type ScaleDialInfo, type ScaleTicks, type ScaleUnit, type ScaleView, type TypedEnds } from "./scale";
+ import { eventsStyle } from "./events";
+ import { fillStyle } from "./fill";
+ import { metersStyle } from "./meters";
+@@ -103,6 +103,9 @@ const BADGE_SIZE = 15;
+ /** The px the bottom row's words stay clear of its badge. */
+ const ROW_BADGE_GAP = 10;
+ const SMALL_SIZE = 11;
++/** The room over a limit on the scale's top (SceneBuilder.mapOf): the band
++ * shows over the 2 px line of a reading at that limit. */
++const TOP_LIMIT_ROOM_PX = 5;
+ /** The rows and sizes above, for the tests and the boards. */
+ export const STRIP_ROWS = { topBaseline: TOP_BASELINE, bottomBaseline: BOTTOM_BASELINE, plotTop: PLOT_TOP, plotBottom: PLOT_BOTTOM, label: LABEL_SIZE, value: VALUE_SIZE, row: ROW_SIZE, badge: BADGE_SIZE, scale: 13, swatch: 10, chip: 10 } as const;
+ /**
+@@ -200,6 +203,12 @@ export type StripSeriesInput = {
+ 	/** The history budget refused this window: no line can draw, and the
+ 	 * strip names the reading "no history room" instead. */
+ 	readonly noRoom?: true;
++	/** Only on a "missing" series, and only when the platform knows the
++	 * reading is at rest: the word drawn in place of "not found". */
++	readonly resting?: string;
++	/** Only on a series whose value is still on its way: the word drawn in
++	 * place of "not found" or "unavailable". */
++	readonly awaited?: string;
+ };
+ 
+ /**
+@@ -629,8 +638,8 @@ export type SeriesDraw = {
+ };
+ 
+ function statusWord(s: StripSeriesInput, bins: Bins): string | undefined {
+-	if (s.state === "missing") return "not found";
+-	if (s.state === "unavailable") return "unavailable";
++	if (s.state === "missing") return s.resting ?? s.awaited ?? "not found";
++	if (s.state === "unavailable") return s.awaited ?? "unavailable";
+ 	if (s.state === "stale") return "stale";
+ 	if (s.noRoom === true && bins.n === 0) return noHistoryRoom();
+ 	return bins.n === 0 && !Number.isFinite(s.current ?? Number.NaN) ? "no data" : undefined;
+@@ -834,10 +843,11 @@ export class SceneBuilder {
+ 	 * deck's Data units, with the reading's own unit and decimals over them
+ 	 * when the strip keeps a format for it (measureFor: the same rules as a
+ 	 * key's or a dial's). The strip's measure itself when it keeps none, so
+-	 * a reading with no format takes exactly the path it took before.
++	 * a reading with no format takes exactly the path it took before; a
++	 * Mac's memory always resolves its own (isMacMemory).
+ 	 */
+ 	measureOf(d: { readonly input: { readonly key: string }; readonly unit: string }): MeasureOptions {
+-		if (this.formats === undefined) return this.measure;
++		if (this.formats === undefined && !isMacMemory(d.input)) return this.measure;
+ 		const id = `${d.input.key}\u0000${d.unit}`;
+ 		let m = this.measures.get(id);
+ 		if (m === undefined) {
+@@ -868,16 +878,32 @@ export class SceneBuilder {
+ 	}
+ 
+ 	/** The fixed unit a scale over these readings prints in: the one every
+-	 * reading with a fixed unit has, else none (Auto tiers, as before). */
+-	fixedUnitOf(draws: readonly SeriesDraw[]): FixedDataUnit | undefined {
++	 * reading with a fixed unit has, else none (Auto tiers, as before);
++	 * marked "memory" when all of them, and all `beside` them that share
++	 * their typed ends, print as a Mac's memory. */
++	fixedUnitOf(draws: readonly SeriesDraw[], beside: readonly SeriesDraw[] = []): ScaleUnit | undefined {
++		const memory = draws.length > 0 && allMacMemory([...draws, ...beside].map((d) => d.input));
++		const auto = memory && this.measure.dataUnits === "decimal" ? "memory" : undefined;
+ 		let unit: FixedDataUnit | undefined;
+ 		for (const d of draws) {
+ 			const own = this.measureOf(d).fixedUnit;
+ 			if (own === undefined) continue;
+-			if (unit !== undefined && own !== unit) return undefined;
++			if (unit !== undefined && own !== unit) return auto;
+ 			unit = own;
+ 		}
+-		return unit;
++		return unit === undefined ? auto : memory ? `memory ${unit}` : unit;
++	}
++
++	/** The readings that share a pane's one typed scale with `d`: the ones in
++	 * its unit, as the panel sizes that field by all of them. */
++	sharingEnds(d: SeriesDraw, draws: readonly SeriesDraw[]): SeriesDraw[] {
++		return draws.filter((x) => x.unit === d.unit && x.input.state !== "missing");
++	}
++
++	/** A Group's limits print on its scale's basis: a Mac's memory only while
++	 * every reading of the group is (fixedUnitOf). */
++	groupMeasureOf(d: SeriesDraw, draws: readonly SeriesDraw[]): MeasureOptions {
++		return groupMeasure(this.measureOf(d), this.measure.dataUnits, draws.map((x) => x.input));
+ 	}
+ 
+ 	// The measures this module's own styles use, for the styles drawn in
+@@ -902,6 +928,16 @@ export class SceneBuilder {
+ 		return statusWord(d.input, d.bins);
+ 	}
+ 
++	/** What a rule pane says of the readings it keeps with no value: how
++	 * many are at rest, apart from how many are not found. */
++	goneNotes(series: readonly StripSeriesInput[]): string[] {
++		const gone = series.filter((s) => s.state === "missing");
++		const resting = gone.filter((s) => s.resting !== undefined).length;
++		const missing = gone.filter((s) => s.resting === undefined && s.awaited === undefined).length;
++		const awaited = series.find((s) => s.awaited !== undefined)?.awaited;
++		return [...(awaited === undefined ? [] : [awaited]), ...(missing > 0 ? [t("strip.group.notFound", { count: missing })] : []), ...(resting > 0 ? [`${resting} with no value`] : [])];
++	}
++
+ 	/** A limit as text, as the band labels write it ("85.0", "12.1GB"), in
+ 	 * the reading's own unit and decimals when `d` has them. */
+ 	limitText(value: number, unit: string, d?: SeriesDraw): string {
+@@ -1123,7 +1159,8 @@ export class SceneBuilder {
+ 		if (!f.pane.overlays.minmax || draw === undefined) return undefined;
+ 		const e = extentOf(draw.bins);
+ 		if (e === null) return undefined;
+-		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && draw.displayUnit !== "" ? ` ${draw.displayUnit}` : "";
++		// A word (Critical, Yes) carries no unit.
++		const unitSuffix = f.pane.overlays.unit && !isDataUnit(draw.unit) && this.formatOf(draw, e.hi).unitText !== "" ? ` ${draw.displayUnit}` : "";
+ 		return `min ${this.statOf(draw, e.lo)} · max ${this.statOf(draw, e.hi)}${unitSuffix}`;
+ 	}
+ 
+@@ -1257,7 +1294,7 @@ export class SceneBuilder {
+ 	 * to draw: no reading observed and not both ends typed (a scale typed
+ 	 * at both ends draws before its first value).
+ 	 */
+-	scaleFor(key: string, unit: string, need: Extent | null, maxTicks: number, opts: { readonly kept?: TypedEnds; readonly kind?: ReturnType<typeof scaleKindOf>; readonly dial?: boolean; readonly meter?: true; readonly fixedUnit?: FixedDataUnit } = {}): DrawnScale | null {
++	scaleFor(key: string, unit: string, need: Extent | null, maxTicks: number, opts: { readonly kept?: TypedEnds; readonly kind?: ReturnType<typeof scaleKindOf>; readonly dial?: boolean; readonly meter?: true; readonly fixedUnit?: ScaleUnit } = {}): DrawnScale | null {
+ 		// A scale whose readings print in one fixed unit prints in it too.
+ 		const view = scaleView(unit, this.measure, opts.fixedUnit);
+ 		const kept = opts.kept;
+@@ -1312,6 +1349,15 @@ export class SceneBuilder {
+ 		return { ...(hi === undefined ? {} : { hi: colorOf(hi) }), ...(lo === undefined ? {} : { lo: colorOf(lo) }) };
+ 	}
+ 
++	/** Where a scale draws on a line graph. RAM pressure's Critical is the
++	 * scale's own top, so a limit there gets room over it for its band; the
++	 * scale and its printed ends stay as they are. */
++	mapOf(f: PaneFrame, draws: readonly SeriesDraw[], s: DrawnScale, top: number, bottom: number): YMap {
++		const { lo, hi } = s.held;
++		const onTop = s.view.unit === PRESSURE_UNIT && f.input.bands.some((b) => b.from === hi && draws.some((d) => d.input.key === b.readingKey));
++		return { lo, hi: onTop ? hi + ((hi - lo) * TOP_LIMIT_ROOM_PX) / (bottom - top - TOP_LIMIT_ROOM_PX) : hi, top, bottom };
++	}
++
+ 	/** A value tick's y on a plot, on a whole pixel row so a gridline never
+ 	 * blurs over two (`value` in the ticks' units). */
+ 	tickY(map: YMap, st: ScaleTicks, value: number): number {
+@@ -1489,7 +1535,10 @@ export class SceneBuilder {
+ 			const edgeY = upward ? span.bottom - 1 : span.top;
+ 			this.rect(edgeLayer, f.plot.x0, edgeY, f.plot.x1 - f.plot.x0, 1, `fill="${color}"`);
+ 			if (labels !== undefined && band.label !== "") {
+-				const y = upward ? Math.max(span.top + SMALL_SIZE, edgeY - 2) : Math.min(span.bottom - 2, edgeY + SMALL_SIZE + 1);
++				// The room over a limit on RAM pressure's top (mapOf) is too short
++				// for its label, which goes under its line.
++				const onTop = draw.unit === PRESSURE_UNIT && upward && edgeY <= map.top + TOP_LIMIT_ROOM_PX;
++				const y = upward && !onTop ? Math.max(span.top + SMALL_SIZE, edgeY - 2) : Math.min(onTop ? map.bottom : span.bottom - 2, edgeY + SMALL_SIZE + 1);
+ 				// The other side of its edge line, for a label the rows' bands
+ 				// keep off its own side.
+ 				const alt = upward ? edgeY + SMALL_SIZE + 1 : edgeY - 2;
+@@ -1699,7 +1748,9 @@ export class SceneBuilder {
+ 		const base = shown.map((d, i) => this.readoutItem(f, d, values[i], peers));
+ 		const items = base.map((item, i) => {
+ 			const d = shown[i] as SeriesDraw;
+-			return { ...item, sizing: this.setupSizing(d), setupUnit: f.pane.overlays.unit ? this.setupUnit(d) : "", limits: ownBands(f.input.bands, d.input.key).length > 0 };
++			// A Mac's 4 inks wider than the 9 of 99.9, so there the size is the widest digits'.
++			const sizing = this.setupSizing(d);
++			return { ...item, sizing: goldenFaces() ? sizing : sizing.map(widestDigits), setupUnit: f.pane.overlays.unit ? this.setupUnit(d) : "", limits: ownBands(f.input.bands, d.input.key).length > 0 };
+ 		});
+ 		if (shown.length > columns.length) {
+ 			this.readoutStacks(f, shown, items, values, extent, columns, present);
+@@ -1842,7 +1893,8 @@ export class SceneBuilder {
+ 		// unit, and no scale is ever shared across units.
+ 		const units = [...new Set(drawable.map((d) => d.unit))];
+ 		// A graph of one reading takes the scale dial (a pressed turn) while
+-		// no typed end owns its scale and it is not a Yes/No reading.
++		// no typed end owns its scale and its range is not fixed (Yes/No, RAM
++		// pressure).
+ 		const dialPane = (style === "trend" || style === "area") && draws.length === 1;
+ 		const bands: UnitBand[] = unitBands(Math.max(1, units.length)).map((g, i) => {
+ 			const unit = units[i] ?? "";
+@@ -1852,8 +1904,8 @@ export class SceneBuilder {
+ 			// for readings in its unit is kept as typed.
+ 			const kept = members.length === 0 ? undefined : this.typedEnds(unit, i === 0);
+ 			const fixedUnit = this.fixedUnitOf(members);
+-			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && scaleKindOf(unit) !== "yesno", ...(fixedUnit === undefined ? {} : { fixedUnit }) });
+-			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : { lo: scale.held.lo, hi: scale.held.hi, top: g.top, bottom: g.bottom }, scale };
++			const scale = members.length === 0 ? null : this.scaleFor(`u:${unit}`, unit, this.needOf(members), maxTicksFor(g.bottom - g.top), { ...(kept === undefined ? {} : { kept }), dial: dialPane && kept === undefined && !FIXED_KINDS.has(scaleKindOf(unit)), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
++			return { unit, draws: members, top: g.top, bottom: g.bottom, map: scale === null ? null : this.mapOf(f, members, scale, g.top, g.bottom), scale };
+ 		});
+ 		void fahrenheit;
+ 		const bandOf = (d: SeriesDraw): UnitBand | undefined => bands.find((b) => b.unit === d.unit);
+@@ -2131,11 +2183,11 @@ export class SceneBuilder {
+ 			// six when it does not, so the line keeps more of the lane's height;
+ 			// a typed end for readings in its unit is kept as typed.
+ 			const kept = this.typedEnds(d.unit, i === 0);
+-			const fixedUnit = this.fixedUnitOf([d]);
++			const fixedUnit = this.fixedUnitOf([d], kept === undefined ? [] : this.sharingEnds(d, draws));
+ 			const scale = d.input.state === "missing" ? null : this.scaleFor(`l:${d.input.key}`, d.unit, this.needOf([d]), axes ? 3 : 6, { ...(kept === undefined ? {} : { kept }), ...(fixedUnit === undefined ? {} : { fixedUnit }) });
+ 			const ticks = axes ? (scale?.st ?? null) : null;
+ 			if (scale !== null) {
+-				const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top: plotTop, bottom: plotBottom };
++				const map = this.mapOf(f, [d], scale, plotTop, plotBottom);
+ 				if (ticks !== null) this.laneGrid(f, map, ticks);
+ 				this.bands(f, d, map);
+ 				this.prims.push(...linePrims(d.runs, f.plot, map, d.color, 2, "marks", this.backing(2)));
+@@ -2242,7 +2294,7 @@ export class SceneBuilder {
+ 		// zero kind's headroom keeps the top step for what is high.
+ 		const kept = d === undefined ? undefined : this.typedEnds(d.unit, true);
+ 		const heatUnit = d === undefined ? undefined : this.fixedUnitOf([d]);
+-		const drawn = d === undefined ? null : this.scaleFor("heat", d.unit, extent, HEAT_TICKS, { ...(kept === undefined ? {} : { kept }), dial: kept === undefined && scaleKindOf(d.unit) !== "yesno", ...(heatUnit === undefined ? {} : { fixedUnit: heatUnit }) });
++		const drawn = d === undefined ? null : this.scaleFor("heat", d.unit, extent, HEAT_TICKS, { ...(kept === undefined ? {} : { kept }), dial: kept === undefined && !FIXED_KINDS.has(scaleKindOf(d.unit)), ...(heatUnit === undefined ? {} : { fixedUnit: heatUnit }) });
+ 		const scale = drawn === null ? null : { lo: drawn.held.lo, hi: drawn.held.hi };
+ 		const color = d?.color ?? t.value;
+ 		const steps = Array.from({ length: HEAT_STEPS }, (_, k) => mixToward(color, this.look.surface, 0.85 * (1 - k / (HEAT_STEPS - 1))));
+@@ -2257,7 +2309,8 @@ export class SceneBuilder {
+ 			}
+ 			const hit = bandsNative.filter((b) => (upward ? v >= b.from && v < b.to : v > b.from && v <= b.to));
+ 			const level = hit.some((b) => b.level === "crit") ? "crit" : hit.length > 0 ? "warn" : null;
+-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1));
++			// A counter that has only read 0 has a scale with no height: its cells take the lowest step.
++			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (HEAT_STEPS - 1)) : 0;
+ 			// The cell keeps its numeric color; an alerting cell adds a cap in the
+ 			// alert color, so the scale stays readable through an alert.
+ 			this.rect("base", x, top, f.plot.bucketPx, PLOT_BOTTOM - top, `fill="${steps[k]}"`);
+@@ -2509,8 +2562,7 @@ export class SceneBuilder {
+ 		if (thread !== undefined) parts.push(thread);
+ 		if (info.sameUnit > n) parts.push(t("strip.group.shown", { shown: n, total: info.sameUnit }));
+ 		if (info.otherUnits > 0) parts.push(t("strip.group.otherUnits", { count: info.otherUnits }));
+-		const missing = draws.filter((d) => d.input.state === "missing").length;
+-		if (missing > 0) parts.push(t("strip.group.notFound", { count: missing }));
++		parts.push(...this.goneNotes(draws.map((d) => d.input)));
+ 		if (info.refused > 0) parts.push(t("strip.group.historyFull", { kept: n - info.refused, total: n }));
+ 		const cursor = this.cursorNote(f);
+ 		if (cursor !== undefined) parts.push(cursor);
+@@ -2584,7 +2636,7 @@ export class SceneBuilder {
+ 		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
+ 		this.baseline(f, GROUP_BOTTOM + 1);
+ 		if (scale === null) return;
+-		const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top, bottom: GROUP_BOTTOM };
++		const map = this.mapOf(f, draws, scale, top, GROUP_BOTTOM);
+ 		const leadDraw = draws[lead];
+ 		this.groupLimits(f, leadDraw ?? draws[0], map);
+ 		const ordered = [...draws.filter((d) => d.index !== lead), ...(leadDraw === undefined ? [] : [leadDraw])];
+@@ -2698,7 +2750,7 @@ export class SceneBuilder {
+ 					return;
+ 				}
+ 				const level = levelAt(d, v);
+-				const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
++				const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
+ 				base.put(level === "crit" ? paintOf(d, this.alertColors.crit, true) : paintOf(d, ramp[k] as string, false), x);
+ 				cap.put(level === "warn" ? paintOf(d, this.alertColors.warn, true) : null, x);
+ 			});
+@@ -2752,7 +2804,7 @@ export class SceneBuilder {
+ 			for (const level of ["warn", "crit"] as const) {
+ 				const value = limits[level];
+ 				if (value === undefined) continue;
+-				limitItems.push({ kind: "swatch", color: this.alertColors[level], w: 6, gap: 8 }, { kind: "text", text: `${level} ${bandNumber(value, d0.unit, this.measureOf(d0))}`, fill: t0.unit, gap: 3 });
++				limitItems.push({ kind: "swatch", color: this.alertColors[level], w: 6, gap: 8 }, { kind: "text", text: `${level} ${bandNumber(value, d0.unit, this.groupMeasureOf(d0, draws))}`, fill: t0.unit, gap: 3 });
+ 			}
+ 		}
+ 		const scaleItems = (swatchW: number, withUnit: boolean): LegendItem[] => [{ kind: "text", text: loText, fill: t0.unit, gap: 0, slot: loSlot }, ...ramp.map((color, k): LegendItem => ({ kind: "swatch", color, w: swatchW, gap: k === 0 ? 4 : 0 })), { kind: "text", text: `${hiText}${withUnit ? unitWord : ""}`, fill: t0.unit, gap: 4, slot: withUnit ? hiSlot : hiSlotBare }];
+@@ -2850,7 +2902,7 @@ export class SceneBuilder {
+ 			}
+ 			if (v === undefined) return;
+ 			const level = this.levelOf(f, d, v);
+-			const k = Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1));
++			const k = scale.hi > scale.lo ? Math.round(Math.min(1, Math.max(0, (v - scale.lo) / (scale.hi - scale.lo))) * (ramp.length - 1)) : 0;
+ 			const color = level !== null ? this.alertColors[level] : i === lead ? highlight : (ramp[k] as string);
+ 			const y = yOf(map, v);
+ 			add(`fill="${this.dimIfStale(d, color)}" fill-opacity="${GROUP_BAR_OPACITY}"`, col.x0, y, w, Math.max(1, GROUP_BOTTOM - y));
+@@ -2912,7 +2964,7 @@ export class SceneBuilder {
+ 		const scale = this.groupScale(f, draws, maxTicksFor(GROUP_BOTTOM - top));
+ 		this.baseline(f, GROUP_BOTTOM + 1);
+ 		if (scale === null) return;
+-		const map: YMap = { lo: scale.held.lo, hi: scale.held.hi, top, bottom: GROUP_BOTTOM };
++		const map = this.mapOf(f, draws, scale, top, GROUP_BOTTOM);
+ 		const leadDraw = draws[lead];
+ 		this.groupLimits(f, leadDraw ?? draws[0], map);
+ 		const buckets = f.plot.buckets;
+@@ -3479,7 +3531,7 @@ export function renderLogical(scene: LogicalScene): string {
+  * already in the displayed unit, so it is never converted again here).
+  */
+ function bandNumber(value: number, unit: string, measure: MeasureOptions): string {
+-	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, measure.decimals);
++	return isDataUnit(unit) ? formatStat(value, unit, measure) : formatValue(value, decimalsFor(unit, measure.decimals, value));
+ }
+ 
+ /** The measure the strip's limits of one reading print with: the strip's
+@@ -3487,7 +3539,22 @@ function bandNumber(value: number, unit: string, measure: MeasureOptions): strin
+  * when `formats` (the strip's readingFormats) holds them (issue #59). */
+ function limitMeasure(measure: { readonly fahrenheit: boolean; readonly decimals: MeasureOptions["decimals"]; readonly dataUnits?: DataUnitsPref }, formats: unknown, key: string, unit: string): MeasureOptions {
+ 	const base: MeasureOptions = { decimals: measure.decimals, fahrenheit: measure.fahrenheit, dataUnits: measure.dataUnits ?? "decimal" };
+-	return formats === undefined ? base : measureFor(base, formats, { key, unit });
++	return measureFor(base, formats, { key, unit });
++}
++
++/** Whether the numbers these readings share print as a Mac's memory: every
++ * one of them is. A reading no longer found has no say while another is, as
++ * the panel sizes the same fields by the readings in its list; nor has one
++ * with no unit, never seen since the start, while the source is down. */
++export function allMacMemory(readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): boolean {
++	const found = readings.filter((reading) => reading.state !== "missing" && reading.unit !== "");
++	return (found.length > 0 ? found : readings).every((reading) => isMacMemory(reading));
++}
++
++/** `own`, a reading's measure, for a Group's one set of limits: `dataUnits`
++ * is the deck's unless every reading they cover is a Mac's memory. */
++function groupMeasure(own: MeasureOptions, dataUnits: MeasureOptions["dataUnits"], readings: readonly Pick<StripSeriesInput, "key" | "state" | "unit">[]): MeasureOptions {
++	return allMacMemory(readings) ? own : { ...own, dataUnits };
+ }
+ 
+ /**
+@@ -3541,7 +3608,7 @@ function groupBandsFor(pane: StripPaneV1, series: readonly StripSeriesInput[], m
+ 		const shown = stampedLimits(limits, unit, measure.fahrenheit);
+ 		if (shown === null) continue;
+ 		const displayUnit = convertUnit(0, unit, measure.fahrenheit).unit;
+-		const own = limitMeasure(measure, formats, s.key, unit);
++		const own = groupMeasure(limitMeasure(measure, formats, s.key, unit), measure.dataUnits ?? "decimal", series);
+ 		const label = (level: "warn" | "crit", value: number): string => `${level} ${bandNumber(value, unit, own)}${isDataUnit(unit) || displayUnit === "" ? "" : ` ${displayUnit}`}`;
+ 		const { warn, crit } = shown;
+ 		if (!limits.below) {
+@@ -3585,6 +3652,15 @@ function usualReach(displayUnit: string): readonly number[] {
+ 	return [99.9, 999];
+ }
+ 
++/** Tahoma Bold's digits share one advance; the 4 inks the most of it. */
++const WIDEST_DIGIT = "4";
++
++/** `text` as the widest number of its shape: every digit the widest, but a
++ * leading 1 (100, where the next digit has only just come) kept. */
++function widestDigits(text: string): string {
++	return text.replace(/(?!^1)\d/g, WIDEST_DIGIT);
++}
++
+ /** The right edge time the controller asks history for: the newest bucket's
+  * end, aligned to whole buckets of monotonic time, so a frame scrolls by
+  * whole buckets and a slice with nothing new dedupes. */

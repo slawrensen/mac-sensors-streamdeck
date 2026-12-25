@@ -3,12 +3,12 @@ import './lib/script-failures.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
 import {processSnapshot,processIdentity,ownedDescendants} from './lib/process-ownership.mjs';
 import {verifyBuild} from './lib/build-evidence.mjs';
+import {SUITE_JOBS} from './lib/suite-jobs.mjs';
+import {runJob} from './lib/suite-run.mjs';
 verifyBuild('build/plugin');verifyBuild('build/test-plugin',true);
-const modes=['core','resilience','native-edge','drilldown','load','socket-close'];
-const jobs=[...modes.map(mode=>({mode,args:['scripts/e2e.mjs',mode]})),{mode:'pi',args:['scripts/e2e-pi-persistence.mjs']},{mode:'pi-panels',args:['--import','tsx','scripts/e2e-pi-panels.mjs']},{mode:'catalog-panel',args:['--import','tsx','scripts/test-catalog-panel.mjs']},{mode:'panel-focus',args:['--import','tsx','scripts/test-panel-focus.mjs']}];
+const jobs=SUITE_JOBS;
 const results=[],before=processSnapshot(),root=before.find(row=>row.pid===process.pid);
 const browserRoot=fs.mkdtempSync(path.join(os.tmpdir(),'mac-sensors-suite-'));
 if(!root)throw new Error('Suite process identity unavailable');
@@ -18,10 +18,8 @@ let observationError;
 const timer=setInterval(()=>{try{observe();}catch(error){observationError=String(error);}},100);
 try {
 	for(const job of jobs){
-		const child=spawn(process.execPath,job.args,{stdio:'inherit',env:{...process.env,TSX_TSCONFIG_PATH:'tsconfig.mac.json',MACSENSORS_SUITE_BROWSER_ROOT:browserRoot}});
-		observe();
-		const status=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve);});
-		results.push({mode:job.mode,passed:status===0});if(status!==0)break;
+		const result=await runJob(job,{env:{...process.env,TSX_TSCONFIG_PATH:'tsconfig.mac.json',MACSENSORS_SUITE_BROWSER_ROOT:browserRoot},onStart:observe});
+		results.push(result);if(!result.passed)break;
 	}
 }finally{clearInterval(timer);}
 await new Promise(resolve=>setTimeout(resolve,1000));

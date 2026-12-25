@@ -28,7 +28,9 @@
 
 _Static_assert(sizeof(HWMAC_CATALOG) / sizeof(HWMAC_CATALOG[0]) <= HWMAC_MAX_CATALOG, "catalog rows");
 size_t hwmac_catalog_count(void) { return sizeof(HWMAC_CATALOG) / sizeof(HWMAC_CATALOG[0]); }
+#if defined(HWMAC_TEST_BUILD) && HWMAC_TEST_BUILD
 const sensor_spec *hwmac_catalog_row(size_t index) { return index < hwmac_catalog_count() ? &HWMAC_CATALOG[index] : NULL; }
+#endif
 /* Chip variant bits: the brand string is the family's brand alone, or the brand followed by one of these names. */
 static unsigned brand_variant(const char *cpu, const char *brand) {
 	size_t length = strlen(brand);
@@ -37,11 +39,18 @@ static unsigned brand_variant(const char *cpu, const char *brand) {
 	return rest[0] == 0 ? 1u : strcmp(rest, " Pro") == 0 ? 2u : strcmp(rest, " Max") == 0 ? 4u : strcmp(rest, " Ultra") == 0 ? 8u : 0;
 }
 void hwmac_resolve_platform(source_packet *packet) {
-	packet->family = 0; packet->model_table = 0; packet->variant = 0; packet->table[0] = 0;
+	packet->family = 0; packet->model_table = 0; packet->variant = 0; packet->table[0] = 0; packet->model_measured = false;
 	if (packet->apple_silicon != 1) return;
-	/* A measured model names its own family, so it keeps its table when the brand string is not the chip's (a translated process reads another). */
+	/* A model table names its own family, so it keeps its table when the brand string is not the chip's (a translated process reads another).
+	 * One model and chip can ship with fewer cores (Apple sells a 15-core M5 Pro in Mac17,9), so the table counts as measured only on the
+	 * core layout it was measured on; on another its rows still apply, so saved keys keep working, but nothing treats it as measured. */
 	for (size_t i = 0; i < sizeof(HWMAC_MODELS) / sizeof(HWMAC_MODELS[0]); i++) {
-		if (strcmp(packet->model, HWMAC_MODELS[i].model) == 0 && strcmp(packet->chip, HWMAC_MODELS[i].chip) == 0) { packet->model_table = (unsigned)i + 1; packet->family = HWMAC_MODELS[i].family + 1; packet->variant = HWMAC_MODELS[i].variant; break; }
+		if (strcmp(packet->model, HWMAC_MODELS[i].model) == 0 && strcmp(packet->chip, HWMAC_MODELS[i].chip) == 0) {
+			packet->model_table = (unsigned)i + 1; packet->family = HWMAC_MODELS[i].family + 1; packet->variant = HWMAC_MODELS[i].variant;
+			bool layout = packet->perf_levels == HWMAC_MODELS[i].levels;
+			for (unsigned level = 0; layout && level < packet->perf_levels; level++) layout = packet->perf_cores[level] == HWMAC_MODELS[i].cores[level];
+			packet->model_measured = layout; break;
+		}
 	}
 	/* Otherwise the whole string must be a listed brand and variant: "Apple M1 (Virtual)" or a later chip matches none. */
 	for (size_t i = 0; packet->family == 0 && i < sizeof(HWMAC_FAMILIES) / sizeof(HWMAC_FAMILIES[0]); i++) {
@@ -98,6 +107,17 @@ void hwmac_facts(source_packet *packet) {
 	length = sizeof(packet->cpu);
 	if (sysctlbyname("machdep.cpu.brand_string", packet->cpu, &length, NULL, 0) != 0 || length == 0 || length > sizeof(packet->cpu)) packet->cpu[0] = 0;
 	packet->cpu[sizeof(packet->cpu) - 1] = 0;
+	/* Every level or none: a layout with a level missing matches no measured model. */
+	int levels = 0; packet->perf_levels = 0;
+	if (sys_number("hw.nperflevels", &levels, sizeof(levels)) && levels > 0 && levels <= HWMAC_MAX_PERF_LEVELS) {
+		unsigned read = 0;
+		for (int level = 0; level < levels; level++) {
+			char name[40]; int cores = 0; snprintf(name, sizeof(name), "hw.perflevel%d.physicalcpu", level);
+			if (!sys_number(name, &cores, sizeof(cores)) || cores <= 0) break;
+			packet->perf_cores[level] = (unsigned)cores; read++;
+		}
+		if (read == (unsigned)levels) packet->perf_levels = read;
+	}
 	hwmac_resolve_platform(packet);
 }
 static const char *unit_for(const char *kind) {
@@ -125,6 +145,12 @@ static void observed(sensor_row *row, double value) {
 	row->valid = isfinite(value) && isfinite(row->continuous_ms) && isfinite(row->wall_seconds);
 	row->value = row->valid ? value : NAN;
 }
+/* A row read by one API call is as old as the start of that call. */
+static void observed_at(sensor_row *row, double value, double acquired, double acquired_wall) {
+	observed(row, value);
+	if (row->valid) { row->continuous_ms = acquired; row->wall_seconds = acquired_wall; row->valid = isfinite(acquired) && isfinite(acquired_wall); }
+	if (!row->valid) row->value = NAN;
+}
 static void system_value(source_packet *packet, const char *key, const char *label, const char *group, double value) {
 	observed(new_row(packet, key, label, group, "other", "B"), value);
 }
@@ -145,9 +171,23 @@ void hwmac_collect_smc(smc_context *context, source_packet *packet) {
  done:
 	packet->continuous_ms = hwmac_continuous_ms(); packet->awake_ms = hwmac_awake_ms(); packet->wall_seconds = wall_now(); packet->duration_ms = packet->continuous_ms - start;
 }
+static sensor_row *packet_row(source_packet *packet, const char *key) {
+	for (unsigned i = 0; i < packet->count; i++) if (strcmp(packet->rows[i].key, key) == 0) return &packet->rows[i];
+	return NULL;
+}
+static void withhold(sensor_row *row) { row->valid = false; row->value = NAN; row->error = 13; }
+/* A running Mac draws power, so a System total (PSTR) of exactly 0 W is the SMC not measuring, never a reading: both owners of a
+ * Mac17,15 in Stats issue 3759 saw PSTR and DC in power (PDTR) at 0.0 in every sample while the Mac drew 15 to 480 W. DC in power
+ * is withheld only beside such a System total, because on a MacBook running on battery 0 W of DC input is true. */
+static void withhold_false_zero_power(source_packet *packet) {
+	sensor_row *total = packet_row(packet, "PSTR"), *input = packet_row(packet, "PDTR");
+	if (total == NULL || !total->valid || total->value != 0) return;
+	withhold(total);
+	if (input != NULL && input->valid && input->value == 0) withhold(input);
+}
 void hwmac_read_smc_rows(smc_context *context, source_packet *packet, smc_transport transport) {
 	bool broken = false;
-	for (size_t i = 0; i < sizeof(HWMAC_CATALOG) / sizeof(HWMAC_CATALOG[0]); i++) {
+	for (size_t i = 0; i < hwmac_catalog_count(); i++) {
 		const sensor_spec *spec = &HWMAC_CATALOG[i];
 		if (!hwmac_row_applies(spec, packet)) continue;
 		sensor_row *row = new_row(packet, spec->key, spec->label, spec->group, spec->kind, unit_for(spec->kind));
@@ -178,12 +218,14 @@ void hwmac_read_smc_rows(smc_context *context, source_packet *packet, smc_transp
 			continue;
 		}
 		double value, minimum = spec->minimum, maximum = spec->maximum;
-		if (spec->scope == 2 && packet->model_table == 0) { minimum = HWMAC_FAMILY_MINIMUM_C; maximum = HWMAC_FAMILY_MAXIMUM_C; }
+		if (spec->scope == 2 && !packet->model_measured) { minimum = HWMAC_FAMILY_MINIMUM_C; maximum = HWMAC_FAMILY_MAXIMUM_C; }
 		if (!smc_decode(context->types[i], context->sizes[i], reply + 48, &value) || value < minimum || value > maximum) { row->error = 13; continue; }
-		observed(row, value);
+		/* A parked core's placeholder is inside the family window, so it is named: withheld like any value that is not a temperature. */
+		if (spec->scope == 2 && !packet->model_measured && (spec->parked & packet->variant) != 0 && value == HWMAC_PARKED_CORE_C) { row->error = 13; continue; }
 		/* Age from the start of the actual read, never from a delayed return. */
-		row->continuous_ms = acquired; row->wall_seconds = acquired_wall;
+		observed_at(row, value, acquired, acquired_wall);
 	}
+	withhold_false_zero_power(packet);
 	if (broken) hwmac_close_smc(context);
 }
 static int compare_u64(const void *a, const void *b) {
@@ -241,12 +283,30 @@ static bool dictionary_counter(CFDictionaryRef dictionary, CFStringRef key, uint
 	if (property == NULL || CFGetTypeID(property) != CFNumberGetTypeID() || !CFNumberGetValue((CFNumberRef)property, kCFNumberSInt64Type, &number) || number < 0) return false;
 	*value = (uint64_t)number; return true;
 }
+bool hwmac_image_location(CFTypeRef location) {
+	return location != NULL && CFGetTypeID(location) == CFStringGetTypeID() && (CFEqual(location, CFSTR(kIOPropertyInterconnectFileKey)) || CFEqual(location, CFSTR(kIOPropertyInterconnectRAMKey)));
+}
+/* A disk image's driver counts bytes the drive under its file counts again, and a RAM disk's never reach a drive. Such a device says so
+ * in its Physical Interconnect Location, as its own property (the in-kernel disk image device) or inside Protocol Characteristics. */
+static bool image_driver(io_service_t service) {
+	const IOOptionBits parents = kIORegistryIterateRecursively | kIORegistryIterateParents;
+	CFTypeRef location = IORegistryEntrySearchCFProperty(service, kIOServicePlane, CFSTR(kIOPropertyPhysicalInterconnectLocationKey), kCFAllocatorDefault, parents);
+	bool image = hwmac_image_location(location);
+	if (location != NULL) CFRelease(location);
+	if (image) return true;
+	CFTypeRef protocol = IORegistryEntrySearchCFProperty(service, kIOServicePlane, CFSTR(kIOPropertyProtocolCharacteristicsKey), kCFAllocatorDefault, parents);
+	if (protocol != NULL && CFGetTypeID(protocol) == CFDictionaryGetTypeID()) image = hwmac_image_location(CFDictionaryGetValue((CFDictionaryRef)protocol, CFSTR(kIOPropertyPhysicalInterconnectLocationKey)));
+	if (protocol != NULL) CFRelease(protocol);
+	return image;
+}
 static void storage(source_packet *packet) {
 	io_iterator_t iterator = 0;
 	if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOBlockStorageDriver"), &iterator) != KERN_SUCCESS) return;
 	uint64_t members[128]; size_t count = 0; bool valid = true; io_service_t service;
 	while ((service = IOIteratorNext(iterator)) != 0) {
 		uint64_t identifier = 0, read = 0, written = 0;
+		/* Skipped before its counters are looked at, so an image without them cannot withhold the total, and it is no member either. */
+		if (image_driver(service)) { IOObjectRelease(service); continue; }
 		kern_return_t id_status = IORegistryEntryGetRegistryEntryID(service, &identifier);
 		CFTypeRef stats = IORegistryEntryCreateCFProperty(service, CFSTR("Statistics"), kCFAllocatorDefault, 0);
 		IOObjectRelease(service);
@@ -260,12 +320,30 @@ static void storage(source_packet *packet) {
 	IOObjectRelease(iterator);
 	packet->storage_valid = valid && count > 0; packet->storage_members = membership(members, count);
 }
+uint64_t hwmac_memory_used_pages(uint64_t internal, uint64_t purgeable, uint64_t wired, uint64_t compressed) {
+	return (internal > purgeable ? internal - purgeable : 0) + wired + compressed;
+}
+/* GPU usage as the Mac's one accelerator reports it: "Device Utilization %" in IOAccelerator's PerformanceStatistics, a registry property any
+ * process can read. A Mac with no accelerator that reports it, or with more than one, gets no row: one key cannot name two GPUs. */
+static void gpu_usage(source_packet *packet) {
+	io_iterator_t iterator = 0;
+	if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iterator) != KERN_SUCCESS) return;
+	unsigned reporting = 0; uint64_t percent = 0; io_service_t service;
+	while ((service = IOIteratorNext(iterator)) != 0) {
+		CFTypeRef statistics = IORegistryEntryCreateCFProperty(service, CFSTR("PerformanceStatistics"), kCFAllocatorDefault, 0);
+		IOObjectRelease(service);
+		if (statistics != NULL && CFGetTypeID(statistics) == CFDictionaryGetTypeID() && dictionary_counter((CFDictionaryRef)statistics, CFSTR("Device Utilization %"), &percent)) reporting++;
+		if (statistics != NULL) CFRelease(statistics);
+	}
+	IOObjectRelease(iterator);
+	if (reporting != 1) return;
+	sensor_row *row = new_row(packet, "gpu-usage", "GPU usage", "GPU", "usage", "%");
+	if (row != NULL && percent <= 100) observed(row, (double)percent); else if (row != NULL) row->error = 13;
+}
 void hwmac_collect_public(source_packet *packet) {
 	/* This batch is not atomic across APIs. Its oldest possible acquisition
 	 * bounds every aggregate, so a late storage call cannot freshen CPU data. */
 	double start = hwmac_continuous_ms(), awake_start = hwmac_awake_ms(), wall_start = wall_now(); hwmac_facts(packet);
-	CTFontRef font = CTFontCreateWithNameAndOptions(CFSTR("Tahoma-Bold"), 12, NULL, kCTFontOptionsPreventAutoActivation);
-	if (font != NULL) { CFStringRef name = CTFontCopyPostScriptName(font); packet->font_available = name != NULL && CFEqual(name, CFSTR("Tahoma-Bold")); if (name != NULL) CFRelease(name); CFRelease(font); }
 	mach_port_t host = mach_host_self();
 	natural_t cpus = 0; processor_info_array_t info = NULL; mach_msg_type_number_t length = 0;
 	if (host_processor_info(host, PROCESSOR_CPU_LOAD_INFO, &cpus, &info, &length) == KERN_SUCCESS) {
@@ -276,48 +354,74 @@ void hwmac_collect_public(source_packet *packet) {
 		vm_deallocate(mach_task_self(), (vm_address_t)info, (vm_size_t)length * sizeof(integer_t));
 	}
 	uint64_t total = 0;
-	if (sys_number("hw.memsize", &total, sizeof(total))) system_value(packet, "memory-total", "Memory total", "Memory", (double)total);
-	vm_size_t page_size = 0; vm_statistics64_data_t vm; mach_msg_type_number_t vm_count = HOST_VM_INFO64_COUNT;
-	if (host_page_size(host, &page_size) == KERN_SUCCESS && host_statistics64(host, HOST_VM_INFO64, (host_info64_t)&vm, &vm_count) == KERN_SUCCESS && vm_count == HOST_VM_INFO64_COUNT) {
-		system_value(packet, "memory-free", "Memory free", "Memory", (double)vm.free_count * page_size);
-		system_value(packet, "memory-active", "Memory active", "Memory", (double)vm.active_count * page_size);
-		system_value(packet, "memory-inactive", "Memory inactive", "Memory", (double)vm.inactive_count * page_size);
-		system_value(packet, "memory-wired", "Memory wired", "Memory", (double)vm.wire_count * page_size);
-		system_value(packet, "memory-compressed", "Memory compressed", "Memory", (double)vm.compressor_page_count * page_size);
+	if (sys_number("hw.memsize", &total, sizeof(total))) system_value(packet, "memory-total", "RAM total", "Memory", (double)total); else total = 0;
+	/* Asks for revision 1, which holds every field read here, never for the build SDK's newest: a kernel answers with the newest revision
+	 * it knows, so macOS 13 to 15 return 38 integers and 26.0 returns 40 where the 26.5 SDK's struct has 62 and the 27 SDK's 104. */
+	vm_size_t page_size = 0; vm_statistics64_data_t vm; memset(&vm, 0, sizeof(vm)); mach_msg_type_number_t vm_count = HOST_VM_INFO64_REV1_COUNT;
+	if (host_page_size(host, &page_size) == KERN_SUCCESS && host_statistics64(host, HOST_VM_INFO64, (host_info64_t)&vm, &vm_count) == KERN_SUCCESS && vm_count >= HOST_VM_INFO64_REV1_COUNT) {
+		double used = (double)hwmac_memory_used_pages(vm.internal_page_count, vm.purgeable_count, vm.wire_count, vm.compressor_page_count) * page_size;
+		system_value(packet, "memory-used", "RAM used", "Memory", used);
+		if (total > 0) observed(new_row(packet, "memory-usage", "RAM usage", "Memory", "percent", "%"), fmin(100.0, 100.0 * used / (double)total));
+		system_value(packet, "memory-free", "RAM free", "Memory", (double)vm.free_count * page_size);
+		system_value(packet, "memory-active", "RAM active", "Memory", (double)vm.active_count * page_size);
+		system_value(packet, "memory-inactive", "RAM inactive", "Memory", (double)vm.inactive_count * page_size);
+		system_value(packet, "memory-wired", "RAM wired", "Memory", (double)vm.wire_count * page_size);
+		system_value(packet, "memory-compressed", "RAM compr.", "Memory", (double)vm.compressor_page_count * page_size);
 	}
 	mach_port_deallocate(mach_task_self(), host);
+	/* The kernel's memory pressure state as libdispatch names it (dispatch/source.h DISPATCH_MEMORYPRESSURE_): 1 normal, 2 warning, 4 critical.
+	 * The sysctl is in the kernel source (bsd/kern/kern_memorystatus_notify.c) and in no SDK header, so any other answer is withheld. */
+	int pressure = 0;
+	if (sys_number("kern.memorystatus_vm_pressure_level", &pressure, sizeof(pressure))) {
+		sensor_row *row = new_row(packet, "memory-pressure", "RAM pressure", "Memory", "count", "level");
+		if (row != NULL && (pressure == 1 || pressure == 2 || pressure == 4)) observed(row, pressure); else if (row != NULL) row->error = 13;
+	}
 	struct xsw_usage swap;
 	if (sys_number("vm.swapusage", &swap, sizeof(swap))) system_value(packet, "swap-used", "Swap used", "Memory", (double)swap.xsu_used);
 	struct statfs disk;
 	if (statfs("/", &disk) == 0 && disk.f_bsize > 0) {
-		system_value(packet, "disk-root-total", "Startup volume total", "Storage", (double)disk.f_blocks * disk.f_bsize);
-		system_value(packet, "disk-root-available", "Startup volume available", "Storage", (double)disk.f_bavail * disk.f_bsize);
+		system_value(packet, "disk-root-total", "Disk total", "Storage", (double)disk.f_blocks * disk.f_bsize);
+		system_value(packet, "disk-root-available", "Disk available", "Storage", (double)disk.f_bavail * disk.f_bsize);
 	}
-	network(packet); storage(packet);
+	network(packet); storage(packet); gpu_usage(packet);
+	/* After the counters, so the cold font lookup of a first read (about 13 ms on Mac17,9) does not sit between the start stamp and the counters a rate divides by it. */
+	CTFontRef font = CTFontCreateWithNameAndOptions(CFSTR("Tahoma-Bold"), 12, NULL, kCTFontOptionsPreventAutoActivation);
+	if (font != NULL) { CFStringRef name = CTFontCopyPostScriptName(font); packet->font_available = name != NULL && CFEqual(name, CFSTR("Tahoma-Bold")); if (name != NULL) CFRelease(name); CFRelease(font); }
 	packet->duration_ms = hwmac_continuous_ms() - start;
 	packet->continuous_ms = start; packet->awake_ms = awake_start; packet->wall_seconds = wall_start;
 	for (unsigned i = 0; i < packet->count; i++) { packet->rows[i].continuous_ms = start; packet->rows[i].wall_seconds = wall_start; }
 }
 /* NVMe reports the composite temperature in whole kelvin; this is the SI offset, which the Linux NVMe hwmon driver also uses. */
 #define HWMAC_KELVIN_OFFSET 273.15
-/* A row read by one API call is as old as the start of that call. */
-static void observed_at(sensor_row *row, double value, double acquired, double acquired_wall) {
-	observed(row, value);
-	if (row->valid) { row->continuous_ms = acquired; row->wall_seconds = acquired_wall; row->valid = isfinite(acquired) && isfinite(acquired_wall); }
-	if (!row->valid) row->value = NAN;
+static bool dictionary_integer(CFDictionaryRef dictionary, CFStringRef key, int64_t *value) {
+	CFTypeRef property = CFDictionaryGetValue(dictionary, key);
+	return property != NULL && CFGetTypeID(property) == CFNumberGetTypeID() && CFNumberGetValue((CFNumberRef)property, kCFNumberSInt64Type, value);
 }
-/* 1 when IOPowerSources lists a present internal battery, 0 when it lists none (a desktop), -1 when it cannot answer. */
-static int internal_battery(void) {
-	CFTypeRef info = IOPSCopyPowerSourcesInfo(); if (info == NULL) return -1;
-	CFArrayRef list = IOPSCopyPowerSourcesList(info); int present = list == NULL ? -1 : 0;
-	for (CFIndex i = 0; list != NULL && i < CFArrayGetCount(list) && present == 0; i++) {
+/* Charge is Current Capacity as a percent of Max Capacity (IOPSKeys.h gives both in one unit, percent or mAh). Time to empty counts only on
+ * battery power and time to full only while charging, and macOS answers -1 while it is still working an estimate out: no such time is a reading. */
+void hwmac_battery_from(CFDictionaryRef description, battery_state *state) {
+	int64_t current = -1, maximum = -1, minutes = -1;
+	CFTypeRef charging = CFDictionaryGetValue(description, CFSTR(kIOPSIsChargingKey)), source = CFDictionaryGetValue(description, CFSTR(kIOPSPowerSourceStateKey));
+	state->charging = charging != NULL && CFGetTypeID(charging) == CFBooleanGetTypeID() && CFBooleanGetValue(charging);
+	state->discharging = source != NULL && CFGetTypeID(source) == CFStringGetTypeID() && CFEqual(source, CFSTR(kIOPSBatteryPowerValue));
+	state->has_charge = dictionary_integer(description, CFSTR(kIOPSCurrentCapacityKey), &current) && dictionary_integer(description, CFSTR(kIOPSMaxCapacityKey), &maximum) && maximum > 0 && current >= 0 && current <= maximum;
+	state->charge_percent = state->has_charge ? 100.0 * (double)current / (double)maximum : NAN;
+	state->minutes_to_empty = state->discharging && dictionary_integer(description, CFSTR(kIOPSTimeToEmptyKey), &minutes) && minutes >= 0 ? minutes : -1;
+	state->minutes_to_full = state->charging && dictionary_integer(description, CFSTR(kIOPSTimeToFullChargeKey), &minutes) && minutes >= 0 ? minutes : -1;
+}
+/* The present internal battery IOPowerSources lists, with its charge readings: present is 0 when it lists none (a desktop), -1 when it cannot answer. */
+static void internal_battery(battery_state *state) {
+	memset(state, 0, sizeof(*state)); state->present = -1; state->charge_percent = NAN; state->minutes_to_empty = state->minutes_to_full = -1;
+	CFTypeRef info = IOPSCopyPowerSourcesInfo(); if (info == NULL) return;
+	CFArrayRef list = IOPSCopyPowerSourcesList(info); if (list != NULL) state->present = 0;
+	for (CFIndex i = 0; list != NULL && i < CFArrayGetCount(list) && state->present == 0; i++) {
 		CFDictionaryRef description = IOPSGetPowerSourceDescription(info, CFArrayGetValueAtIndex(list, i));
 		if (description == NULL) continue;
 		CFTypeRef type = CFDictionaryGetValue(description, CFSTR(kIOPSTypeKey)), installed = CFDictionaryGetValue(description, CFSTR(kIOPSIsPresentKey));
-		if (type != NULL && CFGetTypeID(type) == CFStringGetTypeID() && CFEqual(type, CFSTR(kIOPSInternalBatteryType)) && installed != NULL && CFGetTypeID(installed) == CFBooleanGetTypeID() && CFBooleanGetValue(installed)) present = 1;
+		if (type != NULL && CFGetTypeID(type) == CFStringGetTypeID() && CFEqual(type, CFSTR(kIOPSInternalBatteryType)) && installed != NULL && CFGetTypeID(installed) == CFBooleanGetTypeID() && CFBooleanGetValue(installed)) { state->present = 1; hwmac_battery_from(description, state); }
 	}
 	if (list != NULL) CFRelease(list);
-	CFRelease(info); return present;
+	CFRelease(info);
 }
 /* A non-negative number from a registry property, or from the BatteryData dictionary where macOS 27 moved the capacities. */
 static bool battery_number(io_service_t battery, CFDictionaryRef data, CFStringRef key, uint64_t *value) {
@@ -329,14 +433,25 @@ static bool battery_number(io_service_t battery, CFDictionaryRef data, CFStringR
 	return found;
 }
 static void battery(source_packet *packet) {
-	int present = internal_battery(); if (present == 0) return;
+	double acquired = hwmac_continuous_ms(), acquired_wall = wall_now(); battery_state state; internal_battery(&state);
+	if (state.present == 0) return;
 	sensor_row *cycles = new_row(packet, "battery-cycles", "Battery cycles", "Battery", "count", "cycles");
 	sensor_row *health = new_row(packet, "battery-health", "Battery health", "Battery", "percent", "%");
 	if (cycles == NULL || health == NULL) { packet->error = 12; return; }
-	io_service_t service = present < 0 ? 0 : IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"));
+	/* The charge rows come from IOPowerSources alone, so a failed AppleSmartBattery lookup below does not take them away. */
+	if (state.present == 1) {
+		sensor_row *charge = new_row(packet, "battery-charge", "Battery charge", "Battery", "percent", "%");
+		sensor_row *empty = new_row(packet, "battery-time-to-empty", "Time to empty", "Battery", "minutes", "min");
+		sensor_row *full = new_row(packet, "battery-time-to-full", "Time to full", "Battery", "minutes", "min");
+		if (charge == NULL || empty == NULL || full == NULL) { packet->error = 12; return; }
+		if (state.has_charge) observed_at(charge, state.charge_percent, acquired, acquired_wall); else charge->error = 13;
+		if (state.minutes_to_empty >= 0) observed_at(empty, (double)state.minutes_to_empty, acquired, acquired_wall); else empty->error = 13;
+		if (state.minutes_to_full >= 0) observed_at(full, (double)state.minutes_to_full, acquired, acquired_wall); else full->error = 13;
+	}
+	io_service_t service = state.present < 0 ? 0 : IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"));
 	if (service == 0) { cycles->error = health->error = 10; return; }
 	/* CycleCount is kIOPMPSCycleCountKey. The capacities are read before BatteryData is released. */
-	double acquired = hwmac_continuous_ms(), acquired_wall = wall_now(); uint64_t count = 0, nominal = 0, design = 0;
+	uint64_t count = 0, nominal = 0, design = 0; acquired = hwmac_continuous_ms(); acquired_wall = wall_now();
 	if (battery_number(service, NULL, CFSTR(kIOPMPSCycleCountKey), &count)) observed_at(cycles, (double)count, acquired, acquired_wall); else cycles->error = 13;
 	acquired = hwmac_continuous_ms(); acquired_wall = wall_now();
 	CFTypeRef data = IORegistryEntryCreateCFProperty(service, CFSTR("BatteryData"), kCFAllocatorDefault, 0);
@@ -373,7 +488,7 @@ static void drive(source_packet *packet) {
 	}
 	IOObjectRelease(iterator);
 	if (drives == 0) return;
-	sensor_row *row = new_row(packet, "ssd-temperature", "Internal SSD", "Storage", "temperature", "°C");
+	sensor_row *row = new_row(packet, "ssd-temperature", "SSD SMART", "Storage", "temperature", "°C");
 	if (row == NULL) packet->error = 12;
 	/* One key cannot name two internal drives, so a Mac with more than one gets no value instead of an arbitrary one. */
 	else if (drives > 1) row->error = 13;

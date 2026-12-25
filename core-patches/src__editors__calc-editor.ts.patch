@@ -1,0 +1,134 @@
+Source: slawrensen/hwinfo-streamdeck/src/editors/calc-editor.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: A missing input's message names the sensor list and this Mac, and the refused operation names no Yes/No reading, because a Mac has none and a Mac user sees both in Calculated readings. Inputs show a Mac's memory as its key does. A calculated reading that only waits for its inputs has no fault to name. An input or a dependent reading with no value right now keeps its own name and is not called missing, and the reason line leads with that name so it is not cut.
+Before: c411ca17f2e38b82e1279ddc49fc01278fcd124de1dd7f7f194be945362e8106
+After: 23d0657ee4d34044b93525b7563d7a0bdcbe78b1f36bb2001d7ceae294df0631
+
+diff --git a/src/editors/calc-editor.ts b/src/editors/calc-editor.ts
+index 6005c24..2f05980 100644
+--- a/src/editors/calc-editor.ts
++++ b/src/editors/calc-editor.ts
+@@ -39,6 +39,7 @@ import {
+ import type { Reading, SensorSnapshot } from "../hwinfo/types";
+ import type { PollerStatus } from "../poller";
+ import { formatMeasurement, type DataUnitsPref } from "../ui/measure";
++import { measureFor } from "../ui/reading-format";
+ 
+ /** What a person is editing: no id, no unit (the plugin reads both). */
+ export type CalcDraft = { readonly op: CalculatedOp; readonly inputs: readonly string[]; readonly percent: boolean; readonly label: string };
+@@ -117,7 +118,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
+ 		case "duplicate-input":
+ 			return "The same reading is picked twice.";
+ 		case "op-not-allowed":
+-			return "This operation does not fit these units: temperatures, clocks, voltages, fan speeds and percentages cannot be summed, and Yes/No readings only take Lowest (all) or Highest (any).";
++			return "This operation does not fit these units: temperatures, clocks, voltages, fan speeds and percentages cannot be summed.";
+ 		case "self-reference":
+ 			return "A calculated reading cannot use itself.";
+ 		case "forward-reference":
+@@ -140,7 +141,7 @@ export function calcRefusalText(reason: CalcEditRefusal | "stale-basis" | "read-
+ 		case "referenced":
+ 			return `${detail.dependentLabel ?? "Another calculated reading"} uses this one. Delete or change that one first.`;
+ 		case "input-missing":
+-			return "An input is not in HWiNFO's current list, so its unit cannot be read. Pick inputs HWiNFO publishes now.";
++			return "An input is not in the sensor list now, so its unit cannot be read. Pick inputs this Mac reports now.";
+ 		case "input-ambiguous":
+ 			return "Two inputs are the same measurement (a linked pair, or one reading counted twice).";
+ 		case "label":
+@@ -172,11 +173,14 @@ export function calcStateText(state: CalculatedState, failedInputLabel?: string)
+ 	const named = failedInputLabel === undefined ? "" : `: ${failedInputLabel}`;
+ 	switch (state) {
+ 		case "ok":
++		case "input-awaited":
+ 			return "";
+ 		case "invalid-definition":
+ 			return "Not valid; it shows no value.";
+ 		case "input-missing":
+ 			return `No value: an input is missing${named}.`;
++		case "input-resting":
++			return failedInputLabel === undefined ? "An input has no value now." : `${failedInputLabel} has no value now.`;
+ 		case "input-ambiguous":
+ 			return "No value: two inputs are the same measurement.";
+ 		case "unit-mismatch":
+@@ -206,9 +210,16 @@ function sameList(a: readonly unknown[], b: readonly unknown[]): boolean {
+ 	return a.length === b.length && a.every((item, i) => item === b[i]);
+ }
+ 
+-/** The definition label for a stored id in a decorated snapshot. */
+-function labelOfId(decorated: SensorSnapshot | null, id: string): string | undefined {
+-	return decorated?.byKey.get(id)?.label;
++/** A calculated reading in a decorated snapshot, live or at rest: a resting
++ * one still has a label and a state to show. */
++function calculatedIn(decorated: SensorSnapshot | null, id: string): Reading | undefined {
++	return decorated?.byKey.get(id) ?? decorated?.resting?.get(id)?.reading;
++}
++
++/** The name of a saved key in a decorated snapshot: a reading at rest keeps
++ * its own, so it is never called missing. */
++function labelOfId(decorated: SensorSnapshot | null, id: string | undefined): string | undefined {
++	return id === undefined ? undefined : (decorated?.byKey.get(id)?.label ?? decorated?.resting?.get(id)?.name);
+ }
+ 
+ export interface CalcEditorDeps {
+@@ -282,7 +293,7 @@ export class CalcEditor {
+ 
+ 	private format(reading: Reading | undefined): { display: string; unit: string } {
+ 		if (reading === undefined) return { display: "", unit: "" };
+-		const m = formatMeasurement(reading.value, reading.unit, { decimals: "auto", fahrenheit: false, dataUnits: this.deps.dataUnits() });
++		const m = formatMeasurement(reading.value, reading.unit, measureFor({ decimals: "auto", fahrenheit: false, dataUnits: this.deps.dataUnits() }, undefined, reading));
+ 		return { display: `${m.valueText} ${m.unitText}`.trim(), unit: reading.unit };
+ 	}
+ 
+@@ -345,7 +356,7 @@ export class CalcEditor {
+ 		const broken = plan.rows.find((r) => r.index !== at && r.id !== undefined && okBefore.has(r.id) && !r.ok);
+ 		if (broken?.id !== undefined) return { ok: false, reason: "breaks-dependent", dependent: broken.id };
+ 		const decorated = this.decorated(plan);
+-		const reading = decorated?.byKey.get(id);
++		const reading = calculatedIn(decorated, id);
+ 		const state = reading === undefined ? undefined : calculatedInfoOf(reading)?.state;
+ 		// Counting one measurement twice depends on the operation too, so it
+ 		// is judged on every save. A missing input or a drifted unit on
+@@ -377,10 +388,10 @@ export class CalcEditor {
+ 		if (!result.ok) return { ...empty, reason: result.reason, reasonText: calcRefusalText(result.reason, { dependentLabel: result.dependent === undefined ? undefined : labelOfId(current, result.dependent) }), allowedOps, labelRefusal: labelRefusal ?? null, labelRefusalText: labelRefusal === undefined ? "" : calcLabelRefusalText(labelRefusal) };
+ 		const plan = parseCalculatedReadings(result.next);
+ 		const decorated = this.decorated(plan);
+-		const reading = decorated?.byKey.get(result.id);
++		const reading = calculatedIn(decorated, result.id);
+ 		const info = reading === undefined ? undefined : calculatedInfoOf(reading);
+ 		const formatted = this.format(reading);
+-		const failed = info?.failedInput === undefined ? undefined : decorated?.byKey.get(info.failedInput)?.label;
++		const failed = labelOfId(decorated, info?.failedInput);
+ 		return {
+ 			ok: true,
+ 			reason: null,
+@@ -413,11 +424,11 @@ export class CalcEditor {
+ 			const record = isRecord(row) ? row : null;
+ 			const id = typeof record?.id === "string" ? record.id : null;
+ 			const verdict = plan.rows.find((r) => r.index === index);
+-			const reading = id === null ? undefined : snapshot?.byKey.get(id);
++			const reading = id === null ? undefined : calculatedIn(snapshot, id);
+ 			const info = reading === undefined ? undefined : calculatedInfoOf(reading);
+ 			const inputs = Array.isArray(record?.inputs) ? (record.inputs as unknown[]).filter((key): key is string => typeof key === "string") : [];
+ 			const formatted = this.format(info === undefined || info.state === "invalid-definition" ? undefined : reading);
+-			const failed = info?.failedInput === undefined ? undefined : snapshot?.byKey.get(info.failedInput)?.label;
++			const failed = labelOfId(snapshot, info?.failedInput);
+ 			const ok = verdict?.ok === true;
+ 			const labelRefusal = verdict?.ok === true ? (verdict.labelRefusal ?? null) : null;
+ 			out.push({
+@@ -433,7 +444,8 @@ export class CalcEditor {
+ 				opText: typeof record?.op === "string" && Object.hasOwn(OP_TEXT, record.op) ? `${OP_TEXT[record.op as CalculatedOp]}${record.op === "ratio" && record.percent === true ? " as a percentage" : ""}` : "",
+ 				inputs: inputs.map((key) => {
+ 					const input = snapshot?.byKey.get(key);
+-					return { key, label: input?.label ?? "Missing reading", source: input === undefined ? "" : (snapshot?.sensors[input.sensorIndex]?.name ?? ""), present: input !== undefined };
++					const rests = input === undefined && snapshot?.resting?.has(key) === true;
++					return { key, label: labelOfId(snapshot, key) ?? "Missing reading", source: input !== undefined ? (snapshot?.sensors[input.sensorIndex]?.name ?? "") : rests ? "no value right now" : "", present: input !== undefined || rests };
+ 				}),
+ 				display: formatted.display,
+ 				unit: formatted.unit,
+@@ -458,6 +470,6 @@ export class CalcEditor {
+ 	labelOf(id: string | undefined): string | undefined {
+ 		if (id === undefined) return undefined;
+ 		const status = this.deps.status();
+-		return status.state === "unavailable" ? undefined : status.snapshot.byKey.get(id)?.label;
++		return status.state === "unavailable" ? undefined : labelOfId(status.snapshot, id);
+ 	}
+ }

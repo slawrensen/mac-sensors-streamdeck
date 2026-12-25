@@ -1,16 +1,16 @@
-Source: slawrensen/hwinfo-streamdeck/src/poller.ts@11b9645b78395f157493648d873a3066673ba493
+Source: slawrensen/hwinfo-streamdeck/src/poller.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S1
 Reason: Expose a no-op upstream recheck hook; the Mac adapter requests an immediate bounded read only while visible.
-Before: e48494d45ab42eaa1a19bf1bb29f957b812e975dd88bc2b322967708c21d222a
-After: 4d2fdad6e93432008f9487c1d815b605a3fc0f8f64407ae2472fea3dc3ee9caa
+Before: 8eb71e3f9ecc08018dd2ddb496d7b266ac252fdcc96cb0b1dec35e6e64053a9f
+After: 667bff925d378b04cee1b2e5dd7d202eb8fb702f0594df53260155861c353590
 
 diff --git a/src/poller.ts b/src/poller.ts
-index fb5845f..7457aec 100644
+index 4bb47d7..f3e3226 100644
 --- a/src/poller.ts
 +++ b/src/poller.ts
-@@ -140,6 +140,9 @@ class HwinfoPoller extends EventEmitter {
- 	// values; converted only at render.
- 	private readonly series = new Map<string, number[]>();
+@@ -178,6 +178,9 @@ class HwinfoPoller extends EventEmitter {
+ 	 */
+ 	readonly catalog = new ReadingCatalog();
  
 +	/** Platform hook; the upstream policy keeps its existing cadence. */
 +	checkAgain(): void {}

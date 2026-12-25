@@ -62,6 +62,19 @@ export interface Reading {
 	readonly valueAvg: number;
 }
 
+/** A reading at rest: its own name, and where the list would hold it, so a dial on it can move on from its own place. */
+export interface RestingPlace {
+	readonly name: string;
+	/** Its sensor in this snapshot, or -1 while none of that sensor's readings has a value. */
+	readonly sensorIndex: number;
+	/** How many of the snapshot's readings come before it. */
+	readonly at: number;
+	/** The unit it reports in, so a limit typed while it has no value is saved for it. */
+	readonly unit?: string;
+	/** A calculated reading as evaluated, with the state that says why it has no value. */
+	readonly reading?: Reading;
+}
+
 /**
  * One consistent decode of the whole shared-memory region.
  *
@@ -76,6 +89,11 @@ export interface Reading {
 export interface SensorSnapshot {
 	/** Optional catalog membership/label revision for independently completing sources. */
 	readonly catalogRevision?: number;
+	/** Saved keys of readings this Mac has but which give no value right now, with each reading's own name and place: at
+	 * rest, not missing. Absent from a provider that cannot tell. A key in here is never in {@link SensorSnapshot.byKey}. */
+	readonly resting?: ReadonlyMap<string, RestingPlace>;
+	/** How the saved keys begin whose value is still on its way: the first after reading started, or the next after a sleep or a failed read. Not known to be missing. Absent when nothing is. */
+	readonly awaiting?: readonly string[];
 	/** Rendering invalidation for changed explicit provider links. */
 	readonly bindingRevision?: number;
 	/** Gadget readings withheld because their names are incomplete, or
@@ -84,6 +102,11 @@ export interface SensorSnapshot {
 	/** Gadget rows withheld because the formatted value contradicts the raw
 	 * value; the plugin log names the slot. */
 	readonly contradictoryReadingCount?: number;
+	/** How long the producer says it waits between scans, in ms: Shared Memory
+	 * reads it from HWiNFO's header (reader.ts), and follows a change in place.
+	 * Absent for Gadget and for an older header. It only widens what a skipped
+	 * read may count as brief (history/store.ts); nothing is placed by it. */
+	readonly producerPeriodMs?: number;
 	/** Finite same-measurement value changes, distinct from render/topology
 	 * revision. Initial decoding is zero. Producer timestamps travel only in
 	 * pollTime so their evidence can be aged independently of value changes. */

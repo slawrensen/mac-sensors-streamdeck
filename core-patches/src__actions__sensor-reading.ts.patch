@@ -1,28 +1,199 @@
-Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-reading.ts@11b9645b78395f157493648d873a3066673ba493
-Seam: S1/S2
-Reason: Resolve the poller and platform status copy through checked aliases.
-Before: a9030ca8874f62c853eaabb6bb3ff934e15bcc64ba1f22c3e22720957da48f46
-After: a6104b235d6917383ad642d40264776b612316a77cd33f4adf3dee8773a42e54
+Source: slawrensen/hwinfo-streamdeck/src/actions/sensor-reading.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S1/S2/S5
+Reason: Resolve the poller and platform status copy through checked aliases. An alerting Bar or Ring keeps its track on a Mac. A reading with no value right now keeps its own name and look on its key or its row and asks for no repair. Three-reading rows carry the shorter names of their readings, and the small labels of a four-reading key keep a numbered reading's number (C18, P12, FAN1), never one label for two numbered readings.
+Before: ae9d76a9dbdb028b56f921c818c0f1a3e447de383052fb5a52b7428daa3ba96f
+After: c543cf7f3d0e1e16dfc35036214250aa76476a622d3831621c79f4e3c5ef547a
 
 diff --git a/src/actions/sensor-reading.ts b/src/actions/sensor-reading.ts
-index 3b11a89..2db4324 100644
+index 8bb3b80..36658f3 100644
 --- a/src/actions/sensor-reading.ts
 +++ b/src/actions/sensor-reading.ts
-@@ -13,7 +13,7 @@ import { tickSignature } from "../detail/tick-signature";
- import type { DetailNavigator, DeviceDetailState } from "../detail/navigation";
- import { deviceCapabilities } from "../devices";
+@@ -16,7 +16,7 @@ import { immediateKeyView, keyAlertPanelOf, keyAlerts, referencedSlotKeys, rowGi
+ import { parseAlertConfig, ruleFor, ruleUnitFor, valueInUnit } from "../alerts/rules";
+ import { alertIdentityOf, alertStore } from "../alerts/store";
+ import { monotonicNow } from "../clock";
+-import { readingRow } from "../detail/detail-faces";
++import { namedSlots, readingRow, withShorterNames } from "../detail/detail-faces";
+ import { trace } from "../recorder";
+ import { detailScopePayloadOf, onDetailPage, scopedKeyHidden, type DetailPageView } from "../detail/detail-scope";
+ import { detailMirrorBackOf, detailRoleOf, detailScopeOf, pressBehaviorOf } from "../detail/detail-settings";
+@@ -27,17 +27,19 @@ import { deviceCapabilities } from "../devices";
+ import type { HistoryWindowId } from "../history/types";
+ import { parseHistoryWindow } from "../history/window";
  import { buildThemesPayload, forgetPanelFace, handlePiRequest, pushPreviewToPi } from "../pi-protocol";
 -import { poller, type PollerStatus } from "../poller";
 +import { poller, type PollerStatus } from "#platform/poller";
  import { sortedJson } from "../sorted-json";
++import { CALCULATED_KEY_PREFIX } from "../hwinfo/key-namespace";
  import type { Reading, SensorSnapshot } from "../hwinfo/types";
- import { alertLevel, convertUnit, isStatMode, nextStatMode, parseThreshold, readingStatBadge, sharedStatBadge, statValue, type AlertLevel, type DecimalsSetting, type StatMode } from "../ui/format";
-@@ -22,7 +22,7 @@ import { formatMeasurement, formatQuadMeasurement, type MeasureOptions } from ".
- import { QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
- import { renderDetailIdleBackKey } from "../ui/detail-renderer";
- import { drawnKeyLayout } from "../ui/key-layout";
--import { keyLabel, missingReadingScreen, noSelectionScreen, statusScreen } from "../ui/state-screens";
-+import { keyLabel, missingReadingScreen, noSelectionScreen, statusScreen } from "#platform/status";
- import { HEX6, quadIdentityColor, resolveTextColors, type QuadIdentity } from "../ui/text-colors";
- import { decideLegacyDefault, effectiveTextFor, effectiveThemeFor, measureOptionsFrom, onThemeChange, typeAccentsEnabled } from "../ui/theme-store";
- import { classifyTypeAccent, loadThemes, resolvePalette, type ThemesConfig, type TypeAccentKey } from "../ui/themes";
++import { goldenFaces } from "../ui/face-font";
+ import { convertUnit, isStatMode, nextStatMode, parseThreshold, readingStatBadge, sharedStatBadge, statValue, type AlertLevel, type DecimalsSetting, type StatMode } from "../ui/format";
+ import { computeGauge, drawnZones, ZONE_BG_BLEND } from "../ui/gauge";
+ import { exactFallback, formatMeasurement, formatQuadMeasurement, type MeasureOptions } from "../ui/measure";
+ import { measureFor } from "../ui/reading-format";
+-import { KEY_TREND_WIDTH_PX, QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
++import { KEY_TREND_WIDTH_PX, QUAD_DEFAULT_COLORS, quadIdentityOf, renderDualKey, renderQuadKey, renderReadingKey, renderRestingKey, renderStatusKey, renderTripleKey, type DrawnZone, type QuadKeyCell } from "../ui/key-renderer";
+ import { renderDetailBlankKey, renderDetailIdleBackKey } from "../ui/detail-renderer";
+ import { drawnKeyLayout, nonEmptyKey } from "../ui/key-layout";
+-import { keyLabel, missingReadingScreen, missingRowLabel, noSelectionScreen, statusScreen } from "../ui/state-screens";
++import { keyLabel, missingReadingScreen, missingRowLabel, noSelectionScreen, restingReading, statusScreen } from "#platform/status";
+ import { artPlace, paintArt, withArtSky } from "../ui/deck-art";
+ import { lookOn } from "../ui/dial-background";
+ import { backgroundOption, keyIdentitySurface, keyLookOf } from "../ui/key-background";
+@@ -907,7 +909,12 @@ function composeFace(settings: ReadingSettings, status: PollerStatus, returnMark
+ 	}
+ 	const reading = snapshot.byKey.get(primaryKey);
+ 	if (reading === undefined) {
+-		return renderStatusKey({ ...missingReadingScreen(), returnMark });
++		const resting = restingReading(snapshot, primaryKey);
++		if (resting === null) return renderStatusKey({ ...missingReadingScreen(snapshot, [primaryKey]), returnMark });
++		const { level, themeId, accent } = primaryContext(settings, undefined, view);
++		const palette = resolvePalette(loadThemes(), themeId, accent, level);
++		const { background, text } = keyLookOf(settings, palette, effectiveTextFor(settings), level);
++		return renderRestingKey({ label: keyLabel(settings.label, resting.name), line: resting.lines[0], palette, text, returnMark, ...backgroundOption(background) });
+ 	}
+ 
+ 	const fahrenheit = settings.fahrenheit === true;
+@@ -1011,7 +1018,10 @@ function keyGauge(settings: ReadingSettings, reading: Reading, fahrenheit: boole
+ 		crit: limits.crit,
+ 		alertBelow: limits.below
+ 	});
+-	return { fraction: gauge.fraction, zones: drawnZones(gauge.zones, config.alerts, faceBg) };
++	// An alerting key is already its level's color, so that level's zone would
++	// paint the track away; the track shows there instead.
++	const zones = goldenFaces() ? gauge.zones : gauge.zones.filter((zone) => config.alerts[zone.level].bg !== faceBg);
++	return { fraction: gauge.fraction, zones: drawnZones(zones, config.alerts, faceBg) };
+ }
+ 
+ /** The gauge zones' limits in the displayed unit: the legacy pair exactly
+@@ -1043,6 +1053,13 @@ function primaryContext(settings: ReadingSettings, primary: Reading | undefined,
+ 	return { level: view.face.level, themeId, accent };
+ }
+ 
++/** Whether a key with several readings draws one status face: none of them
++ * reports and none is at rest. A resting reading keeps the rows, so its own
++ * name stays on the key. */
++function drawsNoRow(snapshot: SensorSnapshot, slotKeys: ReadonlyArray<string | undefined>): boolean {
++	return slotKeys.every((key) => key === undefined || (snapshot.byKey.get(key) === undefined && snapshot.resting?.has(key) !== true));
++}
++
+ /** A row's value color: the alert palette's unit token for a row that
+  *  gives way (rowGivesWay), else the shared value color (undefined). */
+ function rowValueColor(view: KeyAlertView, slot: number, unitColor: string): string | undefined {
+@@ -1070,8 +1087,8 @@ function rowValueColor(view: KeyAlertView, slot: number, unitColor: string): str
+ function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primaryKey: string, secondaryKey: string, view: KeyAlertView, returnMark = false): string {
+ 	const primary = snapshot.byKey.get(primaryKey);
+ 	const secondary = snapshot.byKey.get(secondaryKey);
+-	if (primary === undefined && secondary === undefined) {
+-		return renderStatusKey({ ...missingReadingScreen(), returnMark });
++	if (drawsNoRow(snapshot, [primaryKey, secondaryKey])) {
++		return renderStatusKey({ ...missingReadingScreen(snapshot, [primaryKey, secondaryKey]), returnMark });
+ 	}
+ 	const measureOpts = measureOptionsFrom(settings);
+ 	const config = loadThemes();
+@@ -1086,8 +1103,8 @@ function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primar
+ 	const shared = !pinned || bottomMode === topMode;
+ 	const band = snoozeBandOf(view, config, palette);
+ 	return renderDualKey({
+-		top: readingRow(primary, topMode, slotMeasure(measureOpts, settings, primary), settings.label, shared ? "" : readingStatBadge(primary ?? secondary, topMode), missingRowLabel(), rowValueColor(view, 0, text.unit)),
+-		bottom: readingRow(secondary, bottomMode, slotMeasure(measureOpts, settings, secondary), settings.secondaryLabel, shared ? "" : readingStatBadge(secondary, bottomMode), missingRowLabel(), rowValueColor(view, 1, text.unit)),
++		top: readingRow(primary, topMode, slotMeasure(measureOpts, settings, primary), settings.label, shared ? "" : readingStatBadge(primary ?? secondary, topMode), missingRowLabel(snapshot, primaryKey), rowValueColor(view, 0, text.unit)),
++		bottom: readingRow(secondary, bottomMode, slotMeasure(measureOpts, settings, secondary), settings.secondaryLabel, shared ? "" : readingStatBadge(secondary, bottomMode), missingRowLabel(snapshot, secondaryKey), rowValueColor(view, 1, text.unit)),
+ 		sharedBadge: shared ? sharedStatBadge([primary, secondary], topMode) : "",
+ 		palette,
+ 		text,
+@@ -1114,8 +1131,8 @@ function composeDual(settings: ReadingSettings, snapshot: SensorSnapshot, primar
+  */
+ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slotKeys: ReadonlyArray<string | undefined>, view: KeyAlertView, returnMark = false): string {
+ 	const readings = slotKeys.map((key) => (key === undefined ? undefined : snapshot.byKey.get(key)));
+-	if (readings.every((r) => r === undefined)) {
+-		return renderStatusKey({ ...missingReadingScreen(), returnMark });
++	if (drawsNoRow(snapshot, slotKeys)) {
++		return renderStatusKey({ ...missingReadingScreen(snapshot, slotKeys), returnMark });
+ 	}
+ 	const measureOpts = measureOptionsFrom(settings);
+ 	const config = loadThemes();
+@@ -1126,7 +1143,7 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
+ 	const customLabels = [settings.label, settings.secondaryLabel, settings.quadLabel3];
+ 	const band = snoozeBandOf(view, config, palette);
+ 	return renderTripleKey({
+-		rows: slotKeys.map((key, i) => (key === undefined ? null : readingRow(readings[i], mode, slotMeasure(measureOpts, settings, readings[i]), customLabels[i], "", missingRowLabel(), rowValueColor(view, i, text.unit)))),
++		rows: withShorterNames(slotKeys.map((key, i) => (key === undefined ? null : readingRow(readings[i], mode, slotMeasure(measureOpts, settings, readings[i]), customLabels[i], "", missingRowLabel(snapshot, key), rowValueColor(view, i, text.unit)))), namedSlots(readings, slotKeys, snapshot), customLabels),
+ 		sharedBadge: sharedStatBadge(readings, mode),
+ 		palette,
+ 		text,
+@@ -1153,8 +1170,8 @@ function composeTriple(settings: ReadingSettings, snapshot: SensorSnapshot, slot
+  */
+ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKeys: ReadonlyArray<string | undefined>, view: KeyAlertView, returnMark = false): string {
+ 	const readings = slotKeys.map((key) => (key === undefined ? undefined : snapshot.byKey.get(key)));
+-	if (readings.every((r) => r === undefined)) {
+-		return renderStatusKey({ ...missingReadingScreen(), returnMark });
++	if (drawsNoRow(snapshot, slotKeys)) {
++		return renderStatusKey({ ...missingReadingScreen(snapshot, slotKeys), returnMark });
+ 	}
+ 	const measureOpts = measureOptionsFrom(settings);
+ 	const config = loadThemes();
+@@ -1171,7 +1188,7 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
+ 	// labeled one): the whole key is alert-colored, nothing else survives.
+ 	const alertColor = level !== "normal" ? (labeled ? palette.label : palette.value) : null;
+ 	const colors = quadColorsOf(settings);
+-	const customLabels = [settings.label, settings.secondaryLabel, settings.quadLabel3, settings.quadLabel4];
++	const labels = labeled ? quadMicroLabels(namedSlots(readings, slotKeys, snapshot), [settings.label, settings.secondaryLabel, settings.quadLabel3, settings.quadLabel4]) : [];
+ 	const band = snoozeBandOf(view, config, palette);
+ 	return renderQuadKey({
+ 		cells: slotKeys.map((key, i) => {
+@@ -1180,7 +1197,7 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
+ 			// The default variant's value IS the cell color; the labeled one
+ 			// keeps its micro-label in the alert token and moves the value.
+ 			const color = givesWay !== undefined && !labeled ? givesWay : (alertColor ?? quadIdentityColor(colors[i] as QuadIdentity, labeled, textSettings, text, identitySurface));
+-			return quadCell(readings[i], customLabels[i], labeled, mode, slotMeasure(measureOpts, settings, readings[i]), color, labeled ? givesWay : undefined);
++			return quadCell(readings[i], labels[i] ?? "", mode, slotMeasure(measureOpts, settings, readings[i]), color, labeled ? givesWay : undefined);
+ 		}),
+ 		labels: labeled,
+ 		sharedBadge: sharedStatBadge(readings, mode),
+@@ -1192,11 +1209,40 @@ function composeQuad(settings: ReadingSettings, snapshot: SensorSnapshot, slotKe
+ 	});
+ }
+ 
+-function quadCell(reading: Reading | undefined, customLabel: string | undefined, labeled: boolean, mode: StatMode, measureOpts: MeasureOptions, color: string, valueColor?: string): QuadKeyCell {
+-	// The micro-label falls back to the reading label's first word; the
+-	// renderer hard-cuts to 4 code points and uppercases either source.
+-	const fallbackLabel = reading === undefined ? "" : (reading.label.split(" ")[0] ?? "");
+-	const label = labeled ? keyLabel(customLabel, fallbackLabel) : "";
++/** What a quad cell can draw of a label: 4 code points (the renderer's
++ * hard cut), so a longer short name would lose the end of its number. */
++const QUAD_SHORT_MAX = 4;
++
++/**
++ * The quad's micro-labels: the typed one, else a short name of the reading.
++ * The renderer hard-cuts to 4 code points and uppercases either source, so a
++ * numbered name keeps its number beside its first word where both fit
++ * ("FAN1"), else beside its first letter ("C18", "P12"); any other name gives
++ * its first word, and so does the name typed for a calculated reading. No
++ * numbered label stands for two readings on one key: they go back to their
++ * first words, and where those are shared too take the letter of what they
++ * count ("PC1" and "PZ1" for Perf core 1 and Perf zone 1).
++ */
++function quadMicroLabels(readings: readonly (Pick<Reading, "key" | "label"> | undefined)[], customLabels: readonly (string | undefined)[]): string[] {
++	const forms = readings.map((reading, i) => {
++		const words = reading?.label.split(" ") ?? [];
++		const first = words[0] ?? "";
++		const at = words.findIndex((word, k) => k > 0 && /^\d{1,3}$/.test(word));
++		if (at < 0 || keyLabel(customLabels[i], "") !== "" || reading?.key.startsWith(CALCULATED_KEY_PREFIX)) return { first: keyLabel(customLabels[i], first) };
++		const number = words[at] as string;
++		const whole = `${first}${number}`;
++		const counted = at > 1 ? (words[at - 1] as string).charAt(0) : "";
++		return { first, short: Array.from(whole).length <= QUAD_SHORT_MAX ? whole : `${first.charAt(0)}${number}`, counted: `${first.charAt(0)}${counted}${number}` };
++	});
++	let labels = forms.map((form) => form.short ?? form.first);
++	for (const next of ["first", "counted", "first"] as const) {
++		const drawn = labels.map((label) => Array.from(label.toUpperCase()).slice(0, QUAD_SHORT_MAX).join(""));
++		labels = labels.map((label, i) => (drawn.some((other, j) => other === drawn[i] && readings[j]?.key !== readings[i]?.key) ? (forms[i]?.[next] ?? label) : label));
++	}
++	return labels;
++}
++
++function quadCell(reading: Reading | undefined, label: string, mode: StatMode, measureOpts: MeasureOptions, color: string, valueColor?: string): QuadKeyCell {
+ 	const own = valueColor === undefined ? {} : { valueColor };
+ 	if (reading === undefined) {
+ 		// The one permitted em dash: the key face's "no value" placeholder.

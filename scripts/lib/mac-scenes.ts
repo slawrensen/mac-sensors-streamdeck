@@ -21,34 +21,36 @@ export const sampleGroups:Record<string,ProviderGroup>={};
 /** The fixed sample history behind sparklines, bar ranges and the dials' session line, by authoring index. */
 const sampleHistory=(value:number,index:number)=>Array.from({length:36},(_,i)=>value*(.64+.36*i/35)+Math.sin(i*.6+index)*value*.025);
 // Session statistics as MacProvider keeps them from its own accepted reads (statistics 'producer'): each current value lies
-// inside its range. CPU super core 1, the one reading drawn with a bar and a dial session line, takes its statistics from that
+// inside its range. Super core 1, the one reading drawn with a bar and a dial session line, takes its statistics from that
 // same history, so its MIN, MAX and AVG agree with them (39.9, 63.7, 51.3). The others are hand-picked ranges that suit each
 // kind, such as a free-space minimum close to its current value.
 const cpuHistory=sampleHistory(62.4,0);
 const sampleRows:{key:string;label:string;unit:string;value:number;min:number;max:number;avg:number;type:SensorType;group:ProviderGroup}[]=[
-	{key:smc('Tp04','temp'),label:'CPU super core 1',unit:'°C',value:62.4,min:Math.min(...cpuHistory),max:Math.max(...cpuHistory),avg:cpuHistory.reduce((sum,value)=>sum+value,0)/cpuHistory.length,type:SensorType.Temperature,group:'CPU'},
+	{key:smc('Tp04','temp'),label:'Super core 1',unit:'°C',value:62.4,min:Math.min(...cpuHistory),max:Math.max(...cpuHistory),avg:cpuHistory.reduce((sum,value)=>sum+value,0)/cpuHistory.length,type:SensorType.Temperature,group:'CPU'},
 	{key:smc('Tg0U','temp'),label:'GPU 1',unit:'°C',value:54.8,min:36.2,max:57.3,avg:46.1,type:SensorType.Temperature,group:'GPU'},
 	{key:smc('F0Ac','rpm'),label:'Fan 1',unit:'RPM',value:1820,min:1190,max:2160,avg:1610,type:SensorType.Fan,group:'Fans'},
-	{key:smc('PSTR','power'),label:'System Total',unit:'W',value:38.6,min:9.8,max:64.2,avg:27.4,type:SensorType.Power,group:'System'},
+	{key:smc('PSTR','power'),label:'System total',unit:'W',value:38.6,min:9.8,max:64.2,avg:27.4,type:SensorType.Power,group:'System'},
 	{key:'mac:v1:system:cpu-total',label:'CPU usage',unit:'%',value:37.5,min:2.6,max:91.4,avg:23.8,type:SensorType.Usage,group:'CPU'},
-	{key:'mac:v1:system:memory-active',label:'Memory active',unit:'B',value:18_600_000_000,min:15_200_000_000,max:19_300_000_000,avg:17_400_000_000,type:SensorType.Other,group:'Memory'},
-	{key:'mac:v1:system:network-receive',label:'Network receive',unit:'B/s',value:12_400_000,min:1_200,max:46_800_000,avg:3_900_000,type:SensorType.Other,group:'Network'},
-	{key:'mac:v1:system:disk-root-available',label:'Startup volume available',unit:'B',value:856_000_000_000,min:853_400_000_000,max:856_200_000_000,avg:855_100_000_000,type:SensorType.Other,group:'Storage'}
+	{key:'mac:v1:system:memory-active',label:'RAM active',unit:'B',value:18_600_000_000,min:15_200_000_000,max:19_300_000_000,avg:17_400_000_000,type:SensorType.Other,group:'Memory'},
+	{key:'mac:v1:system:network-receive',label:'Network in',unit:'B/s',value:12_400_000,min:1_200,max:46_800_000,avg:3_900_000,type:SensorType.Other,group:'Network'},
+	{key:'mac:v1:system:disk-root-available',label:'Disk available',unit:'B',value:856_000_000_000,min:853_400_000_000,max:856_200_000_000,avg:855_100_000_000,type:SensorType.Other,group:'Storage'}
 ];
 // As the provider's rebuild(): only groups holding a reading become sensors, in GROUPS order.
 const sampleSensorNames=PROVIDER_GROUPS.filter(group=>sampleRows.some(row=>row.group===group));
 /** The scenes' authoring order; sampleSnapshot() publishes them in the provider's order. Reading ids are 0, as the provider sets them. */
 export const sampleReadings:Reading[]=sampleRows.map(({group,min,max,avg,...row},index)=>{sampleGroups[row.key]=group;return {...row,id:0,sensorIndex:sampleSensorNames.indexOf(group),valueMin:min,valueMax:max,valueAvg:avg,statistics:'producer' as const,observationTime:1000,observationRevision:index+1};});
-/** A snapshot shaped as MacProvider.rebuild() shapes one: sensors per present group, readings sorted by sensor then key. */
+/** Inside a group MacProvider lists system counters, then computed readings, then SMC rows in catalog order, then battery and drive health. */
+const sourceRank=(key:string)=>key.startsWith('mac:v1:system:')?0:key.startsWith('mac:v1:computed:')?1:key.startsWith('mac:v1:smc:')?2:3;
+/** A snapshot shaped as MacProvider.rebuild() shapes one: sensors per present group, readings by sensor, then source. No group holds two sample rows of one source. */
 export function sampleSnapshot():SensorSnapshot {
 	const sensors=sampleSensorNames.map((name,index)=>({index,id:PROVIDER_GROUPS.indexOf(name)+1,instance:0,name}));
-	const readings=sampleReadings.map(row=>({...row})).sort((a,b)=>a.sensorIndex-b.sensorIndex||a.key.localeCompare(b.key));
+	const readings=sampleReadings.map(row=>({...row})).sort((a,b)=>a.sensorIndex-b.sensorIndex||sourceRank(a.key)-sourceRank(b.key));
 	return {catalogRevision:1,pollTime:1,valueRevision:1,freshnessRevision:0,version:1,revision:1,sensors,readings,byKey:new Map(readings.map(row=>[row.key,row]))};
 }
 // Shared settings for every scene. Accents are off so faces compare across boards; the accents board alone turns on the shipped default.
-const docsGlobals={theme:'void',textMode:'theme',typeAccents:'off',dataUnits:'decimal',textFont:'tahoma'} as const;
+export const docsGlobals={theme:'void',textMode:'theme',typeAccents:'off',dataUnits:'decimal',textFont:'tahoma'} as const;
 const STAT_CYCLE=['current','min','max','avg'] as const;
-const readingFaceLabels=['CPU super 1','GPU 1','Fan 1','System Total','CPU activity','Memory active','Network RX','Free space'];
+const readingFaceLabels=['CPU super 1','GPU 1','Fan 1','System total','CPU activity','RAM active','Network RX','Free space'];
 /** True when a face draws a typed label instead of the reading's catalog label, so its board footer can say custom labels are shown. */
 const typedLabel=(pairs:[string|undefined,string|undefined][])=>pairs.some(([key,label])=>!!label&&label!==sampleReadings.find(row=>row.key===key)?.label);
 /** The labelled slots a key layout draws: one reading, or the first two, three or four. */
@@ -122,6 +124,34 @@ export function composeScenes():Scene[] {
 		key('stat-dual-'+statMode,{...primary,keyLayout:'dual',quadLabels:true,statMode},'Dual layout, '+statMode);
 	}
 	return scenes;
+}
+/** The Background looks in the order the settings panel lists them (src/ui/dial-background.ts). */
+export const STRIP_LOOKS=['theme','glass','tint','outline','clear'] as const;
+export type StripLook=typeof STRIP_LOOKS[number];
+export type StripView='single'|'tworow'|'overview';
+/**
+ * One Sensor Dial face for a touch strip example, with its Background look. Unlike a board face it is drawn to be laid over a
+ * picture: every look but Theme leaves part of its 200 by 100 segment see-through. Same sample readings and history as the boards.
+ */
+export function composeLookScene(theme:string,look:StripLook,view:StripView,accentWords:boolean):string {
+	applyGlobalThemeSettings(docsGlobals);
+	const status={state:'ok',snapshot:sampleSnapshot(),source:'mac'} as const,stats=new SessionStatsStore(),histories=new Map<string,number[]>();
+	for(const [index,row] of sampleReadings.entries()){const history=sampleHistory(row.value,index);histories.set(row.key,history);for(const value of history)stats.sample(row.key,value);}
+	const settings:DialSettings={readingKey:sampleReadings[0]!.key,label:'CPU super 1',rotationKeys:sampleReadings.slice(0,3).map(row=>row.key),dialView:view,overviewLabels:'full',theme,dialBackground:look,...(accentWords?{dialAccentWords:true}:{}),...(view==='single'?{warnValue:'75',critValue:'90'}:{})};
+	return composeDialSvg({settings,stats,statMode:'current',overlay:null,pinned:false,cyclePaused:false},status,key=>histories.get(key)??[]);
+}
+/**
+ * The touch strip examples on the Sensor Dial page. Each strip is six dial segments over one picture: the five looks on the
+ * one-reading view, then Tint on the three-row overview. Paper sits on a light picture, as its Clear look needs.
+ */
+export const stripDefinitions=[
+	{id:'midnight',theme:'midnight',accentWords:false,picture:'cosmic-cliffs'},
+	{id:'ultraviolet-accent-words',theme:'ultraviolet',accentWords:true,picture:'cosmic-cliffs'},
+	{id:'paper',theme:'paper',accentWords:false,picture:'light'}
+] as const;
+export type StripScene={id:string;strip:string;theme:string;look:StripLook;view:StripView;accentWords:boolean;svg:string};
+export function composeStripScenes():StripScene[] {
+	return stripDefinitions.flatMap(strip=>[...STRIP_LOOKS.map(look=>({look,view:'single' as StripView})),{look:'tint' as StripLook,view:'overview' as StripView}].map(({look,view})=>({id:`strip-${strip.id}-${look}-${view}`,strip:strip.id,theme:strip.theme,look,view,accentWords:strip.accentWords,svg:composeLookScene(strip.theme,look,view,strip.accentWords)})));
 }
 /** The footer under a board: it says custom labels are shown when any face on the board draws one. */
 export function boardFooter(board:{scenes:string[]},scenes:Scene[]):string {

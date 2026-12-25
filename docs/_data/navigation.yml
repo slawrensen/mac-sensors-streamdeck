@@ -15,12 +15,16 @@
       url: /sensor-details.html
     - title: Sensor Dial
       url: /sensor-dial.html
+    - title: Strip display
+      url: /strip-display.html
     - title: Dial controls and presets
       url: /dial-controls.html
     - title: Themes and colors
       url: /themes.html
     - title: Thresholds and alerts
       url: /thresholds.html
+    - title: Limits, timing and snooze
+      url: /thresholds-alerts.html
 - title: Help
   pages:
     - title: Troubleshooting
@@ -35,6 +39,8 @@
       url: /data-sources.html
     - title: Hardware compatibility
       url: /hardware.html
+    - title: What changed in 1.2
+      url: /whats-new-1.2.html
     - title: What changed in 1.0.2
       url: /whats-new-1.0.2.html
     - title: What changed in 1.0.1

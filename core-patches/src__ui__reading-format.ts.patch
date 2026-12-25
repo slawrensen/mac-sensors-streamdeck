@@ -1,0 +1,76 @@
+Source: slawrensen/hwinfo-streamdeck/src/ui/reading-format.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: Print a Mac's memory and swap, and a calculated reading made from them alone, as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words.
+Before: b1b4c962ed41a90077544f8a457dd5b6e05d539cd642a2aa3594b1a498d73a03
+After: 99396a0123e52d6b717e6597afa0c4c32fa9030865a8f0f69b7ce7d049594754
+
+diff --git a/src/ui/reading-format.ts b/src/ui/reading-format.ts
+index daac112..21e9c02 100644
+--- a/src/ui/reading-format.ts
++++ b/src/ui/reading-format.ts
+@@ -30,6 +30,7 @@
+  * Display only: alerts, gauges, history and statistics never read this
+  * field (test/reading-format.test.ts holds src/alerts to that).
+  */
++import type { CalculatedDefinition, CalculatedReading } from "../hwinfo/calculated";
+ import type { Reading } from "../hwinfo/types";
+ import type { DecimalsSetting } from "./format";
+ import { parseDataUnit, type FixedDataUnit, type MeasureOptions } from "./measure";
+@@ -134,6 +135,33 @@ export function readingFormatOf(raw: unknown, reading: Pick<Reading, "key" | "li
+ 	return readingFormatEntryOf(raw, reading)?.format;
+ }
+ 
++/** The saved keys of a Mac's RAM and swap readings (native/hwmac/collectors.c). */
++const MAC_MEMORY_KEY = /^mac:v1:system:(?:memory|swap)-/;
++
++/** The published calculated readings made from RAM and swap alone, by key:
++ * a strip, a scale and a nested input know a reading by its key only. */
++let memoryCalculations: ReadonlySet<string> = new Set();
++
++/** The poller hands over the deck's definitions when they change. An input
++ * names an earlier definition only (calculated.ts), so one pass settles
++ * nested ones. One that also takes a disk is not memory. */
++export function setMemoryCalculations(definitions: readonly Pick<CalculatedDefinition, "id" | "inputs">[]): void {
++	const memory = new Set<string>();
++	for (const { id, inputs } of definitions) {
++		if (inputs.every((key) => MAC_MEMORY_KEY.test(key) || memory.has(key))) memory.add(id);
++	}
++	memoryCalculations = memory;
++}
++
++/** Whether macOS counts this reading in steps of 1024 (measure.ts
++ * DataUnitsBasis). A calculated reading says what it was made from itself,
++ * so a draft the editor shows before it is saved counts as its key will. */
++export function isMacMemory(reading: Pick<Reading, "key" | "linkedKeys"> & Partial<Pick<CalculatedReading, "calculated">>): boolean {
++	const inputs = reading.calculated?.inputs;
++	if (inputs !== undefined && inputs.length > 0) return inputs.every((key) => isMacMemory({ key }));
++	return MAC_MEMORY_KEY.test(reading.key) || memoryCalculations.has(reading.key) || (reading.linkedKeys?.some((key) => MAC_MEMORY_KEY.test(key)) ?? false);
++}
++
+ /**
+  * One reading's measurement options: `base` itself (the same object, so a
+  * face with no format for this reading takes exactly the path it took
+@@ -141,9 +169,12 @@ export function readingFormatOf(raw: unknown, reading: Pick<Reading, "key" | "li
+  * unit while the reading's own unit takes it, and `exact` set, which tells
+  * the renderers to keep the text as formatted where it fits, never cut:
+  * past that, the same unit with no decimals, then compact
+- * (measure.ts exactFallback).
++ * (measure.ts exactFallback). Under Decimal, and in a KB to TB set for the
++ * reading, a Mac's memory takes the basis macOS shows it in; KiB to TiB,
++ * and Binary without a set unit, stay as chosen.
+  */
+-export function measureFor(base: MeasureOptions, raw: unknown, reading: Pick<Reading, "key" | "linkedKeys" | "unit">): MeasureOptions {
++export function measureFor(deck: MeasureOptions, raw: unknown, reading: Pick<Reading, "key" | "linkedKeys" | "unit">): MeasureOptions {
++	const base: MeasureOptions = deck.dataUnits === "decimal" && isMacMemory(reading) ? { ...deck, dataUnits: "memory" } : deck;
+ 	const format = readingFormatOf(raw, reading);
+ 	if (format === undefined) {
+ 		return base;
+@@ -152,7 +183,7 @@ export function measureFor(base: MeasureOptions, raw: unknown, reading: Pick<Rea
+ 	if (unit === undefined && format.decimals === undefined) {
+ 		return base;
+ 	}
+-	return { ...base, decimals: format.decimals ?? base.decimals, ...(unit === undefined ? {} : { fixedUnit: unit }), exact: true };
++	return { ...base, ...(unit !== undefined && isMacMemory(reading) ? { dataUnits: "memory" as const } : {}), decimals: format.decimals ?? base.decimals, ...(unit === undefined ? {} : { fixedUnit: unit }), exact: true };
+ }
+ 
+ /**

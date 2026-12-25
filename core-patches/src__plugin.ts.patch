@@ -1,11 +1,11 @@
-Source: slawrensen/hwinfo-streamdeck/src/plugin.ts@11b9645b78395f157493648d873a3066673ba493
-Seam: S1/S7
-Reason: Select platform native/poller modules and environment names without changing action wiring or settings delivery.
-Before: 893c44e56b972012b580348dadb2652602599f98c78f6d3102950d3b1e13b2c2
-After: aec0f55ba81abbf70826d1ca30029e302c57719d57b93cab89d58428c2d23984
+Source: slawrensen/hwinfo-streamdeck/src/plugin.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S1/S2/S7
+Reason: Select platform native/poller modules and environment names without changing action wiring or settings delivery, let #platform/runtime word catalog sentences before the SDK translator, and read the background alignment switch under the platform's environment prefix (MACSENSORS_ on a Mac).
+Before: a9367d8dd44e48d7848169250f081885bc92972eec916e9e607cab1250d6f6c5
+After: 0dcd2a54aa671aa2c786e117caf62f852bbd9fff0e9f4a9ae4d19c7dc12ea888
 
 diff --git a/src/plugin.ts b/src/plugin.ts
-index 4e4b30a..25e5908 100644
+index ace2b00..42f94f1 100644
 --- a/src/plugin.ts
 +++ b/src/plugin.ts
 @@ -1,3 +1,4 @@
@@ -13,19 +13,20 @@ index 4e4b30a..25e5908 100644
  import type { JsonValue } from "@elgato/utils";
  import streamDeck, { DeviceType, type Device } from "@elgato/streamdeck";
  
-@@ -10,9 +11,9 @@ import { DetailNavigator } from "./detail/navigation";
+@@ -12,10 +13,10 @@ import { DetailNavigator } from "./detail/navigation";
  import { deriveCapabilities, deviceCapabilities } from "./devices";
  import { registerDiagnostics } from "./diagnostics";
- import { readGlobalSettings } from "./global-settings";
+ import { onGlobalSettingsWritten, readGlobalSettings } from "./global-settings";
 -import { initHwsm } from "./hwinfo/hwsm-loader";
 +import { initHwsm } from "#platform/native";
+ import { setTranslator } from "./i18n";
  import { classifyProbeError, ParentLiveness, type ParentProbe, probeErrorCode } from "./parent-liveness";
 -import { parsePollInterval, parseSourceMode, poller } from "./poller";
 +import { parsePollInterval, parseSourceMode, poller } from "#platform/poller";
  import { hashId, traceEnabled } from "./recorder";
+ import { setArtAlignment } from "./ui/deck-art";
  import { applyGlobalThemeSettings, decideLegacyDefault, onThemeChange } from "./ui/theme-store";
- 
-@@ -41,7 +42,7 @@ type GlobalSettings = {
+@@ -49,7 +50,7 @@ type GlobalSettings = {
  
  // Diagnostic knob for support and hardware bring-up; defaults stay quiet.
  const LOG_LEVELS = ["trace", "debug", "info", "warn", "error"] as const;
@@ -34,7 +35,7 @@ index 4e4b30a..25e5908 100644
  const logLevel = LOG_LEVELS.find((l) => l === requestedLevel) ?? "info";
  streamDeck.logger.setLevel(logLevel);
  if (streamDeck.logger.level !== logLevel) {
-@@ -51,9 +52,9 @@ if (streamDeck.logger.level !== logLevel) {
+@@ -59,17 +60,17 @@ if (streamDeck.logger.level !== logLevel) {
  	streamDeck.logger.setLevel("debug");
  }
  if (streamDeck.logger.level !== logLevel) {
@@ -45,17 +46,36 @@ index 4e4b30a..25e5908 100644
 +	streamDeck.logger.info(`Log level = ${logLevel} (${runtime.environmentPrefix}LOG_LEVEL)`);
  }
  
+ // Bench only: Stars and Nebula draw the deck alignment pattern instead of
+ // their art, to check the published panel layout on a real deck. Read once
+ // here; no panel reaches it.
+-if (process.env.HWINFO_BG_ALIGNMENT === "1") {
++if (process.env[`${runtime.environmentPrefix}BG_ALIGNMENT`] === "1") {
+ 	setArtAlignment(true);
+-	streamDeck.logger.info("Deck backgrounds draw the alignment pattern (HWINFO_BG_ALIGNMENT)");
++	streamDeck.logger.info(`Deck backgrounds draw the alignment pattern (${runtime.environmentPrefix}BG_ALIGNMENT)`);
+ }
+ 
  // A monitoring widget should log-and-continue rather than die silently; every
-@@ -83,7 +84,7 @@ initHwsm();
+@@ -86,7 +87,7 @@ process.on("unhandledRejection", (reason) => {
+ // <language>.json beside the manifest, read from the plugin folder); a
+ // missing file, key or registration info keeps the compiled English text.
+ // The SDK lookup is plugin-side file reading, so it works under the 6.9 floor.
+-setTranslator((key) => streamDeck.i18n.translate(key));
++setTranslator((key) => runtime.words[key] ?? streamDeck.i18n.translate(key));
+ 
+ // Load the native bridge before anything can poll: on machines without an
+ // hwsm build (e.g. Windows-on-ARM) this records the failure so the poller
+@@ -105,7 +106,7 @@ initHwsm();
  // after every launch. The rules now live in parent-liveness.ts, and the app
- // itself gets the last word before anything exits (see confirmAppIsGone).
+ // itself gets the last word before anything exits (see appAnswers).
  const parentPid = process.ppid;
 -const PARENT_CHECK_MS = Number(process.env.HWINFO_PARENT_CHECK_MS ?? "") || 30_000;
 +const PARENT_CHECK_MS = Number(environment("PARENT_CHECK_MS") ?? "") || 30_000;
  /** How long the app gets to answer before we accept that it is gone. Generous
   *  on purpose: a live app that is merely busy (a profile switch, an install
   *  prompt) must never be mistaken for a dead one, and a genuinely dead socket
-@@ -96,7 +97,7 @@ function probeParent(): ParentProbe {
+@@ -118,7 +119,7 @@ function probeParent(): ParentProbe {
  		return "alive";
  	} catch (err) {
  		const probe = classifyProbeError(err);
@@ -64,7 +84,7 @@ index 4e4b30a..25e5908 100644
  		return probe;
  	}
  }
-@@ -134,7 +135,7 @@ setInterval(() => {
+@@ -156,7 +157,7 @@ setInterval(() => {
  			// The PID says gone, the app says otherwise: the PID signal is
  			// wrong on this machine, so stop consulting it entirely.
  			parentLiveness.disarm();
@@ -73,7 +93,7 @@ index 4e4b30a..25e5908 100644
  			return;
  		}
  		streamDeck.logger.info("Parent process gone, and the app did not answer: exiting.");
-@@ -228,7 +229,7 @@ registerDiagnostics("dataSource", () => poller.diagnostics());
+@@ -275,7 +276,7 @@ registerDiagnostics("history", () => poller.history.diagnostics());
  // never carry a raw device identifier.
  registerDiagnostics("detailNav", () => detailNavigator.diagnostics().map(({ deviceId, ...rest }) => ({ device: hashId(deviceId), ...rest })));
  if (traceEnabled()) {
@@ -81,4 +101,4 @@ index 4e4b30a..25e5908 100644
 +	streamDeck.logger.info(`Event trace recorder is ON (${runtime.environmentPrefix}TRACE_EVENTS=1): redacted input traces in logs/`);
  }
  
- // Every delivery is applied here, the startup read's reply included.
+ // Every delivery is applied here, the startup read's reply included, and

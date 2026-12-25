@@ -1,11 +1,11 @@
-Source: slawrensen/hwinfo-streamdeck/src/detail/controller.ts@11b9645b78395f157493648d873a3066673ba493
+Source: slawrensen/hwinfo-streamdeck/src/detail/controller.ts@9d2d471e362746bf9314972f6bd9db8157353c01
 Seam: S1
 Reason: Select the checked platform poller alias while upstream tests keep the original policy.
-Before: 31f9f1e41e38ce129e0cf8abcbaa063f8d438463dccc0104aad31b89973edbbd
-After: 91dba10cbce54184e7d2bd1023477464b269d93cece9eaaf41305ce8d9ce0194
+Before: 96b0e8b6e4ec566480efc5d54f581440916a639887a0075590ac7ee283c8dafd
+After: 068842398b6a99c39a17b90d2301e195439b2bb90c4a61b1cc235de040a7529d
 
 diff --git a/src/detail/controller.ts b/src/detail/controller.ts
-index 7e402ff..1b92120 100644
+index 587399a..0ab0bb8 100644
 --- a/src/detail/controller.ts
 +++ b/src/detail/controller.ts
 @@ -10,7 +10,7 @@
@@ -15,5 +15,5 @@ index 7e402ff..1b92120 100644
 -import type { PollerStatus } from "../poller";
 +import type { PollerStatus } from "#platform/poller";
  import type { SensorSnapshot } from "../hwinfo/types";
- import { effectiveTextFor, getDeckTheme, measureOptionsFrom, typeAccentsEnabled } from "../ui/theme-store";
- import { loadThemes } from "../ui/themes";
+ import type { ShownAlert } from "../alerts/types";
+ import { withArtSky } from "../ui/deck-art";

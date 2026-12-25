@@ -1,0 +1,20 @@
+Source: slawrensen/hwinfo-streamdeck/test/strip-cut-looks.test.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S3
+Reason: Check the runtime catalog whole where the sibling reads en.json: the Mac ships no language file (see test/i18n.test.ts), and en.json would carry that catalog as its Localization block.
+Before: 93cc61c28d41c2a580bfaa074f478b4aaa26fed2292745c48bd066c127f7d276
+After: b5e7bd323faacade91befcc5986f9587ad93aa766b58e80bf453437763371cae
+
+diff --git a/test/strip-cut-looks.test.ts b/test/strip-cut-looks.test.ts
+index 810ba76..a7ec61f 100644
+--- a/test/strip-cut-looks.test.ts
++++ b/test/strip-cut-looks.test.ts
+@@ -273,7 +273,8 @@ describe("what a person can see of the four looks", () => {
+ 		assert.doesNotMatch(catalog, words);
+ 		const looks = Object.entries(PANEL.pi.strip).filter(([, v]) => typeof v === "string" && /\bLook\b/.test(v));
+ 		assert.deepEqual(looks, [["look", "Look"]], "Look names Meters' select and nothing else");
+-		assert.doesNotMatch(read("com.lawrensen.mac.sdPlugin/en.json"), /\b(Fleet|Silk|Envelope)\b|Bars start|\bships\b/);
++		// Mac (seam S3): no en.json ships, so the runtime catalog it would carry is checked whole.
++		assert.doesNotMatch(JSON.stringify(EN), /\b(Fleet|Silk|Envelope)\b|Bars start|\bships\b/);
+ 		assert.doesNotMatch(read("com.lawrensen.mac.sdPlugin/ui/pi-strings.js"), /\b(Fleet|Silk|Envelope)\b|Bars ·/);
+ 	});
+ 

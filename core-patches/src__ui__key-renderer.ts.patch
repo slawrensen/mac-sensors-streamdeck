@@ -1,14 +1,108 @@
-Source: slawrensen/hwinfo-streamdeck/src/ui/key-renderer.ts@11b9645b78395f157493648d873a3066673ba493
+Source: slawrensen/hwinfo-streamdeck/src/ui/key-renderer.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
 Seam: S5
-Reason: Use measured Mac ink bounds for labels and quad values, with clearance above quad micro-labels
-Before: bc102770946a97cc0dddadfae89dc2126100f8af31bcaaf8e31c5c4c70cec855
-After: e4d0421dbd3c68f907cb6491f04bcdf155815121d079119b991834358a952da6
+Reason: Use measured Mac ink bounds for labels, quad values, ring values, three-reading names and pinned stats, with clearance above quad micro-labels, under the snoozed line and around a Back tile's return arrow. A word in a ring keeps 4 px to the arc, and one on a four-reading key fits as any cell does. A status key's second line reads at 8.27:1. A three-reading name with no room draws a shorter whole name before it is cut, and never the same shortened name as another row. A key whose reading has no value right now keeps its name and look, with a clock and one line.
+Before: 95e65aa672eda7e4da8768c8ddb7a208e6332b78dfa061bca26363c7bcfc4836
+After: d0f92a5c3b2412cd60da45ba792fcd87dab99bffac2f3c87b9d928226cf68674
 
 diff --git a/src/ui/key-renderer.ts b/src/ui/key-renderer.ts
-index ae80dcc..720c760 100644
+index a10c4fd..a5b7bdf 100644
 --- a/src/ui/key-renderer.ts
 +++ b/src/ui/key-renderer.ts
-@@ -119,6 +119,7 @@ export function inKeyLens(runs: readonly TextRun[]): boolean {
+@@ -10,11 +10,11 @@
+  */
+ import type { HistoryView } from "../history/types";
+ import { HISTORY_LENGTH } from "../series";
+-import { cappedUnit, cutToFit, estimateKeyTextWidth, exactRung, fitLadderBy, fitTextLadder, INK_CLEAR_GAP, inkEdges, inksWithin, legacyLabelSize, truncateLabel, type FittedText, type TextRun } from "./format";
++import { cappedUnit, cutToFit, estimateKeyTextWidth, exactRung, fitLadderBy, fitTextLadder, INK_CLEAR_GAP, inkEdges, inksWithin, legacyLabelSize, STAT_BADGE, truncateLabel, type FittedText, type TextRun } from "./format";
+ import type { Measurement } from "./measure";
+ import { themeTextColors, type QuadIdentity, type TextColors } from "./text-colors";
+ import type { Palette } from "./themes";
+-import { faceFont, isTahoma, type FaceFontProfile } from "./face-font";
++import { faceFont, goldenFaces, isTahoma, type FaceFontProfile } from "./face-font";
+ import { SEE_THROUGH_FALLBACK_ADVANCE_12 } from "./dial-background";
+ import { keyFace, keyStructureFill, keyStructurePaint, keyUnderFill, seeThrough, type KeyBackground } from "./key-background";
+ import { svgOpen } from "./svg-canvas";
+@@ -64,6 +64,11 @@ export { svgOpen };
+ export function snoozeBandSvg(color: string): string {
+ 	return `<rect x="10" y="10" width="124" height="3" fill="${color}"/>`;
+ }
++/** The first row under the snoozed cue. */
++const SNOOZE_BAND_BOTTOM = 13;
++/** How far a top label moves down under the cue: its capitals start on the
++ * cue's last two rows otherwise. */
++const SNOOZE_LABEL_DROP = 2;
+ 
+ /** Spark strip box: x 8–136, line span y 122–134 (underfill bottom stays
+  * 134). The polyline tops out 2 px above its span (stroke 4), so the top
+@@ -88,7 +93,8 @@ const SPARK_STROKE = 4;
+  * x8/y124 ran into the crop). 10 px tall is 5 physical px on the 72 px
+  * key — clearly readable, with 14 px of bottom clearance. */
+ const KEY_BAR = { x: 16, y: 120, w: 112, h: 10, r: 5 } as const;
+-/** The bar on a see-through Back tile, clear of the return hook. */
++/** The bar on a Back tile, clear of the return hook: a mask over the shared
++ * corner would hide the bar's first fifth, and a low reading with it. */
+ const KEY_BAR_HOOK_CLEAR = { x: 40, y: 120, w: 88, h: 10, r: 5 } as const;
+ 
+ /** Ring gauge: an automotive-style arc opening DOWNWARD (the gauge pattern
+@@ -99,6 +105,12 @@ const KEY_BAR_HOOK_CLEAR = { x: 40, y: 120, w: 88, h: 10, r: 5 } as const;
+  * the physical lens crop that cuts below ~y=134 (hardware-verified
+  * 2026-07-16). Value and unit keep their locked anchors inside the ring. */
+ const RING = { cx: 72, cy: 90, r: 46, stroke: 10, gapDeg: 80 } as const;
++/** The ring's opening on a Back tile: its caps end at y=115, about 2 px above
++ * the return hook, which would otherwise cross the arc's start. */
++const RING_GAP_HOOK_CLEAR_DEG = 128;
++
++/** The single layout's value baseline, inside the ring too. */
++const RING_VALUE_Y = 94;
+ 
+ /** Ring-mode value sizes by character count: the same shrink idea as the
+  * single layout, stepped so the widest rendered value (~0.55 em per glyph)
+@@ -109,9 +121,43 @@ const RING = { cx: 72, cy: 90, r: 46, stroke: 10, gapDeg: 80 } as const;
+  * half-width at that height. */
+ const RING_VALUE_SIZES = [44, 44, 44, 40, 32, 27, 23, 20, 18] as const;
+ 
++/** The smallest ring value. */
++const RING_VALUE_FLOOR = 16;
++/** Measured ink (Tahoma): digits are 0.727 em tall, the digit that reaches
++ * farthest at the top corner (a 7) leaves 0.047 em of its advance blank there,
++ * and ink stays 1 px clear of the arc's inner edge, which is also the edge of
++ * Clear's wider track. */
++const RING_DIGIT_EM = 0.727;
++const RING_SIDE_BLANK_EM = 0.04;
++const RING_INK_RADIUS = RING.r - RING.stroke / 2 - 1;
++/** The room between a word's ink and the arc's inner edge, in px: 2 px on a
++ * 72 px key, so Warning and a dark alert arc never read as one shape. */
++const RING_WORD_CLEARANCE = 4;
++
++/** Whether a ring value's top corners stay inside the arc. Decided by its
++ * advance, which is the same for every digit, so a live value keeps one size
++ * while only its digits change. */
++function clearsRing(text: string, size: number): boolean {
++	const halfWidth = estimateKeyTextWidth(text, size, { fontWeight: 700 }) / 2 - RING_SIDE_BLANK_EM * size;
++	return Math.hypot(halfWidth, RING_VALUE_Y - RING_DIGIT_EM * size - RING.cy) <= RING_INK_RADIUS;
++}
++
++/** Whether a word stays RING_WORD_CLEARANCE off the arc at both ends: it
++ * comes nearest at the ring's middle, where clearsRing never looks. */
++function wordClearsRing(text: string, size: number): boolean {
++	const room = RING.r - RING.stroke / 2 - RING_WORD_CLEARANCE;
++	const ink = inkEdges([{ text, fontSize: size, fontWeight: 700 }], "middle", RING.cx);
++	return ink.left >= RING.cx - room && ink.right <= RING.cx + room;
++}
++
+ export function ringValueFontSize(text: string): number {
+ 	const count = Array.from(text).length;
+-	return count >= 9 ? 16 : (RING_VALUE_SIZES[count] as number);
++	let size: number = count >= 9 ? RING_VALUE_FLOOR : (RING_VALUE_SIZES[count] as number);
++	if (!goldenFaces()) {
++		const word = !/\d/.test(text);
++		while (size > RING_VALUE_FLOOR && !(clearsRing(text, size) && (!word || wordClearsRing(text, size)))) size -= 1;
++	}
++	return size;
+ }
+ 
+ /** Label fitting: a size ladder against the 120 px band every label owns
+@@ -139,6 +185,7 @@ export function inKeyLens(runs: readonly TextRun[]): boolean {
   * that drawing: of 396 values rendered so at 1.6.0's size, the only crops sat
   * at 134.15. */
  function drawnAs160(runs: readonly TextRun[]): boolean {
@@ -16,16 +110,345 @@ index ae80dcc..720c760 100644
  	const edges = inkEdges(runs, "middle", 72);
  	return edges.left >= 9.35 && edges.right <= 134.1;
  }
-@@ -127,7 +128,7 @@ function drawnAs160(runs: readonly TextRun[]): boolean {
-  * the title band; else cut inside the lens at the floor. */
- function fitLensLabel(label: string, sizes: readonly number[]): FittedText {
+@@ -158,7 +205,7 @@ function fitLensLabel(label: string, sizes: readonly number[]): FittedText {
+ 	const known = memo.get(key);
+ 	if (known !== undefined) return known;
  	const drew = legacyLabelSize(label, sizes);
--	return fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand()));
-+	return fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (faceFont().preserveLegacyFits !== false && line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand()));
+-	const fitted = Object.freeze(fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand())));
++	const fitted = Object.freeze(fitLadderBy(label, sizes, (line, size) => inKeyLens([{ text: line, fontSize: size }]) || (faceFont().preserveLegacyFits !== false && line === label && size === drew && estimateKeyTextWidth(line, size) <= labelBand())));
+ 	if (memo.size >= LENS_LABEL_MEMO_MAX) memo.clear();
+ 	memo.set(key, fitted);
+ 	return fitted;
+@@ -182,13 +229,15 @@ function singleValueSize(text: string): number {
+  * the size the face draws it at while that keeps it inside the lens (the
+  * 1.6.0 tolerance included), else 2 px steps down to 20 on either face
+  * font; null when it cannot fit whole at all (the key then draws the next
+- * of the reading's texts, singleExactRung). The Ring keeps its own
+- * char-count size and needs the lens there.
++ * of the reading's texts, singleExactRung). The Ring keeps its own size and
++ * needs the lens there, and on a Mac the arc too: a text still over the arc
++ * at the ring's floor gives way to the next one.
+  */
+ export function exactSingleValueSize(text: string, ring: boolean): number | null {
+ 	const run = (size: number): TextRun[] => [{ text, fontSize: size, fontWeight: 700 }];
+ 	if (ring) {
+ 		const size = ringValueFontSize(text);
++		if (!goldenFaces() && !clearsRing(text, size)) return null;
+ 		return inKeyLens(run(size)) || drawnAs160(run(size)) ? size : null;
+ 	}
+ 	let size = valueFontSize(text);
+@@ -396,9 +445,9 @@ function ringArcs(fromDeg: number, toDeg: number, color: string, hole: number, w
+  * sweeping clockwise from the bottom-left end. A see-through face draws the
+  * track as structure (Glass ink, a 1 px wider backing on Clear) and, under
+  * a stat badge, leaves the crown open (`hole`). */
+-function keyRingSvg(gauge: KeyGauge, palette: Palette, look?: KeyBackground, hole = 0): string[] {
+-	const start = 180 + RING.gapDeg / 2;
+-	const sweep = 360 - RING.gapDeg;
++function keyRingSvg(gauge: KeyGauge, palette: Palette, look?: KeyBackground, hole = 0, gapDeg: number = RING.gapDeg): string[] {
++	const start = 180 + gapDeg / 2;
++	const sweep = 360 - gapDeg;
+ 	const parts = ringArcs(start, start + sweep, keyStructurePaint(look, palette), hole, look === "clear" ? RING.stroke + 2 : RING.stroke);
+ 	for (const zone of gauge.zones) {
+ 		if (zone.to - zone.from <= 0) {
+@@ -526,6 +575,8 @@ export function renderReadingKey(opts: ReadingKeyOptions): string {
+ 	const text = opts.text ?? themeTextColors(palette);
+ 	const see = seeThrough(background);
+ 	const ring = gauge?.kind === "ring";
++	// A Back tile's gauge leaves the return hook its corner.
++	const gaugeClear = opts.returnMark === true && (see || !goldenFaces());
+ 	// A reading with its own format: its exact text where it fits, else the
+ 	// next of its texts; the last draws at the layout's own size.
+ 	const exact = opts.exactValue === true ? singleExactRung([{ valueText: opts.valueText, unitText: opts.unitText }, ...(opts.exactFallback ?? [])], ring) : null;
+@@ -539,7 +590,7 @@ export function renderReadingKey(opts: ReadingKeyOptions): string {
+ 	}
+ 	if (ring && gauge !== undefined) {
+ 		// The ring draws first so the value, unit and badge paint over its field.
+-		face.mark(...keyRingSvg(gauge, palette, background, see && statBadge !== "" ? RING_BADGE_HOLE_DEG : 0));
++		face.mark(...keyRingSvg(gauge, palette, background, see && statBadge !== "" ? RING_BADGE_HOLE_DEG : 0, opts.returnMark === true && !goldenFaces() ? RING_GAP_HOOK_CLEAR_DEG : RING.gapDeg));
+ 	}
+ 	face.mark(`<text x="72" y="32" text-anchor="middle" font-family="${fontFamily()}" font-size="${label.fontSize}" font-weight="600" fill="${text.label}">${escapeXml(label.text)}</text>`);
+ 	if (statBadge !== "") {
+@@ -558,15 +609,14 @@ export function renderReadingKey(opts: ReadingKeyOptions): string {
+ 		// (Mbps) keep the same ≥1.9 px band clearance the 112 baseline had.
+ 		face.mark(`<text x="72" y="114" text-anchor="middle" font-family="${fontFamily()}" font-size="18" font-weight="600" fill="${text.unit}">${escapeXml(unitText)}</text>`);
+ 	}
+-	// A see-through Back tile sets its strip clear of the hook instead of
+-	// masking the corner they share.
+-	const hookClear = see && opts.returnMark === true;
++	// A see-through Back tile's graph starts clear of the hook too; a Theme one
++	// is masked there, which only hides its oldest samples.
+ 	let stripDrawn = false;
+ 	if (gauge !== undefined && gauge.kind === "bar") {
+-		face.mark(...keyBarSvg(gauge, palette, background, hookClear ? KEY_BAR_HOOK_CLEAR : KEY_BAR));
+-		stripDrawn = true;
++		face.mark(...keyBarSvg(gauge, palette, background, gaugeClear ? KEY_BAR_HOOK_CLEAR : KEY_BAR));
++		stripDrawn = !gaugeClear;
+ 	}
+-	const sparkBox = hookClear ? SPARK_HOOK_CLEAR : SPARK;
++	const sparkBox = see && opts.returnMark === true ? SPARK_HOOK_CLEAR : SPARK;
+ 	const underFill = keyUnderFill(background, palette);
+ 	if (gauge === undefined && opts.timeline !== undefined) {
+ 		const trend = timelineSvg(opts.timeline, sparkBox, SPARK_STROKE, 5, palette, underFill);
+@@ -582,9 +632,8 @@ export function renderReadingKey(opts: ReadingKeyOptions): string {
+ 		}
+ 	}
+ 	if (opts.returnMark === true) {
+-		// A Bar or sparkline strip shares the hook's bottom band: mask its
+-		// left segment first so the hook stays legible over the strip. The
+-		// ring needs no mask (its arc caps end at x≈36, clear of the hook).
++		// A strip that shares the hook's bottom band: mask its left segment
++		// first so the hook stays legible over it.
+ 		if (stripDrawn && !see) {
+ 			face.mark(`<rect x="0" y="116" width="40" height="28" fill="${palette.bg}"/>`);
+ 		}
+@@ -593,6 +642,29 @@ export function renderReadingKey(opts: ReadingKeyOptions): string {
+ 	return face.end();
  }
- /** The single key's value: the 1.6.0 char-count size (kept while it draws
-  * as 1.6.0 did), stepping down 2 px only while Tahoma's ink would leave the
-@@ -874,9 +875,14 @@ export function quadIdentityOf(chosen: string | null | undefined, slot: number):
+ 
++/** How far the resting face's clock sits below the status faces' icon row:
++ * centered at y=71, between the label's band and the line under it. */
++const RESTING_CLOCK_DROP = 25;
++/** The resting face's one line: the status headline's ladder, on the unit's
++ * baseline, which keeps the return hook's rows (y=119 on) clear. */
++const RESTING_LINE_SIZES = [19, 18, 17, 16, 15, 14] as const;
++const RESTING_LINE_Y = 114;
++
++/** One reading that has no value right now: the live face's label, look and
++ * colors, with a clock and one line where the number stands, so the key
++ * still says whose value it waits for. */
++export function renderRestingKey(opts: Pick<ReadingKeyOptions, "label" | "palette" | "text" | "background" | "returnMark"> & { line: string }): string {
++	const text = opts.text ?? themeTextColors(opts.palette);
++	const label = isTahoma() ? fitLensLabel(opts.label, LABEL_SIZES) : fitTextLadder(opts.label, labelBand(), LABEL_SIZES);
++	const line = isTahoma() ? fitLensLabel(opts.line, RESTING_LINE_SIZES) : fitTextLadder(opts.line, labelBand(), RESTING_LINE_SIZES);
++	const face = keyFace(opts.background, opts.palette);
++	face.mark(`<text x="72" y="32" text-anchor="middle" font-family="${fontFamily()}" font-size="${label.fontSize}" font-weight="600" fill="${text.label}">${escapeXml(label.text)}</text>`);
++	face.mark(`<g transform="translate(0 ${RESTING_CLOCK_DROP})">${ICONS.clock(text.unit)}</g>`);
++	face.mark(`<text x="72" y="${RESTING_LINE_Y}" text-anchor="middle" font-family="${fontFamily()}" font-size="${line.fontSize}" font-weight="600" fill="${text.value}">${escapeXml(line.text)}</text>`);
++	if (opts.returnMark === true) face.mark(returnMarkSvg(text.unit));
++	return face.end();
++}
++
+ /** Dual rows: label baselines y=22/94, value baselines y=56/128 — row B is
+  * row A shifted exactly 72 px, the key's midline, with a 2 px track-color
+  * divider centered between them. Everything centers on x=72 like the single
+@@ -695,36 +767,61 @@ function dualValueFit(valueText: string, unitText: string, gapPx: number): DualV
+  * the badge. The 1.7 gaps stay while the spaced line keeps inside the lens;
+  * else the line draws tight, as 1.6.0 drew it on the device, and only a line
+  * 1.6.0 itself ran past the lens steps its value (two steps at most) or
+- * shortens its unit. */
+-type BadgedLine = { size: number; unit: string; spaced: boolean };
++ * shortens its unit. A Mac has no 1.6.0 line to match: there the badge is the
++ * next word and keeps its gap, so the unit's gap gives way first, then the
++ * value steps down, and only a line past both draws tight. */
++type BadgedLine = { size: number; unit: string; unitGap: string; badgeGap: string };
++const BADGED_GAPS = {
++	spaced: { unitGap: DUAL_UNIT_GAP, badgeGap: inlineGap(DUAL_ROW_BADGE_SIZE) },
++	badge: { unitGap: "", badgeGap: inlineGap(DUAL_ROW_BADGE_SIZE) },
++	tight: { unitGap: "", badgeGap: "" }
++} as const;
++type BadgedGaps = (typeof BADGED_GAPS)[keyof typeof BADGED_GAPS];
++/** The badge a row is fitted for: on a Mac the widest one a press can bring,
++ * so a press that only changes the badge never moves or resizes the value. */
++function fittedBadge(badge: string): string {
++	if (goldenFaces()) return badge;
++	const width = (word: string): number => estimateKeyTextWidth(word, DUAL_ROW_BADGE_SIZE, { fontWeight: 700 });
++	return [STAT_BADGE.min, STAT_BADGE.max, STAT_BADGE.avg].map((word) => word.toUpperCase()).reduce((widest, word) => (width(word) > width(widest) ? word : widest), badge);
++}
++function badgedRuns(valueText: string, fit: BadgedLine, badge: string): TextRun[] {
++	return [
++		{ text: valueText, fontSize: fit.size, fontWeight: 700 },
++		...(fit.unit === "" ? [] : [{ text: fit.unitGap + fit.unit, fontSize: 14 }]),
++		{ text: fit.badgeGap + badge, fontSize: DUAL_ROW_BADGE_SIZE, fontWeight: 700 }
++	];
++}
+ function badgedValueFit(valueText: string, unitText: string, badge: string): BadgedLine {
+ 	const count = Array.from(valueText).length;
+ 	const tier = count <= 4 ? 0 : count <= 6 ? 1 : count <= 9 ? 2 : 3;
+ 	const start = ([32, 24, 17, 14] as const)[Math.min(3, tier + 1)] as number;
+-	const line = (size: number, unit: string, spaced: boolean): TextRun[] => [
+-		{ text: valueText, fontSize: size, fontWeight: 700 },
+-		...(unit === "" ? [] : [{ text: (spaced ? DUAL_UNIT_GAP : "") + unit, fontSize: 14 }]),
+-		{ text: (spaced ? inlineGap(DUAL_ROW_BADGE_SIZE) : "") + badge, fontSize: DUAL_ROW_BADGE_SIZE, fontWeight: 700 as const }
+-	];
+-	if (inKeyLens(line(start, unitText, true))) return { size: start, unit: unitText, spaced: true };
+-	if (drawnAs160(line(start, unitText, false))) return { size: start, unit: unitText, spaced: false };
++	const line = (size: number, unit: string, gaps: BadgedGaps): BadgedLine => ({ size, unit, ...gaps });
++	const fits = (fit: BadgedLine): boolean => inKeyLens(badgedRuns(valueText, fit, badge));
+ 	const floor = Math.max(14, start - 4);
++	if (!goldenFaces()) {
++		for (let size = start; ; size = Math.max(floor, size - 2)) {
++			for (const gaps of [BADGED_GAPS.spaced, BADGED_GAPS.badge]) {
++				const fit = line(size, unitText, gaps);
++				if (fits(fit)) return fit;
++			}
++			if (size === floor) break;
++		}
++	}
++	const spaced = line(start, unitText, BADGED_GAPS.spaced);
++	if (fits(spaced)) return spaced;
++	const tight = (size: number, unit = unitText): BadgedLine => line(size, unit, BADGED_GAPS.tight);
++	if (drawnAs160(badgedRuns(valueText, tight(start), badge))) return tight(start);
+ 	let size = start;
+-	while (size > floor && !inKeyLens(line(size, unitText, false))) size = Math.max(floor, size - 2);
+-	if (inKeyLens(line(size, unitText, false))) return { size, unit: unitText, spaced: false };
+-	const cut = cutToFit(unitText, (u) => inKeyLens(line(size, u, false)));
+-	const unit = cut === "…" ? "" : cut;
++	while (size > floor && !fits(tight(size))) size = Math.max(floor, size - 2);
++	if (fits(tight(size))) return tight(size);
++	const cut = cutToFit(unitText, (u) => fits(tight(size, u)));
+ 	// Past the lens even so: the closest this row gets, as 1.6.0's own line ran past it too.
+-	return { size, unit, spaced: false };
++	return tight(size, cut === "…" ? "" : cut);
+ }
+ 
+ /** Whether a badged value line keeps its whole unit inside the lens. */
+ function badgedLineFits(valueText: string, unitText: string, fit: BadgedLine, badge: string): boolean {
+-	return fit.unit === unitText && inKeyLens([
+-		{ text: valueText, fontSize: fit.size, fontWeight: 700 },
+-		...(unitText === "" ? [] : [{ text: (fit.spaced ? DUAL_UNIT_GAP : "") + unitText, fontSize: 14 }]),
+-		{ text: (fit.spaced ? inlineGap(DUAL_ROW_BADGE_SIZE) : "") + badge, fontSize: DUAL_ROW_BADGE_SIZE, fontWeight: 700 as const }
+-	]);
++	return fit.unit === unitText && inKeyLens(badgedRuns(valueText, fit, badge));
+ }
+ 
+ /**
+@@ -748,9 +845,9 @@ export function dualExactRung(rungs: ExactTexts): ExactPick {
+ }
+ 
+ function badgedValueSvg(valueText: string, fit: BadgedLine, badge: string, valueY: number, text: TextColors): string {
+-	const unitSpan = fit.unit === "" ? "" : `<tspan font-size="14" font-weight="600" fill="${text.unit}">${fit.spaced ? DUAL_UNIT_GAP : ""}${escapeXml(fit.unit)}</tspan>`;
+-	const badgeSpan = `<tspan font-size="${DUAL_ROW_BADGE_SIZE}" font-weight="700" fill="${text.badge}">${fit.spaced ? inlineGap(DUAL_ROW_BADGE_SIZE) : ""}${escapeXml(badge)}</tspan>`;
+-	return `<text x="72" y="${valueY}" text-anchor="middle"${fit.spaced ? PRESERVE : ""} font-family="${fontFamily()}" font-size="${fit.size}" font-weight="700" fill="${text.value}">${escapeXml(valueText)}${unitSpan}${badgeSpan}</text>`;
++	const unitSpan = fit.unit === "" ? "" : `<tspan font-size="14" font-weight="600" fill="${text.unit}">${fit.unitGap}${escapeXml(fit.unit)}</tspan>`;
++	const badgeSpan = `<tspan font-size="${DUAL_ROW_BADGE_SIZE}" font-weight="700" fill="${text.badge}">${fit.badgeGap}${escapeXml(badge)}</tspan>`;
++	return `<text x="72" y="${valueY}" text-anchor="middle"${fit.badgeGap === "" ? "" : PRESERVE} font-family="${fontFamily()}" font-size="${fit.size}" font-weight="700" fill="${text.value}">${escapeXml(valueText)}${unitSpan}${badgeSpan}</text>`;
+ }
+ 
+ export interface DualKeyRow {
+@@ -828,15 +925,15 @@ export function renderDualKey(opts: DualKeyOptions): string {
+ 	const onValue = rows.map((row, i) => {
+ 		const fit = plain[i];
+ 		if (fit === null || fit === undefined || row.statBadge === "") return false;
+-		return !(fit.text === row.label && inKeyLens([{ text: row.label, fontSize: fit.fontSize }, { text: inlineGap(DUAL_ROW_BADGE_SIZE) + row.statBadge.toUpperCase(), fontSize: DUAL_ROW_BADGE_SIZE, fontWeight: 700 }]));
++		return !(fit.text === row.label && inKeyLens([{ text: row.label, fontSize: fit.fontSize }, { text: inlineGap(DUAL_ROW_BADGE_SIZE) + fittedBadge(row.statBadge.toUpperCase()), fontSize: DUAL_ROW_BADGE_SIZE, fontWeight: 700 }]));
+ 	});
+-	const badgedFits = rows.map((row, i) => (onValue[i] === true ? badgedValueFit(values[i] as string, row.unitText, row.statBadge.toUpperCase()) : null));
++	const badgedFits = rows.map((row, i) => (onValue[i] === true ? badgedValueFit(values[i] as string, row.unitText, fittedBadge(row.statBadge.toUpperCase())) : null));
+ 	// A row with its own format never gives up its unit to a badge: where the
+ 	// badged value line would shorten it, the badge stays on the label line
+ 	// and the label yields instead.
+ 	rows.forEach((row, i) => {
+ 		const fit = badgedFits[i];
+-		if (row.exact === true && fit !== null && fit !== undefined && !badgedLineFits(values[i] as string, row.unitText, fit, row.statBadge.toUpperCase())) {
++		if (row.exact === true && fit !== null && fit !== undefined && !badgedLineFits(values[i] as string, row.unitText, fit, fittedBadge(row.statBadge.toUpperCase()))) {
+ 			onValue[i] = false;
+ 			badgedFits[i] = null;
+ 		}
+@@ -852,7 +949,7 @@ export function renderDualKey(opts: DualKeyOptions): string {
+ 	const shared = rows.every((row, i) => row.exact === true && picks[i]?.index === 0 && onValue[i] !== true) ? Math.min(...ownFits.map((fit) => fit.valueSize)) : undefined;
+ 	const fits = shared === undefined ? ownFits : ownFits.map((fit) => ({ ...fit, valueSize: shared }));
+ 	rows.forEach((row, i) => {
+-		const labelY = DUAL.labelY + i * DUAL.rowPitch;
++		const labelY = DUAL.labelY + i * DUAL.rowPitch + (i === 0 && opts.snoozeBand !== undefined ? SNOOZE_LABEL_DROP : 0);
+ 		const valueY = DUAL.valueY + i * DUAL.rowPitch;
+ 		const badge = row.statBadge.toUpperCase();
+ 		const lensFit = plain[i];
+@@ -932,9 +1029,16 @@ const TRIPLE_CHUNK_MAX = 84;
+ const TRIPLE_CHUNK_MAX_16_TAHOMA = 94;
+ /** Optical gap between a fitted label and its row's value chunk. */
+ const TRIPLE_LABEL_GAP = 8;
++/** The gap a Mac label prefers, wider than Tahoma's own word space, so the
++ * name and its number read as two things. The name pays for it: a whole one
++ * may draw a size smaller, down to TRIPLE_LABEL_WHOLE_MIN, and a cut one may
++ * lose one more letter. A name that only fits whole at INK_CLEAR_GAP keeps
++ * that gap rather than be cut. */
++const TRIPLE_LABEL_CLEAR_GAP = 6;
+ /** Whole one step under the ladder's floor beats cut at it: beside "61.0°C"
+  * "GPU Temp" draws whole at 11 px where 12 px would cut it.
+- * Tahoma only, and only when no ladder size fits the label whole. */
++ * Tahoma only, and only when no ladder size fits the label whole at the gap
++ * being tried: on a Mac that is TRIPLE_LABEL_CLEAR_GAP first. */
+ const TRIPLE_LABEL_WHOLE_MIN = 11;
+ /** No label renders below this budget: a lone ellipsis is noise, and the
+  * band reads cleaner as value-only. */
+@@ -946,6 +1050,13 @@ const TRIPLE_BADGE_TEXT_Y = 52;
+ 
+ export interface TripleKeyRow {
+ 	label: string;
++	/** Shorter names for a label with no room, longest first, each drawn
++	 * whole or not at all; the label is cut only when none fits. Absent for
++	 * a label the person typed, which never loses a word. */
++	shorter?: readonly string[];
++	/** What the label says besides the words another row's label starts with
++	 * too: drawn whole when the cut label ends inside those words. */
++	apart?: string;
+ 	valueText: string;
+ 	unitText: string;
+ 	/** This row's value color in place of the text value token (see
+@@ -1066,14 +1177,33 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
+ 		const chunkInk = tahoma ? inkEdges([{ text: row.valueText, fontSize: valueSize, fontWeight: 700, fallbackAdvance12: fallback }, { text: row.unitText, fontSize: TRIPLE_UNIT_SIZE, fallbackAdvance12: fallback }], "end", TRIPLE.valueRight).left : 0;
+ 		const labelBudget = tahoma ? chunkInk - INK_CLEAR_GAP - TRIPLE.labelX : TRIPLE.rowWidth - chunkWidth - TRIPLE_LABEL_GAP;
+ 		if (labelBudget < TRIPLE_LABEL_MIN_BUDGET) {
+-			return { chunkWidth, chunkInk, label: null };
++			return { chunkWidth, chunkInk, label: null, cut: null, apart: null };
+ 		}
+-		const fitsInk = (line: string, size: number): boolean => inkEdges([{ text: line, fontSize: size, fallbackAdvance12: fallback }], "start", TRIPLE.labelX).right <= chunkInk - INK_CLEAR_GAP;
+-		let label = tahoma ? fitLadderBy(row.label, TRIPLE_LABEL_SIZES, fitsInk) : fitTextLadder(row.label, labelBudget, TRIPLE_LABEL_SIZES, see ? { minimumSlack: 2, fallbackAdvance12: fallback } : { minimumSlack: 2 });
+-		if (tahoma && label.text !== row.label && fitsInk(row.label, TRIPLE_LABEL_WHOLE_MIN)) {
+-			label = { text: row.label, fontSize: TRIPLE_LABEL_WHOLE_MIN };
+-		}
+-		return { chunkWidth, chunkInk, label: label.text === "" || label.text === "…" ? null : label };
++		const fitInk = (name: string, gap: number): FittedText => {
++			const fitsInk = (line: string, size: number): boolean => inkEdges([{ text: line, fontSize: size, fallbackAdvance12: fallback }], "start", TRIPLE.labelX).right <= chunkInk - gap;
++			const fit = fitLadderBy(name, TRIPLE_LABEL_SIZES, fitsInk);
++			return fit.text !== name && fitsInk(name, TRIPLE_LABEL_WHOLE_MIN) ? { text: name, fontSize: TRIPLE_LABEL_WHOLE_MIN } : fit;
++		};
++		const fitName = (name: string): FittedText => {
++			const fit = tahoma ? fitInk(name, INK_CLEAR_GAP) : fitTextLadder(name, labelBudget, TRIPLE_LABEL_SIZES, see ? { minimumSlack: 2, fallbackAdvance12: fallback } : { minimumSlack: 2 });
++			if (goldenFaces()) return fit;
++			const clear = fitInk(name, TRIPLE_LABEL_CLEAR_GAP);
++			return clear.text === name || (fit.text !== name && clear.text !== "…") ? clear : fit;
++		};
++		const cut = fitName(row.label);
++		const whole = (names: readonly string[]): FittedText | null => (goldenFaces() || cut.text === row.label ? null : (names.map(fitName).find((fit, k) => fit.text === names[k]) ?? null));
++		const drawn = (fit: FittedText): FittedText | null => (fit.text === "" || fit.text === "…" ? null : fit);
++		return { chunkWidth, chunkInk, label: whole(row.shorter ?? []) ?? drawn(cut), cut: drawn(cut), apart: whole(row.apart === undefined ? [] : [row.apart]) };
++	});
++	// Two readings never end on one shortened name: a row that would takes its
++	// cut label, and where the cut leaves only words another row starts with
++	// too, the words that tell it apart.
++	const taken = fitted.map((f, i) => f !== null && f.label !== f.cut && fitted.some((o, j) => o?.label?.text === f.label?.text && rows[j]?.label !== rows[i]?.label));
++	fitted.forEach((f, i) => {
++		if (f === null || (f.label !== f.cut && !taken[i])) return;
++		f.label = f.cut;
++		const kept = (f.cut?.text ?? "").replace(/…$/, "").trimEnd();
++		if (f.apart !== null && !fitted.some((o) => o?.label?.text === f.apart?.text) && rows.some((o, j) => j !== i && o !== null && o.label !== rows[i]?.label && o.label.startsWith(kept))) f.label = f.apart;
+ 	});
+ 	const minLabelSize = Math.min(...fitted.map((f) => (f !== null && f.label !== null ? f.label.fontSize : Number.POSITIVE_INFINITY)));
+ 	const face = keyFace(background, palette);
+@@ -1085,7 +1215,9 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
+ 			return;
+ 		}
+ 		const baseline = TRIPLE.baselines[i] as number;
+-		const band = TRIPLE_BANDS[i] as (typeof TRIPLE_BANDS)[number];
++		const { top, height } = TRIPLE_BANDS[i] as (typeof TRIPLE_BANDS)[number];
++		// The first row's mask starts under the snoozed cue, not over it.
++		const maskTop = i === 0 && opts.snoozeBand !== undefined ? SNOOZE_BAND_BOTTOM : top;
+ 		const fit = fitted[i] as { chunkWidth: number; chunkInk: number; label: FittedText | null };
+ 		if (fit.label !== null) {
+ 			// A size already fitted only shrinks under the cap, never grows,
+@@ -1098,8 +1230,8 @@ export function renderTripleKey(opts: TripleKeyOptions): string {
+ 					// Tahoma: the mask starts 1.5 px before the chunk's ink, past the
+ 					// label's last ink column, which ends the clear gap before it.
+ 					isTahoma()
+-						? `<rect x="${(fit.chunkInk - 1.5).toFixed(1)}" y="${band.top}" width="${(141.5 - fit.chunkInk).toFixed(1)}" height="${band.height}" fill="${palette.bg}"/>`
+-						: `<rect x="${(TRIPLE.valueRight - fit.chunkWidth - 4).toFixed(1)}" y="${band.top}" width="${(fit.chunkWidth + 12).toFixed(1)}" height="${band.height}" fill="${palette.bg}"/>`
++						? `<rect x="${(fit.chunkInk - 1.5).toFixed(1)}" y="${maskTop}" width="${(141.5 - fit.chunkInk).toFixed(1)}" height="${top + height - maskTop}" fill="${palette.bg}"/>`
++						: `<rect x="${(TRIPLE.valueRight - fit.chunkWidth - 4).toFixed(1)}" y="${maskTop}" width="${(fit.chunkWidth + 12).toFixed(1)}" height="${top + height - maskTop}" fill="${palette.bg}"/>`
+ 				);
+ 			}
+ 		}
+@@ -1168,9 +1300,14 @@ export function quadIdentityOf(chosen: string | null | undefined, slot: number):
   * shares the cell); anything longer steps down 4 px per extra glyph rather
   * than overflow a 72 px cell, never below the 12 px legibility floor.
   */
@@ -41,20 +464,38 @@ index ae80dcc..720c760 100644
  	if (count <= 4) {
  		return base;
  	}
-@@ -952,10 +958,10 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+@@ -1302,8 +1439,9 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+ 		face.structure(snoozeBandSvg(opts.snoozeBand));
+ 	}
+ 	// Cells with their own format: their text and size by quadExactRung,
+-	// the ones drawing their exact text at one shared size.
+-	const picks = opts.cells.map((cell) => (cell !== null && cell !== undefined && cell.exact === true ? quadExactRung([{ valueText: cell.valueText, unitText: cell.unitText }, ...(cell.fallback ?? [])], labeled) : null));
++	// the ones drawing their exact text at one shared size. A word (Crit,
++	// Yes) has no decimals to keep and fits as any other cell does.
++	const picks = opts.cells.map((cell) => (cell !== null && cell !== undefined && cell.exact === true && !/^[A-Za-z]/.test(cell.valueText) ? quadExactRung([{ valueText: cell.valueText, unitText: cell.unitText }, ...(cell.fallback ?? [])], labeled) : null));
+ 	const drawnSizes = quadExactCellSizes(picks);
+ 	for (let i = 0; i < 4; i++) {
+ 		const cell = opts.cells[i] ?? null;
+@@ -1315,7 +1453,7 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
+ 		const pick = picks[i] ?? null;
+ 		const valueText = pick !== null ? pick.rung.valueText : truncateLabel(cell.valueText, QUAD_VALUE_MAX);
+ 		const unitText = pick !== null ? pick.rung.unitText : cell.unitText;
+-		const valueSize = pick !== null ? (drawnSizes[i] as number) : quadValueFontSize(valueText, labeled);
++		const valueSize = pick !== null ? (drawnSizes[i] as number) : quadValueFontSize(valueText, labeled, cx);
+ 		if (labeled) {
+ 			// Uppercase before the cut: locale expansions (ß to SS) must never
+ 			// push a micro-label past its 4-glyph budget.
+@@ -1331,7 +1469,8 @@ export function renderQuadKey(opts: QuadKeyOptions): string {
  				const fit = isTahoma()
  					? fitLadderBy(micro, QUAD_LABEL_SIZES, (line, size) => inksWithin([{ text: line, fontSize: size, fontWeight: 700 }], "middle", cx, Math.max(LENS.first, cx - 26), Math.min(LENS.last, cx + 26)))
  					: fitTextLadder(micro, QUAD_LABEL_BUDGET, QUAD_LABEL_SIZES, { fontWeight: 700 });
--				parts.push(`<text x="${cx}" y="${top + 20}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
-+				parts.push(`<text x="${cx}" y="${top + (faceFont().preserveLegacyFits === false ? 22 : 20)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
+-				face.mark(`<text x="${cx}" y="${top + 20}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
++				const labelY = top + (faceFont().preserveLegacyFits === false ? 22 : 20) + (top === 0 && opts.snoozeBand !== undefined ? SNOOZE_LABEL_DROP : 0);
++				face.mark(`<text x="${cx}" y="${labelY}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="700" fill="${cell.color}">${escapeXml(fit.text)}</text>`);
  			}
  		}
--		parts.push(`<text x="${cx}" y="${top + (labeled ? 45 : 40)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${quadValueFontSize(valueText, labeled)}" font-weight="700" fill="${labeled ? text.value : cell.color}">${escapeXml(valueText)}</text>`);
-+		parts.push(`<text x="${cx}" y="${top + (labeled ? 45 : 40)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${quadValueFontSize(valueText, labeled, cx)}" font-weight="700" fill="${labeled ? text.value : cell.color}">${escapeXml(valueText)}</text>`);
- 		if (cell.unitText !== "") {
- 			// 14 px matches the dual layout's unit step (single 16, dual 14,
- 			// quad 14): the empty band under the value has the room, and the
-@@ -1005,6 +1011,8 @@ const ICONS: Record<StatusIcon, (accent: string) => string> = {
+ 		face.mark(`<text x="${cx}" y="${top + (labeled ? 45 : 40)}" text-anchor="middle" font-family="${fontFamily()}" font-size="${valueSize}" font-weight="700" fill="${labeled ? (cell.valueColor ?? text.value) : cell.color}">${escapeXml(valueText)}</text>`);
+@@ -1386,6 +1525,8 @@ const ICONS: Record<StatusIcon, (accent: string) => string> = {
  };
  
  export interface StatusKeyOptions {
@@ -63,7 +504,15 @@ index ae80dcc..720c760 100644
  	icon: StatusIcon;
  	accent: string;
  	/** 1–3 short lines below the icon. */
-@@ -1019,6 +1027,7 @@ export interface StatusKeyOptions {
+@@ -1395,11 +1536,15 @@ export interface StatusKeyOptions {
+ 	returnMark?: boolean;
+ }
+ 
++/** The second line says what to do in 6 px letters on the key, so it reads at
++ * 8.27:1 on black, dimmer than the headline (14.84:1) by size and shade. */
++const STATUS_SUB_LINE = "#9ca3af";
+ /** The first column a Back tile's sub-line may ink: the return hook's ink
+  * ends at column 34, then the census's two clear columns. */
  const STATUS_HOOK_CLEAR = 37;
  
  export function renderStatusKey(opts: StatusKeyOptions): string {
@@ -71,3 +520,12 @@ index ae80dcc..720c760 100644
  	// True black so the key vanishes into an OLED panel (no backlight glow,
  	// no burn-in worry) and stays calm on the desk.
  	const parts: string[] = [...svgOpen(144, 144, "#000000"), ICONS[opts.icon](opts.accent)];
+@@ -1426,7 +1571,7 @@ export function renderStatusKey(opts: StatusKeyOptions): string {
+ 		// Hierarchy comes from size + color, not weight — both stay >=600 so the
+ 		// strokes survive the 0.5x downscale to the 72 px physical key.
+ 		parts.push(
+-			`<text x="${isTahoma() ? x : 72}" y="${y}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="600" fill="${headline ? "#d6d9de" : "#6b7280"}">${escapeXml(fit.text)}</text>`
++			`<text x="${isTahoma() ? x : 72}" y="${y}" text-anchor="middle" font-family="${fontFamily()}" font-size="${fit.fontSize}" font-weight="600" fill="${headline ? "#d6d9de" : STATUS_SUB_LINE}">${escapeXml(fit.text)}</text>`
+ 		);
+ 	}
+ 	if (opts.returnMark === true) {

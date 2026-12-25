@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.0.1",
+  "version": "1.2.0",
   "command": "npm run docs:assets",
   "renderer": {
     "name": "Installed app QtSvg through a measured local adapter",
@@ -12,7 +12,7 @@
   "readings": [
     {
       "key": "mac:v1:smc:Mac17%2C9:54703034:temp.v1",
-      "label": "CPU super core 1",
+      "label": "Super core 1",
       "unit": "°C",
       "value": 62.4,
       "type": 1,
@@ -57,7 +57,7 @@
     },
     {
       "key": "mac:v1:smc:Mac17%2C9:50535452:power.v1",
-      "label": "System Total",
+      "label": "System total",
       "unit": "W",
       "value": 38.6,
       "type": 5,
@@ -87,7 +87,7 @@
     },
     {
       "key": "mac:v1:system:memory-active",
-      "label": "Memory active",
+      "label": "RAM active",
       "unit": "B",
       "value": 18600000000,
       "type": 8,
@@ -102,7 +102,7 @@
     },
     {
       "key": "mac:v1:system:network-receive",
-      "label": "Network receive",
+      "label": "Network in",
       "unit": "B/s",
       "value": 12400000,
       "type": 8,
@@ -117,7 +117,7 @@
     },
     {
       "key": "mac:v1:system:disk-root-available",
-      "label": "Startup volume available",
+      "label": "Disk available",
       "unit": "B",
       "value": 856000000000,
       "type": 8,
@@ -135,7 +135,7 @@
     {
       "id": "reading-0",
       "kind": "key",
-      "description": "CPU super core 1",
+      "description": "Super core 1",
       "svgSha256": "c745c3c365e270c10cc4c831f96ef088424bb5f550619c75480e68660b2a1a1a"
     },
     {
@@ -153,8 +153,8 @@
     {
       "id": "reading-3",
       "kind": "key",
-      "description": "System Total",
-      "svgSha256": "05d14436a88ea583abfa3444b11b9c4ae877c1d227ecc9771257378865e4a5ed"
+      "description": "System total",
+      "svgSha256": "7ce6b4c1c7dfaa04dc548ac212b702f01a9cc0eb8faea58a1813d7e8c9e60d13"
     },
     {
       "id": "reading-4",
@@ -165,19 +165,19 @@
     {
       "id": "reading-5",
       "kind": "key",
-      "description": "Memory active",
-      "svgSha256": "f6a76e786611bd86c38474f60b2d3251bdaf6baa99662cafa028f9c61f1bd648"
+      "description": "RAM active",
+      "svgSha256": "d89380055854f06a5effd676eae643278b58688a2096a0d6f18af6290cd90451"
     },
     {
       "id": "reading-6",
       "kind": "key",
-      "description": "Network receive",
+      "description": "Network in",
       "svgSha256": "a5841ed4d2bbcac8239099b5dca413c396610831bb1727e66a2e10fd5cc3ad2a"
     },
     {
       "id": "reading-7",
       "kind": "key",
-      "description": "Startup volume available",
+      "description": "Disk available",
       "svgSha256": "04929251aeb3c195d6bf026bcd598f621e09e87414409961ba60d1e4154e7920"
     },
     {
@@ -214,13 +214,13 @@
       "id": "warn",
       "kind": "key",
       "description": "Warning sample",
-      "svgSha256": "1b450c9941e283362af0595832bff0f5458938c514b21021a30555e4af451fb1"
+      "svgSha256": "9ae7b399e5368b66a101c67340da75eeb09c54d7c6447b2df72135aff56ad136"
     },
     {
       "id": "crit",
       "kind": "key",
       "description": "Critical sample",
-      "svgSha256": "f2309a9c79df3f63040114644a60eb2068c52e476c28dfec21f96c545e8bcf8c"
+      "svgSha256": "e03be6b9b8ca73268e38ebcdd4338960112bea9ad158e3eb931ef2e0269240a5"
     },
     {
       "id": "back",
@@ -298,31 +298,31 @@
       "id": "status-pending",
       "kind": "key",
       "description": "pending",
-      "svgSha256": "d862a245c8d4fddb18664ee1838d29a1b218cca5b173731d0870485be0d1b3bd"
+      "svgSha256": "4df41097ccef54f77a33d9473af8c488a1cf8de1829b848d4dfe7f060d7528db"
     },
     {
       "id": "status-busy",
       "kind": "key",
       "description": "busy",
-      "svgSha256": "c7f6939eec0a04ca6b417a581b6cedbad92ff28aeb29a8593bc372f73c32def4"
+      "svgSha256": "7044ee82117bfc219712b66fd7e52ef95a6e460703f5ff8d1bed17a326e2df19"
     },
     {
       "id": "status-no-readable-sensors",
       "kind": "key",
       "description": "no-readable-sensors",
-      "svgSha256": "6c64312aabcffc6cd7052f323fef790ae1580fa7866c347d37c7ca909021d40e"
+      "svgSha256": "e4f6171d4c122e01fa9fcf19248c827c869567c80ae81d9a99540ce5999c729c"
     },
     {
       "id": "status-unsupported-platform",
       "kind": "key",
       "description": "unsupported-platform",
-      "svgSha256": "46a341cc0539f26645d8685a163984a4155d2b59a6e5c7677205586c79e51199"
+      "svgSha256": "10ed637f788127f6c31aff2ca8179dc5ab42074e04cc3aa4755c110fbab1df2c"
     },
     {
       "id": "status-bridge-failed",
       "kind": "key",
       "description": "bridge-failed",
-      "svgSha256": "c64ce52736537b150329cfcb356d1cc794b5e28e977416a65b7c764231776a3a"
+      "svgSha256": "8b7b7d16f7f6c92bc3a94bc50fb84c88b02178c87fa83c22695135b9f97f0a0a"
     },
     {
       "id": "status-font-missing",
@@ -334,13 +334,13 @@
       "id": "status-source-error",
       "kind": "key",
       "description": "source-error",
-      "svgSha256": "8b722bd912ab4d5c978015edae4073953b4309fc034cc799980e9cbe510b24ea"
+      "svgSha256": "891c37fa9d5b0c24f811827418b8edef5a13720a25a33529db4079e01fa0d7e2"
     },
     {
       "id": "status-missing",
       "kind": "key",
       "description": "Saved sensor missing",
-      "svgSha256": "1aa7b37db36ec4bcaa650924f72a40b28bb01412e3ce530dfa27585ff4476098"
+      "svgSha256": "c0c77f6fb38d11ec637ce597bd4878cee63fd050077d7e35172381e7ba45a6cf"
     },
     {
       "id": "detail-page-back",
@@ -369,8 +369,8 @@
     {
       "id": "detail-page-tile-2",
       "kind": "key",
-      "description": "Detail page reading tile: System Total",
-      "svgSha256": "9d35b0c60589b659b75fb9b36ee0b4499ecd109fa39ed5d203ee330abd7cf651"
+      "description": "Detail page reading tile: System total",
+      "svgSha256": "ac4876453c9894f625d882a7c760acbc217f336ba4a36559c0eede1e8aabfbb4"
     },
     {
       "id": "detail-page-previous",
@@ -387,20 +387,20 @@
     {
       "id": "detail-page-tile-4",
       "kind": "key",
-      "description": "Detail page reading tile: Memory active",
-      "svgSha256": "62276f9b41f6397f74e7ebb17a306252b200bc4dcabd32a7057cd408945697dd"
+      "description": "Detail page reading tile: RAM active",
+      "svgSha256": "81cc3d5e564bbd37fe1241d04c1256cca0c8b9b305aa0c38002b249b4064a081"
     },
     {
       "id": "detail-page-tile-5",
       "kind": "key",
-      "description": "Detail page reading tile: Network receive",
-      "svgSha256": "d65f4d9c6add8520a5012affa22daa9d128e0294a89458a5addcb0fe80ce20d3"
+      "description": "Detail page reading tile: Network in",
+      "svgSha256": "dd078b26e0198716afd87a38c3c9cb66a36f75eb1be1a24041a8720fb0ea48ef"
     },
     {
       "id": "detail-page-tile-6",
       "kind": "key",
-      "description": "Detail page reading tile: Startup volume available",
-      "svgSha256": "cbbb230dd83e5ceb1f829f719cfae69fa09189ce464838ca7a883e0e9e2060f5"
+      "description": "Detail page reading tile: Disk available",
+      "svgSha256": "f3b6f442a4cb81251d9d85ab24e5d41f8237fdf703f309c6cc224ae5c72faebd"
     },
     {
       "id": "detail-page-next",
@@ -435,7 +435,7 @@
     {
       "id": "accent-reading-0",
       "kind": "key",
-      "description": "CPU super core 1, accents by sensor type",
+      "description": "Super core 1, accents by sensor type",
       "svgSha256": "ddc69a63e0ca7682cd338ba7921f53e78ad1eff658cab7076fdcfa811960dfc7"
     },
     {
@@ -453,8 +453,8 @@
     {
       "id": "accent-reading-3",
       "kind": "key",
-      "description": "System Total, accents by sensor type",
-      "svgSha256": "749641c33e5433d87694665065590b3a6885bc7f0022087eeee15628f5c82d27"
+      "description": "System total, accents by sensor type",
+      "svgSha256": "29e0bca237c04cdd4d754a8302b17743d6b5a50922e9d9457bf93510151739e6"
     },
     {
       "id": "accent-reading-4",
@@ -465,19 +465,19 @@
     {
       "id": "accent-reading-5",
       "kind": "key",
-      "description": "Memory active, accents by sensor type",
-      "svgSha256": "a5994901b9e5c77d0069d5187300302b628aa3e3b9bafd7aa17b4d17b23fe14d"
+      "description": "RAM active, accents by sensor type",
+      "svgSha256": "e6cb66bae2ab99888ab5972a4d18405799fe3cb555d4dd13f6d33207b6de2688"
     },
     {
       "id": "accent-reading-6",
       "kind": "key",
-      "description": "Network receive, accents by sensor type",
+      "description": "Network in, accents by sensor type",
       "svgSha256": "ef7f76751a3dbc2bd52db744e3649e462797e1146426a127f225a763abd18de3"
     },
     {
       "id": "accent-reading-7",
       "kind": "key",
-      "description": "Startup volume available, accents by sensor type",
+      "description": "Disk available, accents by sensor type",
       "svgSha256": "04929251aeb3c195d6bf026bcd598f621e09e87414409961ba60d1e4154e7920"
     },
     {
@@ -534,7 +534,7 @@
       "file": "readme-hero.png",
       "width": 1600,
       "height": 1040,
-      "sha256": "c6409ce2a7b2d9306e4986187f8a70e75bc74fc1508211abf3155f3861094983",
+      "sha256": "55cbc33e37c36e7bb517c61121429f6456b4f609c61ed7426dd87c48521d26e0",
       "sceneIds": [
         "theme-void",
         "theme-graphite",
@@ -585,7 +585,7 @@
       "file": "key-layouts.png",
       "width": 1280,
       "height": 720,
-      "sha256": "82552292fb3d201407d23cb785f3b6d3ce40540764cc249e21f3d503cf569c1a",
+      "sha256": "58b63c94cfb1d509b1f4173434eb3397f3bce129b87fe254cf7888ac71df4e2b",
       "sceneIds": [
         "reading-0",
         "layout-dual",
@@ -602,7 +602,7 @@
       "file": "details.png",
       "width": 1280,
       "height": 720,
-      "sha256": "7ba3c0c4d3f8d11e9a6354f41a17bdf1348fbea3697ff9db84e1bbaf28590c31",
+      "sha256": "865b8fc74104d9261d1edb8aa3c263dfc6b15e19077ee37ae2366c8670646178",
       "sceneIds": [
         "detail-page-back",
         "detail-page-title",
@@ -654,7 +654,7 @@
       "file": "alerts.png",
       "width": 1280,
       "height": 720,
-      "sha256": "0504875e5baa6a3297f4a17e059f0d2fd0853f43893edeec462215a52dd789e2",
+      "sha256": "8e74b3a799aaf34a5589e6f53d5c2105ffb0fdb738df3d05912df4655ada670d",
       "sceneIds": [
         "reading-0",
         "warn",
@@ -678,7 +678,7 @@
       "file": "status.png",
       "width": 1280,
       "height": 720,
-      "sha256": "a082612b689d7cf28458dea19a43e24564bfcbff7373312c8f31e9793eebade6",
+      "sha256": "fdda5a2f2977a4cb4b2413be03f2193a2800d04f2a3d13d1b063d19703fcdddf",
       "sceneIds": [
         "status-pending",
         "status-busy",
@@ -694,7 +694,7 @@
       "file": "accents.png",
       "width": 1280,
       "height": 720,
-      "sha256": "d067d76a3fca188de90a5fe884c9660173fe21f79ad914cc8f8fb43bb8e57127",
+      "sha256": "b073b2e66da23e5d44b5d5d887a58fd3bad60f375245551dc10928bbc5553ead",
       "sceneIds": [
         "accent-reading-0",
         "accent-reading-1",

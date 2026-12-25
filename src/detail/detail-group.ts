@@ -6,7 +6,7 @@
  */
 import type { SensorSnapshot } from "../hwinfo/types";
 import { liveKeyOf, readingMatchesKey } from "../hwinfo/reading-links";
-import { compileDetailFilter, detailFilterOf, detailKeysOf, detailModeOf, detailTitleOf, type DetailDensity, type DetailMode, type DetailTileSpec } from "./detail-settings";
+import { compileDetailFilter, detailFilterOf, detailKeysOf, detailModeOf, detailTilesVersionOf, detailTitleOf, type DetailDensity, type DetailMode, type DetailTileSpec } from "./detail-settings";
 
 /**
  * A resolved detail group. `keys` never contains the primary (the opener's
@@ -19,8 +19,10 @@ export type DetailGroup = {
 	readonly primaryKey: string;
 	readonly title: string;
 	readonly keys: readonly string[];
-	/** Custom-list cells before linked duplicates were suppressed, with the
-	 * primary already excluded. Present only when tile dressing needs the
+	/** The custom-list cells the tile plan walks, before linked duplicates
+	 * were suppressed. A version 2 plan (detailTilesVersion) keeps the
+	 * opener's own reading here too, so its cell is hidden in place; the
+	 * 1.7.0 walk leaves it out. Present only when tile dressing needs the
 	 * same projection as the keys; the saved settings remain untouched. */
 	readonly sourceKeys?: readonly string[];
 };
@@ -32,6 +34,7 @@ export type DetailGroupSettings = {
 	detailKeys?: unknown;
 	detailTitle?: unknown;
 	detailFilter?: unknown;
+	detailTilesVersion?: unknown;
 };
 
 function primaryKeyOf(settings: DetailGroupSettings): string | undefined {
@@ -60,7 +63,7 @@ export function resolveDetailGroup(snapshot: SensorSnapshot | null, settings: De
 			mode,
 			primaryKey,
 			title: customTitle ?? "Custom set",
-			...customKeys(snapshot, primaryKey, detailKeysOf(settings))
+			...customKeys(snapshot, primaryKey, detailKeysOf(settings), detailTilesVersionOf(settings) === 2)
 		};
 	}
 	if (snapshot === null) {
@@ -94,7 +97,14 @@ export function resolveDetailGroup(snapshot: SensorSnapshot | null, settings: De
 			keys
 		};
 	}
-	const primary = snapshot.byKey.get(primaryKey);
+	// A reading with no value right now is not listed, but its sensor is
+	// known, so its details open on the readings beside it.
+	const resting = snapshot.resting?.get(primaryKey);
+	// Its whole sensor can be at rest and list nothing: they open on it alone.
+	if (resting !== undefined && resting.sensorIndex < 0 && !snapshot.byKey.has(primaryKey)) {
+		return { mode, primaryKey, title: customTitle ?? resting.name, keys: [] };
+	}
+	const primary = snapshot.byKey.get(primaryKey) ?? (resting === undefined ? undefined : { sensorIndex: resting.sensorIndex, label: resting.name });
 	if (primary === undefined) {
 		return null;
 	}
@@ -128,30 +138,36 @@ export function resolveDetailGroup(snapshot: SensorSnapshot | null, settings: De
  * keys resolving to one measurement keep only the first (one reading, one
  * tile). Unresolvable keys keep their position: the list never shifts
  * because a sensor is asleep, and the saved keys are never rewritten.
+ * `everyKey` (a version 2 plan) keeps every spelling of the opener's
+ * reading in `sourceKeys`, so the plan's cells stay with their readings
+ * when a link or a re-pick changes which key that is; without it the
+ * 1.7.0 walk skips them.
  */
-function customKeys(snapshot: SensorSnapshot | null, primaryKey: string, keys: readonly string[]): Pick<DetailGroup, "keys" | "sourceKeys"> {
+function customKeys(snapshot: SensorSnapshot | null, primaryKey: string, keys: readonly string[], everyKey: boolean): Pick<DetailGroup, "keys" | "sourceKeys"> {
 	const primary = snapshot?.byKey.get(primaryKey);
 	const seen = new Set<string>();
 	const out: string[] = [];
 	const sourceKeys: string[] = [];
 	for (const key of keys) {
-		if (key === primaryKey) continue;
 		const reading = snapshot?.byKey.get(key);
+		const isPrimary = key === primaryKey || (reading !== undefined && primary !== undefined && liveKeyOf(reading) === liveKeyOf(primary));
+		if (isPrimary) {
+			if (everyKey) sourceKeys.push(key);
+			continue;
+		}
+		sourceKeys.push(key);
 		if (reading !== undefined) {
 			const identity = liveKeyOf(reading);
-			if (primary !== undefined && identity === liveKeyOf(primary)) continue;
-			sourceKeys.push(key);
 			if (seen.has(identity)) continue;
 			seen.add(identity);
-		} else {
-			sourceKeys.push(key);
 		}
 		out.push(key);
 	}
 	return sourceKeys.length === out.length ? { keys: out } : { keys: out, sourceKeys };
 }
 
-/** Removes suppressed linked cells from their authored tiles in parallel
+/** Removes suppressed cells (a linked duplicate, or under a version 2
+ * plan the opener's own reading) from their authored tiles in parallel
  * with the keys. Surviving cells keep labels, hues and color provenance;
  * empty tiles dissolve, and the uniform tail still follows density. No
  * settings are rewritten, so unlinking restores the original plan. */
@@ -208,25 +224,63 @@ export type DetailPage = {
 	/** "3-7 / 12" style range text counting READINGS, never tiles;
 	 *  "0 / 0" for an empty group. */
 	readonly rangeText: string;
+	/** Which logical page this is, 0 for the first. */
+	readonly pageIndex: number;
+	/** The tile indices this page reserved (the mirror Back and the
+	 *  opener's intentional empty cells), ascending; their chunks are
+	 *  empty. Empty when nothing was reserved. */
+	readonly reserved: readonly number[];
 };
 
+/** Reserved tile indices: one index on every page (the mirror Back, the
+ * original form), or a per-page set (the mirror plus the opener's
+ * intentional empty cells, detailGaps). */
+export type ReservedSlots = number | ((pageIndex: number) => ReadonlySet<number>);
+
+const NO_RESERVED: ReadonlySet<number> = new Set<number>();
+
+/** Normalizes either reserved form to a per-page set of valid tile
+ * indices. An index outside 0..pageSize-1 never counts, and a page whose
+ * reservations would leave no tile at all keeps none, so every page
+ * carries at least one reading tile and the walk always advances. The
+ * single-index form keeps its original rule exactly (ignored on a
+ * one-tile page), which is the same set the per-page form yields for it. */
+function reservedSetsOf(reserved: ReservedSlots | undefined, pageSize: number): (pageIndex: number) => ReadonlySet<number> {
+	const valid = (index: number): boolean => Number.isInteger(index) && index >= 0 && index < pageSize;
+	if (typeof reserved === "function") {
+		return (pageIndex) => {
+			const out = new Set<number>();
+			for (const index of reserved(pageIndex)) {
+				if (valid(index)) out.add(index);
+			}
+			return out.size >= pageSize ? NO_RESERVED : out;
+		};
+	}
+	const single = reserved !== undefined && valid(reserved) && pageSize > 1 ? new Set([reserved]) : NO_RESERVED;
+	return () => single;
+}
+
 /**
- * Projects one logical page; pure math, safe for any offset. An optional
- * RESERVED slot index (the mirror Back tile riding on the opener's own
- * cell) is skipped by the key mapping: readings flow around it, every
- * page pays exactly one TILE for it, and no reading is ever hidden. A
- * reserved index outside 0..pageSize-1 (or a one-slot page) is ignored.
+ * Projects one logical page; pure math, safe for any offset. RESERVED
+ * tile indices are skipped by the key mapping: readings flow around
+ * them and no reading is ever hidden. The single-index form is the
+ * mirror Back tile riding on the opener's own cell, and every page pays
+ * exactly one TILE for it. The per-page form adds the opener's
+ * intentional empty cells (detailGaps), so each page has its own
+ * capacity and page boundaries are found by walking the pages in order.
+ * A reserved index outside 0..pageSize-1 is ignored, and so is a page
+ * whose reservations would leave no tile (a one-slot page included).
  * `density` readings ride on each tile (issue #5 follow-up), and an
  * optional hand-grouped tile `plan` overrides the uniform density tile
  * by tile: plan tiles take their own sizes (and carry their specs onto
  * the page), readings past the plan flow on at the density. The default
  * inputs reproduce the original one-reading pages exactly, chunk for
- * chunk.
+ * chunk, and `pageOf(k, o, s, m)` equals `pageOf(k, o, s, () => new
+ * Set([m]))` for any inputs.
  */
-export function pageOf(keys: readonly string[], offset: number, pageSize: number, reservedSlot?: number, density: DetailDensity = 1, plan: readonly DetailTileSpec[] = []): DetailPage {
+export function pageOf(keys: readonly string[], offset: number, pageSize: number, reservedSlots?: ReservedSlots, density: DetailDensity = 1, plan: readonly DetailTileSpec[] = []): DetailPage {
 	const safeSize = Math.max(1, Math.trunc(pageSize));
-	const reserved = reservedSlot !== undefined && Number.isInteger(reservedSlot) && reservedSlot >= 0 && reservedSlot < safeSize && safeSize > 1 ? reservedSlot : null;
-	const capacity = reserved === null ? safeSize : safeSize - 1;
+	const reservedAt = reservedSetsOf(reservedSlots, safeSize);
 	// The whole group as a tile run: plan entries first, then the uniform
 	// fill. Tiles exist only while readings remain, so a plan longer than
 	// the list never mints styled empties.
@@ -237,12 +291,18 @@ export function pageOf(keys: readonly string[], offset: number, pageSize: number
 		tiles.push({ start: cursor, size, spec });
 		cursor += size;
 	}
-	// Page boundaries in tile units, then the page holding the offset
-	// (snapping DOWN onto a boundary, like the offset always clamped).
+	// Page boundaries in tile units, each page advancing by its own
+	// capacity (never zero, see reservedSetsOf), then the page holding the
+	// offset (snapping DOWN onto a boundary, like the offset always clamped).
 	const pageStarts: number[] = [];
-	for (let t = 0; t === 0 || t < tiles.length; t += capacity) {
-		pageStarts.push(t);
-	}
+	const pageReserved: ReadonlySet<number>[] = [];
+	let boundary = 0;
+	do {
+		const reserved = reservedAt(pageStarts.length);
+		pageStarts.push(boundary);
+		pageReserved.push(reserved);
+		boundary += safeSize - reserved.size;
+	} while (boundary < tiles.length);
 	const wanted = Number.isFinite(offset) ? Math.max(0, Math.trunc(offset)) : 0;
 	let pageIndex = 0;
 	for (let i = 1; i < pageStarts.length; i++) {
@@ -253,17 +313,20 @@ export function pageOf(keys: readonly string[], offset: number, pageSize: number
 		}
 	}
 	const firstTile = pageStarts[pageIndex] as number;
+	const reserved = pageReserved[pageIndex] as ReadonlySet<number>;
+	const capacity = safeSize - reserved.size;
 	const start = tiles[firstTile]?.start ?? 0;
 	const nextStart = tiles[firstTile + capacity]?.start;
 	const chunks: (readonly string[])[] = [];
 	const specs: (DetailTileSpec | undefined)[] = [];
+	let ordinal = 0;
 	for (let i = 0; i < safeSize; i++) {
-		if (reserved !== null && i === reserved) {
+		if (reserved.has(i)) {
 			chunks.push([]);
 			specs.push(undefined);
 		} else {
-			const ordinal = reserved !== null && i > reserved ? i - 1 : i;
 			const tile = tiles[firstTile + ordinal];
+			ordinal++;
 			chunks.push(tile === undefined ? [] : keys.slice(tile.start, tile.start + tile.size));
 			specs.push(tile?.spec);
 		}
@@ -280,6 +343,8 @@ export function pageOf(keys: readonly string[], offset: number, pageSize: number
 		previousOffset: pageIndex > 0 ? ((tiles[pageStarts[pageIndex - 1] as number] as { start: number }).start ?? 0) : start,
 		hasPrevious: pageIndex > 0,
 		hasNext: nextStart !== undefined,
-		rangeText
+		rangeText,
+		pageIndex,
+		reserved: [...reserved].sort((a, b) => a - b)
 	};
 }

@@ -19,7 +19,7 @@ No. Mac Sensors runs only on macOS. Its manifest declares macOS as the only plat
 - Stream Deck app 7.1 or later, with the Node 24 runtime the app supplies
 - Tahoma Bold, which ships with macOS ([Tahoma Bold prerequisite](installation.html#tahoma-bold-prerequisite)).
 
-These are declared floors. Measured: Apple silicon M5 Pro, macOS 27.0.1, Stream Deck app 7.5.0, 7.6.0 and 7.6.1 on the Virtual Stream Deck. On a Stream Deck MK.2, keys, presses and opening details were checked; [Hardware compatibility](hardware.html#stream-deck-models) lists the physical checks not done yet, including Stream Deck + dial gestures. See also [Installation](installation.html).
+These are declared floors. Measured: Apple silicon M5 Pro, macOS 27.0.1, Stream Deck app 7.5.0, 7.6.0 and 7.6.1 on the Virtual Stream Deck. A development copy of 1.2.0 has also run on macOS 27.2.1 in Stream Deck app 8.0.0, on the same virtual deck. On a Stream Deck MK.2, keys, presses and opening details were checked; [Hardware compatibility](hardware.html#stream-deck-models) lists the physical checks not done yet, including Stream Deck + dial gestures. See also [Installation](installation.html).
 
 **Sensor Reading** goes on keys. **Sensor Dial** needs a deck with dials, such as Stream Deck + or Stream Deck + XL.
 
@@ -37,31 +37,48 @@ No. The plugin reads macOS system counters and SMC readings itself, through the 
 
 Available readings depend on the Mac model and macOS version. A reading appears only when this Mac answers for it with a valid value.
 
-On the measured Mac17,9 with an M5 Pro, the catalog has 67 SMC readings (temperatures, fans, power and related values), 5 readings computed from them (CPU average, CPU hottest core, Fan average, Computer average and Hottest sensor), 14 system readings (CPU usage, memory counters, swap, startup volume space, and network and storage transfer rates) and 3 battery and drive health readings (battery cycles, battery health and the internal SSD temperature). Another Mac with an Apple M1 to M6 or A18 Pro chip reads its chip family's table: per-core CPU temperatures and GPU temperatures, with CPU average and CPU hottest core computed from them. Those tables come from the Stats project, except the M5 Pro and M5 Max core rows, which follow the measured M5 Pro. I have not measured them on that hardware, and the 23 rows measured on the M5 Pro stay with that model. Every Mac also gets each fan's target, minimum and maximum speed, Fan average with two or more fans, Computer average and Hottest sensor. An Intel Mac, a virtual machine and a chip the table does not list get no per-core temperatures and no CPU average or CPU hottest core. CPU and GPU clock speeds and GPU usage are not offered.
+On the one Mac I have measured, a Mac17,9 with the 18-core M5 Pro, you can pick from up to 116 readings:
+
+- 37 system readings: CPU usage, **Busiest core** and one usage reading per core, **GPU usage**, memory, **RAM pressure**, swap, startup volume space, and network and storage rates;
+- 68 SMC readings: temperatures, fans, power and related values;
+- 6 readings computed from them: CPU average, Hottest core, Fan average, Battery hottest, Mac average and Hottest sensor;
+- up to 5 battery and drive readings: Battery charge, Battery cycles, Battery health, the SSD's own temperature (**SSD SMART**), and **Time to empty** or **Time to full** while macOS has an estimate.
+
+Another Mac with an Apple M1 to M6 or A18 Pro chip gets per-core CPU temperatures from the table for its chip, with CPU average and Hottest core computed from them, and GPU temperatures on every chip but the base M1. Those tables rest on the Stats project and on key dumps that owners published, not on my own measurement, except the M5 Pro and M5 Max core rows, which follow the measured M5 Pro. The 24 rows measured on the M5 Pro stay with that model.
+
+Every Mac also gets each fan's target, min and max speed, Fan average with two or more fans, Mac average and Hottest sensor. An Intel Mac, a virtual machine and a chip the table does not list get the common SMC readings and those computed ones only. CPU and GPU clock speeds are not offered, and neither is CPU or GPU power on Apple silicon.
 
 [Hardware compatibility](hardware.html) lists what was measured. [Data sources](data-sources.html) explains what each reading means.
 
 ### Does it run on Intel Mac computers or under Rosetta?
 
-The package carries a separate x86_64 reader, and the plugin loads it whenever its Node runtime is x86_64. Hosted Intel virtual machines with an emulated SMC have loaded it and read values; physical Intel validation has not been done ([Hardware compatibility](hardware.html#mac)).
+The package carries a separate x86_64 reader, and the plugin loads it whenever its Node runtime is x86_64. Hosted Intel virtual machines with an emulated SMC have loaded the readers of releases up to 1.0.2 and read values. No run of the 1.2.0 one is recorded yet, and physical Intel validation has not been done ([Hardware compatibility](hardware.html#mac)).
 
 On Apple silicon the plugin loads its arm64 reader when the Stream Deck app's Node runtime is arm64. Every Node runtime the Stream Deck app supplied on the measured M5 Pro is an arm64-only file, so it does not run under Rosetta. When Node runs as x86_64 under Rosetta, the plugin loads the x86_64 reader and the support report's `translation` field says `translated`. Outside the Stream Deck app, x86_64 Node 20, 22 and 24 running under Rosetta loaded that reader and read live values on the M5 Pro. The Stream Deck app itself has not been run under Rosetta, and Rosetta results are not Intel results.
 
 ### Why is a reading missing?
 
-The key shows **Sensor missing** / **pick again** when its saved reading is not in the current catalog on this Mac. This Mac may not offer that reading, its last read may have failed, or its value may have expired: a failed reading is removed at once, and no value is shown more than 15 seconds after it was acquired.
+The key shows **Sensor missing** / **pick again** when its saved reading is not in the current catalog on this Mac. This Mac may not have that reading, its last read may have failed, or its value may have expired: a failed reading is removed at once, and no value is shown more than 15 seconds after it was acquired.
 
-The saved selection, label and colors stay. When the same reading returns, the key shows it again. The plugin never substitutes the nearest name or list position. See [Status screens](status-screens.html).
+A key that keeps the reading's name and says **No value now**, or **No estimate** for a battery time, is different: this Mac has the reading, but nothing usable to show at the moment. There is nothing to change.
+
+In both cases the saved selection, label and colors stay. When the same reading returns, the key shows it again. The plugin never substitutes the nearest name or list position. See [Status screens](status-screens.html).
+
+Some readings have a value only some of the time. **GPU usage** joins the list after its first value above 0. **Time to empty** has a number only on battery power and **Time to full** only while charging, once macOS has an estimate. On an M4 Pro or M4 Max a single **Perf core** can show **No value now** while the chip is idle; **CPU average** is the steadier pick. See [A reading shows No value now or No estimate](troubleshooting.html#a-reading-shows-no-value-now-or-no-estimate).
 
 If values are shown but do not seem to change, see [Values do not seem to update](troubleshooting.html#values-do-not-seem-to-update).
+
+### Why does RAM used differ from Activity Monitor?
+
+**RAM used** adds app memory, wired memory and compressed memory. Activity Monitor's own Memory Used can read higher; what it adds is unknown. A GB is the same size in both. [Data sources](data-sources.html#system-counters) has the numbers from the Mac I measured.
 
 ## Statistics
 
 ### How are MIN, MAX and AVG calculated on a key?
 
-macOS reports current values only, so Mac Sensors keeps its own statistics for every reading. MIN and MAX are the lowest and highest value accepted for the reading since the plugin last started reading sensors, and AVG is the arithmetic mean of those reads: one sample per read, including a read that repeats the last value, not weighted by time. Changing pages, opening sensor details and pressing Back keep them ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)).
+macOS reports current values only, so Mac Sensors keeps its own statistics for every reading. MIN and MAX are the lowest and highest value accepted for the reading since the plugin last started reading sensors, and AVG is the arithmetic mean of those reads: one sample per read, including a read that repeats the last value, not weighted by time. Changing pages, opening sensor details and pressing Back keep them, as long as a Sensor Reading key, Sensor Dial or detail tile is back on the deck within 2 seconds ([When reading starts and stops](data-sources.html#when-reading-starts-and-stops)).
 
-The statistics belong to the reading, so every key and detail tile that shows it shows the same numbers. They start over after a gap in that reading (a read where it is missing, withheld or failed, or the reading expiring 15 seconds after its last read), when its unit or type changes, and when the plugin stops reading sensors (2 seconds after the last one disappears) or restarts. After a sleep, CPU usage and the transfer rates skip one read, so theirs start over. Changing **Read every** keeps them. A key has no command that resets them. The full rules are under [Value shown](sensor-reading.html#value-shown-stat-mode).
+The statistics belong to the reading, so every key and detail tile that shows it shows the same numbers. They start over after a gap in that reading (a read where it is missing, withheld or failed, or the reading expiring 15 seconds after its last read), when its unit or type changes, and when the plugin stops reading sensors (2 seconds after the last one disappears) or restarts. After a sleep, CPU usage and the transfer rates skip one read, so theirs start over. **SSD SMART** keeps its last value, and its statistics, for up to 15 seconds while another app is reading the drive. Changing **Read every** keeps them. A key has no command that resets them. The full rules are under [Value shown](sensor-reading.html#value-shown-stat-mode).
 
 Alerts keep checking the current value whatever **Value shown** says.
 
@@ -69,7 +86,7 @@ Alerts keep checking the current value whatever **Value shown** says.
 
 A Sensor Dial keeps its own minimum, maximum and average for each reading, from the observations it accepted since the session started. Each new acquisition counts once, including one with an unchanged value; drawing the same acquisition again does not count. Each reading in a rotation keeps its own session, so turning away and back shows that reading's numbers.
 
-A session starts over when you reset it, when the reading goes missing, when its unit or type changes, or when a status screen replaces the readings. After a status screen, the first live frame shows **stats reset: data gap**. Sessions live in the plugin's memory only.
+A session starts over when you reset it, when the reading goes missing or has no value, when its unit or type changes, or when a status screen replaces the readings. After a status screen, the first live frame shows **stats reset: data gap**. Sessions live in the plugin's memory only.
 
 A dial and a key showing the same reading can therefore show different numbers. A key's statistics cover every read since the plugin started reading sensors. A dial counts only the reads made while it follows the reading (the reading on the dial, its rotation set or an overview's list), from when it first followed it or was last reset, and any status screen ends its sessions. See [Sensor Dial](sensor-dial.html#session-stats-are-the-dials-own-per-reading).
 
@@ -90,6 +107,8 @@ The line clears and starts again when:
 - The plugin restarts.
 
 Switching **°F** on or off does not clear it: samples are stored in the reading's own unit.
+
+All of this is the default **Recent samples**. With **Time window** on **1 minute**, **5 minutes** or **15 minutes**, the line spans that much time instead, starts empty and fills from the right, and keeps its history when **Read every** changes. A status screen, a missing reading and a pause in reading longer than three **Read every** intervals (at least 5 seconds) break the line instead of clearing it. A plugin restart clears it. See [Time window](sensor-reading.html#time-window). The history of every key, dial and strip together is capped at 2 MiB plus a separate 768 KiB for Group and Ambient strip graphs.
 
 ## Performance and resource use
 
@@ -133,7 +152,7 @@ The current value reached a threshold set under **Alerts** in that key's setting
 - At or past **Warn at**, the whole key turns amber with dark text.
 - At or past **Critical at**, it turns red with white text.
 
-By default a higher value is worse. Tick **Alert when the value drops to or below these numbers** where low is the problem, such as fan speed. Alerts check the current value in the reading's own unit (°F when **°F** is on), even when **Value shown** names a statistic; for bytes and rates they check the source's number and unit, which the key may show rescaled. On a key with several readings, only reading 1 is checked, and it recolors the whole key.
+By default a higher value is worse. Tick **Alert when the value drops to or below these numbers (for fans and free space)** where low is the problem, such as fan speed. Type each limit in the unit beside its name: °F when **°F** is on, GB for free disk space, Mbps for a network rate. For **RAM pressure** type 2 for Warning and 4 for Critical. Alerts check the current value even when **Value shown** names a statistic, and switching **Data units** never changes an alert. On a key with several readings, **Warn at** and **Critical at** are reading 1's, each other reading can have a row of limits of its own, and the key takes the highest level any of them reaches ([Limits, timing and snooze](thresholds-alerts.html)).
 
 With **Graph under the value** set to **Bar** or **Ring**, muted amber and red zones mark the thresholds on the track whenever they are set, crossed or not. A zone marks where a threshold sits; the alert is the key's color change.
 
@@ -145,7 +164,7 @@ On a dial the face keeps its theme: the bar takes the alert color, or in an over
 - **Elite**: hold the push for at least half a second.
 - **Custom**: assign **Reset session stats** to **Short push**, **Long push**, **Touch tap** or **Long touch**.
 
-**A stats reset clears** (under **Controls**) sets the scope: **This reading only**, **The whole rotation set** or **Every dial, everywhere (use with care)**. A **Sensor Control** key set to **Reset session stats** sends the same command from any key, pedal or Multi Action, with its own **A reset clears**. The next accepted observation starts the new session. A Sensor Reading key has no reset: its MIN, MAX and AVG start over only as [How are MIN, MAX and AVG calculated on a key?](#how-are-min-max-and-avg-calculated-on-a-key) describes. See [Dial controls and presets](dial-controls.html).
+**A stats reset clears** (under **Controls**) sets the scope: **This reading only**, **The whole rotation set** or **Every dial, everywhere (use with care)**. A **Sensor Control** key set to **Reset session stats** sends the same command from any key, pedal or Multi Action, with its own **A stats reset clears**. The next accepted observation starts the new session. A Sensor Reading key has no reset: its MIN, MAX and AVG start over only as [How are MIN, MAX and AVG calculated on a key?](#how-are-min-max-and-avg-calculated-on-a-key) describes. See [Dial controls and presets](dial-controls.html).
 
 ## Themes
 
@@ -163,7 +182,7 @@ A theme picked on the key wins. Changing the shared theme affects only keys and 
 
 ### Can I choose another font?
 
-No. Faces use Tahoma Bold, and the panel shows **Text font: Tahoma Bold**. A font choice saved in a configuration document stays in the document and is not used.
+No. Faces use Tahoma Bold. A font choice saved in a configuration document stays in the document and is not used; the panel then shows **Text font: Tahoma Bold** under **Advanced → Shared defaults**.
 
 ## Privacy
 
@@ -214,15 +233,15 @@ If the saved reading is absent, the key shows **Sensor missing** / **pick again*
 
 Yes, through configuration documents. Under **Advanced**, **Configuration documents**, **Copy** puts this key's settings or the shared settings on the clipboard as JSON. On the other Mac, paste it into the same box and choose **Replace this key's settings** or **Replace shared settings**. Replacing shared settings changes every Mac Sensors key and dial and asks for a second click. Fields this version does not know stay in the document.
 
-System readings use the same identity on every Mac. An SMC reading's identity includes the Mac model, so on a different model that reading shows **Sensor missing** until you pick one there. Nothing is rebound automatically.
+System readings use the same identity on every Mac. An SMC reading's identity includes the Mac model, so on a different model that reading shows **Sensor missing** until you pick one there. The settings panel says which Mac model it was saved on, and the key keeps its label and colors. Nothing is rebound automatically.
 
 ### What happens when my Mac sleeps?
 
-After a sleep longer than 15 seconds, keys and dials can show **No sensor data** until the first read after waking returns, because every reading is older than its 15-second limit. After any sleep, CPU usage and transfer rates return one **Read every** interval later. This comes from the code and its software tests; real sleep and wake with a deck attached has not been checked yet. See [Sleep and wake](data-sources.html#sleep-and-wake).
+After a sleep longer than 15 seconds, keys and dials show **Reading sensors** / **please wait** until the first read after waking returns, because every older reading is past its 15-second limit. You do not have to press anything. After any sleep, CPU usage and transfer rates show **Reading sensors** and return one **Read every** interval later. This comes from the code and its software tests; real sleep and wake with a deck attached has not been checked yet. See [Sleep and wake](data-sources.html#sleep-and-wake).
 
 ### What do the two-line screens on my keys mean?
 
-They name the condition the plugin can establish and the next step: for example **Reading sensors** before the first sample, **Sensor missing** for a saved reading this Mac does not offer now, **Tahoma needed** when the font is not installed, and **Bridge failed** when the native reader cannot load. The saved selection stays through every one of them, so there is no need to delete and rebuild a key. See [Status screens](status-screens.html) for each screen and [Troubleshooting](troubleshooting.html) for what to do.
+They name the condition the plugin can establish and, where you can do something, the next step: for example **Reading sensors** before the first sample or after a long sleep, **Sensor missing** for a saved reading this Mac does not offer now, **No value now** under a reading's name when this Mac has it but there is nothing usable to show, **Tahoma needed** when the font is not installed, and **Bridge failed** when the native reader cannot load. The saved selection stays through every one of them, so there is no need to delete and rebuild a key. See [Status screens](status-screens.html) for each screen and [Troubleshooting](troubleshooting.html) for what to do.
 
 ### How do updates arrive?
 

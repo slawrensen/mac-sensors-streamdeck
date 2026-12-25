@@ -2,8 +2,8 @@ import './lib/no-active-soak.mjs';
 // Mac port: staged Mac panels; legacy identity and alias fixtures exercise saved-document compatibility only.
 import "./lib/script-failures.mjs";
 // Property-inspector settings-persistence regression (issue #5 revision
-// 2): drives the REAL sensor-reading panel : the shipped sensor-reading
-// .html, pi-common.js and the vendored sdpi-components : in headless
+// 2): drives the REAL sensor-reading panel (the shipped sensor-reading
+// .html, pi-common.js and the panel client, ui/pi-client.js) in headless
 // Chrome against a mock Stream Deck socket, and proves on the actual
 // setSettings traffic that
 //   1. merely opening the panel writes nothing,
@@ -187,7 +187,7 @@ const SEEDS = {
 };
 
 let mode = "back";
-/** The action the page served last registers as; getSettings replies carry it. */
+/** The action the page served last registers as; the replies and pushes sent to the page carry it. */
 let pageAction = "com.lawrensen.mac.reading";
 const store = { settings: structuredClone(SEEDS.back) };
 const writes = []; // every setSettings payload, in arrival order
@@ -326,11 +326,8 @@ wss.on("connection", (ws) => {
 				piWs = ws;
 				break;
 			case "getSettings":
-				// device rides along like the real app sends it: the sdpi
-				// client's getSettings filters replies on action, context
-				// AND device, and a missing field hangs that promise. The
-				// action is the one the open page registered as (the dial
-				// page registers the encoder action), for the same reason.
+				// No panel sends getSettings (pi-client.js has none). A reply
+				// here is a read the Copy check below counts and refuses.
 				{
 					const reply = JSON.stringify({ event: "didReceiveSettings", action: pageAction, context: `ctx-${mode}`, device: "dev1", payload: { settings: store.settings, coordinates: { column: 0, row: 0 } } });
 					if (deferConfigReplies) configReplies.push(() => ws.send(reply));
@@ -697,6 +694,25 @@ try {
 	await sleep(700);
 	assertPreserved("text color edit", mark, { textColor: "#ff8800" });
 
+	// The key's Background, then Words in the accent color, which shows only
+	// on a look that draws it (Glass, Tint, Outline).
+	mark = writes.length;
+	await setSelect("keyBackground", "outline");
+	await sleep(700);
+	assertPreserved("Background edit", mark, { keyBackground: "outline" });
+	mark = writes.length;
+	const accent = await evaluate(`(() => {
+		const el = document.getElementById("f-accent-words");
+		if (!el) return "missing";
+		if (document.getElementById("accent-words").hidden) return "hidden";
+		el.value = "on";
+		el.dispatchEvent(new Event("change", { bubbles: true }));
+		return "ok";
+	})()`);
+	check("accent words select shown on Outline and set to On", accent.result?.value === "ok", String(accent.result?.value));
+	await sleep(700);
+	assertPreserved("accent words edit", mark, { keyAccentWords: true });
+
 	mark = writes.length;
 	await setSelect("keyLayout", "dual");
 	await sleep(900);
@@ -890,11 +906,16 @@ try {
 			x.click();
 			return "ok";
 		})()`)).result?.value;
-	const atomic = (name, fresh) => {
+	const atomic = (name, fresh, { editorPlan = true } = {}) => {
 		check(`${name}: exactly one frame`, fresh.length === 1, `${fresh.length} frames`);
 		const frame = fresh.at(-1) ?? {};
 		check(`${name}: frame carries both fields`, Array.isArray(frame.detailKeys) && Array.isArray(frame.detailTiles), Object.keys(frame).join(","));
 		check(`${name}: unknown nested field preserved`, deepEqual(frame.futureBlob, FUTURE_BLOB), JSON.stringify(frame.futureBlob));
+		// A plan the editor stores is always a version 2 plan: every listed key
+		// holds a cell, the opener's own reading included (hidden), so a later
+		// link or Reading pick moves no label or color. Apply stores the pasted
+		// document as written instead (editorPlan false).
+		if (editorPlan && Array.isArray(frame.detailTiles) && frame.detailTiles.length > 0) check(`${name}: the plan carries detailTilesVersion 2`, frame.detailTilesVersion === 2, JSON.stringify(frame.detailTilesVersion));
 		return frame;
 	};
 
@@ -2074,16 +2095,21 @@ try {
 	})()`);
 	await sleep(700);
 	frame = atomic("adopted rename", writes.slice(mark));
+	// The first edit saves the plan in the version 2 form: the parked
+	// primary leads the list in a one-cell tile of its own (hidden on the
+	// deck), so the listed readings keep their cells if a link or a Reading
+	// pick changes which key is the opener's reading later.
+	check("adopted: the parked primary leads the plan in a plain one-cell tile", deepEqual(frame.detailTiles?.[0], { size: 1 }), JSON.stringify(frame.detailTiles?.[0]));
 	// Lossless tile writes (F01): a stored tile rewrites only the field an
 	// edit changed. The seed's tiles carry no colors and no cellLabels, and
 	// they gain none: absent stays absent, which the runtime reads the same.
-	check("adopted: the rename landed on labels[0]", deepEqual(frame.detailTiles?.[0], { size: 2, labels: ["Renamed A", "L2"] }), JSON.stringify(frame.detailTiles?.[0]));
-	check("adopted: the second tile is byte-equal", deepEqual(frame.detailTiles?.[1], { size: 2, labels: ["L3", "L4"] }), JSON.stringify(frame.detailTiles?.[1]));
+	check("adopted: the rename landed on the first listed reading's label", deepEqual(frame.detailTiles?.[1], { size: 2, labels: ["Renamed A", "L2"] }), JSON.stringify(frame.detailTiles?.[1]));
+	check("adopted: the second tile is byte-equal", deepEqual(frame.detailTiles?.[2], { size: 2, labels: ["L3", "L4"] }), JSON.stringify(frame.detailTiles?.[2]));
 	check("adopted: the parked key stays in the stored list", frame.detailKeys?.length === 4 && frame.detailKeys?.[0] === "bench:0:0", JSON.stringify(frame.detailKeys));
 
-	// Removing the PARKED chip edits the list only: no tile held it, so
-	// shrinking tile 1 for it (the pre-fix behavior) stole a cell from a
-	// listed reading.
+	// Removing the PARKED chip edits the list and drops only its own hidden
+	// one-cell tile: shrinking a listed tile for it (the pre-fix behavior)
+	// stole a cell from a listed reading.
 	mark = writes.length;
 	const parkedRemove = await evaluate(`(() => {
 		const chip = document.querySelector('#detail-list .hw-set-chip[data-key="bench:0:0"]');
@@ -2118,9 +2144,10 @@ try {
 	check("leg O: the listed order changed and the parked primary kept its slot", deepEqual(frame.detailKeys, ["bench:0:0", "bench:0:3", "bench:0:1", "bench:0:2"]), JSON.stringify(frame.detailKeys));
 	check(
 		"leg O: every label rode its own reading and the emptied tile left the plan",
-		// The grown tile rewrites the fields that changed (size, labels,
-		// colors); its untouched, absent cellLabels stays absent.
-		deepEqual(frame.detailTiles, [{ size: 3, labels: ["L3", "L1", "L2"], colors: [null, null, null] }]),
+		// The parked primary leads in its own hidden one-cell tile. The grown
+		// tile rewrites the fields that changed (size, labels, colors); its
+		// untouched, absent cellLabels stays absent.
+		deepEqual(frame.detailTiles, [{ size: 1 }, { size: 3, labels: ["L3", "L1", "L2"], colors: [null, null, null] }]),
 		JSON.stringify(frame.detailTiles)
 	);
 	check(
@@ -2282,7 +2309,7 @@ try {
 		document.getElementById("config-key-apply").click();
 	})()`);
 	await sleep(700);
-	frame = atomic("config apply", writes.slice(mark));
+	frame = atomic("config apply", writes.slice(mark), { editorPlan: false });
 	check("config: Apply replaced the whole document in one frame", frame.label === "Restored" && deepEqual(frame.cfgBlob, { keep: "yes" }) && frame.detailTiles?.[0]?.labels?.[0] === "A", JSON.stringify(frame).slice(0, 160));
 	await sleep(1400); // the panel reloads itself after an apply
 	check("config: the reloaded panel adopted the applied document", (await evaluate(`(() => {
@@ -2321,7 +2348,7 @@ try {
 		document.getElementById("config-key-apply").click();
 	})()`);
 	await sleep(700);
-	frame = atomic("leg S named apply", writes.slice(mark));
+	frame = atomic("leg S named apply", writes.slice(mark), { editorPlan: false });
 	check("leg S: the reordered list landed in the pasted order", deepEqual(frame.detailKeys, ["bench:0:2", "bench:0:0", "bench:0:5"]), JSON.stringify(frame.detailKeys));
 	check("leg S: settings store keys alone, never a name that could go stale", JSON.stringify(frame.detailKeys ?? []).includes("Bench") === false, JSON.stringify(frame.detailKeys));
 	check("leg S: the opener's key shed its name too", frame.readingKey === "cpu:0:0", JSON.stringify(frame.readingKey));
@@ -2959,8 +2986,9 @@ try {
 	await sleep(350);
 	check("preview-only recovery refreshes its tree", treeRequests === recoveryRequests + 1, `${treeRequests - recoveryRequests} requests`);
 
-	// Settings loaded through the real sdpi store must not select inherited
-	// dictionary entries as palettes or leave the custom color seed broken.
+	// Settings loaded through the panel client's real store must not select
+	// inherited dictionary entries as palettes or leave the custom color seed
+	// broken.
 	store.settings = { ...store.settings, theme: "__proto__", textMode: "custom" };
 	toPi({ event: "didReceiveSettings", action: pageAction, context: `ctx-${mode}`, device: "dev1", payload: { settings: store.settings, coordinates: { column: 0, row: 0 } } });
 	sendGadgetPayload({ ...THEMES, effectiveDeckTheme: "constructor" });

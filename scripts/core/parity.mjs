@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
+import { exportCommit } from './sync.mjs';
 const root=process.cwd();const manifest=JSON.parse(fs.readFileSync('core-sync.json','utf8'));
 const upstreamArg=process.argv.indexOf('--upstream');
 const repo=upstreamArg<0?path.join(os.tmpdir(),`mac-sensors-core-${manifest.upstream.commit}`):path.resolve(process.argv[upstreamArg+1]);
@@ -11,8 +12,7 @@ const remote=execFileSync('git',['-C',repo,'remote','get-url','origin'],{encodin
 if(![`https://github.com/${manifest.upstream.repository}`,`git@github.com:${manifest.upstream.repository}`].includes(remote))throw new Error('Wrong parity source remote');
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'mac-core-parity-')),output=path.join(root,'build/core-parity');fs.mkdirSync(output,{recursive:true});
 try {
-	const tar=execFileSync('git',['-C',repo,'archive',manifest.upstream.commit],{maxBuffer:64*1024*1024});
-	execFileSync('tar',['-xf','-','-C',scratch],{input:tar});
+	exportCommit(repo,manifest.upstream.commit,scratch);
 	execFileSync('npm',['ci','--ignore-scripts'],{cwd:scratch,stdio:'inherit'});
 	fs.mkdirSync(path.join(scratch,'scripts/core'),{recursive:true});fs.copyFileSync('scripts/core/render-dump.ts',path.join(scratch,'scripts/core/render-dump.ts'));
 	const files={reference:path.join(output,'reference.json'),upstream:path.join(output,'upstream-values.json'),mac:path.join(output,'mac-values.json')};

@@ -23,5 +23,9 @@
     "upstream": "src/mac/native-policy.ts",
     "mac": "src/mac/native-policy.ts",
     "test": "test/mac/native-policy.ts"
+  },
+  "#platform/peek": {
+    "upstream": "src/platform/peek.ts",
+    "mac": "src/mac/peek.ts"
   }
 }

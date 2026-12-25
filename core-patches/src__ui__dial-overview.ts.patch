@@ -1,0 +1,75 @@
+Source: slawrensen/hwinfo-streamdeck/src/ui/dial-overview.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2/S5
+Reason: A row whose own number color is too close to the alert color (Ember's amber) gets the alert field behind its number on a Mac. A multi-row face keeps the row of a selected reading with no value right now.
+Before: 5738a85744cf2da7adc06bc86026642f08175c9c17b476d5036986101264ddf2
+After: b8dc3a6f7d51a7828ce2e78081e17eabfb72134f93375cf39797f190485f51a2
+
+diff --git a/src/ui/dial-overview.ts b/src/ui/dial-overview.ts
+index cd98c0d..e63a035 100644
+--- a/src/ui/dial-overview.ts
++++ b/src/ui/dial-overview.ts
+@@ -3,9 +3,12 @@ import { parseAlertConfig, type AlertSettings } from "../alerts/rules";
+ import type { AlertLevel } from "../alerts/types";
+ import { resolveControls, schemeCanSwitchGroups } from "../controls";
+ import type { Reading, SensorSnapshot } from "../hwinfo/types";
+-import { groupReadings, rotationReadings, type RotationGroup } from "../rotation";
++import { groupReadings, rotationGroupsOf, rotationReadings, withRestingPlace, type RotationGroup } from "../rotation";
++import { barNeedsAlertTrack } from "./alert-track";
++import { goldenFaces } from "./face-font";
+ import { sensorValueColor } from "./sensor-value-color";
+ import { resolveTextColors, type TextSettings } from "./text-colors";
++import type { ValueCell } from "./dial-renderer";
+ import { alertValueColor, type Palette, type ThemesConfig } from "./themes";
+ 
+ /** Settings are untyped JSON: anything but an array of usable strings
+@@ -31,12 +34,28 @@ export function stepListOf(settings: Parameters<typeof resolveControls>[0] & { r
+ 	return rotationReadings(rotationKeysOf(settings), key, snapshot);
+ }
+ 
++/** What a multi-row face lays out while its selection rests: the snapshot with
++ * that row back in its place, and the row. Null when the dial shows one
++ * reading, or the selection has no live row beside it: then the one resting
++ * face says it all. */
++export function restingRowsOf(settings: Parameters<typeof stepListOf>[0] & { dialView?: unknown; rotationGroups?: unknown }, key: string, snapshot: SensorSnapshot): { snapshot: SensorSnapshot; row: Reading } | null {
++	const placed = withRestingPlace(snapshot, key);
++	const row = placed.byKey.get(key);
++	if (placed === snapshot || row === undefined || dialViewOf(settings) === "single") return null;
++	const list = stepListOf(settings, key, rotationGroupsOf(settings.rotationGroups), placed);
++	return list.length > 1 && list.includes(row) ? { snapshot: placed, row } : null;
++}
++
+ /** The actual row surface and numeric precedence, shared with Live value.
+  * Alerts depend on the live reading, even when the face shows a session stat.
+  * `level` is the row's shown alert level from the dial's alert store (after
+  * dwell, recovery and snooze); without it the row's rule is read from its
+  * live value alone (the legacy pair under alertUnit, or the reading's own
+- * limits), which is exactly the 1.7.1 result for legacy settings. */
++ * limits), which is exactly the 1.7.1 result for legacy settings.
++ * The number's color is a row's only alert cue, so where the row's own
++ * number is too close to the alert color to show the change (Ember's amber
++ * against the warning, 9.24), `valueCell` gives the number the alert field a
++ * key would have, and its text color there. */
+ export function overviewRowColors(options: {
+ 	settings: AlertSettings & { sensorValueColors?: unknown; readingColors?: unknown; fahrenheit?: boolean };
+ 	reading: Reading;
+@@ -49,14 +68,17 @@ export function overviewRowColors(options: {
+ 	themeId: string;
+ 	typeAccents: boolean;
+ 	textSettings: TextSettings;
+-}): { background: string; text: ReturnType<typeof resolveTextColors>; value: string } {
++}): { background: string; text: ReturnType<typeof resolveTextColors>; value: string; valueCell?: ValueCell } {
+ 	const { settings, reading, shownValue, selected, rowCount, palette, config, themeId, typeAccents, textSettings } = options;
+ 	const background = rowCount === 2 && selected ? palette.track : palette.bg;
+ 	const text = resolveTextColors({ ...palette, bg: background }, textSettings, "normal");
+ 	const level = options.level ?? instantAlert(parseAlertConfig(settings), "dial", reading, 0, settings.fahrenheit === true).level;
+-	const value = level !== "normal" ? alertValueColor(config, level, background) : sensorValueColor({
++	const normal = sensorValueColor({
+ 		enabled: settings.sensorValueColors, readingColors: settings.readingColors, reading, value: shownValue,
+ 		config, themeId, typeAccents, textSettings, normalColor: text.value, background
+ 	});
+-	return { background, text, value };
++	if (level === "normal") return { background, text, value: normal };
++	const value = alertValueColor(config, level, background);
++	const alert = config.alerts[level];
++	return { background, text, value, ...(!goldenFaces() && barNeedsAlertTrack(normal, value) ? { valueCell: { fill: alert.bg, value: alert.value } } : {}) };
+ }

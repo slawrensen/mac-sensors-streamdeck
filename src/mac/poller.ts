@@ -1,11 +1,16 @@
 /** Independent acquisition policy behind the shared action/poller seam. */
 import { EventEmitter } from 'node:events';
 import streamDeck from '@elgato/streamdeck';
-import { HwinfoError, type SensorSnapshot } from '../hwinfo/types';
-import { liveKeyOf } from '../hwinfo/reading-links';
+import { HwinfoError, type Reading, type SensorSnapshot } from '../hwinfo/types';
 import { pushSample } from '../series';
 import {trace,traceEnabled} from '../recorder';
-import type { PollerStatus } from '../poller';
+import type { PollerStatus, SourceMode } from '../poller';
+import { monotonicNow } from '../clock';
+import { HistoryStore, type HistoryTick } from '../history/store';
+import { calculatedInfoOf, calculatedReadingsSignature, measurementIdentityOf, NO_CALCULATED_READINGS, parseCalculatedReadings, withCalculatedReadings, type CalculatedPlan } from '../hwinfo/calculated';
+import { setMemoryCalculations } from '../ui/reading-format';
+import { ReadingCatalog } from '../hwinfo/link-pairing';
+import type { SnapshotSource } from '../hwinfo/provider';
 import { openMacProvider, type MacSnapshotProvider } from './native-loader';
 import { PENDING_MESSAGE, TTL_MS } from './provider';
 export type { PollerStatus } from '../poller';
@@ -24,8 +29,8 @@ export function parseSourceMode(_raw: unknown): 'auto' { void _raw; return 'auto
 type Factory = (ready: () => void) => MacSnapshotProvider;
 const pending = (): PollerStatus => ({ state: 'unavailable', reason: 'pending', message: PENDING_MESSAGE });
 /**
- * Longest a settled source's readings wait for the other source of the same read, so a
- * context that shows both gets one publication per read. Below the 250 ms minimum interval.
+ * Longest a settled source's readings wait for the read's other sources, so a context that
+ * shows readings of several sources gets one publication per read. Below the 250 ms minimum interval.
  * Evidence (PERF.md, 2026-10-12 CI native benchmark on the M5 Pro, SMC read time at 1 s): p50
  * 11.10 ms in the second window, slowest of 1,000 reads 66.39 ms in the first. Intel SMC
  * duration is unknown; a timed read slower than this window publishes twice (bounded).
@@ -64,6 +69,27 @@ export function sourceObservations(snapshot: SensorSnapshot): Array<{ source: st
 		return { source, rows: rows.length, observation: Math.max(0, ...rows.map(reading => reading.observationRevision ?? 0)), acquired: rows.length ? Math.min(...rows.map(reading => reading.observationTime ?? 0)) : null };
 	});
 }
+/**
+ * The snapshot with its calculated readings, each carrying the observation of its newest input: the graphs and the statistics
+ * then sample it only when something it is made from was read again, never because another source was. A calculated input is
+ * listed, and so stamped, before the calculation that names it.
+ */
+function calculatedSnapshot(raw: SensorSnapshot, plan: CalculatedPlan): SensorSnapshot {
+	const snapshot = withCalculatedReadings(raw, plan);
+	if (snapshot === raw) return raw;
+	const byKey = new Map(snapshot.byKey);
+	const readings = snapshot.readings.map((reading) => {
+		const info = calculatedInfoOf(reading);
+		if (info === undefined) return reading;
+		const inputs = info.inputs.map((key) => byKey.get(key));
+		const stamped: Reading = { ...reading, observationRevision: Math.max(0, ...inputs.map((input) => input?.observationRevision ?? 0)), observationTime: Math.max(0, ...inputs.map((input) => input?.observationTime ?? 0)) };
+		byKey.set(reading.key, stamped);
+		return stamped;
+	});
+	return { ...snapshot, readings, byKey };
+}
+/** What a sparkline's samples are of. A changed calculation keeps its key but not its measurement. */
+const seriesIdentity = (reading: Reading): string => `${measurementIdentityOf(reading)}|${reading.type}|${reading.unit}`;
 export class MacPoller extends EventEmitter {
 	private readonly logger = streamDeck.logger.createScope('MacSensors');
 	private provider: MacSnapshotProvider | null = null;
@@ -81,6 +107,22 @@ export class MacPoller extends EventEmitter {
 	private readonly series = new Map<string, number[]>();
 	private readonly observations = new Map<string, string>();
 	private tracedObservation = -1;
+	/**
+	 * The timestamped history behind the 1, 5 and 15 minute windows (src/history/store.ts), fed once per publication on the
+	 * shared monotonic clock that its readers use. A publication carries new evidence only when a source's observation
+	 * revision moved, so a repeated publication of the same read adds no sample.
+	 */
+	readonly history = new HistoryStore({ log: (line) => this.logger.warn(line), scheduledIntervalMs: POLL_INTERVAL_DEFAULT_MS });
+	/** The settings panel's link editor reads this; the Mac has one source, so nothing is ever paired and it stays empty. */
+	readonly catalog = new ReadingCatalog();
+	private calculated: CalculatedPlan = NO_CALCULATED_READINGS;
+	private calculatedSignature = calculatedReadingsSignature(NO_CALCULATED_READINGS);
+	/** Counts changes to the calculated readings: the faces repaint a held read only when the snapshot says its bindings moved (tick-signature.ts). */
+	private bindingRevision = 0;
+	/** The provider's own snapshot behind the published one, before calculated readings; null while there is none. */
+	private lastRaw: SensorSnapshot | null = null;
+	/** Newest observation revision already given to history, per reading: a reading whose own revision moved is new evidence for its series only, so a held source adds no sample while another source reads. */
+	private readonly historyRevisions = new Map<string, number>();
 	/** Pending stop while no action is visible; a retain before it fires keeps reading going. */
 	private stopping: NodeJS.Timeout | null = null;
 	constructor(private readonly factory: Factory = openMacProvider, private readonly releaseGraceMs: number = RELEASE_GRACE_MS) { super(); }
@@ -88,6 +130,34 @@ export class MacPoller extends EventEmitter {
 	checkAgain(): void { if (this.refs > 0) this.tick(); }
 	getStatus(): PollerStatus { this.refresh(false); return this.status; }
 	isHolding(): boolean { return false; }
+	/** Adopts the deck's calculated readings (global calculatedReadings), compared by meaning: an unchanged list does nothing, a changed one republishes the held read at once with no new sample. */
+	setCalculatedReadings(raw: unknown): void {
+		const plan = parseCalculatedReadings(raw), signature = calculatedReadingsSignature(plan);
+		if (signature === this.calculatedSignature) return;
+		this.calculated = plan; this.calculatedSignature = signature; this.bindingRevision++;
+		// Ahead of the republish below, which every face formats at once.
+		setMemoryCalculations(plan.definitions);
+		if (this.lastRaw === null || this.status.state === 'unavailable') return;
+		const snapshot = this.published(this.lastRaw);
+		this.status = { state: 'ok', source: 'mac', snapshot };
+		for (const [key, ring] of this.series) {
+			const reading = snapshot.byKey.get(key);
+			if (!reading || !Number.isFinite(reading.value)) { ring.length = 0; this.observations.delete(key); continue; }
+			// A changed calculation starts its graph over. The held read is marked as seen, so it adds no sample of its own.
+			const identity = seriesIdentity(reading);
+			if (this.observations.get(key)?.startsWith(identity + '|') === false) { ring.length = 0; this.observations.set(key, `${identity}|${reading.observationRevision ?? 0}|${reading.observationTime ?? 0}`); }
+		}
+		this.history.realign(snapshot, 'mac');
+		if (this.refs) this.emit('tick', this.status);
+	}
+	getCalculatedPlan(): CalculatedPlan { return this.calculated; }
+	/** The provider's snapshot before calculated readings, with its source; null while unavailable. */
+	getRawObservation(): { readonly snapshot: SensorSnapshot; readonly source: SnapshotSource } | null { return this.lastRaw === null || this.status.state === 'unavailable' ? null : { snapshot: this.lastRaw, source: 'mac' }; }
+	/** What the calculation editor evaluates a draft over: the provider's snapshot, as the Mac has no reading links. */
+	getLinkedObservation(): SensorSnapshot | null { return this.getRawObservation()?.snapshot ?? null; }
+	getSourceMode(): SourceMode { return 'auto'; }
+	/** The system woke from sleep: open history segments end before the wake. */
+	noteWake(): void { this.history.noteWake(monotonicNow()); }
 	setReadingLinks(_raw: unknown): void { void _raw; /* Saved settings remain untouched; Mac keys resolve directly. */ }
 	setSourceMode(_mode: string): void { void _mode; /* There is one Mac source policy. */ }
 	subscribeSeries(key: string): void { if (!this.series.has(key)) this.series.set(key, []); }
@@ -115,14 +185,19 @@ export class MacPoller extends EventEmitter {
 		this.timer = this.expiry = this.settle = null;
 		this.waitingSince = null; this.fastReads = 0;
 		this.provider?.close(); this.provider = null;
-		this.status = pending();
+		this.status = pending(); this.lastRaw = null;
 		this.observations.clear();
+		// The next provider numbers its observations from 1 again.
+		this.historyRevisions.clear();
+		// History segments stay open: the next publication's gap decides, so a page change does not cut every line.
+		this.history.noteStopped(monotonicNow());
 		for (const ring of this.series.values()) ring.length = 0;
 		this.logger.info('Stopped (no visible actions)');
 	}
 	setIntervalMs(ms: number): void {
 		const next = parsePollInterval(ms); if (next === this.intervalMs) return;
 		this.intervalMs = next;
+		this.history.setScheduledInterval(next);
 		// The startup line can predate the stored setting, so the log records every effective change.
 		this.logger.info(`Read interval set to ${next} ms`);
 		for (const ring of this.series.values()) ring.length = 0;
@@ -133,12 +208,19 @@ export class MacPoller extends EventEmitter {
 		this.fastReads = 0;
 		if (this.waitingSince !== null) this.refresh(true);
 	}
-	diagnostics(): Record<string, string | number | boolean | null> {
-		const status = this.getStatus();
-		return { state: status.state, ...(status.state === 'unavailable' ? { reason: status.reason } : { source: 'mac', readings: status.snapshot.readings.length }), intervalMs: this.intervalMs, polling: this.timer !== null, retained: this.refs, sampleAgeMs: this.provider?.age() ?? null };
+	diagnostics(): { state: string; reason?: string; detail?: string; source?: string; readings?: number; intervalMs: number; polling: boolean; retained: number; sampleAgeMs: number | null } {
+		// The held status, as upstream reads it: each tick and the expiry timer keep it current, and a dial asks for the interval on every alert step.
+		const status = this.status;
+		return { state: status.state, ...(status.state === 'unavailable' ? { reason: status.reason, detail: status.message } : { source: 'mac', readings: status.snapshot.readings.length }), intervalMs: this.intervalMs, polling: this.timer !== null, retained: this.refs, sampleAgeMs: this.provider?.age() ?? null };
 	}
-	private accept(snapshot: SensorSnapshot): void {
-		if (!snapshot.readings.length) throw new HwinfoError('no-readable-sensors', 'No readable sensors were found.');
+	private published(raw: SensorSnapshot): SensorSnapshot {
+		const snapshot = calculatedSnapshot(raw, this.calculated);
+		return this.bindingRevision === 0 ? snapshot : { ...snapshot, bindingRevision: this.bindingRevision };
+	}
+	private accept(raw: SensorSnapshot): void {
+		if (!raw.readings.length) throw new HwinfoError('no-readable-sensors', 'No readable sensors were found.');
+		this.lastRaw = raw;
+		const snapshot = this.published(raw);
 		this.status = { state: 'ok', source: 'mac', snapshot };
 		if (traceEnabled()) {
 			const revision = Math.max(0, ...snapshot.readings.map(reading => reading.observationRevision ?? 0));
@@ -150,11 +232,11 @@ export class MacPoller extends EventEmitter {
 		for (const [key, ring] of this.series) {
 			const reading = snapshot.byKey.get(key);
 			if (!reading || !Number.isFinite(reading.value)) { ring.length = 0; this.observations.delete(key); continue; }
-			const identity = `${liveKeyOf(reading)}|${reading.type}|${reading.unit}`;
-			const observed = `${identity}|${reading.observationRevision ?? ''}|${reading.observationTime ?? ''}`;
+			const identity = seriesIdentity(reading), revision = reading.observationRevision ?? 0, time = reading.observationTime ?? 0;
+			const observed = `${identity}|${revision}|${time}`;
 			const previous = this.observations.get(key);
 			if (previous && !previous.startsWith(identity + '|')) ring.length = 0;
-			if (reading.observationRevision !== undefined && reading.observationTime !== undefined && observed !== previous) pushSample(ring, reading.value);
+			if (revision > 0 && observed !== previous) pushSample(ring, reading.value);
 			this.observations.set(key, observed);
 		}
 	}
@@ -162,6 +244,7 @@ export class MacPoller extends EventEmitter {
 		this.status = error instanceof HwinfoError
 			? { state: 'unavailable', reason: error.reason, message: error.message }
 			: { state: 'unavailable', reason: 'source-error', message: 'The sensor source could not be read.' };
+		this.lastRaw = null;
 		for (const ring of this.series.values()) ring.length = 0;
 		this.observations.clear();
 	}
@@ -176,9 +259,26 @@ export class MacPoller extends EventEmitter {
 		// No snapshot while ok means every published row expired or failed before the other source ever completed: never keep it live.
 		try { const snapshot = this.provider.current(); if (snapshot) this.accept(snapshot); else if (this.status.state === 'ok') this.failure(new HwinfoError('pending', PENDING_MESSAGE)); }
 		catch (error) { this.failure(error); }
+		// Isolated: a history fault must never cost a publication its status.
+		try { this.history.ingest(this.historyTick()); } catch (error) { this.logger.error('History ingest failed', error); }
 		for (const notice of this.provider.notices?.() ?? []) this.logger.warn(notice);
 		this.armExpiry();
 		if (emit && this.refs) this.emit('tick', this.status);
+	}
+	/** This publication as the history store sees it: ok with evidence for each reading whose own observation revision moved (a calculated reading carries its newest input's); how old that evidence already was comes from the provider's own clock. */
+	private historyTick(): HistoryTick {
+		const at = monotonicNow();
+		if (this.status.state === 'unavailable') { if (this.status.reason === 'pending') return { kind: 'skipped', at }; this.historyRevisions.clear(); return { kind: 'unavailable', at }; }
+		if (this.status.state !== 'ok' || this.lastRaw === null) return { kind: 'skipped', at };
+		const fresh = new Set<string>();
+		for (const reading of this.status.snapshot.readings) {
+			const revision = reading.observationRevision ?? 0;
+			if (revision > (this.historyRevisions.get(reading.key) ?? -1)) { fresh.add(reading.key); this.historyRevisions.set(reading.key, revision); }
+		}
+		const evidence = fresh.size > 0;
+		const newest = Math.max(0, ...this.lastRaw.readings.map(reading => reading.observationTime ?? 0)), now = this.provider?.now?.() ?? NaN;
+		const evidenceAgeMs = evidence && Number.isFinite(now) && newest > 0 ? Math.max(0, now - newest) : 0;
+		return { kind: 'ok', at, snapshot: this.status.snapshot, source: 'mac', evidence, stampAdvanced: evidence, evidenceAgeMs, evidenceFor: savedKey => fresh.has(savedKey) };
 	}
 	/** One publication per read: a source that settles while another is still out waits for it, timed by SETTLE_WINDOW_MS until reads prove fast and whenever the status is not ok. */
 	private settled(): void {

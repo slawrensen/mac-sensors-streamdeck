@@ -1,0 +1,21 @@
+Source: slawrensen/hwinfo-streamdeck/src/detail/navigation.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: An open details view keeps its tiles while its whole sensor has no value right now.
+Before: a1c72b3ee158b75e389eb40e0190da579c98a79e409d5412f1e4161467e9fdea
+After: 427197bad6ebbff5f42f631bd9f5a8149c14c3a61ea757528795eefab8892173
+
+diff --git a/src/detail/navigation.ts b/src/detail/navigation.ts
+index 3aaeae6..518ab67 100644
+--- a/src/detail/navigation.ts
++++ b/src/detail/navigation.ts
+@@ -552,7 +552,9 @@ export class DetailNavigator {
+ 			}
+ 		}
+ 		const group = resolveDetailGroup(snapshot, state.groupSettings);
+-		if (group === null) {
++		// An open view whose whole sensor goes to rest rides its list too: its
++		// tiles say so themselves.
++		if (group === null || (group.mode === "source" && group.keys.length === 0 && snapshot.resting?.has(state.primaryKey) === true)) {
+ 			return;
+ 		}
+ 		const changed = group.title !== state.group.title || group.keys.length !== state.group.keys.length || group.keys.some((k, i) => k !== state.group.keys[i]) || JSON.stringify(group.sourceKeys) !== JSON.stringify(state.group.sourceKeys);

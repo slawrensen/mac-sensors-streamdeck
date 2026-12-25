@@ -55,6 +55,24 @@ function validateManifest(root, manifest) {
 	const actualTests = manifest.files.filter((f) => /\.test\.(?:ts|mjs)$/.test(f.destination)).map((f) => f.destination).sort();
 	if (JSON.stringify(actualTests) !== JSON.stringify([...manifest.copiedTests].sort())) throw new Error('Copied-test membership mismatch');
 }
+/** Upstream files under the declared roots that are neither copied, ported nor recorded as not taken, so a new upstream file cannot slip past a repin unseen. */
+export function unrecorded(repo, pin, manifest) {
+	const roots = manifest.coveredRoots ?? [];
+	if (!roots.length) return [];
+	const recorded = new Set([...manifest.files.map((f) => f.source), ...manifest.ports.map((p) => p.source), ...(manifest.notTaken ?? []).map((n) => n.source)]);
+	return git(repo, 'ls-tree', '-r', '--name-only', pin, '--', ...roots).toString().split('\n').filter((name) => name && !recorded.has(name));
+}
+/** Runtime pins that differ from the pinned core's own lock with no reason in runtimePinReasons, or carry a reason that outlived its pin or the difference. */
+export function pinDrift(upstreamLock, manifest) {
+	const reasons = manifest.runtimePinReasons ?? {};
+	return [...new Set([...Object.keys(manifest.runtimePins), ...Object.keys(reasons)])].filter((name) => !manifest.runtimePins[name] || (upstreamLock.packages?.[`node_modules/${name}`]?.version !== manifest.runtimePins[name]) !== Boolean(reasons[name]));
+}
+/** Write a commit's files into a directory through a file, because the core's archive outgrows a pipe buffer. */
+export function exportCommit(repo, commit, directory) {
+	const archive = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mac-core-export-')), 'core.tar');
+	try { git(repo, 'archive', '--output', archive, commit); execFileSync('tar', ['-xf', archive, '-C', directory]); }
+	finally { fs.rmSync(path.dirname(archive), { recursive: true, force: true }); }
+}
 function rewritten(repo, pin, entry, rewrites) {
 	const mode = git(repo, 'ls-tree', pin, '--', entry.source).toString().split(' ')[0];
 	if (mode !== '100644' && mode !== '100755') throw new Error(`Not a regular source blob: ${entry.source}`);
@@ -179,7 +197,11 @@ export function run({ root, mode, upstream, pin, file: selected, seam, reason, i
 		}
 		const staged = stage(root, manifest, repo, commit, mode === 'sync');
 		try {
-			if (mode === 'sync') promote(root, staged, manifest, injectFailure);
+			if (mode === 'sync') {
+				promote(root, staged, manifest, injectFailure);
+				const missing = unrecorded(repo, commit, staged.manifest);
+				if (missing.length) console.warn(`core:sync: ${missing.length} upstream files need a record (copy, port or notTaken) before core:check passes:\n  ${missing.join('\n  ')}`);
+			}
 			else if (mode === 'check') {
 				for (const entry of manifest.files) {
 					const destination = safePath(root, entry.destination);
@@ -187,12 +209,18 @@ export function run({ root, mode, upstream, pin, file: selected, seam, reason, i
 				}
 				const lock = json(path.join(root, 'package-lock.json'));
 				for (const [name, version] of Object.entries(manifest.runtimePins)) if (lock.packages[`node_modules/${name}`]?.version !== version) throw new Error(`Runtime pin changed: ${name}`);
+				if (Object.keys({ ...manifest.runtimePins, ...manifest.runtimePinReasons }).length) {
+					const drift = pinDrift(JSON.parse(git(repo, 'show', `${commit}:package-lock.json`)), manifest);
+					if (drift.length) throw new Error(`Runtime pin differs from the pinned core's lock without a reason in runtimePinReasons, or keeps one it no longer needs: ${drift.join(', ')}`);
+				}
 				const pending = staged.manifest.ports.filter((p) => p.disposition === 'pending' || p.reviewedThroughSha256 !== p.upstreamSha256);
 				if (release && pending.length) throw new Error(`${pending.length} unresolved port reviews`);
 				for (const port of staged.manifest.ports.filter((p) => p.disposition !== 'pending')) {
 					if (!port.reason || !port.evidence?.length || !port.destinations?.length) throw new Error(`Port disposition lacks evidence: ${port.source}`);
 					for (const destination of port.destinations) if (!fs.existsSync(safePath(root, destination))) throw new Error(`Missing port destination: ${destination}`);
 				}
+				const missing = unrecorded(repo, commit, manifest);
+				if (missing.length) throw new Error(`Upstream files with no record (copy, port or notTaken): ${missing.join(', ')}`);
 				const scripts = json(path.join(root, 'package.json')).scripts;
 				if (scripts.test !== 'node scripts/core/test.mjs') throw new Error('Copied-test runner was replaced');
 				console.log(`core:check: ${manifest.files.length} copied files, ${manifest.copiedTests.length} tests; ${pending.length} port implementation gates open`);

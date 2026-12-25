@@ -1,0 +1,200 @@
+Source: slawrensen/hwinfo-streamdeck/src/ui/measure.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S2
+Reason: Print a Mac's memory and swap as macOS does under Decimal and in a set KB to TB (steps of 1024), whole counts under Auto, and RAM pressure in words, short ones on a four-reading key, with its range of 0 to 4 and the decimals of an average between two levels.
+Before: 5c456405a817edcf3b7c9e969555fa27bc1d301c60f787d225126a22c09d2a34
+After: c00c9ba5208122a34430df583286ed5a67298ff3d0fdd45fe75b1a4abbef4bf6
+
+diff --git a/src/ui/measure.ts b/src/ui/measure.ts
+index fa4d5e1..4e593dc 100644
+--- a/src/ui/measure.ts
++++ b/src/ui/measure.ts
+@@ -28,6 +28,13 @@ import { bandPrecision, convertUnit, fixed, formatCompactValue, formatQuadValue,
+  * rates keep the label as written under both: their basis is not verified. */
+ export type DataUnitsPref = "decimal" | "binary";
+ 
++/** How one reading's data prints: the deck preference, or "memory", what
++ * Decimal means for a Mac's RAM and swap (reading-format.ts measureFor).
++ * macOS counts those in steps of 1024 and calls the steps KB, MB and GB:
++ * hw.memsize 68719476736 is "64 GB" in About This Mac and Activity Monitor,
++ * while disks and network rates count in steps of 1000. */
++export type DataUnitsBasis = DataUnitsPref | "memory";
++
+ export function parseDataUnitsPref(raw: unknown): DataUnitsPref {
+ 	return raw === "binary" ? "binary" : "decimal";
+ }
+@@ -97,10 +104,10 @@ export function binaryBytesBase(unit: string, data: DataUnit): number {
+ }
+ 
+ /** The bytes (or bytes or bits per second) one unit of a data reading
+- * stands for under the deck preference: Binary reads byte amounts as
+- * 1024-based (binaryBytesBase); everything else as labelled. */
+-export function dataBaseOf(unit: string, data: DataUnit, pref: DataUnitsPref): number {
+-	return pref === "binary" ? binaryBytesBase(unit, data) : data.toBase;
++ * stands for under the deck preference: Binary and a Mac's memory read byte
++ * amounts as 1024-based (binaryBytesBase); everything else as labelled. */
++export function dataBaseOf(unit: string, data: DataUnit, pref: DataUnitsBasis): number {
++	return pref !== "decimal" ? binaryBytesBase(unit, data) : data.toBase;
+ }
+ 
+ const DECIMAL_BYTES = ["B", "KB", "MB", "GB", "TB"] as const;
+@@ -109,9 +116,9 @@ const DECIMAL_BIT_RATES = ["bps", "kbps", "Mbps", "Gbps", "Tbps"] as const;
+ const BINARY_BYTE_RATES = ["B/s", "KiB/s", "MiB/s", "GiB/s", "TiB/s"] as const;
+ 
+ /** The canonical value and display ladder one kind+preference resolves to. */
+-function dataDisplay(baseValue: number, kind: DataKind, pref: DataUnitsPref): { canonical: number; ladder: readonly string[]; base: number } {
++function dataDisplay(baseValue: number, kind: DataKind, pref: DataUnitsBasis): { canonical: number; ladder: readonly string[]; base: number } {
+ 	if (kind === "bytes") {
+-		return pref === "binary" ? { canonical: baseValue, ladder: BINARY_BYTES, base: 1024 } : { canonical: baseValue, ladder: DECIMAL_BYTES, base: 1000 };
++		return pref === "binary" ? { canonical: baseValue, ladder: BINARY_BYTES, base: 1024 } : { canonical: baseValue, ladder: DECIMAL_BYTES, base: pref === "memory" ? 1024 : 1000 };
+ 	}
+ 	if (pref === "binary") {
+ 		return { canonical: kind === "bitRate" ? baseValue / 8 : baseValue, ladder: BINARY_BYTE_RATES, base: 1024 };
+@@ -166,9 +173,33 @@ function zeroBytes(canonical: number, data: DataUnit, ladder: readonly string[],
+ 	return canonical === 0 && data.kind === "bytes" && decimals === "auto" ? { valueText: "0", unitText: ladder[0] as string } : null;
+ }
+ 
++/** Units that count whole things: Auto prints them without decimals, since
++ * a battery has had 94 cycles, never "94.0". A Mac's RAM pressure level and
++ * its battery's minutes are whole too. Set decimals still apply. */
++const COUNT_UNITS: ReadonlySet<string> = new Set(["cycles", "level", "min"]);
++
++/** The decimals a plain (not data) number in this unit prints with. An
++ * average between two pressure levels keeps its decimals: 1.33 rounded to 1
++ * would read as Normal's own number. */
++export function decimalsFor(unit: string, decimals: DecimalsSetting, value: number): DecimalsSetting {
++	const whole = unit !== PRESSURE_UNIT || Number.isInteger(value);
++	return decimals === "auto" && COUNT_UNITS.has(unit) && whole ? "0" : decimals;
++}
++
+ /** The unit both sources give HWiNFO's boolean readings. */
+ const BOOLEAN_UNIT = "Yes/No";
+ 
++/** A Mac's RAM pressure level and the words macOS has for its three values
++ * (dispatch/source.h DISPATCH_MEMORYPRESSURE_NORMAL 1, _WARN 2, _CRITICAL 4).
++ * Like Yes/No, only the text changes: limits still compare the number. */
++export const PRESSURE_UNIT = "level";
++/** The range every bar and scale of it spans: 0 to Critical, so Normal is a
++ * quarter and Warning half whatever the session has seen. */
++export const PRESSURE_RANGE = { lo: 0, hi: 4 } as const;
++const PRESSURE_WORDS: Readonly<Record<number, string>> = { 1: "Normal", 2: "Warning", 4: "Critical" };
++/** The same words where a four-reading key has room for about five letters. */
++const QUAD_PRESSURE_WORDS: typeof PRESSURE_WORDS = { ...PRESSURE_WORDS, 2: "Warn", 4: "Crit" };
++
+ /**
+  * A boolean reading as the word HWiNFO's own windows show. Both sources
+  * publish these as 0 or 1 in the unit "Yes/No", so the face read "0.00
+@@ -177,7 +208,11 @@ const BOOLEAN_UNIT = "Yes/No";
+  * Only exactly 0 and 1 are words; anything else stays a number, because a
+  * reading that is not one of the two is not a boolean this can name.
+  */
+-function booleanMeasurement(value: number, unit: string): Measurement | null {
++function booleanMeasurement(value: number, unit: string, pressureWords = PRESSURE_WORDS): Measurement | null {
++	const pressure = unit === PRESSURE_UNIT ? pressureWords[value] : undefined;
++	if (pressure !== undefined) {
++		return { valueText: pressure, unitText: "" };
++	}
+ 	if (unit !== BOOLEAN_UNIT || (value !== 0 && value !== 1)) {
+ 		return null;
+ 	}
+@@ -190,8 +225,13 @@ export const FIXED_DATA_UNITS = ["B", "KB", "MB", "GB", "TB", "KiB", "MiB", "GiB
+ export type FixedDataUnit = (typeof FIXED_DATA_UNITS)[number];
+ 
+ /** The bytes each fixed unit stands for, by exact string (a closed table,
+- * so no stored text is ever parsed into a factor). */
+-function fixedUnitFactor(unit: FixedDataUnit): number {
++ * so no stored text is ever parsed into a factor). On a Mac's memory KB to
++ * TB are macOS's steps of 1024, so its GB is the same size under Auto and
++ * as the reading's own unit. */
++function fixedUnitFactor(unit: FixedDataUnit, basis: DataUnitsBasis = "decimal"): number {
++	if (basis === "memory" && unit !== "B") {
++		return 1024 ** (1 + "KMGT".indexOf(unit.charAt(0)));
++	}
+ 	switch (unit) {
+ 		case "B":
+ 			return 1;
+@@ -217,7 +257,7 @@ function fixedUnitFactor(unit: FixedDataUnit): number {
+ export type MeasureOptions = {
+ 	decimals: DecimalsSetting;
+ 	fahrenheit: boolean;
+-	dataUnits: DataUnitsPref;
++	dataUnits: DataUnitsBasis;
+ 	/** A reading's own fixed byte unit (resolved by measureFor, set only for
+ 	 * a byte reading whose unit takes it): the value shows in exactly this
+ 	 * unit at every size. Absent keeps the tier the deck preference picks. */
+@@ -248,10 +288,10 @@ function fixedSourceBase(data: DataUnit, sourceUnit: string, target: FixedDataUn
+ /** How many `target` units one unit of a byte reading labelled `unit` is
+  * (the strip's scale prints a fixed unit with it), or null when the unit
+  * is not a byte amount. */
+-export function fixedUnitScale(unit: string, target: FixedDataUnit): number | null {
++export function fixedUnitScale(unit: string, target: FixedDataUnit, basis: DataUnitsBasis = "decimal"): number | null {
+ 	const data = parseDataUnit(unit);
+ 	if (data === null || data.kind !== "bytes") return null;
+-	return fixedSourceBase(data, unit, target) / fixedUnitFactor(target);
++	return fixedSourceBase(data, unit, target) / fixedUnitFactor(target, basis);
+ }
+ 
+ /**
+@@ -271,7 +311,7 @@ function fixedMeasurement(value: number, data: DataUnit | null, sourceUnit: stri
+ 	if (opts.fixedUnit === undefined || data === null || data.kind !== "bytes" || !Number.isFinite(value)) {
+ 		return null;
+ 	}
+-	const scaled = (value * fixedSourceBase(data, sourceUnit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit);
++	const scaled = (value * fixedSourceBase(data, sourceUnit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit, opts.dataUnits);
+ 	if (!Number.isFinite(scaled) || Math.abs(scaled) >= FIXED_LIMIT) {
+ 		return { valueText: formatValue(Number.NaN, opts.decimals), unitText: sourceUnit };
+ 	}
+@@ -296,7 +336,7 @@ export function formatMeasurement(value: number, unit: string, opts: MeasureOpti
+ 		return pinned;
+ 	}
+ 	if (data === null || !Number.isFinite(converted.value)) {
+-		return { valueText: formatValue(converted.value, opts.decimals), unitText: converted.unit };
++		return { valueText: formatValue(converted.value, decimalsFor(converted.unit, opts.decimals, converted.value)), unitText: converted.unit };
+ 	}
+ 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
+ 	// A finite reading can still overflow once normalized (AX44): it gets the
+@@ -324,7 +364,7 @@ function shownNumber(value: number, unit: string, opts: MeasureOptions): { n: nu
+ 	}
+ 	const data = parseDataUnit(converted.unit);
+ 	if (opts.fixedUnit !== undefined && data !== null && data.kind === "bytes") {
+-		const scaled = (converted.value * fixedSourceBase(data, converted.unit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit);
++		const scaled = (converted.value * fixedSourceBase(data, converted.unit, opts.fixedUnit)) / fixedUnitFactor(opts.fixedUnit, opts.dataUnits);
+ 		return Number.isFinite(scaled) && Math.abs(scaled) < FIXED_LIMIT ? { n: scaled, unitText: opts.fixedUnit } : null;
+ 	}
+ 	if (data === null) {
+@@ -369,21 +409,21 @@ export function exactStatTexts(value: number, unit: string, opts: MeasureOptions
+ /** The quad-cell variant: same tiering, value aimed at the quad glyph
+  * budget. A value that only fits with its own magnitude suffix (a negative
+  * near a binary tier edge, "-1010") promotes a tier instead. A reading with
+- * its own format keeps its full text (formatMeasurement): the quad renderer
++ * its own format keeps its full number (formatMeasurement): the quad renderer
+  * fits it by size, and drops its decimals only when no size it allows
+  * holds it (exactFallback). */
+ export function formatQuadMeasurement(value: number, unit: string, opts: MeasureOptions): Measurement {
+-	if (opts.exact === true) {
+-		return formatMeasurement(value, unit, opts);
+-	}
+-	const word = booleanMeasurement(value, unit);
++	const word = booleanMeasurement(value, unit, QUAD_PRESSURE_WORDS);
+ 	if (word !== null) {
+ 		return word;
+ 	}
++	if (opts.exact === true) {
++		return formatMeasurement(value, unit, opts);
++	}
+ 	const converted = convertUnit(value, unit, opts.fahrenheit);
+ 	const data = parseDataUnit(converted.unit);
+ 	if (data === null || !Number.isFinite(converted.value)) {
+-		return { valueText: formatQuadValue(converted.value, opts.decimals), unitText: converted.unit };
++		return { valueText: formatQuadValue(converted.value, decimalsFor(converted.unit, opts.decimals, converted.value)), unitText: converted.unit };
+ 	}
+ 	const { canonical, ladder, base } = dataDisplay(converted.value * dataBaseOf(converted.unit, data, opts.dataUnits), data.kind, opts.dataUnits);
+ 	if (!Number.isFinite(canonical)) {
+@@ -410,7 +450,7 @@ export function formatStat(value: number, unit: string, opts: MeasureOptions): s
+ 		return word.valueText;
+ 	}
+ 	if (!isDataUnit(unit)) {
+-		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, opts.decimals);
++		return formatValue(convertUnit(value, unit, opts.fahrenheit).value, decimalsFor(unit, opts.decimals, value));
+ 	}
+ 	const m = formatMeasurement(value, unit, opts);
+ 	return `${m.valueText}${m.unitText}`;

@@ -1,0 +1,182 @@
+{
+  "about": "Seam S2, runtime text: exact, counted rules applied by rollup (scripts/lib/runtime-stage.mjs) to the compiled copied modules before they join the Mac bundle. Each Windows status entry becomes the Mac status text for the state a Mac shows instead (src/mac/state-screens.ts: unknown states draw Source error), a Gadget-only note becomes empty because a Mac has no Gadget source, and the two strip notes and the panel lines that name the Windows source or this PC take the Mac words. Copied tests keep reading the unstaged source.",
+  "files": {
+    "src/i18n-catalog.ts": [
+      {
+        "before": "staleGadget: { title: \"Age unknown\", hint: \"check Gadget\" },",
+        "after": "staleGadget: { title: \"Not updating\", hint: \"check again\" },",
+        "count": 1
+      },
+      {
+        "before": "notRunning: { title: \"Start HWiNFO\", hint: \"not detected\" },",
+        "after": "notRunning: { title: \"Source error\", hint: \"copy report\" },",
+        "count": 1
+      },
+      {
+        "before": "gadgetEmpty: { title: \"Tick sensors\", hint: \"in Gadget\" },",
+        "after": "gadgetEmpty: { title: \"No sensor data\", hint: \"copy report\" },",
+        "count": 1
+      },
+      {
+        "before": "disabled: { title: \"Shared Memory\", hint: \"is off\" },",
+        "after": "disabled: { title: \"Source error\", hint: \"copy report\" },",
+        "count": 1
+      },
+      {
+        "before": "unsupported: { title: \"Needs x64\", hint: \"Windows\" },",
+        "after": "unsupported: { title: \"Needs macOS\", hint: \"check requirements\" },",
+        "count": 1
+      },
+      {
+        "before": "staleGadget: { title: \"Age unknown\", value: \"check Gadget\" },",
+        "after": "staleGadget: { title: \"Not updating\", value: \"check again\" },",
+        "count": 1
+      },
+      {
+        "before": "notRunning: { title: \"Start HWiNFO\", value: \"not detected\" },",
+        "after": "notRunning: { title: \"Source error\", value: \"copy report\" },",
+        "count": 1
+      },
+      {
+        "before": "gadgetEmpty: { title: \"Tick sensors\", value: \"in Gadget\" },",
+        "after": "gadgetEmpty: { title: \"No sensor data\", value: \"copy report\" },",
+        "count": 1
+      },
+      {
+        "before": "disabled: { title: \"Shared Memory off\", value: \"enable in HWiNFO\" },",
+        "after": "disabled: { title: \"Source error\", value: \"copy report\" },",
+        "count": 1
+      },
+      {
+        "before": "unsupported: { title: \"Needs x64 Windows\" },",
+        "after": "unsupported: { title: \"Needs macOS\" },",
+        "count": 1
+      },
+      {
+        "before": "gadgetOk: \"Reading via HWiNFO's Gadget registry (current values only, no min/max/avg). A value change was observed; the registry has no producer timestamp. Auto switches providers; saved keys need explicit reading links to work across sources. Enable Shared Memory Support for stable hardware IDs.\",",
+        "after": "gadgetOk: \"\",",
+        "count": 1
+      },
+      {
+        "before": "gadgetStale: \"Gadget freshness is unknown. Unchanged values may be steady readings or left by a killed or crashed HWiNFO. A successful registry read cannot distinguish them. Check HWiNFO and Gadget reporting, or use Shared Memory Support.\",",
+        "after": "gadgetStale: \"No recent measurement is available. Choose Check again.\",",
+        "count": 1
+      },
+      {
+        "before": "sharedStale: \"No new Shared Memory measurement evidence for {seconds}s. Check HWiNFO and Shared Memory Support; a busy connection can also prevent reads.\",",
+        "after": "sharedStale: \"No recent measurement is available. Choose Check again.\",",
+        "count": 1
+      },
+      {
+        "before": "gadgetWithheldNames: \"Gadget rows with an incomplete name are withheld, and so are two ticked readings that share a source name and label (HWiNFO lists some twice, such as a fan in RPM and in percent). Untick or relabel one of the two in HWiNFO and the other comes back on its own.\",",
+        "after": "gadgetWithheldNames: \"\",",
+        "count": 1
+      },
+      {
+        "before": "gadgetContradictory: \"A Gadget row whose formatted value contradicts its raw value is withheld; the plugin log names the slot.\",",
+        "after": "gadgetContradictory: \"\",",
+        "count": 1
+      },
+      {
+        "before": "notRunning: \"The plugin could not open a sensor feed. Check that HWiNFO is running in Sensors-only mode with Shared Memory Support enabled, or enable Gadget reporting and tick the sensors you need.\",",
+        "after": "notRunning: \"The sensor source could not be read. Choose Copy support report under Advanced, Support.\",",
+        "count": 1
+      },
+      {
+        "before": "gadgetEmpty: \"The Gadget registry is present but has no readable sensor rows. In HWiNFO, open Configure Sensors and the HWiNFO Gadget tab. Check Enable reporting to Gadget and tick \\\"Report value in Gadget\\\" for the readings you need.\",",
+        "after": "gadgetEmpty: \"No readable sensors were found. Choose Copy support report under Advanced, Support.\",",
+        "count": 1
+      },
+      {
+        "before": "disabled: \"HWiNFO reports Shared Memory Support as disabled. Re-enable it in HWiNFO Settings; the free version switches it off after 12 hours.\",",
+        "after": "disabled: \"The sensor source could not be read. Choose Copy support report under Advanced, Support.\",",
+        "count": 1
+      },
+      {
+        "before": "accessDenied: \"Windows denied access needed to read the sensor source. Choose \\\"Copy support report\\\" under Advanced, Support. This error alone does not identify which access rule failed.\",",
+        "after": "accessDenied: \"macOS denied a read. Choose Copy support report under Advanced, Support.\",",
+        "count": 1
+      },
+      {
+        "before": "unsupported: \"This plugin needs 64-bit (x64) Windows: HWiNFO's interfaces aren't readable on this system (macOS and Windows-on-ARM are unsupported).\",",
+        "after": "unsupported: \"The Node runtime is not macOS on arm64 or x86_64. Open Installation and requirements in the docs.\",",
+        "count": 1
+      },
+      {
+        "before": "bridgeFailed: \"The native HWiNFO bridge (bin/hwsm.node) could not load. Reinstall the plugin from its release package. If Windows or security software reports a block, keep that report and the package hash for support. A load failure alone does not identify the cause.\",",
+        "after": "bridgeFailed: \"The native reader could not load. Quit and reopen Stream Deck; if it still fails, reinstall Mac Sensors and choose Copy support report.\",",
+        "count": 1
+      },
+      {
+        "before": "statsGadget: \"Historical statistics unavailable in Gadget\",",
+        "after": "statsGadget: \"\",",
+        "count": 1
+      },
+      {
+        "before": "readingMissing: \"The folder's reading is not in HWiNFO's list now\",",
+        "after": "readingMissing: \"The folder's reading is not in the sensor list now\",",
+        "count": 1
+      },
+      {
+        "before": "matchesNothing: \"Matches nothing in HWiNFO's list right now\",",
+        "after": "matchesNothing: \"Matches nothing in the sensor list right now\",",
+        "count": 1
+      },
+      {
+        "before": "forHwinfoControlKeys: \"For HWiNFO Control keys with a Strip command.\",",
+        "after": "forHwinfoControlKeys: \"For Sensor Control keys with a Strip command.\",",
+        "count": 1
+      },
+      {
+        "before": "snoozeWithA: \"Snooze with a Custom gesture or an HWiNFO Control key.\",",
+        "after": "snoozeWithA: \"Snooze with a Custom gesture or a Sensor Control key.\",",
+        "count": 1
+      },
+      {
+        "before": "buildScreens: \"Build screens for this PC\",",
+        "after": "buildScreens: \"Build screens for this Mac\",",
+        "count": 1
+      },
+      {
+        "before": "buildTitleNoTick: \"Build screens for this PC: no screen ticked.\",",
+        "after": "buildTitleNoTick: \"Build screens for this Mac: no screen ticked.\",",
+        "count": 1
+      },
+      {
+        "before": "buildTitleAfter: \"Build screens for this PC: adds {count} after screen {last}.\",",
+        "after": "buildTitleAfter: \"Build screens for this Mac: adds {count} after screen {last}.\",",
+        "count": 1
+      },
+      {
+        "before": "buildTitleNone: \"Build screens for this PC: nothing on this PC fits a screen.\",",
+        "after": "buildTitleNone: \"Build screens for this Mac: nothing on this Mac fits a screen.\",",
+        "count": 1
+      },
+      {
+        "before": "buildTitleSame: \"Build screens for this PC: the strip already has every screen it finds.\",",
+        "after": "buildTitleSame: \"Build screens for this Mac: the strip already has every screen it finds.\",",
+        "count": 1
+      },
+      {
+        "before": "buildTitleFull: \"Build screens for this PC: this strip already keeps {max} screens.\",",
+        "after": "buildTitleFull: \"Build screens for this Mac: this strip already keeps {max} screens.\",",
+        "count": 1
+      },
+      {
+        "before": "startScreens: \"Screens for this PC\",",
+        "after": "startScreens: \"Screens for this Mac\",",
+        "count": 1
+      },
+      {
+        "before": "screenKeys: \"Left and Right show the screen before or after on the strip, Home and End the first or the last. Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end; F2 renames it; Delete twice removes it.\",",
+        "after": "screenKeys: \"Left and Right show the screen before or after on the strip, Home and End the first or the last. Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end; F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.\",",
+        "count": 1
+      },
+      {
+        "before": "styleEventsLimits: \"Events · Yes/No or readings with limits\"",
+        "after": "styleEventsLimits: \"Events · readings with alert bands\"",
+        "count": 1
+      }
+    ]
+  }
+}

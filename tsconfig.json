@@ -34,6 +34,9 @@
       ],
       "#platform/native-policy": [
         "./src/mac/native-policy.ts"
+      ],
+      "#platform/peek": [
+        "./src/platform/peek.ts"
       ]
     }
   },

@@ -21,6 +21,16 @@
         "before": "(or Alt-click a section title)",
         "after": "(or Option-click a section title)",
         "count": 2
+      },
+      {
+        "before": "\t\t\t\t\t\t<option value=\"next\">Next reading</option>\n\t\t\t\t\t\t<option value=\"prev\">Previous reading</option>\n\t\t\t\t\t\t<option value=\"nextGroup\">Next sensor or group</option>\n\t\t\t\t\t\t<option value=\"prevGroup\">Previous sensor or group</option>\n\t\t\t\t\t\t<option value=\"cycleStat\">Cycle stat mode</option>\n\t\t\t\t\t\t<option value=\"showCurrent\">Show current value</option>\n\t\t\t\t\t\t<option value=\"showMin\">Show session min</option>\n\t\t\t\t\t\t<option value=\"showMax\">Show session max</option>\n\t\t\t\t\t\t<option value=\"showAvg\">Show session average</option>\n\t\t\t\t\t\t<option value=\"pauseCycle\">Pause auto cycle</option>\n\t\t\t\t\t\t<option value=\"resumeCycle\">Resume auto cycle</option>\n\t\t\t\t\t\t<option value=\"toggleCycle\">Pause/resume auto cycle</option>\n\t\t\t\t\t\t<option value=\"pin\">Pin reading</option>\n\t\t\t\t\t\t<option value=\"unpin\">Unpin reading</option>\n\t\t\t\t\t\t<option value=\"togglePin\">Pin/unpin reading</option>\n\t\t\t\t\t\t<option value=\"resetStats\">Reset session stats</option>\n\t\t\t\t\t\t<option value=\"snoozeAlerts\">Snooze alerts</option>\n\t\t\t\t\t\t<option value=\"unsnoozeAlerts\">End alert snooze</option>\n\t\t\t\t\t\t<option value=\"stripLive\">Strip: back to live</option>\n\t\t\t\t\t\t<option value=\"stripInspect\">Strip: inspect (pause the view)</option>\n\t\t\t\t\t\t<option value=\"stripToggleInspect\">Strip: inspect or back to live</option>\n\t\t\t\t\t\t<option value=\"stripWindowNext\">Strip: longer time window</option>\n\t\t\t\t\t\t<option value=\"stripWindowPrev\">Strip: shorter time window</option>\n\t\t\t\t\t\t<option value=\"stripSeriesNext\">Strip: highlight next reading</option>\n\t\t\t\t\t\t<option value=\"stripSeriesPrev\">Strip: highlight previous reading</option>\n\t\t\t\t\t\t<option value=\"stripScreenNext\">Strip: next screen</option>\n\t\t\t\t\t\t<option value=\"stripScreenPrev\">Strip: previous screen</option>\n\t\t\t\t\t\t<option value=\"stripScreenFirst\">Strip: first screen</option>\n",
+        "after": "\t\t\t\t\t\t<optgroup label=\"Readings\">\n\t\t\t\t\t\t\t<option value=\"next\">Next reading</option>\n\t\t\t\t\t\t\t<option value=\"prev\">Previous reading</option>\n\t\t\t\t\t\t\t<option value=\"nextGroup\">Next sensor or group</option>\n\t\t\t\t\t\t\t<option value=\"prevGroup\">Previous sensor or group</option>\n\t\t\t\t\t\t\t<option value=\"pauseCycle\">Pause auto cycle</option>\n\t\t\t\t\t\t\t<option value=\"resumeCycle\">Resume auto cycle</option>\n\t\t\t\t\t\t\t<option value=\"toggleCycle\">Pause/resume auto cycle</option>\n\t\t\t\t\t\t\t<option value=\"pin\">Pin reading</option>\n\t\t\t\t\t\t\t<option value=\"unpin\">Unpin reading</option>\n\t\t\t\t\t\t\t<option value=\"togglePin\">Pin/unpin reading</option>\n\t\t\t\t\t\t</optgroup>\n\t\t\t\t\t\t<optgroup label=\"Statistics\">\n\t\t\t\t\t\t\t<option value=\"cycleStat\">Cycle stat mode</option>\n\t\t\t\t\t\t\t<option value=\"showCurrent\">Show current value</option>\n\t\t\t\t\t\t\t<option value=\"showMin\">Show session min</option>\n\t\t\t\t\t\t\t<option value=\"showMax\">Show session max</option>\n\t\t\t\t\t\t\t<option value=\"showAvg\">Show session average</option>\n\t\t\t\t\t\t\t<option value=\"resetStats\">Reset session stats</option>\n\t\t\t\t\t\t</optgroup>\n\t\t\t\t\t\t<optgroup label=\"Alerts\">\n\t\t\t\t\t\t\t<option value=\"snoozeAlerts\">Snooze alerts</option>\n\t\t\t\t\t\t\t<option value=\"unsnoozeAlerts\">End alert snooze</option>\n\t\t\t\t\t\t</optgroup>\n\t\t\t\t\t\t<optgroup label=\"Strip\">\n\t\t\t\t\t\t\t<option value=\"stripLive\">Back to live</option>\n\t\t\t\t\t\t\t<option value=\"stripInspect\">Inspect (pause the view)</option>\n\t\t\t\t\t\t\t<option value=\"stripToggleInspect\">Inspect or back to live</option>\n\t\t\t\t\t\t\t<option value=\"stripWindowNext\">Longer time window</option>\n\t\t\t\t\t\t\t<option value=\"stripWindowPrev\">Shorter time window</option>\n\t\t\t\t\t\t\t<option value=\"stripSeriesNext\">Highlight next reading</option>\n\t\t\t\t\t\t\t<option value=\"stripSeriesPrev\">Highlight previous reading</option>\n\t\t\t\t\t\t\t<option value=\"stripScreenNext\">Next screen</option>\n\t\t\t\t\t\t\t<option value=\"stripScreenPrev\">Previous screen</option>\n\t\t\t\t\t\t\t<option value=\"stripScreenFirst\">First screen</option>\n\t\t\t\t\t\t</optgroup>\n",
+        "count": 1
+      },
+      {
+        "before": "from any key, pedal, G-key or Multi Action step,",
+        "after": "from any key, pedal or Multi Action step,",
+        "count": 1
       }
     ],
     "pi-command.js": [
@@ -88,7 +98,7 @@
       },
       {
         "before": "\tconst MISSING_TITLE = \"Not in HWiNFO's current list: keeps its place and is skipped until it returns\";",
-        "after": "\tconst MISSING_TITLE = \"Not in the sensor source's current list: keeps its place and is skipped until it returns\";",
+        "after": "\tconst missingTitleOf = (key) => {\n\t\tconst other = model.otherMacOf(key, tree);\n\t\treturn other === null ? \"Not in the sensor source's current list: keeps its place and is skipped until it returns\" : `Saved on another Mac model (${other}): this Mac cannot show it, so it is skipped`;\n\t};",
         "count": 1
       },
       {
@@ -108,7 +118,7 @@
       },
       {
         "before": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in HWiNFO's list now, so rotation does not move until ${live === 0 ? \"they return\" : \"another returns\"}.`,",
-        "after": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in the sensor source's list now, so rotation does not move until ${live === 0 ? \"they return\" : \"another returns\"}.`,",
+        "after": "\t\t\t\t\t\t\t\t\t: `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings is in the sensor source's list now, so rotation does not move${foreign > 0 ? \"\" : ` until ${live === 0 ? \"they return\" : \"another returns\"}`}.${foreignNote(foreign)}`,",
         "count": 1
       },
       {
@@ -192,8 +202,333 @@
         "count": 1
       },
       {
-        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\",",
-        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\",",
+        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
+        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\", rename: \"F2 or fn+F2\", remove: \"Delete\" };",
+        "count": 1
+      },
+      {
+        "before": ", waiting for HWiNFO data",
+        "after": ", waiting for sensor data",
+        "count": 1
+      },
+      {
+        "before": ", not in HWiNFO now",
+        "after": ", not in the sensor list now",
+        "count": 1
+      },
+      {
+        "before": "This drill-down's sensor shows here once HWiNFO sends data",
+        "after": "This drill-down's sensor shows here once the sensors report data",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's",
+        "after": "the source's",
+        "count": 3
+      },
+      {
+        "before": "HWiNFO",
+        "after": "the source",
+        "count": 2
+      },
+      {
+        "before": "if (ev.key === \"Delete\") {",
+        "after": "if (model.isDeleteKey(ev)) {",
+        "count": 1
+      },
+      {
+        "before": "Alt+Home Alt+End F2 Delete\"",
+        "after": "Alt+Home Alt+End F2 Delete Backspace\"",
+        "count": 1
+      },
+      {
+        "before": "hay: `${groupLower} ${reading.label.toLowerCase()}`, tick",
+        "after": "...model.searchText(group.name, reading), tick",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\tconst groupLower = group.name.toLowerCase();\n",
+        "after": "",
+        "count": 1
+      },
+      {
+        "before": "tokens.every((t) => row.hay.includes(t))",
+        "after": "tokens.every((t) => model.searchMatches(row, t, tokens))",
+        "count": 1
+      },
+      {
+        "before": "\t/** A saved key the last snapshot does not list,",
+        "after": "\t/** The name of a saved reading this Mac has with no value right now, else\n\t * null: such a reading is never called missing. */\n\tfunction restingNameOf(key, resting = treeResting) {\n\t\treturn Object.hasOwn(resting, key) ? resting[key] : null;\n\t}\n\n\t/** A name for a saved reading the list does not have: what a Mac key\n\t * measured, or the key itself when it says nothing. */\n\tfunction savedNameOf(key) {\n\t\treturn model.savedMacName(key, tree) ?? key;\n\t}\n\n\t/** A saved key the last snapshot does not list,",
+        "count": 1
+      },
+      {
+        "before": "readingLabelOf(key) ?? key",
+        "after": "readingLabelOf(key) ?? savedNameOf(key)",
+        "count": 2
+      },
+      {
+        "before": "readingLabelOf(k) ?? k",
+        "after": "readingLabelOf(k) ?? savedNameOf(k)",
+        "count": 6
+      },
+      {
+        "before": "label ?? key",
+        "after": "label ?? savedNameOf(key)",
+        "count": 5
+      },
+      {
+        "before": "model.keyAlertTimingSummary(st.settings)",
+        "after": "model.keyAlertTimingSummary(st.settings, st.preview, summaryViewFor)",
+        "count": 1
+      },
+      {
+        "before": "\t// Per-reading alerts (reading PI only). Each reading has one set of\n",
+        "after": "\t// Limits and bar ends are typed in the unit beside their names: the step\n\t// the faces show a memory, disk or rate reading in, else the unit the\n\t// numbers are in. The step a reading first has stays while the panel is\n\t// open, so a value crossing 1 GB never moves the numbers.\n\tconst limitViewPins = new Map();\n\t/** Whether the faces count this reading as a Mac's memory. */\n\tconst isMemory = (key) => model.isMacMemory(treeEntryOf(key)?.reading.key ?? key, hw.state.globals.calculatedReadings);\n\t/** The view for a limit in `unit` on the reading saved as `key`, or on\n\t * the readings of `group` ({ id, readings }, a strip's), whose sizes\n\t * pick the step. With no such reading listed, the numbers `stored` pick\n\t * it, else the largest listed reading in `unit`; with no list at all,\n\t * memory and disks are thought of in GB. A dial turned to a reading in\n\t * another unit shows its limits as its first reading they cover does. */\n\tfunction limitViewFor(unit, key, formats, stored = [], group = null) {\n\t\tconst entry = treeEntryOf(key);\n\t\tconst own = entry !== null && entry.reading.unit === unit;\n\t\tconst binary = hw.state.globals.dataUnits === \"binary\";\n\t\t// A Mac's memory counts in steps of 1024 on every face, as macOS does.\n\t\tconst here = entry?.reading.unit ?? model.savedUnitOf(key) ?? unit;\n\t\tconst covered = () => readingColorKeys().find((k) => (treeEntryOf(k)?.reading.unit ?? model.savedUnitOf(k)) === unit);\n\t\tconst memory = unit === \"B\" && (group !== null ? group.readings.length > 0 && group.readings.every((r) => isMemory(r.key)) : isMemory(here === unit ? key : (covered() ?? key)));\n\t\tconst fixed = own || entry === null ? model.readingFormatOf(formats, readingKeysOf(key))?.entry.unit : undefined;\n\t\tconst id = JSON.stringify([unit, binary, fixed, memory, own, own ? entry.reading.key : (group?.id ?? key ?? \"\")]);\n\t\tconst pinned = limitViewPins.get(id);\n\t\tif (pinned !== undefined) return pinned;\n\t\tconst sizesOf = (values) => values.map((raw) => Math.abs(Number(typeof raw === \"string\" ? raw.trim().replace(\",\", \".\") : raw))).filter(Number.isFinite);\n\t\tconst listed = (tree ?? []).flatMap((g) => g.readings.filter((r) => r.unit === unit).map((r) => r.value));\n\t\tconst sizes = own ? sizesOf([entry.reading.value]) : ([group?.readings.map((r) => r.value) ?? [], stored, listed].map((values) => sizesOf(values).filter((n) => n > 0)).find((values) => values.length > 0) ?? []);\n\t\tconst view = model.limitView(unit, sizes.length > 0 ? Math.max(...sizes) : unit === \"B\" ? 1024 ** 3 : 0, binary, fixed, memory);\n\t\tif (group === null || treeHasSnapshot) limitViewPins.set(id, view);\n\t\treturn view;\n\t}\n\n\tconst limitFields = [\"f-warn\", \"f-crit\", \"f-hyst\", \"f-bar-min\", \"f-bar-max\"].map((id) => document.getElementById(id)).filter((el) => el !== null);\n\t/** The unit a field's stored number is in and the unit an edit saves it\n\t * in. They differ on a dial turned to a reading its limits do not cover:\n\t * an edit there makes them that reading's (Clear by alone moves nothing).\n\t * Without a current answer about the reading, its row or its saved key\n\t * says the unit; null when neither does. */\n\tfunction limitUnitsOf(input) {\n\t\tconst units = answeredLimitUnits(input) ?? model.savedLimitUnits(hw.kind, hw.state.settings, treeEntryOf(hw.state.settings.readingKey)?.reading.unit ?? model.savedUnitOf(hw.state.settings.readingKey), input.id.startsWith(\"f-bar-\"));\n\t\treturn units !== null && input.id === \"f-hyst\" ? { stored: units.stored, edited: units.stored } : units;\n\t}\n\tfunction answeredLimitUnits(input) {\n\t\tconst effective = hw.state.preview?.effective;\n\t\tconst key = hw.state.settings.readingKey;\n\t\tif (hw.kind === \"key\") {\n\t\t\tconst unit = model.keyAlertSlot(effective?.keyAlerts ?? null, 0, key) === null ? null : effective.keyAlerts.legacyUnit;\n\t\t\treturn typeof unit === \"string\" ? { stored: unit, edited: unit } : null;\n\t\t}\n\t\tconst ra = effective?.readingAlert;\n\t\tif (ra === undefined || ra === null || ra.key !== key) return null;\n\t\tconst bar = input.id.startsWith(\"f-bar-\");\n\t\tconst here = bar ? ra.displayUnit : ra.legacyUnit;\n\t\tconst stored = effective.alert.applies ? here : bar ? effective.alert.scopeUnit : effective.alert.unit;\n\t\treturn typeof stored === \"string\" ? { stored, edited: here } : null;\n\t}\n\tfunction viewLimitField(input, unit, typing) {\n\t\tconst s = hw.state.settings;\n\t\tconst stored = input.id.startsWith(\"f-bar-\") ? [s.barMin, s.barMax] : [s.warnValue, s.critValue];\n\t\thw.setLimitView(input, limitViewFor(unit, s.readingKey, s.readingFormats, stored), typing);\n\t}\n\tfunction syncLimitFields() {\n\t\tfor (const input of limitFields) {\n\t\t\tconst units = limitUnitsOf(input);\n\t\t\tconst typing = document.activeElement === input;\n\t\t\t// A number typed with no unit known could be saved as bytes, so the\n\t\t\t// field waits for the reading, as a second reading's row does.\n\t\t\tconst waits = !typing && units === null && (hw.state.settings.readingKey ?? \"\") !== \"\" && hw.state.preview !== null;\n\t\t\tif (input.disabled !== waits) input.disabled = waits;\n\t\t\tconst title = waits ? \"This can be edited once this reading reports.\" : \"\";\n\t\t\tif (input.title !== title) input.title = title;\n\t\t\tif (units === null) continue;\n\t\t\t// Never under the caret; an empty field says what a number typed\n\t\t\t// into it now would be, though the dial has moved on.\n\t\t\tif (!typing) viewLimitField(input, units.stored, false);\n\t\t\telse if (input.value === \"\") viewLimitField(input, units.edited, true);\n\t\t}\n\t}\n\t// Ahead of the unit stamps below, which record the text as it is saved. RAM\n\t// and a disk share a unit but not a GB, so the view is asked for each time.\n\tfor (const input of limitFields) {\n\t\tinput.addEventListener(\"input\", () => {\n\t\t\tconst units = limitUnitsOf(input);\n\t\t\tif (units !== null) viewLimitField(input, units.edited, true);\n\t\t});\n\t}\n\thw.on(\"render\", syncLimitFields);\n\t/** RAM pressure reads as a word while its limits and bar ends are numbers,\n\t * so the help says which number is which: for any reading the key shows or\n\t * the dial turns to, so nothing moves when the dial turns. */\n\tconst pressureHelp = [...document.querySelectorAll(\"[data-pressure-help]\")];\n\tfunction syncPressureHelp() {\n\t\tconst s = hw.state.settings;\n\t\tconst others = hw.kind === \"dial\" ? readingColorKeys() : [s.secondaryReadingKey, s.quadReadingKey3, s.quadReadingKey4].slice(0, { dual: 1, triple: 2, quad: 3 }[s.keyLayout] ?? 0);\n\t\tconst hidden = ![s.readingKey, ...others].some((key) => model.savedUnitOf(key) === \"level\");\n\t\tfor (const el of pressureHelp) if (el.hidden !== hidden) el.hidden = hidden;\n\t}\n\thw.on(\"render\", syncPressureHelp);\n\t// A dial says what Every dial, everywhere reaches while it is chosen.\n\tconst resetHelp = hw.kind === \"dial\" ? document.getElementById(\"reset-help\") : null;\n\tif (resetHelp !== null) hw.on(\"render\", () => {\n\t\tconst hidden = hw.state.settings.resetScope !== \"all\";\n\t\tif (resetHelp.hidden !== hidden) resetHelp.hidden = hidden;\n\t});\n\t/** The unit the folded lines name limits in: their fields' own. A unit\n\t * the plugin did not name (`unit` null) is said only where the number\n\t * would otherwise read in bytes. */\n\tfunction summaryViewFor(unit, key, stored) {\n\t\tconst known = unit ?? (limitFields.length > 0 ? limitUnitsOf(limitFields[0])?.stored : undefined) ?? \"\";\n\t\tconst view = limitViewFor(known, key, hw.state.settings.readingFormats, stored);\n\t\treturn unit === null && view.factor === 1 ? { unit: \"\", factor: 1 } : view;\n\t}\n\n\t// Per-reading alerts (reading PI only). Each reading has one set of\n",
+        "count": 1
+      },
+      {
+        "before": "input.dataset.setting, input.value))",
+        "after": "input.dataset.setting, hw.storedText(input)))",
+        "count": 2
+      },
+      {
+        "before": "{ warn: row.warn.value, crit: row.crit.value, hyst: row.hyst.value, below: row.below.checked }",
+        "after": "{ warn: model.limitStored(row.warn.value, row.view), crit: model.limitStored(row.crit.value, row.view), hyst: model.limitStored(row.hyst.value, row.view), below: row.below.checked }",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tsetText(row.nameEl, `Reading ${slot + 1}: ${label ?? \"not in the sensor list right now\"}${typeof unit === \"string\" && unit !== \"\" ? ` (${unit})` : \"\"}`);\n\t\t\tconst entry = entryOf(fileKeyOf(slot, row.key));\n",
+        "after": "\t\t\tconst entry = entryOf(fileKeyOf(slot, row.key));\n\t\t\tif (row.view === undefined || !(row.el.contains(document.activeElement) || pendingSlot === slot)) row.view = limitViewFor(unit, row.key, hw.state.settings.readingFormats, [entry?.warn, entry?.crit]);\n\t\t\tsetText(row.nameEl, `Reading ${slot + 1}: ${label ?? \"not in the sensor list right now\"}${typeof unit === \"string\" && row.view.unit !== \"\" ? ` (${row.view.unit})` : \"\"}`);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\tconst text = textOf(entry?.[field]);\n",
+        "after": "\t\t\t\tconst text = model.limitShown(textOf(entry?.[field]), row.view);\n",
+        "count": 1
+      },
+      {
+        "before": "reading: null, target: null, unit: undefined, dirty: false,",
+        "after": "reading: null, target: null, unit: undefined, view: { unit: \"\", factor: 1 }, dirty: false,",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tfor (const f of ownFields) {\n\t\t\t\tif (document.activeElement === f.el) {\n",
+        "after": "\t\t\t// The unit the numbers are in: the entry's while it compares, else\n\t\t\t// the one an edit (or a tick) saves; and the unit they are typed in.\n\t\t\tconst unit = found !== null ? model.alertFieldUnit(found.entry, capture?.displayUnit) : capture !== null ? model.alertRuleSeed(hw.state.settings, capture).unit : \"\";\n\t\t\tconst view = limitViewFor(unit, key, hw.state.settings.readingFormats, [found?.entry.warn, found?.entry.crit]);\n\t\t\tfor (const f of ownFields) {\n\t\t\t\tif (document.activeElement === f.el) {\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\tconst text = raw === undefined || raw === null ? \"\" : typeof raw === \"string\" ? raw : JSON.stringify(raw);\n\t\t\t\tif (f.el.value !== text) f.el.value = text;\n\t\t\t\tmarkNumber(f, false);\n",
+        "after": "\t\t\t\tf.view = view;\n\t\t\t\tconst text = raw === undefined || raw === null ? \"\" : model.limitShown(typeof raw === \"string\" ? raw : JSON.stringify(raw), view);\n\t\t\t\tif (f.el.value !== text) f.el.value = text;\n\t\t\t\tmarkNumber(f, false);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t// The unit the fields are typed in: the entry's while it compares,\n\t\t\t// else the one an edit (or a tick) saves.\n\t\t\tconst unit = found !== null ? model.alertFieldUnit(found.entry, capture?.displayUnit) : capture !== null ? model.alertRuleSeed(hw.state.settings, capture).unit : \"\";\n\t\t\tconst tag = typeof unit === \"string\" && unit !== \"\" ? `(${unit})` : \"\";\n",
+        "after": "\t\t\t// A field being typed in keeps the unit it started in.\n\t\t\tconst shownView = ownFields.find((f) => document.activeElement === f.el)?.view ?? view;\n\t\t\tconst tag = shownView.unit !== \"\" ? `(${shownView.unit})` : \"\";\n",
+        "count": 1
+      },
+      {
+        "before": "{ [f.field]: f.el.value })));",
+        "after": "{ [f.field]: model.limitStored(f.el.value, f.view) })));",
+        "count": 1
+      },
+      {
+        "before": "\t\thasSnapshot: () => treeHasSnapshot\n",
+        "after": "\t\thasSnapshot: () => treeHasSnapshot,\n\t\tlimitViewFor,\n\t\trestingNameOf\n",
+        "count": 1
+      },
+      {
+        "before": "model.alertsSummary(hw.kind, st.settings, st.preview)",
+        "after": "model.alertsSummary(hw.kind, st.settings, st.preview, summaryViewFor)",
+        "count": 1
+      },
+      {
+        "before": "model.alertsRoom(hw.kind, st.settings, st.preview)",
+        "after": "model.alertsRoom(hw.kind, st.settings, st.preview, summaryViewFor)",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tconst unit = info?.limitUnit;\n",
+        "after": "\t\t\tconst unit = info?.limitUnit ?? entryOf(fileKeyOf(slot, row.key))?.unit;\n",
+        "count": 1
+      },
+      {
+        "before": "else if (typeof info.limitUnit !== \"string\") setText(row.notes, \"Limits can be edited once this reading reports.\");",
+        "after": "else if (typeof info.limitUnit !== \"string\") setText(row.notes, model.otherMacOf(row.key, tree) !== null ? \"This reading was saved on another Mac model, so its limits cannot be edited here.\" : \"Limits can be edited once this reading reports.\");",
+        "count": 1
+      },
+      {
+        "before": "option.title = missing ? MISSING_TITLE :",
+        "after": "option.title = missing ? missingTitleOf(key) :",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tname.title = MISSING_TITLE;",
+        "after": "\t\t\tname.title = restingNameOf(key) === null ? missingTitleOf(key) : \"No value right now: its tile stays and shows it again when there is one\";",
+        "count": 1
+      },
+      {
+        "before": "\t * the current snapshot lists it. */\n\tfunction rotationCounts(keys) {",
+        "after": "\t * the current snapshot lists it. `foreign`: the missing ones saved on\n\t * another Mac model, which never return here. */\n\tfunction rotationCounts(keys) {",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst missing = all.filter(keyIsMissing).length;\n\t\treturn { total: all.length, live: all.length - missing, missing };\n\t}\n",
+        "after": "\t\tconst missing = all.filter(keyIsMissing);\n\t\treturn { total: all.length, live: all.length - missing.length, missing: missing.length, foreign: missing.filter((key) => model.otherMacOf(key, tree) !== null).length };\n\t}\n\n\t/** The sentence about the readings another Mac model saved, or \"\". */\n\tfunction foreignNote(foreign) {\n\t\tif (foreign === 0) return \"\";\n\t\treturn foreign === 1 ? \" One reading was saved on another Mac model and is skipped: remove it, or tick the matching reading in the search above.\" : ` ${foreign} readings were saved on another Mac model and are skipped: remove them, or tick the matching readings in the search above.`;\n\t}\n",
+        "count": 1
+      },
+      {
+        "before": "const { total, live, missing } = rotationCounts(rotationKeys);",
+        "after": "const { total, live, missing, foreign } = rotationCounts(rotationKeys);",
+        "count": 1
+      },
+      {
+        "before": "in this order; ${skippedNote(missing)}.`",
+        "after": "in this order${missing > foreign ? `; ${skippedNote(missing - foreign)}` : \"\"}.${foreignNote(foreign)}`",
+        "count": 1
+      },
+      {
+        "before": "const { missing } = rotationCounts(unionKeys(rotationGroups));",
+        "after": "const { missing: absent, foreign } = rotationCounts(unionKeys(rotationGroups));\n\t\t\tconst missing = absent - foreign;",
+        "count": 1
+      },
+      {
+        "before": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped,",
+        "after": "with these gestures they act as one list.`\n\t\t\t\t\t\t\t: `${rotationGroups.length} groups. Rotation needs two or more readings in a group to move inside it.`) + skipped + foreignNote(foreign),",
+        "count": 1
+      },
+      {
+        "before": "\t\tfunction unitOptions(units) {\n",
+        "after": "\t\tfunction unitOptions(units, memory) {\n",
+        "count": 1
+      },
+      {
+        "before": "{ group: \"Steps of 1000\", options",
+        "after": "{ group: memory ? \"Steps of 1024, as in macOS\" : \"Steps of 1000\", options",
+        "count": 1
+      },
+      {
+        "before": "unitOptions(offeredUnits)",
+        "after": "unitOptions(offeredUnits, isMemory(row.key))",
+        "count": 1
+      },
+      {
+        "before": "\t\t\ttreeCatalogRevision = p.catalogRevision;\n",
+        "after": "\t\t\ttreeCatalogRevision = p.catalogRevision;\n\t\t\ttreeResting = p.resting ?? {};\n",
+        "count": 1
+      },
+      {
+        "before": "\tlet treeCatalogRevision;\n",
+        "after": "\tlet treeCatalogRevision;\n\tlet treeResting = {}; // saved key to name: this Mac has it, no value right now\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t} else if (selectedKey !== \"\" && treeHasSnapshot) {\n",
+        "after": "\t\t\t} else if (selectedKey !== \"\" && treeHasSnapshot && Object.hasOwn(treeResting, selectedKey)) {\n\t\t\t\t// At rest: named like a live one, and no other pick is asked for.\n\t\t\t\tsearchEl.value = \"\";\n\t\t\t\tsearchEl.placeholder = `${treeResting[selectedKey]} (no value now)`;\n\t\t\t\tsearchEl.title = `${treeResting[selectedKey]} has no value right now. It shows again as soon as there is one.`;\n\t\t\t\tsearchEl.classList.remove(\"missing\");\n\t\t\t} else if (selectedKey !== \"\" && treeHasSnapshot) {\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t: st.preview?.missing === true\n",
+        "after": "\t\t\t\t\t: st.preview?.missing === true && st.preview.resting === undefined\n",
+        "count": 1
+      },
+      {
+        "before": "\tfunction missingPill() {\n\t\tconst pill = document.createElement(\"span\");\n\t\tpill.className = \"hw-chip-badge hw-chip-missing\";\n\t\tpill.textContent = \"missing\";\n",
+        "after": "\tfunction missingPill(key) {\n\t\tconst pill = document.createElement(\"span\");\n\t\tpill.className = \"hw-chip-badge hw-chip-missing\";\n\t\tpill.textContent = Object.hasOwn(treeResting, key) ? \"no value\" : \"missing\";\n",
+        "count": 1
+      },
+      {
+        "before": "append(missingPill());",
+        "after": "append(missingPill(key));",
+        "count": 2
+      },
+      {
+        "before": "\tconst missingTitleOf = (key) => {\n",
+        "after": "\tconst missingTitleOf = (key) => {\n\t\tif (Object.hasOwn(treeResting, key)) return \"No value right now: keeps its place and is skipped until it has one\";\n",
+        "count": 1
+      },
+      {
+        "before": "\t\treturn model.savedMacName(key, tree) ?? key;\n",
+        "after": "\t\treturn restingNameOf(key) ?? model.savedMacName(key, tree) ?? key;\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst missing = all.filter(keyIsMissing);\n\t\treturn { total: all.length, live: all.length - missing.length, missing: missing.length, ",
+        "after": "\t\tconst resting = all.filter((key) => keyIsMissing(key) && Object.hasOwn(treeResting, key)).length;\n\t\tconst missing = all.filter((key) => keyIsMissing(key) && !Object.hasOwn(treeResting, key));\n\t\treturn { total: all.length, live: all.length - resting - missing.length, resting, missing: missing.length, ",
+        "count": 1
+      },
+      {
+        "before": "\tfunction rotationOption(key, groupIndex, index, count) {\n",
+        "after": "\t/** The note about readings at rest: they stay in the rotation and are\n\t * skipped until their value is back. */\n\tfunction restingNote(resting) {\n\t\treturn resting === 1 ? \"the one with no value now is skipped until its value is back\" : `the ${resting} with no value now are skipped until their values are back`;\n\t}\n\n\t/** A chip's state class: at rest is calm, missing warns. */\n\tfunction absentClass(key) {\n\t\treturn !keyIsMissing(key) ? \"\" : Object.hasOwn(treeResting, key) ? \" resting\" : \" missing\";\n\t}\n\n\tfunction rotationOption(key, groupIndex, index, count) {\n",
+        "count": 1
+      },
+      {
+        "before": "(missing ? \" missing\" : \"\") + (current",
+        "after": "absentClass(key) + (current",
+        "count": 1
+      },
+      {
+        "before": "\"hw-set-chip\" + (keyIsMissing(key) ? \" missing\" : \"\");",
+        "after": "\"hw-set-chip\" + absentClass(key);",
+        "count": 2
+      },
+      {
+        "before": "${keyIsMissing(key) ? \", missing from the sensor source's list\" : \"\"}",
+        "after": "${!keyIsMissing(key) ? \"\" : Object.hasOwn(treeResting, key) ? \", no value right now\" : \", missing from the sensor source's list\"}",
+        "count": 1
+      },
+      {
+        "before": "const { total, live, missing, foreign } = rotationCounts(rotationKeys);",
+        "after": "const { total, live, resting, missing, foreign } = rotationCounts(rotationKeys);\n\t\t\tconst skips = [...(missing > foreign ? [skippedNote(missing - foreign)] : []), ...(resting > 0 ? [restingNote(resting)] : [])];",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t\t\t: missing === 0\n",
+        "after": "\t\t\t\t\t\t\t: missing === 0 && resting === 0\n",
+        "count": 1
+      },
+      {
+        "before": "in this order${missing > foreign ? `; ${skippedNote(missing - foreign)}` : \"\"}.${foreignNote(foreign)}`\n",
+        "after": "in this order${skips.map((note) => `; ${note}`).join(\"\")}.${foreignNote(foreign)}`\n\t\t\t\t\t\t\t\t\t: resting > 0\n\t\t\t\t\t\t\t\t\t? `${live === 0 ? \"None\" : \"Only one\"} of these ${total} readings has a value now, so rotation ${live === 0 ? \"does not move until a value is back\" : \"stays on it until another value is back\"}.${foreignNote(foreign)}`\n",
+        "count": 1
+      },
+      {
+        "before": "const { missing: absent, foreign } = rotationCounts(unionKeys(rotationGroups));",
+        "after": "const { missing: absent, foreign, resting } = rotationCounts(unionKeys(rotationGroups));",
+        "count": 1
+      },
+      {
+        "before": "skipped until this Mac reports ${missing === 1 ? \"it\" : \"them\"} again.`;",
+        "after": "skipped until this Mac reports ${missing === 1 ? \"it\" : \"them\"} again.`;\n\t\t\tconst rests = resting === 0 ? \"\" : resting === 1 ? \" One reading has no value now and is skipped until its value is back.\" : ` ${resting} readings have no value now and are skipped until their values are back.`;",
+        "count": 1
+      },
+      {
+        "before": "+ skipped + foreignNote(foreign),",
+        "after": "+ skipped + rests + foreignNote(foreign),",
+        "count": 1
+      },
+      {
+        "before": "const label = hw.labelOf(row.key) ?? (typeof info?.label === \"string\" ? info.label : null);",
+        "after": "const label = hw.labelOf(row.key) ?? (typeof info?.label === \"string\" ? info.label : restingNameOf(row.key, hw.state.tree?.resting ?? {}));",
+        "count": 1
+      },
+      {
+        "before": "const label = readingLabelOf(p.key);",
+        "after": "const label = readingLabelOf(p.key) ?? restingNameOf(p.key);",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst unitTags = Array.from(document.querySelectorAll(\"[data-alert-unit]\"));\n",
+        "after": "\t\tconst unitTags = Array.from(document.querySelectorAll(\"[data-alert-unit]\"));\n\t\tconst ownParts = Array.from(document.querySelectorAll(\"[data-alert-own]\"));\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
+        "after": "\t\t\t// Once one reading of the rotation set, or of the sensor group when\n\t\t\t// there is no set, has limits of its own, they show for all of them,\n\t\t\t// so a turn among those never moves the panel. Without a set, a jump\n\t\t\t// to another sensor group can show or hide them.\n\t\t\tconst none = found === null && !readingColorKeys().some((each) => ownOf(each) !== null);\n\t\t\tfor (const el of ownParts) if (el.hidden !== none) el.hidden = none;\n\t\t\trenderNotes(key, found);\n\t\t};\n\t\tconst adoptAlertRules",
+        "count": 1
+      },
+      {
+        "before": "row.hyst = field(\"hyst\", \"Clear by\", \"0\");",
+        "after": "row.hyst = field(\"hyst\", \"Clear by\", \"0 (at the limit)\");",
         "count": 1
       }
     ],
@@ -216,6 +551,126 @@
       {
         "before": "\t/** The read interval the runtime uses, mirroring parsePollInterval\n\t * (src/poller.ts): a finite number is rounded and clamped to 250 ms..60 s,\n\t * anything else is the 1 s default. */\n\tfunction pollIntervalOf(raw) {\n\t\tconst n = typeof raw === \"string\" ? Number(raw) : typeof raw === \"number\" ? raw : Number.NaN;\n\t\treturn Number.isFinite(n) ? Math.min(60_000, Math.max(250, Math.round(n))) : 1000;\n\t}",
         "after": "\t/** The read interval the Mac runtime uses, mirroring parsePollInterval\n\t * (src/mac/poller.ts): a finite number is rounded and clamped to 250 ms..5 s;\n\t * a blank string, like anything else, is the 1 s default. */\n\tfunction pollIntervalOf(raw) {\n\t\tconst n = typeof raw === \"string\" ? (raw.trim() === \"\" ? Number.NaN : Number(raw)) : typeof raw === \"number\" ? raw : Number.NaN;\n\t\treturn Number.isFinite(n) ? Math.min(5_000, Math.max(250, Math.round(n))) : 1000;\n\t}",
+        "count": 1
+      },
+      {
+        "before": "\t\treturn `${theme} · ${text} · ${font} · ${accents} · ${units}`;",
+        "after": "\t\t// Mac: the face font is fixed (Tahoma Bold), so the summary names it only when a saved document asked for another; otherwise it fits one line at 373 px.\n\t\treturn `${theme} · ${text} · ${accents} · ${units}${font === \"Tahoma\" ? \"\" : ` · ${font}`}`;",
+        "count": 1
+      },
+      {
+        "before": "\tconst nonEmpty = (v) => typeof v === \"string\" && v !== \"\";\n",
+        "after": "\tconst nonEmpty = (v) => typeof v === \"string\" && v !== \"\";\n\n\t/** The key a Mac prints as delete sends Backspace; Delete is its forward\n\t * delete (fn+delete). Backspace with Command, Option or Control is\n\t * another shortcut and removes nothing. */\n\tconst isDeleteKey = (ev) => ev.key === \"Delete\" || (ev.key === \"Backspace\" && !ev.metaKey && !ev.altKey && !ev.ctrlKey);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tisDeleteKey,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "after": "\t// What a person types for a kind of reading. A Mac label names the part\n\t// (\"CPU average\", \"SSD\"), never the kind, so \"cpu temp\" needs these. They\n\t// match from their start; the group name and the label match anywhere.\n\tconst TYPE_WORDS = {\n\t\t1: \"temperature temps celsius degrees heat thermal\",\n\t\t2: \"voltage volts\",\n\t\t3: \"fan speed rpm cooling\",\n\t\t4: \"current amps amperes\",\n\t\t5: \"power watts wattage\",\n\t\t6: \"clock frequency\",\n\t\t7: \"usage load utilization percent\"\n\t};\n\tconst GROUP_WORDS = { CPU: \"processor\", GPU: \"graphics\", Memory: \"ram\", Storage: \"disk drive\", Network: \"internet\" };\n\tconst UNIT_WORDS = { \"%\": \"percent\", B: \"size space\", \"B/s\": \"speed rate bandwidth\" };\n\tconst KEY_WORDS = {\n\t\t\"mac:v1:system:memory-usage\": \"load utilization\",\n\t\t\"mac:v1:system:network-receive\": \"download received\",\n\t\t\"mac:v1:system:memory-compressed\": \"compressed\",\n\t\t\"mac:v1:system:network-send\": \"upload sent send\",\n\t\t\"mac:v1:system:disk-root-available\": \"free usage startup volume\",\n\t\t\"mac:v1:system:disk-root-total\": \"capacity usage startup volume\"\n\t};\n\t// The names TG Pro and Mac Sensors 1.0.2 use for a Mac's own readings, by\n\t// label without its number (docs/data-sources.md, CHANGELOG.md).\n\tconst LABEL_WORDS = {\n\t\t\"Hottest core\": \"highest\",\n\t\t\"Perf core\": \"performance\",\n\t\t\"Eff core\": \"efficiency\",\n\t\t\"Super zone\": \"cluster\",\n\t\t\"Ports left\": \"thunderbolt usb-c usbc proximity\",\n\t\t\"Ports right\": \"thunderbolt usb-c usbc proximity\",\n\t\tCharger: \"proximity\",\n\t\t\"Power supply\": \"proximity\",\n\t\t\"Wi-Fi\": \"wireless airport proximity\",\n\t\t\"Mac average\": \"computer\",\n\t\t\"Pad actuator\": \"trackpad\",\n\t\tBattery: \"management unit\",\n\t\t\"Battery 2\": \"proximity\",\n\t\t\"Battery gauge\": \"gas\",\n\t\t\"Battery cycles\": \"count\",\n\t\tSSD: \"nand\",\n\t\t\"SSD SMART\": \"internal nand (nand i/o)\",\n\t\t\"Fan min\": \"minimum\",\n\t\t\"Fan max\": \"maximum\"\n\t};\n\t// Words of those names that fit too many readings alone. Each counts only\n\t// when the word it stands beside is typed too.\n\tconst PAIRED_WORDS = { \"Super zone\": { sensor: \"cluster\" }, \"Battery cycles\": { charge: \"cycle\" } };\n\n\t/** What a search looks in for one row: `hay` anywhere, `words` from\n\t * their start. */\n\tfunction searchText(groupName, reading) {\n\t\tconst label = reading.label.toLowerCase();\n\t\tconst own = (table, name) => (Object.hasOwn(table, name) ? table[name] : \"\");\n\t\t// A calculated reading's name is the person's own, so it takes no other name.\n\t\tconst known = !String(reading.key).startsWith(\"mac:v1:\") ? \"\" : Object.hasOwn(LABEL_WORDS, reading.label) ? reading.label : reading.label.replace(/ \\d+\\b/, \"\");\n\t\tconst words = [own(LABEL_WORDS, known), own(TYPE_WORDS, reading.type), own(GROUP_WORDS, groupName), own(UNIT_WORDS, reading.unit), own(KEY_WORDS, reading.key), typeof reading.unit === \"string\" ? reading.unit.toLowerCase() : \"\", label.includes(\"-\") ? label.replaceAll(\"-\", \"\") : \"\"];\n\t\treturn { hay: `${groupName.toLowerCase()} ${label}`, words: words.join(\" \").split(\" \").filter(nonEmpty), paired: own(PAIRED_WORDS, known) };\n\t}\n\n\t/** Whether a row matches one of the typed words. One letter looks in the names\n\t * alone, and so do two (\"network in\" is not \"internet\") unless they are\n\t * a whole word, as °C is. */\n\tfunction searchMatches(row, token, typed = [token]) {\n\t\treturn row.hay.includes(token) || typed.includes(row.paired[token]) || (token.length > 1 && row.words.some((word) => word === token || (token.length > 2 && word.startsWith(token))));\n\t}\n\n\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tsearchText,\n\t\tsearchMatches,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "after": "\t// A saved Mac key in words (src/mac/provider.ts measurementKey and\n\t// computedKey), for a reading the sensor list does not have.\n\tconst SAVED_NAMES = {\n\t\t\"computed:cpu-average\": \"CPU average\",\n\t\t\"computed:cpu-hottest\": \"Hottest core\",\n\t\t\"computed:fan-average\": \"Fan average\",\n\t\t\"computed:battery-hottest\": \"Battery hottest\",\n\t\t\"computed:computer-average\": \"Mac average\",\n\t\t\"computed:hottest-sensor\": \"Hottest sensor\",\n\t\t\"health:battery-cycles\": \"Battery cycles\",\n\t\t\"health:battery-health\": \"Battery health\",\n\t\t\"health:battery-charge\": \"Battery charge\",\n\t\t\"health:battery-time-to-empty\": \"Time to empty\",\n\t\t\"health:battery-time-to-full\": \"Time to full\",\n\t\t\"health:ssd-temperature\": \"SSD SMART\",\n\t\t\"system:cpu-total\": \"CPU usage\",\n\t\t\"system:cpu-busiest\": \"Busiest core\",\n\t\t\"system:gpu-usage\": \"GPU usage\",\n\t\t\"system:memory-used\": \"RAM used\",\n\t\t\"system:memory-usage\": \"RAM usage\",\n\t\t\"system:memory-pressure\": \"RAM pressure\",\n\t\t\"system:memory-total\": \"RAM total\",\n\t\t\"system:memory-free\": \"RAM free\",\n\t\t\"system:memory-active\": \"RAM active\",\n\t\t\"system:memory-inactive\": \"RAM inactive\",\n\t\t\"system:memory-wired\": \"RAM wired\",\n\t\t\"system:memory-compressed\": \"RAM compr.\",\n\t\t\"system:swap-used\": \"Swap used\",\n\t\t\"system:disk-root-total\": \"Disk total\",\n\t\t\"system:disk-root-available\": \"Disk available\",\n\t\t\"system:network-receive\": \"Network in\",\n\t\t\"system:network-send\": \"Network out\",\n\t\t\"system:storage-read\": \"Storage read\",\n\t\t\"system:storage-write\": \"Storage write\"\n\t};\n\tconst SMC_KINDS = { \"temp.v1\": \"Temperature\", \"voltage.v1\": \"Voltage\", \"rpm.v1\": \"Fan speed\", \"current.v1\": \"Current\", \"power.v1\": \"Power\" };\n\tconst MODEL_KEY = /^mac:v1:(smc|computed):([^:]+):([^:]+):([^:]+)$/;\n\n\tconst KIND_UNITS = { \"temp.v1\": \"°C\", \"voltage.v1\": \"V\", \"rpm.v1\": \"RPM\", \"current.v1\": \"A\", \"power.v1\": \"W\", \"percent.v1\": \"%\", \"count.v1\": \"cycles\", \"minutes.v1\": \"min\" };\n\n\t/** The unit a saved Mac key's reading comes in, or null for a key that\n\t * does not say (a calculated reading). */\n\tfunction savedUnitOf(key) {\n\t\tif (typeof key !== \"string\") return null;\n\t\tif (key === \"mac:v1:system:memory-usage\") return \"%\";\n\t\tif (key === \"mac:v1:system:memory-pressure\") return \"level\";\n\t\tconst system = /^mac:v1:system:([a-z]+)-/.exec(key)?.[1];\n\t\tif (system !== undefined) return { cpu: \"%\", gpu: \"%\", memory: \"B\", swap: \"B\", disk: \"B\", network: \"B/s\", storage: \"B/s\" }[system] ?? null;\n\t\tconst kind = /^mac:v1:(?:health:[^:]+|(?:smc|computed):[^:]+:[^:]+):([^:]+)$/.exec(key)?.[1];\n\t\treturn kind !== undefined && Object.hasOwn(KIND_UNITS, kind) ? KIND_UNITS[kind] : null;\n\t}\n\n\t/** The Mac model a saved SMC or computed key was made on, or null. */\n\tfunction macModelOf(key) {\n\t\tconst encoded = typeof key === \"string\" ? MODEL_KEY.exec(key)?.[2] : undefined;\n\t\tif (encoded === undefined) return null;\n\t\ttry {\n\t\t\treturn decodeURIComponent(encoded);\n\t\t} catch {\n\t\t\treturn null;\n\t\t}\n\t}\n\n\t/** The other Mac model a saved key names, or null: also null while no\n\t * listed reading tells which model this Mac is. */\n\tfunction otherMacOf(key, groups) {\n\t\tconst saved = macModelOf(key);\n\t\tif (saved === null || !Array.isArray(groups)) return null;\n\t\tfor (const group of groups) {\n\t\t\tfor (const reading of group.readings) {\n\t\t\t\tconst here = macModelOf(reading.key);\n\t\t\t\tif (here !== null) return here === saved ? null : saved;\n\t\t\t}\n\t\t}\n\t\treturn null;\n\t}\n\n\t/** A saved Mac key in words, what it measured first because a chip cuts\n\t * the end, or null for a key that is not a Mac one. An SMC code is shown\n\t * as it is: no sensor name is guessed from it. */\n\tfunction savedMacName(key, groups) {\n\t\tif (typeof key !== \"string\") return null;\n\t\tconst other = otherMacOf(key, groups);\n\t\tconst from = other === null ? \"\" : ` (${other})`;\n\t\tconst parts = MODEL_KEY.exec(key);\n\t\tif (parts?.[1] === \"smc\") {\n\t\t\tconst code = /^(?:[2-7][0-9a-f]){4}$/.test(parts[3]) ? String.fromCharCode(...parts[3].match(/../g).map((hex) => Number.parseInt(hex, 16))) : null;\n\t\t\treturn code !== null && Object.hasOwn(SMC_KINDS, parts[4]) ? `${SMC_KINDS[parts[4]]} ${code}${from}` : null;\n\t\t}\n\t\tconst id = parts !== null ? `computed:${parts[3]}` : (/^mac:v1:((?:system|health):[a-z0-9-]+)/.exec(key)?.[1] ?? \"\");\n\t\tconst core = /^system:cpu-core-([1-9][0-9]?)$/.exec(id)?.[1];\n\t\tif (core !== undefined) return `Core ${core} usage`;\n\t\treturn Object.hasOwn(SAVED_NAMES, id) ? `${SAVED_NAMES[id]}${from}` : null;\n\t}\n\n\t/** Key layout as stored; the drawn layout comes from the plugin. */\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\totherMacOf,\n\t\tsavedMacName,\n",
+        "count": 1
+      },
+      {
+        "before": "\t/** The comparison the runtime applies (alertLevel): at or beyond. */\n\tfunction thresholdText(value, below, unit) {\n\t\treturn `${below ? \"≤\" : \"≥\"} ${num(value)}${unit ? ` ${unit}` : \"\"}`;\n\t}\n",
+        "after": "\t// Memory, disk and rate readings arrive in B and B/s, and the faces show\n\t// them in the steps of src/ui/measure.ts. Their limits are typed in one of\n\t// those steps and saved in the reading's own unit, which the plugin\n\t// compares. KB and kbps are left out: a reading resting near zero (swap, an\n\t// idle network) still offers MB or Mbps.\n\tconst DATA_STEPS = {\n\t\tB: { decimal: [[\"MB\", 1e6], [\"GB\", 1e9], [\"TB\", 1e12]], binary: [[\"MiB\", 1024 ** 2], [\"GiB\", 1024 ** 3], [\"TiB\", 1024 ** 4]] },\n\t\t\"B/s\": { decimal: [[\"Mbps\", 1e6 / 8], [\"Gbps\", 1e9 / 8], [\"Tbps\", 1e12 / 8]], binary: [[\"MiB/s\", 1024 ** 2], [\"GiB/s\", 1024 ** 3], [\"TiB/s\", 1024 ** 4]] }\n\t};\n\t/** What a dial's limits in B or B/s are for, in words. */\n\tconst DATA_READINGS = { B: \"memory and disk readings\", \"B/s\": \"network and storage rates\" };\n\t/** A reading's own fixed unit (readingFormats), in bytes. */\n\tconst FIXED_BYTES = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 };\n\n\t/** The same steps on a Mac's memory, which macOS counts in 1024s and\n\t * still calls MB, GB and TB (src/ui/measure.ts DataUnitsBasis). */\n\tconst MEMORY_STEPS = DATA_STEPS.B.decimal.map(([name], i) => [name, DATA_STEPS.B.binary[i][1]]);\n\tconst MEMORY_BYTES = { ...FIXED_BYTES, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3, TB: 1024 ** 4 };\n\tconst MAC_MEMORY_KEY = /^mac:v1:system:(?:memory|swap)-/;\n\t/** src/ui/reading-format.ts isMacMemory, with the shared settings'\n\t * `calculated` readings: one made from RAM and swap alone is memory too. */\n\tfunction isMacMemory(key, calculated) {\n\t\tconst memory = new Set();\n\t\tconst is = (k) => typeof k === \"string\" && (MAC_MEMORY_KEY.test(k) || memory.has(k));\n\t\tfor (const row of Array.isArray(calculated) ? calculated : []) {\n\t\t\tif (isPlainObject(row) && Array.isArray(row.inputs) && row.inputs.length > 0 && row.inputs.every(is)) memory.add(row.id);\n\t\t}\n\t\treturn is(key);\n\t}\n\n\t/** The unit a limit on a reading in `unit` is typed in, and how many of\n\t * the reading's own units one of it is: the step the faces show a value of\n\t * `size` in, or the reading's `fixed` unit, with that own unit as `base`;\n\t * `memory` for a Mac's RAM and swap.\n\t * Every other unit is itself. */\n\tfunction limitView(unit, size, binary, fixed, memory) {\n\t\tif (unit === \"B\" && typeof fixed === \"string\" && Object.hasOwn(FIXED_BYTES, fixed)) return { unit: fixed, factor: (memory === true ? MEMORY_BYTES : FIXED_BYTES)[fixed], base: unit };\n\t\tif (typeof unit !== \"string\" || !Object.hasOwn(DATA_STEPS, unit)) return { unit: typeof unit === \"string\" ? unit : \"\", factor: 1 };\n\t\tconst steps = binary === true ? DATA_STEPS[unit].binary : memory === true && unit === \"B\" ? MEMORY_STEPS : DATA_STEPS[unit].decimal;\n\t\tconst [name, factor] = steps.filter(([, from]) => Math.abs(size) >= from).pop() ?? steps[0];\n\t\treturn { unit: name, factor, base: unit };\n\t}\n\n\t/** A limit's text moved by `move`; blank text and text that is not a\n\t * number stay as typed. */\n\tfunction movedLimit(text, view, move) {\n\t\tif (view.factor === 1 || typeof text !== \"string\" || text.trim() === \"\") return text;\n\t\tconst n = Number(text.trim().replace(\",\", \".\"));\n\t\treturn Number.isFinite(n) ? String(Number(move(n).toPrecision(15))) : text;\n\t}\n\t/** A stored limit as its field shows it. */\n\tconst limitShown = (text, view) => movedLimit(text, view, (n) => n / view.factor);\n\t/** A typed limit as it is saved, in the reading's own unit. */\n\tconst limitStored = (text, view) => movedLimit(text, view, (n) => n * view.factor);\n\n\t/** A stored limit in words, in the unit its field is typed in (`view`).\n\t * One that rounds to 0 there (50 bytes, saved by 1.0.2 for 50 GB) says\n\t * what is stored. */\n\tfunction limitWords(value, view) {\n\t\tconst small = view.base !== undefined && value !== 0 && Math.abs(value / view.factor) < 0.001;\n\t\tconst unit = small ? view.base : view.unit;\n\t\treturn `${num(small ? value : value / view.factor)}${unit ? ` ${unit}` : \"\"}`;\n\t}\n\n\t/** The comparison the runtime applies (alertLevel): at or beyond. */\n\tfunction thresholdText(value, below, view) {\n\t\treturn `${below ? \"≤\" : \"≥\"} ${limitWords(value, view)}`;\n\t}\n\n\t/** The unit Warn at, Critical at and Clear by (`bar`: Bar from and Bar\n\t * to) are stored in and the one an edit saves them in, for a reading in\n\t * `unit` the plugin has not answered about, as its preview says them\n\t * (src/pi-protocol.ts effectiveOf and dialReadingAlertOf); null while\n\t * the reading's unit is not known. */\n\tfunction savedLimitUnits(kind, settings, unit, bar) {\n\t\tif (typeof unit !== \"string\") return null;\n\t\tconst onFace = (u) => (settings.fahrenheit === true ? (TEMPERATURE_PAIRS.find(([celsius]) => celsius === u)?.[1] ?? u) : u);\n\t\tconst stamp = bar ? undefined : provenDisplayUnit(settings);\n\t\tconst typed = (u) => (temperaturePair(stamp, u) ? stamp : u);\n\t\tconst edited = typed(onFace(unit));\n\t\tconst scope = kind === \"dial\" ? settings.alertUnit : undefined;\n\t\treturn { stored: typeof scope === \"string\" && scope !== unit ? typed(onFace(scope)) : edited, edited };\n\t}\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tthresholdText,\n",
+        "after": "\t\tthresholdText,\n\t\tlimitView,\n\t\tisMacMemory,\n\t\tsavedLimitUnits,\n\t\tsavedUnitOf,\n\t\tlimitShown,\n\t\tlimitStored,\n",
+        "count": 1
+      },
+      {
+        "before": "thresholdText(a.warn, a.below, a.unit)",
+        "after": "thresholdText(a.warn, a.below, view)",
+        "count": 1
+      },
+      {
+        "before": "thresholdText(a.crit, a.below, a.unit)",
+        "after": "thresholdText(a.crit, a.below, view)",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst own = ownLimitsText(settings, readingAlert);\n",
+        "after": "\t\tconst own = ownLimitsText(settings, readingAlert, viewFor);\n\t\tconst view = viewFor(a?.unit ?? null, settings.readingKey, [settings.warnValue, settings.critValue]);\n",
+        "count": 1
+      },
+      {
+        "before": "\tfunction ownLimitsText(settings, readingAlert) {",
+        "after": "\tfunction ownLimitsText(settings, readingAlert, viewFor) {",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst unit = typeof entry.unit === \"string\" && entry.unit !== \"\" ? ` ${entry.unit}` : \"\";\n",
+        "after": "\t\tconst unit = typeof entry.unit === \"string\" && entry.unit !== \"\" ? ` ${entry.unit}` : \"\";\n\t\t// A limit in B or B/s reads in the unit its field shows.\n\t\tconst view = viewFor(entry.unit ?? null, found.key, [entry.warn, entry.crit]);\n\t\tconst words = (text) => {\n\t\t\tconst n = Number(text.replace(\",\", \".\"));\n\t\t\treturn view.factor !== 1 && Number.isFinite(n) ? limitWords(n, view) : `${text}${unit}`;\n\t\t};\n",
+        "count": 1
+      },
+      {
+        "before": "\"≥\"} ${warn}${unit}`);",
+        "after": "\"≥\"} ${words(warn)}`);",
+        "count": 1
+      },
+      {
+        "before": "\"≥\"} ${crit}${unit}`);",
+        "after": "\"≥\"} ${words(crit)}`);",
+        "count": 1
+      },
+      {
+        "before": "\tfunction keyAlertTimingSummary(settings) {",
+        "after": "\tfunction keyAlertTimingSummary(settings, preview, viewFor) {",
+        "count": 1
+      },
+      {
+        "before": "parts.push(`clears ${num(raw)} back`);",
+        "after": "{\n\t\t\tconst view = viewFor(preview?.effective?.alert?.unit ?? null, settings.readingKey, [settings.warnValue, settings.critValue]);\n\t\t\tparts.push(`clears ${view.factor !== 1 ? limitWords(raw, view) : num(raw)} back`);\n\t\t}",
+        "count": 1
+      },
+      {
+        "before": "\t * `now` ({ level, snoozed }) stands in for the live alert state, for\n\t * the room the line keeps (alertsRoom). */\n\tfunction alertsSummary(kind, settings, preview, now) {",
+        "after": "\t * `viewFor(unit, key, numbers)` is the unit those limits are typed in\n\t * (pi-common.js summaryViewFor; `unit` null when the plugin names none).\n\t * `now` ({ level, snoozed }) stands in for the live alert state, for\n\t * the room the line keeps (alertsRoom). */\n\tfunction alertsSummary(kind, settings, preview, viewFor, now) {",
+        "count": 1
+      },
+      {
+        "before": "` · ${a.scopeUnit === \"\" ? \"unitless\" : a.scopeUnit} readings only`",
+        "after": "` · ${a.scopeUnit === \"\" ? \"unitless readings\" : (DATA_READINGS[a.scopeUnit] ?? `${a.scopeUnit} readings`)} only`",
+        "count": 1
+      },
+      {
+        "before": "\t\treturn [w !== \"\" ? `warn ${below ? \"≤\" : \"≥\"} ${w}` : \"\", c !== \"\" ? `critical ${below ? \"≤\" : \"≥\"} ${c}` : \"\"]",
+        "after": "\t\tconst words = (text) => (view.factor !== 1 && Number.isFinite(Number(text.replace(\",\", \".\"))) ? limitWords(Number(text.replace(\",\", \".\")), view) : text);\n\t\treturn [w !== \"\" ? `warn ${below ? \"≤\" : \"≥\"} ${words(w)}` : \"\", c !== \"\" ? `critical ${below ? \"≤\" : \"≥\"} ${words(c)}` : \"\"]",
+        "count": 1
+      },
+      {
+        "before": "function alertsRoom(kind, settings, preview) {",
+        "after": "function alertsRoom(kind, settings, preview, viewFor) {",
+        "count": 1
+      },
+      {
+        "before": "alertsSummary(kind, settings, view, now)",
+        "after": "alertsSummary(kind, settings, view, viewFor, now)",
+        "count": 1
+      },
+      {
+        "before": "\t\tif (preview?.missing === true || (name === null && preview?.state === \"ok\")) return \"Saved reading not found on this Mac\";",
+        "after": "\t\t// At rest: the plugin knows the reading; it has no value right now.\n\t\tif (preview?.missing === true && preview.resting !== undefined) return `${own ?? preview.resting.name} · no value right now`;\n\t\tif (preview?.missing === true || (name === null && preview?.state === \"ok\")) return \"Saved reading not found on this Mac\";",
         "count": 1
       }
     ],
@@ -262,7 +717,7 @@
       },
       {
         "before": "function renderSummaries() {",
-        "after": "function renderSummaries() {\n\t\tconst fontStatus = document.getElementById(\"mac-font-status\");\n\t\tif (fontStatus) fontStatus.textContent = state.globals.textFont !== undefined && state.globals.textFont !== \"tahoma\" ? \"Tahoma Bold is used. Your saved font setting is kept.\" : \"Tahoma Bold is used on every face.\";",
+        "after": "function renderSummaries() {\n\t\t// Faces have one font, so its line shows only where another is saved.\n\t\tconst fontLine = document.getElementById(\"mac-font\");\n\t\tif (fontLine) fontLine.hidden = state.globals.textFont === undefined || state.globals.textFont === \"tahoma\";",
         "count": 1
       },
       {
@@ -283,16 +738,6 @@
       {
         "before": "\t\t\tif (p.holding === true) return { text: \"Reopening HWiNFO's source\", tone: \"warn\" };",
         "after": "\t\t\tif (p.holding === true) return { text: \"Reopening the sensor source\", tone: \"warn\" };",
-        "count": 1
-      },
-      {
-        "before": "\t\t// rotation gives this reading, then HWiNFO's label. The header leads",
-        "after": "\t\t// rotation gives this reading, then the sensor source's label. The header leads",
-        "count": 1
-      },
-      {
-        "before": "\t\t// with what the dial shows and keeps HWiNFO's name on the source line",
-        "after": "\t\t// with what the dial shows and keeps the sensor source's name on the source line",
         "count": 1
       },
       {
@@ -349,6 +794,66 @@
         "before": "client.send(\"sendToPlugin\", { event: \"getSensorTree\" });",
         "after": "client.send(\"sendToPlugin\", { event: \"getSensorTree\", refresh: true });",
         "count": 1
+      },
+      {
+        "before": "then HWiNFO's label.",
+        "after": "then the sensor source's label.",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's",
+        "after": "the source's",
+        "count": 3
+      },
+      {
+        "before": "\t\t\t} else if (missing) {\n",
+        "after": "\t\t\t} else if (missing && hwModel.otherMacOf(s.readingKey, tree?.groups) !== null) {\n\t\t\t\t// Its key names another Mac model, so it can never return here.\n\t\t\t\tlines.push(`This reading was saved on another Mac model (${hwModel.otherMacOf(s.readingKey, tree?.groups)}), so this Mac cannot show it. The ${kind === \"dial\" ? \"dial\" : \"key\"} keeps it, with its label and colors, until you pick the matching reading here.`);\n\t\t\t\tactions.push([\"pick\", \"Pick another reading\"]);\n\t\t\t} else if (missing) {\n",
+        "count": 1
+      },
+      {
+        "before": "\tfunction showValue(el, value) {\n",
+        "after": "\t/** The unit a bound number field is typed in (pi-model.js limitView).\n\t * What is stored stays in the reading's own unit. */\n\tconst limitViews = new Map();\n\tconst storedText = (el) => (limitViews.has(el) ? hwModel.limitStored(el.value, limitViews.get(el)) : el.value);\n\n\t/** Puts a field in `view` and names its unit beside the label. `typing`:\n\t * the field is being typed in, so its text stays and is read in the new\n\t * unit; otherwise text still waiting is saved in the old unit first and\n\t * the stored number is shown again. */\n\tfunction setLimitView(el, view, typing = false) {\n\t\tconst now = limitViews.get(el);\n\t\tif (now !== undefined && now.unit === view.unit && now.factor === view.factor) return;\n\t\tif (!typing) flushPending();\n\t\tlimitViews.set(el, view);\n\t\tconst tag = document.querySelector(`label[for=\"${el.id}\"] [data-limit-unit]`);\n\t\tif (tag !== null) tag.title = tag.textContent = view.unit === \"\" ? \"\" : `(${view.unit})`;\n\t\tif (!typing) resyncBound([el.dataset.setting]);\n\t}\n\n\tfunction showValue(el, value) {\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tif (el.value !== text) el.value = text;\n\t\tif (el.tagName === \"INPUT\" && el.dataset.validate === \"number\") validateNumber(el);\n",
+        "after": "\t\tif (limitViews.has(el)) text = hwModel.limitShown(text, limitViews.get(el));\n\t\tif (el.value !== text) el.value = text;\n\t\tif (el.tagName === \"INPUT\" && el.dataset.validate === \"number\") validateNumber(el);\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tsave(el.value);\n\t\t};\n",
+        "after": "\t\t\tsave(storedText(el));\n\t\t};\n",
+        "count": 1
+      },
+      {
+        "before": "\t\tshowValue: (el, value) => showValue(el, value),\n",
+        "after": "\t\tshowValue: (el, value) => showValue(el, value),\n\t\tsetLimitView,\n\t\tstoredText,\n",
+        "count": 1
+      },
+      {
+        "before": "lines !== null ? lines[0] : (custom ?? \"Saved reading\"));\n\t\t\tsetText(document.getElementById(\"head-source\"), lines !== null ? lines[1] : configured && custom !== null ? \"Saved reading\" : \"\");",
+        "count": 1,
+        "after": "lines !== null ? lines[0] : (custom ?? (configured && atRest(p) ? p.resting.name : (savedName ?? \"Saved reading\"))));\n\t\t\tsetText(document.getElementById(\"head-source\"), lines !== null ? lines[1] : configured && (custom ?? savedName) !== null ? \"Saved reading\" : \"\");"
+      },
+      {
+        "before": "\t\tconst custom = label ?? named;\n",
+        "count": 1,
+        "after": "\t\tconst custom = label ?? named;\n\t\t// A reading the list does not have, by what its saved key measured.\n\t\tconst savedName = hwModel.savedMacName(s.readingKey, state.tree?.groups);\n"
+      },
+      {
+        "before": "\t\tif (p.missing === true && !stripJoined(p)) return { text: \"Saved reading not found\", tone: \"warn\" };",
+        "after": "\t\tif (atRest(p)) return { text: \"No value right now\", tone: \"muted\" };\n\t\tif (p.missing === true && !stripJoined(p)) return { text: \"Saved reading not found\", tone: \"warn\" };",
+        "count": 1
+      },
+      {
+        "before": "\t/** The plugin says this dial draws its part of a strip. */\n",
+        "after": "\t/** The saved reading has no value right now (preview.resting):\n\t * nothing here is for the person to repair. */\n\tconst atRest = (p) => p?.missing === true && isDoc(p.resting) && !stripJoined(p);\n\n\t/** The plugin says this dial draws its part of a strip. */\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t} else if (p !== null && ((configured && p.missing === true && !stripJoined(p)) || p.state === \"stale\")) {\n",
+        "after": "\t\t} else if (configured && atRest(p)) {\n\t\t\ttone = \"info\";\n\t\t\tlines = [p.resting.hint];\n\t\t} else if (p !== null && ((configured && p.missing === true && !stripJoined(p)) || p.state === \"stale\")) {\n",
+        "count": 1
       }
     ],
     "pi.css": [
@@ -376,42 +881,82 @@
         "before": "margin-right: 90px;",
         "after": "margin-right: 96px;",
         "count": 1
+      },
+      {
+        "before": "HWiNFO names a",
+        "after": "the source names a",
+        "count": 1
+      },
+      {
+        "before": "a reading HWiNFO does not list now",
+        "after": "a reading the source does not list now",
+        "count": 1
+      },
+      {
+        "before": ".hw-strip-graph-row > .hw-field:first-child {\n\tflex-basis: 172px;\n}",
+        "after": ".hw-strip-graph-row > .hw-field:first-child {\n\tflex-basis: 172px;\n}\n\n/* Mac: the system font is wider than Segoe UI, so these selects give up 4 px of padding a side to show their longest names whole at 378 px. */\n.hw-strip-graph-row > .hw-field > select {\n\tpadding-inline: 4px;\n}",
+        "count": 1
+      },
+      {
+        "before": "\tflex: 1 1 90px;\n\twidth: auto;",
+        "after": "\tflex: 1 1 86px;\n\twidth: auto;",
+        "count": 1
+      },
+      {
+        "before": ".hw-field select,\n.hw-field input[type=\"text\"],\n",
+        "after": ".hw-field select,\n.hw-calc-input select,\n.hw-field input[type=\"text\"],\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-field select:hover,\n",
+        "after": ".hw-field select:hover,\n.hw-calc-input select:hover,\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n",
+        "after": ".hw-set-chip.missing {\n\tcolor: var(--hw-warn-text);\n\tborder-style: dashed;\n}\n\n/* At rest: no value right now. Quiet, never a warning. */\n.hw-set-chip.resting {\n\tcolor: var(--hw-muted);\n}\n",
+        "count": 1
+      },
+      {
+        "before": "/* The Sky's pair (Stars, Sky color) on a light theme,",
+        "after": "/* Mac: Readings on this key takes the room its longest layout name needs,\n   and the pair stacks where the label's own hint would be cut. */\n.hw-layout-pair {\n\tdisplay: flex;\n\tflex-wrap: wrap;\n\tgap: 0 var(--hw-gap);\n}\n\n.hw-layout-pair > .hw-field {\n\tflex: 1 1 156px;\n}\n\n.hw-layout-pair > .hw-field:last-child {\n\tflex: 1 1 180px;\n}\n\n/* The Sky's pair (Stars, Sky color) on a light theme,",
+        "count": 1
+      },
+      {
+        "before": "--hw-font: \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif;",
+        "after": "--hw-font: system-ui, -apple-system, \"Helvetica Neue\", sans-serif;",
+        "count": 1
+      },
+      {
+        "before": "--hw-mono: ui-monospace, Consolas, \"Cascadia Mono\", monospace;",
+        "after": "--hw-mono: ui-monospace, Menlo, monospace;",
+        "count": 1
+      },
+      {
+        "before": ".hw-layout-notes > [data-shown=\"false\"] {\n\tvisibility: hidden;\n}\n",
+        "after": ".hw-layout-notes > [data-shown=\"false\"] {\n\tvisibility: hidden;\n}\n\n/* Mac: the help takes the notes' place while none shows. */\n.hw-layout-foot {\n\tdisplay: grid;\n}\n\n.hw-layout-foot > * {\n\tgrid-area: 1 / 1;\n}\n\n.hw-layout-foot:has(> .hw-layout-notes > [data-shown=\"true\"]) > .hw-help {\n\tvisibility: hidden;\n}\n",
+        "count": 1
+      },
+      {
+        "before": "#sec-formats > .hw-sub-body {\n\tcontainer-type: inline-size;\n}\n",
+        "after": "#sec-formats > .hw-sub-body {\n\tcontainer-type: inline-size;\n\t/* Mac: the last row's note line, always laid out, is the space under\n\t   the list. */\n\tpadding-bottom: 0;\n}\n\n.hw-format-row:last-child > .hw-note-line {\n\tmargin-bottom: -6px;\n}\n",
+        "count": 1
+      },
+      {
+        "before": ".hw-link-value,\n.hw-calc-value {\n\theight: 1.4em;",
+        "after": "/* Mac: a message with no value to show takes the value's line. */\n.hw-calc-preview:has(> #calc-preview-message:not(:empty)) > .hw-calc-value:empty {\n\tdisplay: none;\n}\n\n.hw-link-value,\n.hw-calc-value {\n\theight: 1.4em;",
+        "count": 1
       }
     ],
     "sensor-dial.html": [
       {
         "before": "<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"shared-font\">Text font</label>\n\t\t\t\t\t\t\t<select id=\"shared-font\" data-setting=\"textFont\" data-global data-default=\"tahoma\" aria-describedby=\"font-help\">\n\t\t\t\t\t\t\t\t<option value=\"tahoma\">Tahoma</option>\n\t\t\t\t\t\t\t\t<option value=\"segoe-ui\">Segoe UI</option>\n\t\t\t\t\t\t\t</select>\n\t\t\t\t\t\t\t<p class=\"hw-help\" id=\"font-help\">Tahoma is the original look. Segoe UI is lighter and narrower.</p>\n\t\t\t\t\t\t</div>",
-        "after": "<div class=\"hw-field\"><div class=\"hw-label\">Text font: Tahoma Bold</div><p class=\"hw-help\" id=\"mac-font-status\">Saved font settings are kept.</p></div>",
+        "after": "<div class=\"hw-field\" id=\"mac-font\" hidden><div class=\"hw-label\">Text font: Tahoma Bold</div><p class=\"hw-help\">Tahoma Bold is used. Your saved font setting is kept.</p></div>",
         "count": 1
       },
       {
         "before": "<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"shared-source\">Data source</label>\n\t\t\t\t\t\t\t<select id=\"shared-source\" data-setting=\"source\" data-global data-default=\"auto\" aria-describedby=\"source-help\">\n\t\t\t\t\t\t\t\t<option value=\"auto\">Auto (Shared Memory, else Gadget)</option>\n\t\t\t\t\t\t\t\t<option value=\"shared-memory\">Shared Memory only</option>\n\t\t\t\t\t\t\t\t<option value=\"gadget\">Gadget registry only</option>\n\t\t\t\t\t\t\t</select>\n\t\t\t\t\t\t</div>",
         "after": "<p class=\"hw-help\">Reads available sensors on this Mac. It does not change hardware settings.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget keys in the shared Config document; see <a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">reading links</a>.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
-        "count": 1
-      },
-      {
-        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want (no 12-hour limit).</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
-        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">Warn, Critical and the bar ends apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan. The dial stays themed; the bar, or an overview row's value, takes the alert color. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is HWiNFO's number and unit, which the dial may show rescaled.</p>",
-        "after": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">Warn, Critical and the bar ends apply only to readings in the unit that was on the dial when you last changed any of them, so a temperature limit never fires on a fan. The dial stays themed; the bar, or an overview row's value, takes the alert color. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is the sensor source's number and unit, which the dial may show rescaled.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t<p class=\"hw-help\" id=\"link-help\">HWiNFO Control keys whose Target is this name steer this dial, from any key, pedal or Multi Action.</p>",
-        "after": "\t\t\t\t\t<p class=\"hw-help\" id=\"link-help\">Sensor Control keys whose Target is this name steer this dial, from any key, pedal or Multi Action.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every HWiNFO key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every Mac Sensors key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
         "count": 1
       },
       {
@@ -438,12 +983,162 @@
         "before": "Alt with an arrow moves it, into the next group past a group's edge; Alt+Home and Alt+End move it to either end;",
         "after": "Option with an arrow moves it, into the next group past a group's edge; Option+Home and Option+End move it to either end;",
         "count": 1
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget readings under Reading links below (<a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">how it works</a>).</p>",
+        "after": "<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want.</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
+        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-sub\" id=\"sec-links\">",
+        "after": "<details class=\"hw-sub\" id=\"sec-links\" hidden>",
+        "count": 1
+      },
+      {
+        "before": "<!-- Build screens: what this PC's sensors fill",
+        "after": "<!-- Build screens: what this Mac's sensors fill",
+        "count": 1
+      },
+      {
+        "before": "dropdown (Screens for this PC, or One reading only",
+        "after": "dropdown (Screens for this Mac, or One reading only",
+        "count": 1
+      },
+      {
+        "before": "<!-- The name HWiNFO Control keys reach the strip by",
+        "after": "<!-- The name Sensor Control keys reach the strip by",
+        "count": 1
+      },
+      {
+        "before": "For HWiNFO Control keys with a Strip command.",
+        "after": "For Sensor Control keys with a Strip command.",
+        "count": 2
+      },
+      {
+        "before": "Type ends in HWiNFO's unit for the reading.",
+        "after": "Type ends in the unit beside their names.<span data-pressure-help hidden> On RAM pressure blank ends are 0 and 4: 1 is Normal, 2 is Warning and 4 is Critical.</span>",
+        "count": 1
+      },
+      {
+        "before": "Snooze with a Custom gesture or an HWiNFO Control key.",
+        "after": "Snooze with a Custom gesture or a Sensor Control key.",
+        "count": 1
+      },
+      {
+        "before": "Bytes and rates use HWiNFO's number and unit, even where the dial shows another.",
+        "after": "Type each number in the unit beside its name.<span data-pressure-help hidden> RAM pressure is 1 for Normal, 2 for Warning and 4 for Critical.</span>",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO Control keys with this Link ID steer this dial",
+        "after": "Sensor Control keys with this Link ID steer this dial",
+        "count": 1
+      },
+      {
+        "before": "Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end;",
+        "after": "Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end;",
+        "count": 1
+      },
+      {
+        "before": "type=\"button\">Look on Gadget</button>",
+        "after": "type=\"button\">Look on the other source</button>",
+        "count": 1
+      },
+      {
+        "before": "Alt+Home Alt+End F2 Delete\"",
+        "after": "Alt+Home Alt+End F2 Delete Backspace\"",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete removes it.</p>",
+        "after": "F2 renames it; Delete removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.</p>",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete twice removes it.</p>",
+        "after": "F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.</p>",
+        "count": 1
+      },
+      {
+        "before": "Arrow keys browse, Enter picks,",
+        "after": "Arrow keys browse, Return picks,",
+        "count": 1
+      },
+      {
+        "before": "placeholder=\"*gpu*temp*\"",
+        "after": "placeholder=\"*core * usage\"",
+        "count": 2
+      },
+      {
+        "before": "<label for=\"f-warn\">Warn at</label>",
+        "after": "<label for=\"f-warn\">Warn at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-crit\">Critical at</label>",
+        "after": "<label for=\"f-crit\">Critical at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by</label>",
+        "after": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-bar-min\">Bar from</label>",
+        "after": "<label for=\"f-bar-min\">Bar from <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-bar-max\">Bar to</label>",
+        "after": "<label for=\"f-bar-max\">Bar to <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"sp0-scale-help\" data-l10n=\"pi.strip.scaleNotUsed\" hidden>This graph does not use these ends.</p>",
+        "after": "<p class=\"hw-help\" id=\"sp0-scale-help\" data-l10n=\"pi.strip.scaleNotUsed\" hidden>This graph does not use these ends.</p>\n\t\t\t\t\t\t\t\t<p class=\"hw-help\" id=\"sp0-pressure-help\" hidden>RAM pressure is 1 for Normal, 2 for Warning and 4 for Critical.</p>",
+        "count": 1
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"sp1-scale-help\" data-l10n=\"pi.strip.scaleNotUsed\" hidden>This graph does not use these ends.</p>",
+        "after": "<p class=\"hw-help\" id=\"sp1-scale-help\" data-l10n=\"pi.strip.scaleNotUsed\" hidden>This graph does not use these ends.</p>\n\t\t\t\t\t\t\t\t<p class=\"hw-help\" id=\"sp1-pressure-help\" hidden>RAM pressure is 1 for Normal, 2 for Warning and 4 for Critical.</p>",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t<div class=\"hw-row2\">\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-autocycle\">Auto cycle</label>\n\t\t\t\t\t\t<select id=\"f-autocycle\" data-setting=\"autoCycleMs\" data-default=\"off\" data-kept=\"interval\" aria-describedby=\"autocycle-help\">\n\t\t\t\t\t\t\t<option value=\"off\">Off</option>\n\t\t\t\t\t\t\t<option value=\"5000\">Every 5 seconds</option>\n\t\t\t\t\t\t\t<option value=\"10000\">Every 10 seconds</option>\n\t\t\t\t\t\t\t<option value=\"30000\">Every 30 seconds</option>\n\t\t\t\t\t\t\t<option value=\"60000\">Every minute</option>\n\t\t\t\t\t\t\t<option value=\"300000\">Every 5 minutes</option>\n\t\t\t\t\t\t</select>\n\t\t\t\t\t</div>\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-reset\">A stats reset clears</label>\n\t\t\t\t\t\t<select id=\"f-reset\" data-setting=\"resetScope\" data-default=\"current\">\n\t\t\t\t\t\t\t<option value=\"current\">This reading only</option>\n\t\t\t\t\t\t\t<option value=\"set\">The whole rotation set</option>\n\t\t\t\t\t\t\t<option value=\"all\">Every dial, everywhere (use with care)</option>\n\t\t\t\t\t\t</select>\n\t\t\t\t\t</div>\n\t\t\t\t</div>\n\t\t\t\t<p class=\"hw-help\" id=\"autocycle-help\">Auto cycle steps through the rotation (or the picked sensor's readings) on a timer, even while turns are ignored.</p>\n",
+        "after": "\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t<label for=\"f-autocycle\">Auto cycle</label>\n\t\t\t\t\t<select id=\"f-autocycle\" data-setting=\"autoCycleMs\" data-default=\"off\" data-kept=\"interval\" aria-describedby=\"autocycle-help\">\n\t\t\t\t\t\t<option value=\"off\">Off</option>\n\t\t\t\t\t\t<option value=\"5000\">Every 5 seconds</option>\n\t\t\t\t\t\t<option value=\"10000\">Every 10 seconds</option>\n\t\t\t\t\t\t<option value=\"30000\">Every 30 seconds</option>\n\t\t\t\t\t\t<option value=\"60000\">Every minute</option>\n\t\t\t\t\t\t<option value=\"300000\">Every 5 minutes</option>\n\t\t\t\t\t</select>\n\t\t\t\t\t<p class=\"hw-help\" id=\"autocycle-help\">Auto cycle steps through the rotation (or the picked sensor's readings) on a timer, even while turns are ignored.</p>\n\t\t\t\t</div>\n\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t<label for=\"f-reset\">A stats reset clears</label>\n\t\t\t\t\t<select id=\"f-reset\" data-setting=\"resetScope\" data-default=\"current\" aria-describedby=\"reset-help\">\n\t\t\t\t\t\t<option value=\"current\">This reading only</option>\n\t\t\t\t\t\t<option value=\"set\">The whole rotation set</option>\n\t\t\t\t\t\t<option value=\"all\">Every dial, everywhere (use with care)</option>\n\t\t\t\t\t</select>\n\t\t\t\t\t<p class=\"hw-help\" id=\"reset-help\" hidden>\"Every dial, everywhere\" ignores the Link ID and clears session stats on all dials, on all Stream Decks, including hidden ones.</p>\n\t\t\t\t</div>\n",
+        "count": 1
+      },
+      {
+        "before": "fields stay in place (disabled while the box is clear), the\n\t\t\t\t     unit after each label has a fixed width, and a field that is\n\t\t\t\t     not a number says so in the one-line note below instead of\n\t\t\t\t     an error line of its own, so the panel never changes height\n\t\t\t\t     as the dial rotates between readings with and without\n\t\t\t\t     limits. -->",
+        "after": "fields show once a reading of the rotation set, or of the\n\t\t\t\t     sensor group when there is no set, has limits of its own\n\t\t\t\t     and then stay (disabled on a reading without), the\n\t\t\t\t     unit after each label has a fixed width, and a field that is\n\t\t\t\t     not a number says so in the one-line note below instead of\n\t\t\t\t     an error line of its own, so the panel keeps its height\n\t\t\t\t     as the dial turns among those readings. Without a set, a\n\t\t\t\t     jump to another sensor group can change it. -->",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t<div class=\"hw-row2\">\n\t\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"alert-own-warn\">",
+        "after": "\t\t\t\t\t<div class=\"hw-row2\" data-alert-own hidden>\n\t\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"alert-own-warn\">",
+        "count": 1
+      },
+      {
+        "before": "<label class=\"hw-check\"><input type=\"checkbox\" id=\"alert-own-below\" disabled />",
+        "after": "<label class=\"hw-check\" data-alert-own hidden><input type=\"checkbox\" id=\"alert-own-below\" disabled />",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t\t\t<label for=\"alert-own-hyst\"",
+        "after": "\t\t\t\t\t\t\t<div class=\"hw-field\" data-alert-own hidden>\n\t\t\t\t\t\t\t\t<label for=\"alert-own-hyst\"",
+        "count": 1
       }
     ],
     "sensor-reading.html": [
       {
         "before": "<div class=\"hw-field\">\n\t\t\t\t\t\t\t<label for=\"shared-font\">Text font</label>\n\t\t\t\t\t\t\t<select id=\"shared-font\" data-setting=\"textFont\" data-global data-default=\"tahoma\" aria-describedby=\"font-help\">\n\t\t\t\t\t\t\t\t<option value=\"tahoma\">Tahoma</option>\n\t\t\t\t\t\t\t\t<option value=\"segoe-ui\">Segoe UI</option>\n\t\t\t\t\t\t\t</select>\n\t\t\t\t\t\t\t<p class=\"hw-help\" id=\"font-help\">Tahoma is the original look. Segoe UI is lighter and narrower.</p>\n\t\t\t\t\t\t</div>",
-        "after": "<div class=\"hw-field\"><div class=\"hw-label\">Text font: Tahoma Bold</div><p class=\"hw-help\" id=\"mac-font-status\">Saved font settings are kept.</p></div>",
+        "after": "<div class=\"hw-field\" id=\"mac-font\" hidden><div class=\"hw-label\">Text font: Tahoma Bold</div><p class=\"hw-help\">Tahoma Bold is used. Your saved font setting is kept.</p></div>",
         "count": 1
       },
       {
@@ -452,33 +1147,13 @@
         "count": 1
       },
       {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget keys in the shared Config document; see <a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">reading links</a>.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
-        "count": 1
-      },
-      {
-        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want (no 12-hour limit).</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
-        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
-        "count": 1
-      },
-      {
         "before": "\t\t\t\t\t<p class=\"hw-help\" id=\"display-help\" hidden>Spans 0 to 100 for percentages and 0 to 1 for Yes/No readings, otherwise the observed range (Shared Memory: HWiNFO's session min and max; Gadget: the last 36 samples), with amber and red zones at your alert thresholds.</p>",
-        "after": "\t\t\t\t\t<p class=\"hw-help\" id=\"display-help\" hidden>Spans 0 to 100 for percentages, otherwise the observed range, with amber and red zones at your alert thresholds.</p>",
+        "after": "\t\t\t\t\t<p class=\"hw-help\" id=\"display-help\" hidden>Spans 0 to 100 for percentages<span data-pressure-help hidden> and 0 to 4 for RAM pressure</span>, otherwise the observed range, with amber and red zones at your alert thresholds.</p>",
         "count": 1
       },
       {
         "before": "\t\t\t\t\t<p class=\"hw-help\" id=\"show-help\">Pressing the key cycles current → min → max → avg. Shared Memory gives HWiNFO's own minimum, maximum and average since it started; Gadget publishes none, so they show N/A.</p>",
         "after": "\t\t\t\t\t<p class=\"hw-help\" id=\"show-help\">Pressing the key cycles current, min, max and avg. Min, max and avg come from this session's reads; they start over after a gap in the reading, or when no Sensor Reading key, Sensor Dial or detail tile has been shown for 2 seconds.</p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">At or past Warn the key turns amber, at or past Critical red. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is HWiNFO's number and unit, which the key may show rescaled.<span id=\"alerts-first\" hidden> Only reading 1 is checked; it recolors the whole key.</span></p>",
-        "after": "\t\t\t\t<p class=\"hw-help\" id=\"alerts-help\">At or past Warn the key turns amber, at or past Critical red. Alerts check the current value in the reading's own unit (°F when °F is on); for bytes and rates that is the sensor source's number and unit, which the key may show rescaled.<span id=\"alerts-first\" hidden> Only reading 1 is checked; it recolors the whole key.</span></p>",
-        "count": 1
-      },
-      {
-        "before": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every HWiNFO key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
-        "after": "\t\t\t\t\t\t<p class=\"hw-help\">Used by every Mac Sensors key and dial, on every Stream Deck, that is set to Default. A key or dial with its own choice keeps it.</p>",
         "count": 1
       },
       {
@@ -502,14 +1177,399 @@
         "count": 1
       },
       {
-        "before": "one character (*gpu*fan*).",
-        "after": "one character (*cpu*core*).",
-        "count": 1
-      },
-      {
         "before": "(or Alt-click a section title)",
         "after": "(or Option-click a section title)",
         "count": 2
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"source-help\">Auto switches providers. To keep a selection working on both, link its Shared Memory and Gadget readings under Reading links below (<a href=\"https://docs.slawrensen.com/hwinfo-streamdeck/data-sources.html#link-readings-across-providers\" target=\"_blank\" rel=\"noopener\">how it works</a>).</p>",
+        "after": "<p class=\"hw-help\" id=\"poll-help\">Every reading key and dial updates from one shared read at this interval. Changing it clears sparkline history. Shorter intervals read the sensors more often and use more processor time.</p>\n\t\t\t\t\t\t<p class=\"hw-help\" id=\"source-help\">Available readings depend on this Mac and macOS version. A saved reading stays selected when it is unavailable. See <a href=\"https://docs.slawrensen.com/mac-streamdeck/data-sources.html\" target=\"_blank\" rel=\"noopener\">available data sources</a>.</p>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-inline-help\" id=\"setup-help\">\n\t\t\t\t\t\t\t<summary>HWiNFO setup steps</summary>\n\t\t\t\t\t\t\t<ol class=\"hw-help\">\n\t\t\t\t\t\t\t\t<li>Install and start HWiNFO (hwinfo.com) in Sensors-only mode.</li>\n\t\t\t\t\t\t\t\t<li>In HWiNFO Settings, enable Shared Memory Support. On the free version you can instead click Configure Sensors in the sensor window, open the HWiNFO Gadget tab, tick Enable reporting to Gadget, then tick \"Report value in Gadget\" on the readings you want.</li>\n\t\t\t\t\t\t\t\t<li>Pick a reading under Reading.</li>\n\t\t\t\t\t\t\t</ol>\n\t\t\t\t\t\t</details>",
+        "after": "<details class=\"hw-inline-help\" id=\"setup-help\"><summary>Sensor setup</summary><ol class=\"hw-help\"><li>Pick a reading under Reading.</li><li>If no readings appear, choose Check again or Copy support report under Advanced, Support.</li><li>If Tahoma is missing, install Tahoma Bold in Font Book and choose Check again.</li></ol></details>",
+        "count": 1
+      },
+      {
+        "before": "<details class=\"hw-sub\" id=\"sec-links\">",
+        "after": "<details class=\"hw-sub\" id=\"sec-links\" hidden>",
+        "count": 1
+      },
+      {
+        "before": "Bytes and rates use HWiNFO's number and unit, even where the key shows another.",
+        "after": "Type each number in the unit beside its name.<span data-pressure-help hidden> RAM pressure is 1 for Normal, 2 for Warning and 4 for Critical.</span>",
+        "count": 1
+      },
+      {
+        "before": "Readings show here once HWiNFO sends data.",
+        "after": "Readings show here once the sensors report data.",
+        "count": 1
+      },
+      {
+        "before": "(*gpu*fan* | pump)",
+        "after": "(*cpu*core* | fan)",
+        "count": 1
+      },
+      {
+        "before": "type=\"button\">Look on Gadget</button>",
+        "after": "type=\"button\">Look on the other source</button>",
+        "count": 1
+      },
+      {
+        "before": "Arrow keys browse, Enter picks,",
+        "after": "Arrow keys browse, Return picks,",
+        "count": 1
+      },
+      {
+        "before": "Type part of a reading or sensor name.",
+        "after": "Type part of a name, or a kind such as temperature, fan or power.",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-warn\">Warn at</label>",
+        "after": "<label for=\"f-warn\">Warn at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-crit\">Critical at</label>",
+        "after": "<label for=\"f-crit\">Critical at <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by</label>",
+        "after": "<label for=\"f-hyst\" data-l10n=\"pi.timing.clearBy\">Clear by <span class=\"hw-unit-tag\" data-limit-unit></span></label>",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t<div class=\"hw-row2\">\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-label\">Label on the key</label>",
+        "after": "\t\t\t\t<div class=\"hw-layout-pair\">\n\t\t\t\t\t<div class=\"hw-field\">\n\t\t\t\t\t\t<label for=\"f-label\">Label on the key</label>",
+        "count": 1
+      },
+      {
+        "before": "data-validate=\"number\" placeholder=\"0\" aria-describedby=\"f-hyst-error\" autocomplete=\"off\" />",
+        "after": "data-validate=\"number\" placeholder=\"0 (at the limit)\" data-l10n-placeholder=\"pi.timing.zeroAtLimitPlaceholder\" aria-describedby=\"f-hyst-error\" autocomplete=\"off\" />",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\t\t\t\t\t\t<!-- Every note is always here, stacked in one place, the\n\t\t\t\t\t\t\t\t\t     shown one visible: the area keeps the tallest note's\n\t\t\t\t\t\t\t\t\t     height, so a note coming or going on live data moves\n\t\t\t\t\t\t\t\t\t     nothing below the grid. -->\n\t\t\t\t\t\t\t\t\t<div class=\"hw-layout-notes\" id=\"layout-note\" aria-live=\"polite\">",
+        "after": "\t\t\t\t\t\t\t\t\t<!-- The help and every note are always here, stacked in one\n\t\t\t\t\t\t\t\t\t     place, the shown one visible: the area keeps the tallest\n\t\t\t\t\t\t\t\t\t     one's height, so a note coming or going on live data\n\t\t\t\t\t\t\t\t\t     moves nothing below the grid. -->\n\t\t\t\t\t\t\t\t\t<div class=\"hw-layout-foot\">\n\t\t\t\t\t\t\t\t\t<div class=\"hw-layout-notes\" id=\"layout-note\" aria-live=\"polite\">",
+        "count": 1
+      },
+      {
+        "before": "<p class=\"hw-help\" id=\"layout-help\">Press a cell to keep it empty; readings move to the next free one.</p>\n",
+        "after": "<p class=\"hw-help\" id=\"layout-help\">Press a cell to keep it empty; readings move to the next free one.</p>\n\t\t\t\t\t\t\t\t\t</div>\n",
+        "count": 1
+      }
+    ],
+    "pi-calc.js": [
+      {
+        "before": "No readings from HWiNFO right now",
+        "after": "No readings from this Mac right now",
+        "count": 1
+      },
+      {
+        "before": "A saved input HWiNFO does not list now",
+        "after": "A saved input the sensor list does not have now",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tkept.textContent = `Not in HWiNFO's list now (${selected})`;",
+        "after": "\t\t\tconst resting = hw.pickers?.restingNameOf(selected, hw.state.tree?.resting ?? {}) ?? null;\n\t\t\tkept.textContent = resting !== null ? `${resting} · no value now` : `Not in the sensor list now (${hw.model.savedMacName(selected, groups) ?? selected})`;",
+        "count": 1
+      }
+    ],
+    "pi-links.js": [
+      {
+        "before": "\"HWiNFO setup steps\"",
+        "after": "\"Sensor setup\"",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO",
+        "after": "the sensor source",
+        "count": 1
+      }
+    ],
+    "pi-strings.js": [
+      {
+        "before": "For HWiNFO Control keys with a Strip command.",
+        "after": "For Sensor Control keys with a Strip command.",
+        "count": 1
+      },
+      {
+        "before": "nothing on this PC fits a screen.",
+        "after": "nothing on this Mac fits a screen.",
+        "count": 1
+      },
+      {
+        "before": "Build screens for this PC",
+        "after": "Build screens for this Mac",
+        "count": 6
+      },
+      {
+        "before": "\"Screens for this PC\"",
+        "after": "\"Screens for this Mac\"",
+        "count": 1
+      },
+      {
+        "before": "Snooze with a Custom gesture or an HWiNFO Control key.",
+        "after": "Snooze with a Custom gesture or a Sensor Control key.",
+        "count": 1
+      },
+      {
+        "before": "Alt with an arrow moves the screen on the strip, Alt+Home and Alt+End to either end;",
+        "after": "Option with an arrow moves the screen on the strip, Option+Home and Option+End to either end;",
+        "count": 1
+      },
+      {
+        "before": "F2 renames it; Delete twice removes it.\"",
+        "after": "F2 renames it; Delete twice removes it. On a MacBook keyboard, fn+Left Arrow is Home, fn+Right Arrow is End and fn+F2 is F2.\"",
+        "count": 1
+      },
+      {
+        "before": "Events · Yes/No or readings with limits",
+        "after": "Events · readings with alert bands",
+        "count": 1
+      }
+    ],
+    "pi-strip-model.js": [
+      {
+        "before": "This folder's reading is not in HWiNFO's list right now.",
+        "after": "This folder's reading is not in the sensor list right now.",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's list is not available right now.",
+        "after": "The sensor list is not available right now.",
+        "count": 1
+      },
+      {
+        "before": "HWiNFO's",
+        "after": "the source's",
+        "count": 3
+      },
+      {
+        "before": "HWiNFO",
+        "after": "the source",
+        "count": 7
+      },
+      {
+        "before": ".filter(({ reading }) => reading.unit === \"RPM\" && !used.has(reading.key))",
+        "after": ".filter(({ reading }) => reading.unit === \"RPM\" && !used.has(reading.key) && !/\\b(target|min|max|average)\\b/i.test(reading.label)) /* A Mac also lists each fan's target, minimum and maximum speed and Fan average in RPM: Cooling shows only the speeds the fans turn at. */",
+        "count": 1
+      },
+      {
+        "before": "Events marks Yes/No readings and readings with an alert band:",
+        "after": "Events marks readings with an alert band:",
+        "count": 1
+      },
+      {
+        "before": "const FILTER_EXAMPLES = [\"*core ? clock*|*core ?? clock*\", \"*gpu*temp*\", \"*core*(ccd*\", \"*vrm*\", \"*ccd*tdie*\", \"*p-core*clock*\", \"*e-core*clock*\", \"*core*temp*\", \"*cpu*temp*\", \"*gpu*clock*\", \"*dimm*temp*\", \"*fan*\"];",
+        "after": "const FILTER_EXAMPLES = [\"*core * usage\", \"*super core*\", \"*gpu region*\", \"*fan ?\", \"*perf core*\", \"*eff core*\", \"*cpu sensor*\", \"*gpu ?\", \"*network*\"];",
+        "count": 1
+      },
+      {
+        "before": "\t * that starts with a word (\"GPU*temp*\") misses \"dGPU [#0]: ...\". */",
+        "after": "\t * that starts with a label (\"Super core*\") misses \"CPU Super core 1\". */",
+        "count": 1
+      },
+      {
+        "before": "\tconst andList = (items) =>",
+        "after": "\t/** The listed readings in `unit` a Group rule takes: its\n\t * custom list, its filter's matches, every one in the unit, or the folder\n\t * of the pane's first reading (`first`). */\n\tfunction ruleReadings(rule, first, groups, unit) {\n\t\tconst rows = localReadings(groups);\n\t\tconst home = rows.find(({ reading }) => reading.key === first)?.group;\n\t\tconst matches = filterAlternatives(groupFilterOf(rule.filter)).map(alternativeMatcher);\n\t\tconst named = new Set(rule.from === \"filter\" ? filterCandidates(groups).filter((c) => matches.some((match) => match(c.units))).map((c) => c.key) : []);\n\t\tconst takes = ({ reading, group }) => (rule.from === \"list\" ? [reading.key, ...(Array.isArray(reading.keys) ? reading.keys : [])].some((key) => rule.keys.includes(key)) : rule.from === \"filter\" ? named.has(reading.key) : rule.from === \"unit\" || group === home);\n\t\treturn rows.filter((row) => row.reading.unit === unit && takes(row)).map((row) => row.reading);\n\t}\n\n\tconst andList = (items) =>",
+        "count": 1
+      },
+      {
+        "before": "\t\tfilterReport,\n",
+        "after": "\t\tfilterReport,\n\t\truleReadings,\n",
+        "count": 1
+      },
+      {
+        "before": "const CORES_FILTER = \"*core * t? usage\";",
+        "after": "const CORES_FILTER = \"*core * usage\";",
+        "count": 1
+      }
+    ],
+    "pi-strip.js": [
+      {
+        "before": "nothing on this PC fits a screen.",
+        "after": "nothing on this Mac fits a screen.",
+        "count": 1
+      },
+      {
+        "before": "Build screens for this PC",
+        "after": "Build screens for this Mac",
+        "count": 6
+      },
+      {
+        "before": "\"Screens for this PC\"",
+        "after": "\"Screens for this Mac\"",
+        "count": 1
+      },
+      {
+        "before": "a data unit stays HWiNFO's",
+        "after": "a data unit stays the source's",
+        "count": 1
+      },
+      {
+        "before": "kept (and named) when HWiNFO lists none of it now",
+        "after": "kept (and named) when the source lists none of it now",
+        "count": 1
+      },
+      {
+        "before": "\"Saved reading (not in HWiNFO's list now)\"",
+        "count": 1,
+        "after": "`${savedLabel(r)} (${r.resting ? \"no value now\" : \"not in the sensor list now\"})`"
+      },
+      {
+        "before": "const TOOL_KEYS = { earlier: \"Alt+Left\", later: \"Alt+Right\", rename: \"F2\", remove: \"Delete\" };",
+        "after": "const TOOL_KEYS = { earlier: \"Option+Left\", later: \"Option+Right\", rename: \"F2 or fn+F2\", remove: \"Delete\" };",
+        "count": 1
+      },
+      {
+        "before": "if (ev.key !== \"Delete\" && armedRemove !== null) disarmRemove();",
+        "after": "if (!hw.model.isDeleteKey(ev) && armedRemove !== null) disarmRemove();",
+        "count": 1
+      },
+      {
+        "before": "if (ev.key === \"Delete\") {",
+        "after": "if (hw.model.isDeleteKey(ev)) {",
+        "count": 1
+      },
+      {
+        "before": "Events · Yes/No or readings with limits",
+        "after": "Events · readings with alert bands",
+        "count": 1
+      },
+      {
+        "before": "\t\treturn entry === null ? { key, label: key, unit: undefined,",
+        "after": "\t\tconst resting = hw.pickers?.restingNameOf(key) ?? null;\n\t\treturn entry === null ? { key, label: resting ?? hw.model.savedMacName(key, hw.state.tree?.groups) ?? key, resting: resting !== null, unit: undefined,",
+        "count": 1
+      },
+      {
+        "before": "\t/** A working copy as the plugin receives it: a band with no number yet\n",
+        "after": "\t/** The unit a strip's numbers in `unit` are typed in, as the dial's own\n\t * limits are (pi-common.js limitViewFor). */\n\tconst viewFor = (unit, key, stored, group) => hw.pickers?.limitViewFor(unit, key, (shownConfig ?? st?.group?.config)?.readingFormats, stored, group) ?? { unit, factor: 1 };\n\tconst bandView = (band) => viewFor(readingOf(band.key).unit ?? band.unit ?? \"\", band.key, [band.warn, band.crit]);\n\t/** A Group's limits take the step of the largest reading its rule takes,\n\t * and keep it whatever the rule becomes while the panel is open. */\n\tconst groupView = (pane, p) => {\n\t\tconst limits = p.group.limits;\n\t\tconst unit = limits.unit ?? \"\";\n\t\tconst first = p.series[0]?.key ?? \"\";\n\t\treturn viewFor(unit, \"\", [limits.warn, limits.crit], { id: `group:${working?.screenId ?? \"\"}:${pane.index}`, readings: model.ruleReadings(p.group, hw.pickers?.treeEntryOf(first)?.reading.key ?? first, hw.state.tree?.groups, unit) });\n\t};\n\t/** A pane's scale: a data unit's step while its numbers are in the unit\n\t * on view, else as they are. */\n\tfunction scaleView(p, view) {\n\t\tconst as = { unit: view ?? \"\", factor: 1 };\n\t\tif (view === undefined || model.scaleTagOf(p.scale, view) !== `(${view})`) return as;\n\t\t// One scale holds every drawn reading (a Heat graph draws the first of\n\t\t// those stored): it is memory's only when each of them is.\n\t\tconst keys = p.series.slice(0, model.SERIES_LIMITS[p.style]?.max ?? 1).map((s) => s.key).filter((key) => readingOf(key).unit === view);\n\t\treturn viewFor(view, keys[0] ?? \"\", [p.scale?.min, p.scale?.max], { id: `scale:${keys.join()}`, readings: keys.map((key) => hw.pickers?.treeEntryOf(key)?.reading ?? { key }) });\n\t}\n\tconst viewText = (shown, stored, view) => (view.factor === 1 || shown === undefined ? fieldText(shown, stored) : hw.model.limitShown(String(shown), view));\n\tconst viewNumber = (n, view) => (view.factor === 1 || n === undefined ? n : Number(hw.model.limitStored(String(n), view)));\n\n\t/** A working copy as the plugin receives it: a band with no number yet\n",
+        "count": 1
+      },
+      {
+        "before": "model.scaleTypedOf(p.scale, end, n, scaleUnitsOf(p).view)",
+        "after": "model.scaleTypedOf(p.scale, end, viewNumber(n, scaleView(p, scaleUnitsOf(p).view)), scaleUnitsOf(p).view)",
+        "count": 1
+      },
+      {
+        "before": "model.limitsTypedOf(band, kind, n, native",
+        "after": "model.limitsTypedOf(band, kind, viewNumber(n, at === \"limits\" ? groupView(pane, p) : bandView(band)), native",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst tag = model.scaleTagOf(p.scale, scaleUnits.view);\n",
+        "after": "\t\tconst scaleIn = scaleView(p, scaleUnits.view);\n\t\tconst tag = scaleIn.factor === 1 ? model.scaleTagOf(p.scale, scaleUnits.view) : `(${scaleIn.unit})`;\n\t\t// RAM pressure reads as a word: its ends and bands are numbers.\n\t\tconst pressureScale = scaleShown !== \"none\" && scaleIn.unit === \"level\";\n\t\tshowEl(pane.pressureHelp, pressureScale || (!ambient && (group ? p.group?.limits?.unit === \"level\" : p.bands.some((band) => bandView(band).unit === \"level\"))));\n\t\tfor (const input of [pane.min, pane.max]) {\n\t\t\tif (pressureScale) input.setAttribute(\"aria-describedby\", pane.pressureHelp.id);\n\t\t\telse input.removeAttribute(\"aria-describedby\");\n\t\t}\n",
+        "count": 1
+      },
+      {
+        "before": "fieldText(model.scaleShownOf(p.scale, scaleUnits.view)[end], p.scale[end])",
+        "after": "viewText(model.scaleShownOf(p.scale, scaleUnits.view)[end], p.scale[end], scaleIn)",
+        "count": 1
+      },
+      {
+        "before": "\tfunction showLimits(li, shown, limits) {",
+        "after": "\tfunction showLimits(li, shown, limits, view) {",
+        "count": 1
+      },
+      {
+        "before": "[\"[data-band-warn]\", fieldText(shown.warn, limits.warn)]",
+        "after": "[\"[data-band-warn]\", viewText(shown.warn, limits.warn, view)]",
+        "count": 1
+      },
+      {
+        "before": "[\"[data-band-crit]\", fieldText(shown.crit, limits.crit)]",
+        "after": "[\"[data-band-crit]\", viewText(shown.crit, limits.crit, view)]",
+        "count": 1
+      },
+      {
+        "before": "\tfunction limitsRow(pane, tag, idPart, select, aria, removeLabel, shown, limits) {",
+        "after": "\tfunction limitsRow(pane, tag, idPart, select, aria, removeLabel, shown, limits, view) {",
+        "count": 1
+      },
+      {
+        "before": "field(\"warn\", \"Warn at\", fieldText(shown.warn, limits.warn))",
+        "after": "field(\"warn\", \"Warn at\", viewText(shown.warn, limits.warn, view))",
+        "count": 1
+      },
+      {
+        "before": "field(\"crit\", \"Critical at\", fieldText(shown.crit, limits.crit))",
+        "after": "field(\"crit\", \"Critical at\", viewText(shown.crit, limits.crit, view))",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst sig = JSON.stringify([working.screenId, p.bands.map((band) => band.key), p.series.map((s) => s.key), fahrenheit]);\n",
+        "after": "\t\t/** The unit a band's numbers are typed in, in words. */\n\t\tconst unitWord = (band) => {\n\t\t\tconst view = bandView(band);\n\t\t\treturn view.factor === 1 ? unitOf(band) : view.unit;\n\t\t};\n\t\tconst sig = JSON.stringify([working.screenId, p.bands.map((band) => band.key), p.series.map((s) => [s.key, readingOf(s.key).label, unitWord({ key: s.key })]), fahrenheit]);\n",
+        "count": 1
+      },
+      {
+        "before": "showLimits(pane.bands.children[at], model.limitsShownOf(band, unitOf(band)), band)",
+        "after": "showLimits(pane.bands.children[at], model.limitsShownOf(band, unitOf(band)), band, bandView(band))",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tconst unit = unitOf(band);\n\t\t\tconst select",
+        "after": "\t\t\tconst unit = unitWord(band);\n\t\t\tconst select",
+        "count": 1
+      },
+      {
+        "before": "\t\t\t\toption.textContent = r.found ? r.label : \"Saved reading\";\n\t\t\t\tselect.appendChild(option);\n\t\t\t}\n\t\t\tselect.value = band.key;",
+        "after": "\t\t\t\tconst word = unitWord({ key: s.key });\n\t\t\t\toption.textContent = r.found ? `${r.label}${word === \"\" ? \"\" : ` (${word})`}` : savedLabel(r);\n\t\t\t\tselect.appendChild(option);\n\t\t\t}\n\t\t\tselect.value = band.key;",
+        "count": 1
+      },
+      {
+        "before": "`Remove band ${at + 1}`, model.limitsShownOf(band, unit), band)",
+        "after": "`Remove band ${at + 1}`, model.limitsShownOf(band, unitOf(band)), band, bandView(band))",
+        "count": 1
+      },
+      {
+        "before": "fahrenheit)), limits);\n\t\t\treturn;",
+        "after": "fahrenheit)), limits, view);\n\t\t\treturn;",
+        "count": 1
+      },
+      {
+        "before": "\t\t\toption.textContent = \"Every reading\";\n",
+        "after": "\t\t\toption.textContent = `Every reading${word === \"\" ? \"\" : ` (${word})`}`;\n",
+        "count": 1
+      },
+      {
+        "before": "(label) => `Every reading: ${label}`, \"Remove the limits\", model.limitsShownOf(limits, model.displayUnit(limits.unit ?? \"\", fahrenheit)), limits)",
+        "after": "(label) => `Every reading: ${label}${word === \"\" ? \"\" : ` (${word})`}`, \"Remove the limits\", model.limitsShownOf(limits, model.displayUnit(limits.unit ?? \"\", fahrenheit)), limits, view)",
+        "count": 1
+      },
+      {
+        "before": "\t\tconst sig = JSON.stringify([\"group\", working.screenId, limits !== undefined, fahrenheit]);",
+        "after": "\t\tconst view = limits === undefined ? null : groupView(pane, p);\n\t\tconst word = view === null ? \"\" : view.factor === 1 ? model.displayUnit(limits.unit ?? \"\", fahrenheit) : view.unit;\n\t\tconst sig = JSON.stringify([\"group\", working.screenId, limits !== undefined, word, fahrenheit]);",
+        "count": 1
+      },
+      {
+        "before": "text.title = r.found ? `${r.label} · ${r.source}` : r.key;",
+        "count": 1,
+        "after": "text.title = r.found ? `${r.label} · ${r.source}` : r.label;"
+      },
+      {
+        "before": "`Remove ${r.found ? r.label : \"this reading\"} (number",
+        "count": 1,
+        "after": "`Remove ${r.label !== r.key ? r.label : \"this reading\"} (number"
+      },
+      {
+        "before": "\t/** The units a pane's Scale from and Scale to speak for",
+        "count": 1,
+        "after": "\t/** What a reading the list does not have is called: what its saved key\n\t * measured, else that it is a saved one. */\n\tconst savedLabel = (r) => (r.label === r.key ? \"Saved reading\" : r.label);\n\n\t/** The units a pane's Scale from and Scale to speak for"
+      },
+      {
+        "before": "\t\tscaleHelp: $(`sp${i}-scale-help`),\n",
+        "after": "\t\tscaleHelp: $(`sp${i}-scale-help`),\n\t\tpressureHelp: $(`sp${i}-pressure-help`),\n",
+        "count": 1
+      },
+      {
+        "before": "\t\t\tinput.setAttribute(\"aria-label\", aria(label));\n",
+        "after": "\t\t\tinput.setAttribute(\"aria-label\", aria(label));\n\t\t\tif (view.unit === \"level\") input.setAttribute(\"aria-describedby\", pane.pressureHelp.id);\n",
+        "count": 1
       }
     ]
   }

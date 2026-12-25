@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import {fileURLToPath} from 'node:url';
-import { run, digest } from '../../scripts/core/sync.mjs';
+import { digest, exportCommit, pinDrift, run } from '../../scripts/core/sync.mjs';
 function fixture() {
 		const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'mac-sync-test-'));
 		const upstream = path.join(scratch, 'source'), root = path.join(scratch, 'target');
@@ -42,6 +42,49 @@ test('recorded patches reproduce; damaged patches leave preimages unchanged',()=
 	const f=fixture();try {
 		f.call('sync');const file=path.join(f.root,'src/a.ts');fs.writeFileSync(file,'export const n = 2;\n');f.call('patch',{file:'src/a.ts',seam:'S1',reason:'fixture'});f.call('check');f.call('sync');assert.equal(fs.readFileSync(file,'utf8'),'export const n = 2;\n');
 		const m=JSON.parse(fs.readFileSync(path.join(f.root,'core-sync.json')));fs.appendFileSync(path.join(f.root,m.files[0].patch.path),'damage');assert.throws(()=>f.call('sync'),/Patch hash/);assert.equal(fs.readFileSync(file,'utf8'),'export const n = 2;\n');
+	}finally{f.close();}
+});
+test('a new upstream file under a covered root fails check until it is recorded',()=>{
+	const f=fixture();try {
+		const file=path.join(f.root,'core-sync.json');
+		f.call('sync');const m=JSON.parse(fs.readFileSync(file));m.coveredRoots=['src','unrelated'];fs.writeFileSync(file,JSON.stringify(m));f.call('check');
+		f.call('sync',{pin:f.pins.C});assert.throws(()=>f.call('check'),/no record.*unrelated/);
+		const next=JSON.parse(fs.readFileSync(file));next.notTaken=[{source:'unrelated',sha256:null,reason:'fixture'}];fs.writeFileSync(file,JSON.stringify(next));f.call('check');
+		delete next.coveredRoots;delete next.notTaken;fs.writeFileSync(file,JSON.stringify(next));f.call('check');
+	}finally{f.close();}
+});
+test('a runtime pin that differs from the pinned core needs a reason, and a reason goes when the core catches up',()=>{
+	const lock=versions=>({packages:Object.fromEntries(Object.entries(versions).map(([name,version])=>[`node_modules/${name}`,{version}]))});
+	const manifest={runtimePins:{sdk:'2.1.2',ws:'8.23.4'}};
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.23.4'}),manifest),[]);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.22.0'}),manifest),['ws']);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2'}),manifest),['ws'],'a package the core does not lock is a difference too');
+	const reasoned={...manifest,runtimePinReasons:{ws:'an advisory'}};
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.22.0'}),reasoned),[]);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.23.4'}),reasoned),['ws']);
+	assert.deepEqual(pinDrift(lock({sdk:'2.1.2',ws:'8.23.4'}),{...manifest,runtimePinReasons:{gone:'no pin'}}),['gone']);
+});
+test('check holds the pins to the lock of the pinned core commit',()=>{
+	const f=fixture();try {
+		f.call('sync');const file=path.join(f.root,'core-sync.json');const m=JSON.parse(fs.readFileSync(file));
+		const lock=version=>JSON.stringify({packages:{'node_modules/ws':{version}}});
+		fs.writeFileSync(path.join(f.upstream,'package-lock.json'),lock('8.22.0'));f.git('add','package-lock.json');
+		f.git('-c','user.name=fixture','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','-m','lock');
+		m.upstream.commit=f.git('rev-parse','HEAD');fs.writeFileSync(path.join(f.root,'package-lock.json'),lock('8.23.4'));
+		const check=pins=>{fs.writeFileSync(file,JSON.stringify({...m,...pins}));f.call('check');},differs=/Runtime pin differs from the pinned core's lock.*: ws$/;
+		assert.throws(()=>check({runtimePins:{ws:'8.23.4'}}),differs);
+		check({runtimePins:{ws:'8.23.4'},runtimePinReasons:{ws:'an advisory'}});
+		assert.throws(()=>check({runtimePins:{},runtimePinReasons:{ws:'a reason whose pin is gone'}}),differs);
+		fs.writeFileSync(path.join(f.root,'package-lock.json'),lock('8.22.0'));check({runtimePins:{ws:'8.22.0'}});
+	}finally{f.close();}
+});
+test('a core commit larger than 64 MiB exports whole',()=>{
+	const f=fixture();try {
+		const bytes=65*1024*1024,out=path.join(f.scratch,'export');fs.mkdirSync(out);
+		fs.writeFileSync(path.join(f.upstream,'large.bin'),Buffer.alloc(bytes));f.git('add','large.bin');
+		f.git('-c','user.name=fixture','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','-m','large');
+		exportCommit(f.upstream,f.git('rev-parse','HEAD'),out);
+		assert.equal(fs.statSync(path.join(out,'large.bin')).size,bytes);assert.deepEqual(fs.readFileSync(path.join(out,'src/a.ts')),fs.readFileSync(path.join(f.upstream,'src/a.ts')));
 	}finally{f.close();}
 });
 test('unreviewed port A to B survives a later B to C pin with unchanged source',()=>{

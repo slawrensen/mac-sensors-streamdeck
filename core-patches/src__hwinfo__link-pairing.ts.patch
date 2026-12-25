@@ -1,0 +1,19 @@
+Source: slawrensen/hwinfo-streamdeck/src/hwinfo/link-pairing.ts@9d2d471e362746bf9314972f6bd9db8157353c01
+Seam: S4
+Reason: Give the Mac source an empty catalog entry: the Mac has one source, so nothing is paired.
+Before: c90d3fceea39abf30f4e593606bff4c1c5a5085a9b5bbed5c9ada12aa0e0c394
+After: d3239abebe712cf1f252fa255d33c7d86b4b9d96b9d9afc351bd74b018ac96e6
+
+diff --git a/src/hwinfo/link-pairing.ts b/src/hwinfo/link-pairing.ts
+index f305336..86c748c 100644
+--- a/src/hwinfo/link-pairing.ts
++++ b/src/hwinfo/link-pairing.ts
+@@ -64,7 +64,7 @@ export interface CatalogEntry {
+  * comparison; only a new instance is walked.
+  */
+ export class ReadingCatalog {
+-	private readonly entries: Record<SnapshotSource, Map<string, CatalogEntry>> = { "shared-memory": new Map(), gadget: new Map() };
++	private readonly entries: Record<SnapshotSource, Map<string, CatalogEntry>> = { "shared-memory": new Map(), gadget: new Map(), mac: new Map() };
+ 	private readonly last: Partial<Record<SnapshotSource, { readonly snapshot: SensorSnapshot; readonly at: number; readonly via: CatalogVia }>> = {};
+ 
+ 	constructor(private readonly max = LINK_CATALOG_MAX) {}

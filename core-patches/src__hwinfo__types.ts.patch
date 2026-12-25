@@ -1,11 +1,11 @@
-Source: slawrensen/hwinfo-streamdeck/src/hwinfo/types.ts@11b9645b78395f157493648d873a3066673ba493
-Seam: S1
-Reason: Append per-row acquisition evidence, explicit Mac reasons and optional catalog revision without changing upstream snapshots.
-Before: c41b8ac3d406b88fe65a466c324516331b5e1f762ff633913a079ad7f917f1cb
-After: b20e01fd7554e9c65a9c44d528efdd17ccd02f8e4b4c98f2352c5d2904558b59
+Source: slawrensen/hwinfo-streamdeck/src/hwinfo/types.ts@d2d5305bcdc6864b9ef77ec9e24461f1ca95cfad
+Seam: S1/S2
+Reason: Append per-row acquisition evidence, explicit Mac reasons, optional catalog revision, the optional names and places of readings with no value right now and the optional starts of the keys whose value is still on its way without changing upstream snapshots. A reading with no value right now also names its unit.
+Before: 8ae10c35c93ed007246fe007a385ed160e91796ebe2b09b3d3e3111d51b20c27
+After: 6f460e4c78afa9eda250189e0d74f9f12d14dc32849a1e228270db9d564b181c
 
 diff --git a/src/hwinfo/types.ts b/src/hwinfo/types.ts
-index 17a5d1c..7bf5c1a 100644
+index 748d49f..86777cb 100644
 --- a/src/hwinfo/types.ts
 +++ b/src/hwinfo/types.ts
 @@ -25,6 +25,9 @@ export interface SensorSource {
@@ -18,16 +18,41 @@ index 17a5d1c..7bf5c1a 100644
  	/** Every key that resolves to this measurement (its provider key and the
  	 * confirmed aliases: explicit cross-provider links, and legacy Gadget keys
  	 * kept resolvable), in the runtime's lookup order. Absent when the key
-@@ -71,6 +74,8 @@ export interface Reading {
+@@ -59,6 +62,19 @@ export interface Reading {
+ 	readonly valueAvg: number;
+ }
+ 
++/** A reading at rest: its own name, and where the list would hold it, so a dial on it can move on from its own place. */
++export interface RestingPlace {
++	readonly name: string;
++	/** Its sensor in this snapshot, or -1 while none of that sensor's readings has a value. */
++	readonly sensorIndex: number;
++	/** How many of the snapshot's readings come before it. */
++	readonly at: number;
++	/** The unit it reports in, so a limit typed while it has no value is saved for it. */
++	readonly unit?: string;
++	/** A calculated reading as evaluated, with the state that says why it has no value. */
++	readonly reading?: Reading;
++}
++
+ /**
+  * One consistent decode of the whole shared-memory region.
+  *
+@@ -71,6 +87,13 @@ export interface Reading {
   * cache `Reading` objects across ticks expecting historical values.
   */
  export interface SensorSnapshot {
 +	/** Optional catalog membership/label revision for independently completing sources. */
 +	readonly catalogRevision?: number;
++	/** Saved keys of readings this Mac has but which give no value right now, with each reading's own name and place: at
++	 * rest, not missing. Absent from a provider that cannot tell. A key in here is never in {@link SensorSnapshot.byKey}. */
++	readonly resting?: ReadonlyMap<string, RestingPlace>;
++	/** How the saved keys begin whose value is still on its way: the first after reading started, or the next after a sleep or a failed read. Not known to be missing. Absent when nothing is. */
++	readonly awaiting?: readonly string[];
  	/** Rendering invalidation for changed explicit provider links. */
  	readonly bindingRevision?: number;
  	/** Gadget readings withheld because their names are incomplete, or
-@@ -123,7 +128,11 @@ export type HwinfoUnavailableReason =
+@@ -128,7 +151,11 @@ export type HwinfoUnavailableReason =
  	/** The hwsm native bridge would not load on a supported machine (missing
  	 * or blocked bin/hwsm.node, e.g. an antivirus quarantine): permanent until
  	 * the install is repaired, unlike the transient "invalid". */
